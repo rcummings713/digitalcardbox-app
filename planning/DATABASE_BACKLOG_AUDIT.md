@@ -77,3 +77,17 @@ DCB-E10 is now imported as #100, with S01–S05 #101–105 OPEN/In Progress and 
 ## 11 November stable DEV target
 
 Extend existing hosted DEV story #91 (DCB-E18-S05) and checkout story #103 rather than adding another database epic. The existing DEV Worker's main deployment initializes its own isolated review namespace, preserving the previous preview. `dev` provides repeatable releases and a stable Stripe sandbox endpoint. Migrations/key storage remain unchanged; this is neither a preview-record migration nor delivery of production PostgreSQL/recovery gates. Stories stay open/In Progress for owner review.
+
+
+3 December: DCB-E21 #108–114 owns standalone/eventless delivery, sender contact
+scopes, SMS outbox and its Billing adapter. It extends the same review database
+and shared settlement verifier; DCB-E18 production PostgreSQL/KMS/recovery gates
+remain unchanged. Coordinate ordered migrations with concurrent payment-method
+work before promotion. Neither a hidden event nor a duplicate customer identity
+is introduced; external gift handoffs are never settled financial transactions.
+
+Standalone migration **010** reserves a different version from the concurrent
+payment-wallet migration 009. Loaders accept explicit version/SQL descriptors,
+check each version independently, and preserve existing keys/data. A missing
+reserved 009 is not a placeholder or a reason to renumber an applied migration;
+when the payment branch is combined, its 009 can apply independently of 010.

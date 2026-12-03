@@ -1,6 +1,7 @@
 import { fail, keys } from "./domain/events.mjs";
 export async function billingHttp({
   billing,
+  directBilling,
   app,
   session,
   jar,
@@ -25,12 +26,17 @@ export async function billingHttp({
       if (size > 262144) fail(413, "Stripe event is too large.");
       chunks.push(Buffer.from(chunk));
     }
-    return {
-      value: await billing.webhook(
-        Buffer.concat(chunks),
-        request.headers["stripe-signature"],
-      ),
-    };
+    const raw = Buffer.concat(chunks),
+      signature = request.headers["stripe-signature"];
+    const value =
+      (await billing.webhook(raw, signature, {
+        ignoreUnknown: !!directBilling,
+      })) ?? (await directBilling.webhook(raw, signature));
+    if (directBilling) {
+      await directBilling.direct.wake();
+      await directBilling.direct.flushSms();
+    }
+    return { value };
   }
   const guest = path.match(
     /^\/api\/invitations\/([A-Za-z0-9_-]{20,100})\/billing(\/.*)$/,

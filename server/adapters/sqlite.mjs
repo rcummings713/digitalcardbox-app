@@ -32,9 +32,14 @@ export class SqliteReviewRepository extends ReviewRepository {
       "006-product-checkout.sql",
       "007-managed-accounts-card-drafts.sql",
       "008-recent-authentication.sql",
-    ].map((name) =>
-      readFileSync(new URL("../migrations/" + name, import.meta.url), "utf8"),
-    );
+      "010-direct-cards.sql",
+    ].map((name) => ({
+      version: Number(name.slice(0, 3)),
+      sql: readFileSync(
+        new URL("../migrations/" + name, import.meta.url),
+        "utf8",
+      ),
+    }));
     super(db, { ...options, key, migrations });
   }
 }

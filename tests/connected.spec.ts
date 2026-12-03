@@ -1,3 +1,4 @@
+const connectedBaseURL = `http://127.0.0.1:${process.env.DCB_CONNECTED_UI_PORT || "4175"}`;
 import { cardTemplates as templates } from "../src/modules/media/catalog";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -100,12 +101,12 @@ test("host creates and publishes, separate guests send real cards, and the host 
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), 640, 640)?.data;
   expect(decoded).toBe(invitation);
   const guestContext = await browser.newContext({
-    baseURL: "http://127.0.0.1:4175",
+    baseURL: connectedBaseURL,
     viewport: { width: 375, height: 812 },
     reducedMotion: "reduce",
   });
   const privateContext = await browser.newContext({
-    baseURL: "http://127.0.0.1:4175",
+    baseURL: connectedBaseURL,
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
   });
@@ -195,7 +196,7 @@ test("host and operator access are distinct; gift controls never enable money mo
   const operatorContext = await browser.newContext();
   try {
     const operator = await operatorContext.newPage();
-    await operator.goto("http://127.0.0.1:4175/workspace");
+    await operator.goto(connectedBaseURL + "/workspace");
     await operator
       .getByLabel("Email address", { exact: true })
       .fill("operator@digitalcardbox.test");
@@ -208,7 +209,7 @@ test("host and operator access are distinct; gift controls never enable money mo
     await expect(operator.getByRole("heading", { level: 1 })).toContainText(
       "A little hello",
     );
-    await operator.goto("http://127.0.0.1:4175/admin/features");
+    await operator.goto(connectedBaseURL + "/admin/features");
     await expect(
       operator.getByRole("switch", { name: "External gift choices" }),
     ).toBeEnabled();
@@ -224,7 +225,7 @@ test("host and operator access are distinct; gift controls never enable money mo
     await expect(
       operator.getByRole("switch", { name: "GIF library", exact: true }),
     ).toHaveAttribute("aria-checked", "true");
-    await operator.goto("http://127.0.0.1:4175/admin/overview");
+    await operator.goto(connectedBaseURL + "/admin/overview");
     await expect(operator.locator("body")).not.toContainText(
       "The little moments will become your biggest memories.",
     );
@@ -343,7 +344,7 @@ test("a failed server send keeps the draft and never claims delivery", async ({
     .getByLabel("Guest invitation link")
     .inputValue();
   const guestContext = await browser.newContext({
-    baseURL: "http://127.0.0.1:4175",
+    baseURL: connectedBaseURL,
     reducedMotion: "reduce",
   });
   try {
@@ -464,7 +465,7 @@ test("all three seeded gift handoffs stay private previews and appear unconfirme
   );
   for (const service of ["Cash App", "Venmo", "Zelle"]) {
     const context = await browser.newContext({
-      baseURL: "http://127.0.0.1:4175",
+      baseURL: connectedBaseURL,
       viewport: { width: 375, height: 667 },
       reducedMotion: "reduce",
     });
@@ -472,7 +473,7 @@ test("all three seeded gift handoffs stay private previews and appear unconfirme
       const guest = await context.newPage();
       const external: string[] = [];
       guest.on("request", (request) => {
-        if (!request.url().startsWith("http://127.0.0.1:4175"))
+        if (!request.url().startsWith(connectedBaseURL))
           external.push(request.url());
       });
       await guest.goto("/g/" + event.token + "/gift");
@@ -650,7 +651,7 @@ test("public feedback is saved and appears in the private operator inbox", async
     page.getByRole("heading", { name: "Thank you for helping us grow." }),
   ).toBeVisible();
   const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:4175",
+    baseURL: connectedBaseURL,
   });
   try {
     const operator = await context.newPage();
@@ -682,14 +683,14 @@ test("free animations can be searched, sent, kept in the host book, and exported
     .getByLabel("Guest invitation link")
     .inputValue();
   const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:4175",
+    baseURL: connectedBaseURL,
     viewport: { width: 375, height: 812 },
   });
   const external: string[] = [];
   context.on("request", (request) => {
     if (
       request.url().startsWith("http") &&
-      new URL(request.url()).origin !== "http://127.0.0.1:4175"
+      new URL(request.url()).origin !== connectedBaseURL
     )
       external.push(request.url());
   });

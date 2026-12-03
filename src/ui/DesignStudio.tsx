@@ -749,8 +749,8 @@ function DesignStudioEditor({
             {kind === "invitation"
               ? "Your design stays with you through setup. A live guest link and QR become available after you create and publish an event and card box."
               : account
-                ? "Your draft stays in this tab until you sign out. Open the invitation from your host, then choose “Use my saved card design” to send it. Export an editable file to keep a device copy."
-                : "Your draft is saved on this device for up to seven days. Open the invitation from your host, then choose “Use my saved card design” to send it."}
+                ? "Your draft stays in this tab until you sign out. Send directly by text below, or use your host’s invitation. Export an editable file to keep a device copy."
+                : "Your draft is saved on this device for up to seven days. Send directly by text below, or use your host’s invitation."}
           </p>
         </div>
         {kind === "invitation" ? (
@@ -807,13 +807,14 @@ function DesignStudioEditor({
                 setSaved(true);
                 notify(
                   account
-                    ? "Your card design stays in this tab until sign-out. Open your host’s invitation when you’re ready to send."
-                    : "Your card design is saved on this device for up to seven days. Open your host’s invitation when you’re ready to send.",
+                    ? "Your card design stays in this tab until sign-out. Send directly by text, or use your host’s invitation."
+                    : "Your card design is saved on this device for up to seven days. Send directly by text, or use your host’s invitation.",
                 );
               }}
             >
               Save card draft
             </button>
+            <Link to="/send?from=studio" className="secondary">Text this card · No account needed</Link>
             <p className="small" role="status">
               {saved
                 ? "Your card draft is ready to use."

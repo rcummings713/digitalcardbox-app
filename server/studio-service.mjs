@@ -7,6 +7,34 @@ export class StudioService {
     this.repo = repo;
     this.media = media;
   }
+  claimDirectArtwork(design, cardId, token) {
+    if (!design?.artId) return;
+    const session = this.requireSession(token);
+    const job = this.repo.one(
+      "SELECT * FROM studio_jobs WHERE id=? AND session_hash=? AND kind='card' AND state='approved'",
+      design.artId,
+      session.token_hash,
+    );
+    if (
+      !job ||
+      job.event_id ||
+      (job.direct_card_id && job.direct_card_id !== cardId)
+    )
+      fail(404, "Choose your own approved artwork.");
+    this.repo.run(
+      "UPDATE studio_jobs SET direct_card_id=? WHERE id=?",
+      cardId,
+      job.id,
+    );
+  }
+  directArtwork(cardId) {
+    const row = this.repo.one(
+      "SELECT image,mime FROM studio_jobs WHERE direct_card_id=? AND state='approved'",
+      cardId,
+    );
+    if (!row) fail(404, "Artwork is unavailable.");
+    return row;
+  }
   session(cookieToken, ip) {
     const previous =
       cookieToken &&
@@ -30,7 +58,12 @@ export class StudioService {
         "DELETE FROM studio_sessions WHERE expires_at<=? AND NOT EXISTS(SELECT 1 FROM studio_jobs WHERE session_hash=studio_sessions.token_hash)",
         this.repo.now(),
       );
-      if (this.repo.one("SELECT count(*) AS n FROM studio_sessions WHERE expires_at>?", this.repo.now()).n >= 2000)
+      if (
+        this.repo.one(
+          "SELECT count(*) AS n FROM studio_sessions WHERE expires_at>?",
+          this.repo.now(),
+        ).n >= 2000
+      )
         fail(
           429,
           "The design studio is busy. Manual designs remain available.",
@@ -181,6 +214,8 @@ export class StudioService {
         404,
         "Your design artwork is unavailable. Choose a template or create another design.",
       );
+    if (row.direct_card_id)
+      fail(404, "This artwork belongs to a private direct card.");
     if (row.event_id) {
       if (
         row.event_id !== context.eventId ||
@@ -228,8 +263,10 @@ export class StudioService {
       session.guest_id,
     );
     if (!row) fail(404, "Design artwork not found.");
-    if (row.kind === "invitation" &&
-      ["closed", "paused"].includes(windowFor(event, this.repo.clock())))
+    if (
+      row.kind === "invitation" &&
+      ["closed", "paused"].includes(windowFor(event, this.repo.clock()))
+    )
       fail(404, "Design artwork not found.");
     return row;
   }

@@ -643,3 +643,40 @@ Release: UI design review. Prospective hosts can design invitations before creat
   - Native editable text stays readable and independent of decorative art. Pause shows the complete still design; reduced motion and print show static content. No flashing or infinite automatic motion.
   - Verify direct text editing, movement/resize, mixed typography, formatting, layers and undo/redo remain usable on touch and keyboard.
   - Persist Standard/Slow/Very slow preview speed, default Slow (3.2-second effects); use finite timing proportional to the selected speed and preserve Stop/reduced-motion/print behavior.
+
+### DCB-E21 Standalone cards and text delivery
+
+Release: Post-MVP. Send private free/premium cards and reviewed external gifts without a card box or account, with SMS delivery and guest purchase support.
+
+- **DCB-E21-S01 Verify an account-free sender and retain contact details** — Post-MVP. As a visitor, I want verify an account-free sender and retain contact details so that I can send a private greeting without creating a card box or account.
+  - Collect sender name, email and verified US mobile number with transactional-SMS notice; no password or account required.
+  - Use expiring HttpOnly sender sessions, CSRF, keyed contact hashes, encrypted personal data, bounded OTP guesses and durable SMS quotas.
+  - Sender receipt capability restores only its own delivery; matching an email/phone never links unrelated customer records.
+- **DCB-E21-S02 Compose and receive a standalone private card** — Post-MVP. As a visitor, I want compose and receive a standalone private card so that I can send a private greeting without creating a card box or account.
+  - Reuse card templates, native editing, GIFs and free/manual flow without an event, card box, QR or login.
+  - Create one canonical note plus bounded design; recipient and sender capabilities are distinct and unguessable.
+  - Only an explicit send queues recipient delivery; revocation and private artwork authorization are checked on every read.
+  - **Blocked by:** DCB-E21-S01
+- **DCB-E21-S03 Purchase standalone premium cards and support guest refunds** — Post-MVP. As a visitor, I want purchase standalone premium cards and support guest refunds so that I can send a private greeting without creating a card box or account.
+  - Offer free and $4.99 premium choices before send using existing Stripe sandbox price and hosted collection.
+  - Verify provider state, exact order/attempt/amount and replay-safe events; return URLs never grant payment.
+  - Retain encrypted buyer contact snapshot, order/payment references and refund requests; operator refunds require fresh authentication and refund original method.
+  - Full refunds/disputes remove the premium finish without deleting the personal note. External gifts are never refunded through product billing.
+  - **Blocked by:** DCB-E21-S02
+- **DCB-E21-S04 Deliver one-time card texts with a durable outbox** — Post-MVP. As a visitor, I want deliver one-time card texts with a durable outbox so that I can send a private greeting without creating a card box or account.
+  - Provide a local DEV outbox and configurable Twilio adapter with exact owner setup instructions.
+  - Durably queue one consumer-initiated recipient invitation and sender receipt, with bounded attempts and truthful accepted/delivered/failed/uncertain states.
+  - Verify provider status/inbound signatures and callback URL, honor opt-outs, and do not add marketing or recurring texts.
+  - Unknown network outcomes do not automatically send duplicate messages; review/retry is explicit.
+  - **Blocked by:** DCB-E21-S01
+- **DCB-E21-S05 Review standalone external gifts by phone or handle** — Post-MVP. As a visitor, I want review standalone external gifts by phone or handle so that I can send a private greeting without creating a card box or account.
+  - Default to the recipient US mobile number; Cash App and Venmo optionally accept validated handles, Zelle accepts enrolled phone/email only.
+  - Show exact recipient/service/amount and require review; only documented fixed HTTPS routes or copy-and-open guidance are used.
+  - Persist unconfirmed handoff intent; neither sender reports, redirects nor SMS imply verified transfer. No funds custody or payment credentials.
+  - **Blocked by:** DCB-E21-S02
+- **DCB-E21-S06 Verify the standalone journey and document operations** — Post-MVP. As a visitor, I want verify the standalone journey and document operations so that I can send a private greeting without creating a card box or account.
+  - Cover free/premium, separate recipient browser, receipt recovery, refund/duplicate/out-of-order callbacks, opt-out, quotas and authorization failures.
+  - Exercise additive local/Worker migrations and preserve prior event/card/billing data and encryption keys.
+  - Check phone/keyboard/reduced-motion accessibility and offer an account only after the transaction.
+  - Update specs, ADR, reference documents and project stories; owner closes stories manually.
+  - **Blocked by:** DCB-E21-S03, DCB-E21-S04, DCB-E21-S05

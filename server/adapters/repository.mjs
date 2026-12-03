@@ -16,24 +16,35 @@ const workspaceGroups = ["events", "entries", "gifts"];
 function decodeWorkspaceCursor(value) {
   if (value === undefined || value === "") return null;
   if (value === "end") return "end";
-  if (typeof value !== "string" || value.length > 400 || !/^[A-Za-z0-9_-]+$/.test(value))
+  if (
+    typeof value !== "string" ||
+    value.length > 400 ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  )
     fail(422, "Choose a valid workspace page.");
   try {
-    const decoded = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
+    const decoded = JSON.parse(
+      Buffer.from(value, "base64url").toString("utf8"),
+    );
     if (
-      !Array.isArray(decoded) || decoded.length !== 2 ||
+      !Array.isArray(decoded) ||
+      decoded.length !== 2 ||
       typeof decoded[0] !== "string" ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(decoded[0]) ||
       !Number.isFinite(Date.parse(decoded[0])) ||
-      typeof decoded[1] !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(decoded[1])
-    ) throw new Error();
+      typeof decoded[1] !== "string" ||
+      !/^[A-Za-z0-9_-]{1,100}$/.test(decoded[1])
+    )
+      throw new Error();
     return decoded;
   } catch {
     fail(422, "Choose a valid workspace page.");
   }
 }
 function encodeWorkspaceCursor(row) {
-  return Buffer.from(JSON.stringify([row.created_at, row.id])).toString("base64url");
+  return Buffer.from(JSON.stringify([row.created_at, row.id])).toString(
+    "base64url",
+  );
 }
 export class ReviewRepository {
   constructor(
@@ -57,11 +68,21 @@ export class ReviewRepository {
     this.db.exec(
       "CREATE TABLE IF NOT EXISTS review_schema_versions (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
     );
-    migrations.forEach((sql, index) => {
+    // Explicit IDs let concurrent additive migrations reserve distinct versions;
+    // existing string entries retain their original sequential numbering.
+    migrations.forEach((entry, index) => {
+      const { version, sql } =
+        typeof entry === "string" ? { version: index + 1, sql: entry } : entry;
+      if (
+        !Number.isSafeInteger(version) ||
+        version < 1 ||
+        typeof sql !== "string"
+      )
+        throw new Error("Invalid migration descriptor");
       if (
         !this.one(
           "SELECT 1 FROM review_schema_versions WHERE version=?",
-          index + 1,
+          version,
         )
       )
         this.transaction(() => this.db.exec(sql));
@@ -332,30 +353,67 @@ export class ReviewRepository {
     );
   }
   workspace(host, cursors = {}) {
-    if (!cursors || typeof cursors !== "object" || Array.isArray(cursors) ||
-      Object.keys(cursors).some((key) => !workspaceGroups.includes(key)))
+    if (
+      !cursors ||
+      typeof cursors !== "object" ||
+      Array.isArray(cursors) ||
+      Object.keys(cursors).some((key) => !workspaceGroups.includes(key))
+    )
       fail(422, "Choose a valid workspace page.");
     const definitions = {
-      events: { from: "events e", where: "e.owner_id=?", alias: "e", limit: 100, map: (row) => this.event(row) },
-      entries: { from: "cards c JOIN events e ON e.id=c.event_id", where: "e.owner_id=? AND c.delivery_state='delivered' AND c.removed_at IS NULL", alias: "c", limit: 1000, map: (row) => this.card(row) },
-      gifts: { from: "gift_intents g JOIN events e ON e.id=g.event_id", where: "e.owner_id=?", alias: "g", limit: 1000, map: (row) => this.gift(row) },
+      events: {
+        from: "events e",
+        where: "e.owner_id=?",
+        alias: "e",
+        limit: 100,
+        map: (row) => this.event(row),
+      },
+      entries: {
+        from: "cards c JOIN events e ON e.id=c.event_id",
+        where:
+          "e.owner_id=? AND c.delivery_state='delivered' AND c.removed_at IS NULL",
+        alias: "c",
+        limit: 1000,
+        map: (row) => this.card(row),
+      },
+      gifts: {
+        from: "gift_intents g JOIN events e ON e.id=g.event_id",
+        where: "e.owner_id=?",
+        alias: "g",
+        limit: 1000,
+        map: (row) => this.gift(row),
+      },
     };
-    const pages = {}, totals = {}, next = {};
+    const pages = {},
+      totals = {},
+      next = {};
     for (const group of workspaceGroups) {
       const { from, where, alias, limit, map } = definitions[group];
       const cursor = decodeWorkspaceCursor(cursors[group]);
-      totals[group] = this.one(`SELECT count(*) AS n FROM ${from} WHERE ${where}`, host.id).n;
+      totals[group] = this.one(
+        `SELECT count(*) AS n FROM ${from} WHERE ${where}`,
+        host.id,
+      ).n;
       if (cursor === "end") {
         pages[group] = [];
         next[group] = null;
         continue;
       }
-      const after = cursor ? ` AND (${alias}.created_at < ? OR (${alias}.created_at = ? AND ${alias}.id < ?))` : "";
-      const values = cursor ? [host.id, cursor[0], cursor[0], cursor[1]] : [host.id];
-      const rows = this.all(`SELECT ${alias}.* FROM ${from} WHERE ${where}${after} ORDER BY ${alias}.created_at DESC,${alias}.id DESC LIMIT ?`, ...values, limit + 1);
+      const after = cursor
+        ? ` AND (${alias}.created_at < ? OR (${alias}.created_at = ? AND ${alias}.id < ?))`
+        : "";
+      const values = cursor
+        ? [host.id, cursor[0], cursor[0], cursor[1]]
+        : [host.id];
+      const rows = this.all(
+        `SELECT ${alias}.* FROM ${from} WHERE ${where}${after} ORDER BY ${alias}.created_at DESC,${alias}.id DESC LIMIT ?`,
+        ...values,
+        limit + 1,
+      );
       const page = rows.slice(0, limit);
       pages[group] = page.map(map);
-      next[group] = rows.length > limit ? encodeWorkspaceCursor(page.at(-1)) : null;
+      next[group] =
+        rows.length > limit ? encodeWorkspaceCursor(page.at(-1)) : null;
     }
     return {
       version: 1,
@@ -376,16 +434,27 @@ export class ReviewRepository {
     };
   }
   exportCardsPage(eventId, after, limit = 500) {
-    const eligible = "event_id=? AND delivery_state='delivered' AND removed_at IS NULL AND hidden=0";
-    const total = this.one(`SELECT count(*) AS n FROM cards WHERE ${eligible}`, eventId).n;
-    const condition = after ? " AND (created_at > ? OR (created_at = ? AND id > ?))" : "";
+    const eligible =
+      "event_id=? AND delivery_state='delivered' AND removed_at IS NULL AND hidden=0";
+    const total = this.one(
+      `SELECT count(*) AS n FROM cards WHERE ${eligible}`,
+      eventId,
+    ).n;
+    const condition = after
+      ? " AND (created_at > ? OR (created_at = ? AND id > ?))"
+      : "";
     const values = after ? [eventId, after[0], after[0], after[1]] : [eventId];
-    const rows = this.all(`SELECT * FROM cards WHERE ${eligible}${condition} ORDER BY created_at,id LIMIT ?`, ...values, limit + 1);
+    const rows = this.all(
+      `SELECT * FROM cards WHERE ${eligible}${condition} ORDER BY created_at,id LIMIT ?`,
+      ...values,
+      limit + 1,
+    );
     const page = rows.slice(0, limit);
     return {
       entries: page.map((row) => this.card(row)),
       total,
-      next: rows.length > limit ? [page.at(-1).created_at, page.at(-1).id] : null,
+      next:
+        rows.length > limit ? [page.at(-1).created_at, page.at(-1).id] : null,
     };
   }
   seed() {

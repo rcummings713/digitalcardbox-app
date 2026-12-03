@@ -30,7 +30,8 @@
       "AI_CARDS_ENABLED": "true",
       "BILLING_ENABLED": "true",
       "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
-      "BILLING_RETURN_ORIGIN": "https://feature-compact-mobile-lay-b2925a1b-digitalcardbox-app-dev.rcummings71300.workers.dev",
+      "DCB_PREVIEW_BASE_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
+      "DCB_SMS_MODE": "outbox",
     },
     "durable_objects": {
       "bindings": [{ "name": "REVIEW", "class_name": "ReviewStore" }],

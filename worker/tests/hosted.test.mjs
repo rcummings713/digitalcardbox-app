@@ -7,6 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { createDesign } from "../../src/modules/design/contracts.ts";
 import { Agent, card } from "../../server/tests/helpers.mjs";
 
 test(
@@ -32,6 +33,8 @@ test(
       directory,
       "--var",
       "DCB_LOCAL_TEST:true",
+      "--var",
+      "DCB_SMS_MODE:outbox",
       "--var",
       "STRIPE_SECRET_KEY:sk_test_worker_fixture_only",
       "--var",
@@ -197,6 +200,74 @@ test(
         );
       },
     );
+    let standalone;
+    const directSender = new Agent(base);
+    await t.test(
+      "Worker persists an account-free private card and its scoped outbox without an event",
+      async () => {
+        await directSender.call("/api/direct/session");
+        assert.equal(
+          (
+            await directSender.call("/api/direct/verification", "POST", {
+              phone: "+12025551234",
+              smsConsent: true,
+            })
+          ).status,
+          422,
+          "Hosted outbox rejects non-reserved phones",
+        );
+        const codeRequest = await directSender.call(
+          "/api/direct/verification",
+          "POST",
+          { phone: "+12025550121", smsConsent: true },
+        );
+        assert.equal(codeRequest.status, 200, JSON.stringify(codeRequest.data));
+        const out = await directSender.call("/api/direct/outbox");
+        const code = out.data.messages[0].body.match(/code: (\d{6})/)[1];
+        assert.equal(
+          (
+            await directSender.call(
+              "/api/direct/verification/confirm",
+              "POST",
+              { challengeId: codeRequest.data.challengeId, code },
+            )
+          ).status,
+          200,
+        );
+        const created = await directSender.call("/api/direct/cards", "POST", {
+          requestKey: "worker-direct-card",
+          sender: { name: "Alex Rivera", email: "alex@example.test" },
+          recipient: { name: "Sam", phone: "+12025550122" },
+          design: createDesign("card", "Birthday", "studio-cherry-v1"),
+          gift: null,
+          privacyConsent: true,
+          personalDelivery: true,
+        });
+        assert.equal(created.status, 201, JSON.stringify(created.data));
+        const sent = await directSender.call(
+          "/api/direct/cards/" + created.data.card.id + "/send",
+          "POST",
+          { confirmed: true },
+        );
+        assert.equal(sent.status, 200, JSON.stringify(sent.data));
+        standalone = sent.data.card;
+        const received = await stranger.call(
+          "/api/direct/received/" + standalone.cardPath.split("/").pop(),
+        );
+        assert.equal(received.status, 200);
+        assert.equal(received.data.senderName, "Alex Rivera");
+        assert.equal(received.data.sender, undefined);
+        assert.equal(
+          (await stranger.call("/api/direct/cards/" + standalone.id)).status,
+          401,
+        );
+        const page = await fetch(base + standalone.cardPath);
+        assert.equal(
+          page.headers.get("x-robots-tag"),
+          "noindex, nofollow, noarchive",
+        );
+      },
+    );
     const billingEvent = JSON.stringify({
       id: "evt_worker_billing_probe",
       type: "test.billing.probe",
@@ -229,6 +300,20 @@ test(
         await stop();
         await start();
         assert.equal((await (await postBillingEvent()).json()).repeated, true);
+        assert.equal(
+          (
+            await stranger.call(
+              "/api/direct/received/" + standalone.cardPath.split("/").pop(),
+            )
+          ).status,
+          200,
+        );
+        assert.equal(
+          (await directSender.call("/api/direct/outbox")).data.messages.filter(
+            (m) => m.kind !== "verification",
+          ).length,
+          2,
+        );
         assert.equal(
           (await guest.call("/api/invitations/" + event.token)).status,
           200,

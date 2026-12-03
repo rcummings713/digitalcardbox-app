@@ -1,0 +1,149 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { fail } from "./domain/events.mjs";
+export function smsOptions(env = {}, hosted = false) {
+  return {
+    mode: env.DCB_SMS_MODE || (hosted ? "off" : "outbox"),
+    accountSid: env.TWILIO_ACCOUNT_SID || "",
+    authToken: env.TWILIO_AUTH_TOKEN || "",
+    messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID || "",
+    publicOrigin: env.DCB_SMS_PUBLIC_ORIGIN || "",
+    viralApproved: env.DCB_SMS_VIRAL_APPROVED === "true",
+    testRecipientsOnly: hosted,
+  };
+}
+export class SmsProvider {
+  constructor({
+    mode = "off",
+    accountSid = "",
+    authToken = "",
+    messagingServiceSid = "",
+    publicOrigin = "",
+    viralApproved = false,
+    testRecipientsOnly = false,
+    fetcher = (...a) => fetch(...a),
+  } = {}) {
+    Object.assign(this, {
+      mode,
+      accountSid,
+      authToken,
+      messagingServiceSid,
+      viralApproved,
+      testRecipientsOnly,
+      fetcher,
+    });
+    try {
+      const u = new URL(publicOrigin);
+      if (
+        u.origin === publicOrigin &&
+        !u.username &&
+        !u.password &&
+        (u.protocol === "https:" ||
+          (u.protocol === "http:" &&
+            ["localhost", "127.0.0.1"].includes(u.hostname)))
+      )
+        this.origin = u.origin;
+    } catch {}
+  }
+  get credentialsConfigured() {
+    return (
+      /^AC[a-fA-F0-9]{32}$/.test(this.accountSid) &&
+      this.authToken.length >= 20 &&
+      /^MG[a-fA-F0-9]{32}$/.test(this.messagingServiceSid) &&
+      !!this.origin
+    );
+  }
+  get configured() {
+    return (
+      this.mode === "outbox" ||
+      (this.mode === "twilio" &&
+        this.credentialsConfigured &&
+        this.viralApproved)
+    );
+  }
+  async send(to, body, id) {
+    if (!this.configured)
+      fail(
+        503,
+        "Text delivery needs the site owner’s SMS setup.",
+        "sms_unavailable",
+      );
+    if (this.mode === "outbox")
+      return { sid: "OUTBOX_" + id.replaceAll("-", ""), state: "accepted" };
+    let response;
+    try {
+      response = await this.fetcher(
+        `https://api.twilio.com/2010-04-01/Accounts/${this.accountSid}/Messages.json`,
+        {
+          method: "POST",
+          redirect: "manual",
+          headers: {
+            Authorization:
+              "Basic " +
+              Buffer.from(this.accountSid + ":" + this.authToken).toString(
+                "base64",
+              ),
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            To: to,
+            MessagingServiceSid: this.messagingServiceSid,
+            Body: body,
+            StatusCallback: this.origin + "/api/direct/sms/status/" + id,
+          }).toString(),
+          signal: AbortSignal.timeout(10000),
+        },
+      );
+    } catch {
+      return { state: "uncertain", errorCode: "network_outcome_unknown" };
+    }
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      return { state: "uncertain", errorCode: "unexpected_redirect" };
+    }
+    const raw = await response.text();
+    if (raw.length > 32768)
+      return { state: "uncertain", errorCode: "unexpected_response" };
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return { state: "uncertain", errorCode: "unexpected_response" };
+    }
+    if (!response.ok)
+      return {
+        state: response.status >= 500 ? "uncertain" : "failed",
+        errorCode: String(data.code || "provider_rejected").slice(0, 80),
+      };
+    if (!/^SM[a-fA-F0-9]{32}$/.test(data.sid || ""))
+      return { state: "uncertain", errorCode: "missing_message_reference" };
+    return { sid: data.sid, state: "accepted" };
+  }
+  verify(path, params, signature) {
+    if (
+      !this.credentialsConfigured ||
+      typeof signature !== "string" ||
+      signature.length > 100
+    )
+      fail(403, "Invalid message-provider signature.");
+    const input =
+      this.origin +
+      path +
+      Object.keys(params)
+        .sort()
+        .map((k) => k + params[k])
+        .join("");
+    const actual = createHmac("sha1", this.authToken)
+      .update(input)
+      .digest("base64");
+    const a = Buffer.from(actual),
+      b = Buffer.from(signature);
+    if (a.length !== b.length || !timingSafeEqual(a, b))
+      fail(403, "Invalid message-provider signature.");
+    if (
+      params.AccountSid !== this.accountSid ||
+      (params.MessagingServiceSid &&
+        params.MessagingServiceSid !== this.messagingServiceSid)
+    )
+      fail(403, "Message provider does not match.");
+  }
+}

@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+const reviewUiPort = process.env.DCB_UI_TEST_PORT || "4174";
 export default defineConfig({
   testDir: "./tests",
   outputDir: "test-results/ui",
@@ -9,7 +10,7 @@ export default defineConfig({
   timeout: 45000,
   reporter: "list",
   use: {
-    baseURL: process.env.UI_BASE_URL || "http://127.0.0.1:4174",
+    baseURL: process.env.UI_BASE_URL || `http://127.0.0.1:${reviewUiPort}`,
     headless: true,
     launchOptions:
       process.platform === "darwin"
@@ -24,8 +25,8 @@ export default defineConfig({
   webServer: process.env.UI_BASE_URL
     ? undefined
     : {
-        command: "npm run dev:ui -- --host 127.0.0.1 --port 4174 --strictPort",
-        url: "http://127.0.0.1:4174",
+        command: `npm run dev:ui -- --host 127.0.0.1 --port ${reviewUiPort} --strictPort`,
+        url: `http://127.0.0.1:${reviewUiPort}`,
         reuseExistingServer: !process.env.CI,
       },
 });
