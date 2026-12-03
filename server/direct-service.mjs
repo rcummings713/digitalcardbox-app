@@ -510,6 +510,9 @@ export class DirectService {
         );
       const fictional =
         this.sms.mode === "outbox" ||
+        fakePhone(
+          JSON.parse(this.repo.decrypt(c.recipient_ciphertext)).phone,
+        ) ||
         (g.kind === "phone"
           ? fakePhone(g.identifier)
           : fictionalIdentifier(g.service, g.identifier));

@@ -359,6 +359,7 @@ test("phone/handle gifts require an exact review and never create or imply a tra
   const real = await create(
     f.host,
     payload({
+      recipient: { name: "Reviewed recipient", phone: "+12025551234" },
       gift: {
         service: "Venmo",
         kind: "handle",
@@ -385,6 +386,26 @@ test("phone/handle gifts require an exact review and never create or imply a tra
   assert.equal(
     liveService.handoff(session, real.id, { revision: 1 }).url,
     "https://venmo.com/u/Known-Recipient",
+  );
+  const fakeHandle = await create(
+    f.host,
+    payload({
+      gift: {
+        service: "Venmo",
+        kind: "handle",
+        identifier: "Known-Recipient",
+        amountMinor: 1234,
+      },
+    }),
+  );
+  await f.host.call(`/api/direct/cards/${fakeHandle.id}/review-gift`, "POST", {
+    revision: 1,
+    confirmed: true,
+  });
+  assert.equal(
+    liveService.handoff(session, fakeHandle.id, { revision: 1 }).url,
+    null,
+    "A fictional SMS recipient stays a preview even with a real handle",
   );
   assert.equal(url.data.status, "unconfirmed");
   assert.equal(f.repo.one("SELECT count(*) AS n FROM gift_intents").n, 0);

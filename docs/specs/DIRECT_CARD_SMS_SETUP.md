@@ -57,6 +57,13 @@ without paying must not send it. See PRODUCT_CHECKOUT.md for refund/dispute test
 
 ## Connect actual text delivery with Twilio
 
+The published `feature/standalone-cards-sms` preview deliberately uses the DEV
+outbox. Adding Twilio credentials does not change that preview setting. For real
+text tests, integrate this feature into stable DEV alongside the concurrent
+payment work, deploy it, and set `DCB_SMS_MODE=twilio` plus the settings below on
+that DEV Worker. Keep its callback/public origin exactly aligned with the test
+website. Customer PROD remains a separate owner-approved release.
+
 An SMS account/sending number is not provisioned automatically. The owner must
 complete provider registration and pay the provider's current number/message
 fees. This work does not buy a number or send real messages without configuration.
