@@ -1,13 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { fail } from "./domain/events.mjs";
 export function smsOptions(env = {}, hosted = false) {
+  const mode =
+    env.DCB_SMS_MODE || (!hosted || env.DCB_ENV === "dev" ? "outbox" : "off");
   return {
-    mode:
-      env.DCB_SMS_MODE || (!hosted || env.DCB_ENV === "dev" ? "outbox" : "off"),
+    mode,
     accountSid: env.TWILIO_ACCOUNT_SID || "",
     authToken: env.TWILIO_AUTH_TOKEN || "",
     messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID || "",
-    publicOrigin: env.DCB_SMS_PUBLIC_ORIGIN || "",
+    publicOrigin:
+      env.DCB_SMS_PUBLIC_ORIGIN ||
+      (hosted && mode === "outbox"
+        ? env.DCB_AUTH_ORIGIN || env.BILLING_RETURN_ORIGIN || ""
+        : ""),
     viralApproved: env.DCB_SMS_VIRAL_APPROVED === "true",
     testRecipientsOnly: hosted,
   };
