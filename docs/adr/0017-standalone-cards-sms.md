@@ -72,3 +72,9 @@ payment-wallet migration 009. Loaders accept explicit version/SQL descriptors,
 check each version independently, and preserve existing keys/data. A missing
 reserved 009 is not a placeholder or a reason to renumber an applied migration;
 when the payment branch is combined, its 009 can apply independently of 010.
+
+Hosted DEV defaults to the reserved-number outbox until SMS is explicitly
+configured; other hosted environments default to delivery off. Stable DEV reuses
+its existing Stripe sandbox and webhook, while previews retain separate secrets
+and storage. Promotion updates the remote DEV branch and preserves concurrent
+uncommitted payment-method work in the other checkout.

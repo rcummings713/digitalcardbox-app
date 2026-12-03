@@ -5,7 +5,7 @@ import { Agent, setup } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
 import { createDesign } from "../../src/modules/design/contracts.ts";
 import { DirectService } from "../direct-service.mjs";
-import { SmsProvider } from "../sms-provider.mjs";
+import { SmsProvider, smsOptions } from "../sms-provider.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
 async function verified(agent, phone = "+12025550121") {
   assert.equal((await agent.call("/api/direct/session")).status, 200);
@@ -1023,5 +1023,16 @@ test("a paid card remains recorded while SMS is paused and an authorized resume 
     f.repo.one("SELECT state FROM direct_sms_outbox WHERE kind='purchase'")
       .state,
     "accepted",
+  );
+});
+
+test("hosted DEV defaults to a reserved-number outbox while other hosted environments require explicit SMS configuration", () => {
+  assert.equal(smsOptions({ DCB_ENV: "dev" }, true).mode, "outbox");
+  assert.equal(smsOptions({ DCB_ENV: "dev" }, true).testRecipientsOnly, true);
+  assert.equal(smsOptions({ DCB_ENV: "prod" }, true).mode, "off");
+  assert.equal(smsOptions({}, true).mode, "off");
+  assert.equal(
+    smsOptions({ DCB_ENV: "dev", DCB_SMS_MODE: "twilio" }, true).mode,
+    "twilio",
   );
 });

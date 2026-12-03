@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { fail } from "./domain/events.mjs";
 export function smsOptions(env = {}, hosted = false) {
   return {
-    mode: env.DCB_SMS_MODE || (hosted ? "off" : "outbox"),
+    mode:
+      env.DCB_SMS_MODE || (!hosted || env.DCB_ENV === "dev" ? "outbox" : "off"),
     accountSid: env.TWILIO_ACCOUNT_SID || "",
     authToken: env.TWILIO_AUTH_TOKEN || "",
     messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID || "",

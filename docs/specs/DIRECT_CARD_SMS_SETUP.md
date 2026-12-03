@@ -42,7 +42,7 @@ All outbox gift handoffs remain previews.
    cannot reveal another card or silently link accounts by matching email.
 
 For premium tests, use the existing Stripe DEV setup and `STRIPE_PRICE_PREMIUM_CARD`.
-After integration into stable DEV, the same existing `/api/billing/stripe/webhook`
+In stable DEV, the same existing `/api/billing/stripe/webhook`
 handles both event and standalone orders; no second product is needed. A feature
 preview has its own records: signed Stripe events must reach that preview to
 update it in the background. A destination pointing at stable DEV cannot settle
@@ -57,12 +57,17 @@ without paying must not send it. See PRODUCT_CHECKOUT.md for refund/dispute test
 
 ## Connect actual text delivery with Twilio
 
-The published `feature/standalone-cards-sms` preview deliberately uses the DEV
-outbox. Adding Twilio credentials does not change that preview setting. For real
-text tests, integrate this feature into stable DEV alongside the concurrent
-payment work, deploy it, and set `DCB_SMS_MODE=twilio` plus the settings below on
-that DEV Worker. Keep its callback/public origin exactly aligned with the test
-website. Customer PROD remains a separate owner-approved release.
+Stable DEV and the published feature preview default to the DEV outbox. Stable
+DEV uses the existing Stripe sandbox configuration and webhook; no replacement
+Stripe account or product is needed. The isolated feature preview has separate
+secrets/storage, so use stable DEV for the full existing sandbox checkout.
+
+For real text tests, set `DCB_SMS_MODE=twilio` and the settings below on the DEV
+Worker. Keep its callback/public origin exactly aligned with the test website.
+Store settings in the deployed configuration or as Worker Secrets so a later
+Wrangler deployment does not discard dashboard-only plain variables. The
+feature preview deliberately keeps `previews.vars.DCB_SMS_MODE=outbox`.
+Customer PROD remains a separate owner-approved release.
 
 An SMS account/sending number is not provisioned automatically. The owner must
 complete provider registration and pay the provider's current number/message
