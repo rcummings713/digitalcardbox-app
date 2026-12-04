@@ -26,6 +26,25 @@ export function SignIn({
   }
   if (
     configuration.hosted &&
+    !configuration.reviewSessions &&
+    (next.startsWith("/admin") ||
+      new URLSearchParams(location.search).get("access") === "operator")
+  )
+    return (
+      <section className="panel sign-in-panel">
+        <p className="eyebrow">Protected operations</p>
+        <h1>Administrator access</h1>
+        <p>
+          Production administration is available only through the business’s
+          protected provider consoles. Contact the application owner for access.
+        </p>
+        <Link className="secondary" to="/">
+          Return home
+        </Link>
+      </section>
+    );
+  if (
+    configuration.hosted &&
     !next.startsWith("/admin") &&
     new URLSearchParams(location.search).get("access") !== "operator" &&
     (!account || (!account.registered && account.role !== "operator"))

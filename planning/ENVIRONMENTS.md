@@ -1,5 +1,7 @@
 # Deployment environments and solo release workflow
 
+4 December: connected UI/API builds now promote through DEV → TEST → guarded PROD, with separate durable namespaces and unchanged owner approval. [Production setup](../docs/specs/PRODUCTION_SETUP.md) and [ADR 0018](../docs/adr/0018-environment-promotion-and-recovery.md) supersede the historical static-only/no-PROD-authorization statements below. Production customer intake remains gated; the original DEV namespace/key are preserved. New R2 provisioning needs owner activation and a private app-specific bucket; do not broaden CI tokens without a concrete API permission failure.
+
 The setup follows [ADR 0006](../docs/adr/0006-deployment-environments.md). Both the stable `dev` branch and feature DEV routes build the connected UI and deploys `wrangler.dev.jsonc` with a private SQLite-backed Durable Object under ADR 0009. TEST/PROD retain their previous static review route; their production backend/identity decisions are not part of this DEV change. `npm run dev` retains the Node SQLite adapter for local review.
 
 | Environment | Source | URL |

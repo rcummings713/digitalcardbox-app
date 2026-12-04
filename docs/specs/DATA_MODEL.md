@@ -1,5 +1,7 @@
 # Database design and module ownership
 
+4 December storage update: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) retains the implemented relational SQLite Durable Object adapter for this bounded release. DEV keeps its exact namespace/object/key; TEST and PROD have independent namespaces. PROD uses an externally escrowed field key, encrypted private R2 snapshots and an isolated restore verifier; intake is guarded by setup/recovery checks. The PostgreSQL dictionary below remains a future design contract, not an installed schema or completed #63–65 acceptance. [Production setup](PRODUCTION_SETUP.md); [recovery/limits](BACKUP_RECOVERY.md).
+
 15 November DEV hardening: migration 008 adds nullable `host_sessions.authenticated_at`; prior sessions keep ordinary access but require password confirmation for sensitive retrieval/mutation. Tokens, accepted content, billing records and encryption keys are preserved. The adapter repairs existing gift-first event locks idempotently, prunes only unreferenced expired studio sessions, exposes bounded workspace pages, and uses authenticated five-minute export continuation. This is not installation of the PostgreSQL schema or the production export/retention contracts below. [ADR 0015](../adr/0015-security-remediation.md) records the exact compatibility boundary.
 
 **Version:** 13 October 2026. **Decision:** [ADR 0005](../adr/0005-database-design.md).

@@ -24,3 +24,6 @@ When an implementation detail changes, update the relevant spec, ADR, affected r
 - [Stripe sandbox product checkout and exact key setup](specs/PRODUCT_CHECKOUT.md); [ADR 0012](adr/0012-product-checkout-sandbox.md) records isolated DEV scope and refund/access policy.
 
 - [Standalone cards and text delivery](specs/DIRECT_CARD_SMS_SETUP.md) — no-account flow, SMS setup, customer support and sandbox purchase/refund tests.
+
+- [Production setup and exact provider configuration](specs/PRODUCTION_SETUP.md).
+- [Persistent storage, encrypted backups and recovery](specs/BACKUP_RECOVERY.md); [ADR 0018](adr/0018-environment-promotion-and-recovery.md).

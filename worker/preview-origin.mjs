@@ -1,7 +1,8 @@
 // Explicitly configured DEV previews may return to their own published hostname.
 // Other hosts, arbitrary domains and live SMS callback origins remain pinned.
 export function approvedPreviewOrigin(env, value) {
-  if (env.DCB_ENV !== "dev" || !env.DCB_PREVIEW_BASE_ORIGIN) return null;
+  if (!["dev", "test"].includes(env.DCB_ENV) || !env.DCB_PREVIEW_BASE_ORIGIN)
+    return null;
   try {
     const base = new URL(env.DCB_PREVIEW_BASE_ORIGIN),
       url = new URL(value);

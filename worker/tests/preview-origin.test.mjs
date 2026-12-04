@@ -22,3 +22,10 @@ test("DEV preview returns are limited to the configured Worker and account hostn
   assert.equal(approvedPreviewOrigin({ ...env, DCB_ENV: "prod" }, good), null);
   assert.equal(approvedPreviewOrigin({ DCB_ENV: "dev" }, good), null);
 });
+test("TEST previews are pinned to the TEST Worker and never reuse DEV return hosts", () => {
+  const env = { DCB_ENV: "test", DCB_PREVIEW_BASE_ORIGIN: "https://digitalcardbox-app-test.owner.workers.dev" };
+  const origin = "https://release-candidate-12345678-digitalcardbox-app-test.owner.workers.dev";
+  assert.equal(approvedPreviewOrigin(env, origin + "/checkout/return"), origin);
+  assert.equal(approvedPreviewOrigin(env, origin.replace("-app-test", "-app-dev")), null);
+  assert.equal(approvedPreviewOrigin({ ...env, DCB_ENV: "prod" }, origin), null);
+});

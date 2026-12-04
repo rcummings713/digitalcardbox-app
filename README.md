@@ -1,5 +1,11 @@
 # TheDigitalCardBox
 
+Production release setup, persistent storage and provider prerequisites are in
+[PRODUCTION_SETUP.md](docs/specs/PRODUCTION_SETUP.md); recovery/limits are in
+[BACKUP_RECOVERY.md](docs/specs/BACKUP_RECOVERY.md). DEV/TEST use sandbox billing;
+guarded PROD requires isolated credentials, backups and owner acceptance before
+customer intake. Normal deployments preserve each stable environment's data.
+
 Security: the [15 November remediation record](docs/security/SECURITY_REMEDIATION_2026-11-15.md) tracks the six confirmed defect fixes, CI/dependency/header hardening and production requirements that remain open. [ADR 0015](docs/adr/0015-security-remediation.md) records authentication freshness, private draft storage, complete export retrieval and migration compatibility.
 
 Digital cards, private event invitations and two event-book styles. Current work

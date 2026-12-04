@@ -8,7 +8,7 @@ export interface PurchaseOrder {
   status: string;
   entitled: boolean;
   refundedMinor: number;
-  testMode: true;
+  testMode: boolean;
   snapshot?: {
     included_count: number;
     revision: number;
@@ -17,7 +17,7 @@ export interface PurchaseOrder {
   };
 }
 export interface BillingConfiguration {
-  testMode: true;
+  testMode: boolean;
   configured: boolean;
   enabled: boolean;
   premiumCards: boolean;

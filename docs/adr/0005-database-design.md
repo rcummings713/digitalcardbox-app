@@ -1,5 +1,7 @@
 # ADR 0005 Managed PostgreSQL and module-owned relational data
 
+4 December 2026: [ADR 0018](0018-environment-promotion-and-recovery.md) supersedes the PostgreSQL provisioning choice for this bounded guarded release, retaining the implemented SQLite Durable Object adapter with isolated namespaces, external production keys and encrypted private R2 recovery snapshots. PostgreSQL remains a future option; its original stories/criteria are not marked complete. Domain/data ownership, authorization and recovery requirements remain.
+
 **Status:** Accepted for database design; provider/provisioning await the stack spike. **Date:** 13 October 2026.
 
 ## Context

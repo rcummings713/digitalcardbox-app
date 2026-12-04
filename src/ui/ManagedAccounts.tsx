@@ -109,8 +109,9 @@ export function ManagedAccounts({
       )}
       {!auth?.email && (
         <p role="status">
-          Email sign-in is temporarily unavailable. You can continue without
-          signing in.
+          {configuration.reviewSessions
+            ? "Email sign-in is temporarily unavailable. You can continue without signing in."
+            : "Account setup is temporarily unavailable. You can still explore the cards and invitations."}
         </p>
       )}
       <form onSubmit={submit}>
@@ -203,17 +204,19 @@ export function ManagedAccounts({
           </button>
         )}
       </div>
-      <div className="account-skip">
-        <button
-          className="secondary full"
-          disabled={busy}
-          onClick={async () => {
-            if (account || (await actions.startReview())) go(returnTo);
-          }}
-        >
-          Continue without signing in ↗
-        </button>
-      </div>
+      {configuration.reviewSessions && (
+        <div className="account-skip">
+          <button
+            className="secondary full"
+            disabled={busy}
+            onClick={async () => {
+              if (account || (await actions.startReview())) go(returnTo);
+            }}
+          >
+            Continue without signing in ↗
+          </button>
+        </div>
+      )}
       <p className="small">
         By continuing, you agree to our <Link to="/terms">terms</Link> and{" "}
         <Link to="/privacy">privacy notice</Link>.

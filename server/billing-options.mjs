@@ -1,6 +1,9 @@
 export function billingOptions(env, localOrigin = "") {
   return {
-    enabled: env.BILLING_ENABLED === "true",
+    enabled:
+      env.BILLING_ENABLED === "true" &&
+      (env.DCB_ENV !== "prod" || env.STRIPE_MODE === "live"),
+    liveMode: env.DCB_ENV === "prod" && env.STRIPE_MODE === "live",
     secretKey: env.STRIPE_SECRET_KEY || "",
     webhookSecret: env.STRIPE_WEBHOOK_SECRET || "",
     returnOrigin: env.BILLING_RETURN_ORIGIN || localOrigin,

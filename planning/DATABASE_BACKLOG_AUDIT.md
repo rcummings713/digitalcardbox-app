@@ -91,3 +91,6 @@ payment-wallet migration 009. Loaders accept explicit version/SQL descriptors,
 check each version independently, and preserve existing keys/data. A missing
 reserved 009 is not a placeholder or a reason to renumber an applied migration;
 when the payment branch is combined, its 009 can apply independently of 010.
+
+
+4 December guarded release: ADR 0018 records retaining the implemented relational Durable Object adapter with isolated TEST/PROD namespaces instead of a deployment-time PostgreSQL rewrite. #62–65 remain the existing foundation owners, with original PostgreSQL criteria explicitly unfulfilled. #54/#56 retain encryption/erasure/recovery ownership. External production field keys, private encrypted R2 snapshots and isolated native restore checks add evidence without closing those gates or creating a duplicate infrastructure epic.

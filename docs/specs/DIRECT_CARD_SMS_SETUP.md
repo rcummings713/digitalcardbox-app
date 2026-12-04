@@ -1,5 +1,7 @@
 # Standalone card and SMS setup
 
+4 December promotion: TEST has its own persistent store and explicitly reserved-number outbox; PROD has no outbox fallback or review login. PROD credentials, approved live SMS and live product billing are separate setup steps in [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md). The sandbox-only statements below describe DEV. Live product mode is explicitly PROD-only; gift transfers remain external. See [BACKUP_RECOVERY.md](BACKUP_RECOVERY.md) for persistence and outstanding production gates.
+
 3 December 2026 · DEV · Epic #108, stories #109–114.
 
 ## What is implemented

@@ -70,9 +70,13 @@ async function openCheckout(
     url.username ||
     url.password ||
     url.port ||
-    !/^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname)
+    !(
+      result.order.testMode
+        ? /^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/
+        : /^\/(?:[cg]\/)?pay\/cs_live_[A-Za-z0-9_]+$/
+    ).test(url.pathname)
   )
-    throw new Error("The test checkout link could not be verified.");
+    throw new Error("The checkout link could not be verified.");
   location.assign(url.href);
 }
 function OrderDetails({ order }: { order: PurchaseOrder }) {
@@ -199,7 +203,9 @@ export function PurchasePanel({
           : "Download a self-contained digital album with complete notes, retained artwork and animations, in editorial or collage style. Your basic CardVault and exports stay free. Physical printing and shipping are separate."}
       </p>
       <p className="purchase-test-label">
-        Stripe test mode · No real money is charged.
+        {billing.testMode
+          ? "Stripe test mode · No real money is charged."
+          : "Secure checkout by Stripe."}
       </p>
       {access?.active ? (
         <>
@@ -258,7 +264,7 @@ export function PurchasePanel({
                   }
                 }}
               >
-                {busy ? "Opening Stripe…" : "Continue to Stripe test checkout"}
+                {busy ? "Opening Stripe…" : "Continue to Stripe checkout"}
               </button>
               <button
                 className="text-link"
@@ -361,7 +367,9 @@ export function CheckoutReturn() {
       />
       <section className="panel purchase-panel">
         <p className="purchase-test-label">
-          Stripe test mode · No real money is charged.
+          {order?.testMode === false
+            ? "Secure checkout by Stripe."
+            : "Stripe test mode · No real money is charged."}
         </p>
         <p>
           Only a payment verified with Stripe unlocks a product. Returning here
@@ -449,7 +457,7 @@ export function CheckoutReturn() {
                     }
                   }}
                 >
-                  Return to Stripe test checkout
+                  Return to Stripe checkout
                 </button>
               )}
           </>

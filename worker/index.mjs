@@ -5,11 +5,20 @@ import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.
 import { AuthService, authOptions } from "../server/auth-service.mjs";
 import migration7 from "../server/migrations/007-managed-accounts-card-drafts.sql";
 import migration8 from "../server/migrations/008-recent-authentication.sql";
-import { BillingService } from "../server/billing-service.mjs";
+import { BillingService, supportedEvents } from "../server/billing-service.mjs";
+import { inspectStripeSetup } from "../server/billing-setup.mjs";
 import { billingOptions } from "../server/billing-options.mjs";
 import migration6 from "../server/migrations/006-product-checkout.sql";
 import { DurableObject } from "cloudflare:workers";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import {
+  authorizedOperations,
+  configuredKey,
+  healthyBackup,
+  productionConfiguration,
+  storeName,
+} from "./environment.mjs";
+import { decryptSnapshot, restoreSnapshot, writeBackup } from "./backup.mjs";
 import { ReviewRepository } from "../server/adapters/repository.mjs";
 import { createApiHandler } from "../server/http.mjs";
 import { MediaService } from "../server/media-service.mjs";
@@ -44,13 +53,26 @@ export class ReviewStore extends DurableObject {
     this.smsStorage = ctx.storage;
     this.environment = env;
     this.ready = ctx.blockConcurrencyWhile(async () => {
-      let key = await ctx.storage.get("invitationEncryptionKey");
-      if (!key) {
-        key = randomBytes(32);
-        await ctx.storage.put("invitationEncryptionKey", key);
+      let key;
+      if (env.DCB_ENV === "prod") {
+        if (!configuredKey(env.DCB_DATA_ENCRYPTION_KEY))
+          throw new Error("production_data_key_missing");
+        key = Buffer.from(env.DCB_DATA_ENCRYPTION_KEY, "hex");
+        const fingerprint = createHash("sha256").update(key).digest("hex");
+        const previous = await ctx.storage.get("dataKeyFingerprint");
+        if (previous && previous !== fingerprint)
+          throw new Error("production_data_key_mismatch");
+        await ctx.storage.put("dataKeyFingerprint", fingerprint);
+      } else {
+        key = await ctx.storage.get("invitationEncryptionKey");
+        if (!key) {
+          key = randomBytes(32);
+          await ctx.storage.put("invitationEncryptionKey", key);
+        }
       }
       this.repo = new ReviewRepository(new DurableSqlite(ctx.storage), {
         key: Buffer.from(key),
+        seed: env.DCB_ENV !== "prod",
         migrations: [
           migration1,
           migration2,
@@ -65,6 +87,20 @@ export class ReviewStore extends DurableObject {
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
       });
+      if (env.DCB_ENV === "prod")
+        this.repo.transaction(() => {
+          for (const flag of [
+            "gifts",
+            "gifs",
+            "assistance",
+            "books",
+            "newEvents",
+          ])
+            this.repo.run(
+              "INSERT OR IGNORE INTO flags(key,enabled) VALUES(?,1)",
+              flag,
+            );
+        });
       this.media = new MediaService(this.repo, {
         apiKey: env.OPENAI_API_KEY || "",
         aiEnabled: env.AI_CARDS_ENABLED === "true",
@@ -73,6 +109,8 @@ export class ReviewStore extends DurableObject {
       this.handler = createApiHandler(this.repo, {
         secureCookies: env.DCB_LOCAL_TEST !== "true",
         hosted: true,
+        reviewSessions: env.DCB_ENV !== "prod",
+        production: env.DCB_ENV === "prod",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
           smsOptions: smsOptions(env, true),
@@ -93,6 +131,55 @@ export class ReviewStore extends DurableObject {
         await ctx.storage.setAlarm(Date.now() + 1000);
     });
   }
+  async storageStatus() {
+    await this.ready;
+    return {
+      environment: this.environment.DCB_ENV,
+      backup: (await this.smsStorage.get("lastSuccessfulBackup")) || null,
+      recoveryDrill: (await this.smsStorage.get("lastRecoveryDrill")) || null,
+      backupError: (await this.smsStorage.get("lastBackupError")) || null,
+      bytes: this.smsStorage.sql.databaseSize,
+    };
+  }
+  async billingStatus() {
+    await this.ready;
+    return inspectStripeSetup(this.billing, [...supportedEvents]);
+  }
+  async createBackup() {
+    await this.ready;
+    try {
+      return await writeBackup(
+        this.smsStorage,
+        this.environment,
+        createHash("sha256").update(this.repo.key).digest("hex"),
+      );
+    } catch {
+      await this.smsStorage.put("lastBackupError", {
+        code: "backup_failed",
+        at: new Date().toISOString(),
+      });
+      throw new Error("backup_failed");
+    }
+  }
+  async recoveryDrill() {
+    await this.ready;
+    const backup = await this.smsStorage.get("lastSuccessfulBackup");
+    if (!backup || !this.environment.RECOVERY || !this.environment.BACKUPS)
+      throw new Error("backup_not_available");
+    const object = await this.environment.BACKUPS.get(backup.key);
+    if (!object) throw new Error("backup_not_available");
+    const body = await object.arrayBuffer();
+    const result = await this.environment.RECOVERY.get(
+      this.environment.RECOVERY.idFromName("drill-" + randomUUID()),
+    ).verify(body);
+    const status = {
+      ...result,
+      completedAt: new Date().toISOString(),
+      key: backup.key,
+    };
+    await this.smsStorage.put("lastRecoveryDrill", status);
+    return status;
+  }
   async alarm() {
     await this.ready;
     await this.direct.flushSms();
@@ -112,6 +199,26 @@ export class ReviewStore extends DurableObject {
   }
   async fetch(request) {
     await this.ready;
+    if (
+      this.environment.DCB_ENV === "prod" &&
+      !["GET", "HEAD"].includes(request.method) &&
+      !/^\/api\/(?:billing\/stripe\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+        new URL(request.url).pathname,
+      )
+    ) {
+      const backup = await this.smsStorage.get("lastSuccessfulBackup");
+      const drill = await this.smsStorage.get("lastRecoveryDrill");
+      if (
+        !healthyBackup(
+          backup,
+          drill,
+          await this.smsStorage.get("lastBackupError"),
+        )
+      )
+        return unavailable(
+          "We are protecting your saved data while storage maintenance completes. Please try again shortly.",
+        );
+    }
     const headers = Object.fromEntries(request.headers);
     const url = new URL(request.url);
     const previewOrigin = approvedPreviewOrigin(this.environment, request.url);
@@ -165,23 +272,155 @@ export class ReviewStore extends DurableObject {
     return result ?? new Response("Unavailable", { status: 503 });
   }
 }
+// Restores are rehearsed in a separate namespace with no HTTP handler, billing,
+// SMS, alarms or customer routing. It cannot overwrite the live store.
+export class RecoveryProbe extends DurableObject {
+  async verify(body) {
+    try {
+      const snapshot = decryptSnapshot(
+        body,
+        this.env.DCB_BACKUP_ENCRYPTION_KEY,
+        this.env.DCB_ENV,
+      );
+      const fingerprint = createHash("sha256")
+        .update(Buffer.from(this.env.DCB_DATA_ENCRYPTION_KEY, "hex"))
+        .digest("hex");
+      if (snapshot.fieldKeyDigest !== fingerprint)
+        throw new Error("field_key_mismatch");
+      return restoreSnapshot(this.ctx.storage, snapshot);
+    } finally {
+      await this.ctx.storage.deleteAll();
+    }
+  }
+}
+function unavailable(
+  message = "This service is awaiting production configuration.",
+) {
+  return Response.json(
+    { error: { code: "unavailable", message } },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+function store(env) {
+  return env.REVIEW.get(env.REVIEW.idFromName(storeName(env.DCB_ENV)));
+}
 export default {
+  async scheduled(_event, env, ctx) {
+    if (
+      env.REVIEW &&
+      env.BACKUPS &&
+      configuredKey(env.DCB_BACKUP_ENCRYPTION_KEY)
+    )
+      ctx.waitUntil(store(env).createBackup());
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/")) {
-      if (env.DCB_ENV !== "dev" || !env.REVIEW)
-        return Response.json(
-          {
-            error: {
-              code: "unavailable",
-              message: "This API is not configured for this environment.",
-            },
-          },
-          { status: 503, headers: { "Cache-Control": "no-store" } },
+      if (!["dev", "test", "prod"].includes(env.DCB_ENV) || !env.REVIEW)
+        return unavailable();
+      if (path.startsWith("/api/operations/")) {
+        if (!authorizedOperations(request, env))
+          return new Response(null, { status: 404 });
+        try {
+          let result;
+          if (
+            path === "/api/operations/storage/status" &&
+            request.method === "GET"
+          )
+            result = await store(env).storageStatus();
+          else if (
+            path === "/api/operations/billing/check" &&
+            request.method === "GET"
+          )
+            result = await store(env).billingStatus();
+          else if (
+            path === "/api/operations/storage/backup" &&
+            request.method === "POST"
+          )
+            result = await store(env).createBackup();
+          else if (
+            path === "/api/operations/storage/drill" &&
+            request.method === "POST"
+          )
+            result = await store(env).recoveryDrill();
+          else return new Response(null, { status: 404 });
+          return Response.json(result, {
+            headers: { "Cache-Control": "no-store" },
+          });
+        } catch (error) {
+          if (env.DCB_LOCAL_TEST === "true")
+            console.warn("Local storage verification:", error.message);
+          return unavailable(
+            "Storage verification could not complete. Check the private operations configuration.",
+          );
+        }
+      }
+      if (env.DCB_ENV === "prod") {
+        const missing = productionConfiguration(env);
+        const callback =
+          /^\/api\/(?:billing\/stripe\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+            path,
+          );
+        if (
+          missing.length &&
+          !(
+            callback &&
+            missing.every((key) =>
+              ["launch_enabled", "production_auth"].includes(key),
+            )
+          )
+        ) {
+          if (
+            request.method === "GET" &&
+            ["/api/config", "/api/session"].includes(path)
+          ) {
+            const configuration = {
+              connected: true,
+              hosted: true,
+              reviewSessions: false,
+              publicSiteUrl: env.DCB_AUTH_ORIGIN || "",
+              auth: {
+                configured: false,
+                email: false,
+                google: false,
+                apple: false,
+                unavailable: true,
+              },
+              billing: {
+                testMode: false,
+                configured: false,
+                enabled: false,
+                premiumCards: false,
+                eventBooks: false,
+                earlyBookPreview: false,
+                prices: {
+                  "premium-card": 499,
+                  "book-small": 1500,
+                  "book-medium": 3000,
+                  "book-large": 7900,
+                },
+              },
+              gifCount: 0,
+              ai: { available: false, dailyLimit: 20, perGuest: 2 },
+              feedback: false,
+            };
+            return Response.json(
+              path === "/api/config"
+                ? configuration
+                : { account: null, csrfToken: null, flags: {}, configuration },
+              { headers: { "Cache-Control": "no-store" } },
+            );
+          }
+          return unavailable();
+        }
+      }
+      try {
+        return await store(env).fetch(request);
+      } catch {
+        return unavailable(
+          "We could not open your saved data. Please try again shortly.",
         );
-      return env.REVIEW.get(env.REVIEW.idFromName("shared-review-v1")).fetch(
-        request,
-      );
+      }
     }
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
