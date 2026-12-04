@@ -1,6 +1,10 @@
 # Authentication and external gift rules
 
-The October MVP handles **gift directions**, not gift money. Cash App, Venmo or Zelle handle transfers outside TheDigitalCardBox. A host supplied handle, email or phone can still be personal information and must be protected. Neither a disclaimer nor a private repository makes a wrong destination harmless.
+4 December guarded release: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) adds isolated TEST/PROD storage, externally held production field/backup keys, encrypted R2 backups and a native-runtime restore rehearsal. PROD disables review sessions/seeded operator APIs. Explicit live Stripe mode is accepted only in PROD and validates live price/session/event/refund mode in addition to existing signature/scope/amount checks. Real identity/provider acceptance, MFA/step-up, durable destination alerts, erasure/tombstone recovery and public-launch gates remain open. [Production setup](PRODUCTION_SETUP.md) distinguishes deployment from public intake.
+
+15 November remediation: [ADR 0015](../adr/0015-security-remediation.md) implements fifteen-minute server-enforced authentication freshness for publishing, all destination saves/disables and private export retrieval in the existing review adapters. Password confirmation is same-subject and session/CSRF-bound; refresh/SSO never renews freshness. Inactive invitation responses minimize personal data, private drafts clear on sign-out/account changes, and complete audited export pages reject stale/tampered continuation. Static/Worker security headers and CI dependency/secret checks apply. These fixes do not satisfy production PostgreSQL, external-key, operator-MFA, durable-alert or recovery gates; see the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md).
+
+The October MVP handles **gift directions**, not gift money. Cash App, Venmo, Zelle or PayPal handle transfers outside TheDigitalCardBox. A host supplied handle, email or phone can still be personal information and must be protected. Neither a disclaimer nor a private repository makes a wrong destination harmless.
 
 ## Authentication and authorization
 
@@ -12,7 +16,7 @@ The October MVP handles **gift directions**, not gift money. Cash App, Venmo or 
 
 ## Destination setup
 
-- Allowlist the three MVP service names and validate a structured identifier for each. Do not accept arbitrary outbound URLs.
+- Allowlist the supported service names (Cash App, Venmo, Zelle and the 5 November PayPal DEV extension) and validate a structured identifier for each. Do not accept arbitrary outbound URLs.
 - Require double-entry, an exact recipient display, host review in the actual payment service and explicit confirmation. Version each active route and retain an audit trail.
 - Any edit pauses only that service; an old destination version cannot be used for a new handoff. A disabled service disappears immediately.
 - A guest chooses one route and sees the full host-supplied identifier and service. The acknowledgment resets on a route switch or version change. The guest must confirm the recipient again **inside the external service** before sending.
@@ -27,8 +31,37 @@ Application-encrypt destinations and recoverable share secrets with external key
 
 Keep AI keys and any vendor secret on the server, never in `VITE_*` or client bundles. Do not collect card numbers, bank details, wallet credentials, payment passwords or screenshots as proof. Encrypt stored destination identifiers, restrict reads, redact logs, use least privilege, rate limits, media caps, malware scanning or safe media handling, backups and a restore drill. Record minimal audit events for destination edits and exports. Test cross-event reads, expired sessions, deadline boundaries, stale route versions, service switching and failure states before live users.
 
-An integrated checkout is a separate phase requiring written provider approval of custody, underwriting, payout, fees, disputes and liability. Only then use provider-hosted data collection, signed webhooks, idempotent ledger transitions and reconciliation. A browser return still does not verify payment.
+Integrated guest-gift checkout is a separate phase requiring written provider approval of custody, underwriting, payout, fees, disputes and liability. Only then use provider-hosted data collection, signed webhooks, idempotent ledger transitions and reconciliation. A browser return still does not verify payment.
 
 ## Deployment credentials
 
 DEV, TEST and PROD use distinct Cloudflare account-owned API tokens restricted to their existing individual Worker with the Editor role, held as GitHub environment secrets. Keep the account ID as a non-secret environment variable. The current static UI needs no whole-account, domain-route, Pages, KV, R2, Containers or Workers CI policy. Do not use a broad template token as if it were project-isolated. Never expose deployment credentials in browser bundles, source files, command arguments or logs. Existing Cloudflare Git-connected builds must be disconnected before the GitHub production approval is treated as the sole automatic production path. New Workers, custom domains and future storage bindings require separately reviewed scopes under ADR 0006.
+
+
+5 November DEV: PayPal accepts a structured PayPal.Me handle and only a fixed HTTPS profile route; it uses all existing ownership/version/window/CSRF and acknowledgment checks. Current and snapshotted routing identifiers are application-encrypted using the existing key, with an idempotent upgrade of legacy plaintext. This is not full-database encryption or a production KMS/identity rollout. See STATIONERY_EDITOR.md and ADR 0011 for scope and rollback compatibility.
+
+
+## DEV product purchases, separate from guest gifts
+
+ADR 0012 permits Stripe sandbox hosted product checkout only. The browser never receives private keys or supplies an authoritative price, buyer, paid status or redirect. Raw-body timestamped HMAC verification, fresh Stripe session/price retrieval, exact order/attempt/amount/currency/item matching and durable event deduplication precede access grants. Buyer authorization is scoped to the host or original same-event guest. Full successful refunds and disputes revoke only the paid upgrade; partial refunds retain it. New-checkout pause does not suppress settlement. Strict return-origin/provider allowlists, CSRF and quotas apply. Stripe metadata and return URLs contain opaque order/attempt IDs, never private text, payment handles or invitation tokens. No verified gift receipt or live payment claim follows from a product purchase. See PRODUCT_CHECKOUT.md for private setup and limitations.
+
+
+11 November owner-directed DEV extension: see ADR 0013 and ACCOUNT_AND_AI_SETUP.md. Supabase owns passwords and verified provider identities; additive migration 007 stores only issuer/subject links, encrypted session tokens and expiring S256 PKCE flows. Cards-owned premium drafts stay outside host/book views until an authorized Send after verified sandbox payment. Existing accepted records/keys remain intact; production PostgreSQL/identity/recovery gates remain open.
+
+
+## 3 December 2026 standalone cards and text delivery
+
+Owner-directed DCB-E21 #108–114 adds account-free, eventless cards, separate
+recipient/receipt capabilities, verified sender mobile and encrypted customer
+contact snapshots. A dedicated delivery aggregate preserves one authoritative
+note plus native design. An additive local/DEV migration extends the existing
+database/key; it does not create a hidden card box, host/customer account or
+parallel registered identity. Guest premium purchases reuse Billing's verified
+Stripe sandbox state machine, fixed $4.99 Price ID, signed-event deduplication
+and original-method refunds; gift money remains external and unconfirmed.
+SMS uses a scoped DEV outbox or configured/approved Twilio service, durable
+per-message work, signed carrier callbacks, opt-out and quotas. Recipient reads
+exclude sender contact/payment/support data. Account creation is offered after
+completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
+[setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
+acceptance remain separate; the owner reviews and closes stories manually.

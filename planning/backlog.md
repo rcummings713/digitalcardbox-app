@@ -95,6 +95,7 @@ Release: October 2026 private MVP and follow-on. Hosts control private event dat
   - Use a managed identity provider and verified email.
   - Server stores provider subject and role, not a custom password database.
   - Persist one identity.customers record per (auth_issuer, auth_subject); synchronize verified email without using email as ownership identity or storing passwords.
+  - DEV customer entry supports managed email/password, Google and Apple when configured, while retaining an account-free bypass. Passwords are forwarded only to Supabase and never persisted by this app. Amazon provider eligibility remains future work; production identity/database acceptance remains separate.
   - **Blocked by:** DCB-E18-S02
 - **DCB-E02-S02 Enforce event ownership** — October 2026 private MVP. As a host, I want only authorized hosts to see my private event data so that gifts and notes remain private.
   - Every host read and write checks ownership or explicit membership on the server.
@@ -132,6 +133,7 @@ Release: October 2026 private MVP and follow-on. One stable event URL supports t
   - Generate an opaque, unguessable slug.
   - Public page exposes only approved event fields.
   - Persist events.share_links with unique token hash, encrypted recoverable secret and generation; enforce one unrevoked link per event.
+  - Guest pages are invitation-only, with no public event directory or guest-event link in public navigation; host preview uses the same event route. Frontend routing never substitutes for server link authorization.
   - **Blocked by:** DCB-E18-S02
 - **DCB-E03-S03 Generate QR from the same URL** — October 2026 private MVP. As a host, I want a printable QR so that in-person guests reach the same page.
   - QR encodes only the stable event URL, never a wallet identifier.
@@ -167,6 +169,7 @@ Release: October 2026 private MVP and follow-on. Guests can create personal cont
   - A static template is immediately available.
   - Final text is rendered separately from background art for readability.
   - Use the same cards.submissions record for note/card kinds; retain template key/version and bounded style JSON instead of duplicating card text or adding an October template catalog.
+  - Review original vector card art, premium typography, full readable long notes and an optional searchable local GIF collection; no generated-image dependency in the core card collection.
   - **Blocked by:** DCB-E18-S02
 - **DCB-E04-S03 Submit card without gift** — October 2026 private MVP. As a guest, I want to submit a card without money so that participation is never tied to payment.
   - Card creation does not require a gift ID.
@@ -216,6 +219,12 @@ Release: October 2026 private MVP and follow-on. AI offers bounded editable choi
   - Record token/image usage without private memories in logs.
   - Budget switch disables AI while templates and manual notes continue.
   - Keep token/image counts, prompt/model versions and outcomes without durable private prompt/suggestion copies; quota counters are not financial transactions.
+- **DCB-E05-S08 Generate moderated card artwork within a bounded budget** — UI design review. As an invited guest, I want controlled greeting-card artwork so that I can personalize my card without unbounded cost or arbitrary prompts.
+  - Offer at least 20 independent manual templates; keep notes separate from artwork.
+  - Only allowlisted occasion/palette/art-direction/motif choices reach a fixed server-built single-image request; reject arbitrary prompts, URLs and provider overrides.
+  - Persist guest/event/IP/global daily reservations before provider work, allow one active job, deduplicate and count failures without automatic paid retry.
+  - Moderate input and output, fail closed on explicit/malformed/unavailable safety checks, expose only approved owned assets, and document server-only key setup.
+  - Manual cards and GIFs remain usable on missing keys, failures or quota limits; the owner reviews and closes the story.
 
 ### DCB-E06 External cash gifts with guest choice
 
@@ -261,11 +270,22 @@ Release: October 2026 private MVP and follow-on. Guests choose among host-confir
   - UI labels it host marked received.
   - Host review records actor and time without claiming provider confirmation.
   - Append gifts.gift_events host confirmation with actor/time and reviewed version; permit an audited corrective revocation and keep host confirmation distinct from provider verification.
+  - Show guest known name, optional payment-app alias, intended amount, linked card and opaque matching reference. Treat these as unverified clues; names or references alone never establish receipt.
   - **Blocked by:** DCB-E18-S03
 - **DCB-E06-S10 Respect gifting deadlines** — October 2026 private MVP. As a host, I want gift initiation blocked after close so that old links cannot be used indefinitely.
   - Active and wedding gift-only states allow new intents.
   - Final closure rejects new intents while permitting prior reconciliation.
   - Check the fresh event clock inside the transaction after locking; final closure blocks new handoffs without deleting prior intents or blocking host reconciliation.
+- **DCB-E06-S11 Investigate approved external transaction-data matching** — Post-MVP. As a host, I want a permitted way to match an external gift to its sender and card so that duplicate names or aliases do not create false receipt claims.
+  - Document provider-by-provider personal/business eligibility, available API or approved import, consent/scopes, permitted transaction identifiers, costs and restrictions. Do not assume personal Cash App, Venmo or Zelle history is accessible.
+  - If an approved integration exists, design server-owned event/card/reference mapping with authenticated provider evidence, idempotency, ambiguous-match handling, correction and audit; a browser callback or guest report is not evidence.
+  - Retain known name, payment-app alias, optional amount/reference and manual host receipt review as the fallback. Do not collect credentials, financial screenshots or infer receipt from names alone.
+  - Get owner/provider approval before expanding from external directions to integrated payment processing; keep verified provider state separate from host-confirmed state.
+- **DCB-E06-S12 Offer reviewed external PayPal.Me gift handoffs** — UI design review. As a host, I want to enable my exact PayPal.Me recipient alongside the other external services so guests can choose PayPal.
+  - Validate a structured alphanumeric PayPal.Me handle up to 20 characters; require double entry, host review, confirmation and current destination version. Encrypt persisted identifiers.
+  - Guests review the full recipient and handle, acknowledge checking inside PayPal and receive only an allowlisted HTTPS paypal.me profile route, with no amount/memo/token/private note in the outbound URL.
+  - Fictional recipients stay internal previews; destination changes/switches invalidate acknowledgment. Preserve CSRF, ownership, revocation, flags and event-window checks; a handoff remains unconfirmed. No payment SDK, money transfer or verified-payment claim.
+  - Upgrade existing DEV destination records without changing ciphertext, versions, history, accepted cards or encryption key; existing services continue to work.
 
 ### DCB-E07 Host dashboard, CardVault and event book
 
@@ -280,6 +300,7 @@ Release: October 2026 private MVP and follow-on. The host keeps private memories
   - Book includes only consented and unhidden entries.
   - A card with an attached photo counts as one entry.
   - Use book.entry_projection as rebuildable revisioned metadata; obtain content through Cards public contracts and recheck current consent/moderation before disclosure.
+  - Review editorial and collage spreads, a dedication/cover, photo compositions and a readable text mode; preserve complete long notes and remove hidden/nonconsented cards immediately.
   - **Blocked by:** DCB-E18-S03
 - **DCB-E07-S03 Export basic CardVault privately** — October 2026 private MVP. As a host, I want a basic export even if I never buy an upgrade so that my memories remain accessible.
   - Host can request export after closure.
@@ -332,6 +353,7 @@ Release: October 2026 private MVP and follow-on. Authentication, data boundaries
 - **DCB-E08-S08 Run mobile and accessibility checks** — October 2026 private MVP. As a guest, I want screens I can use on a phone or keyboard so that I can participate at an event.
   - Test focus order, labels, contrast and responsive layouts.
   - High priority blockers are fixed before supervised pilot.
+  - UI review includes axe WCAG 2.2 AA checks, keyboard skip and route focus, 320/375/768/1280 px reflow, opt-in/pausable GIF motion and real-device/manual assistive-technology review. Automated checks do not certify ADA compliance.
 
 ### DCB-E09 Supervised pilot and learning
 
@@ -360,6 +382,8 @@ Release: Post-MVP. Sell optional design upgrades and polished books without char
 - **DCB-E10-S01 Offer premium card design** — Post-MVP. As a guest, I want to see a $4.99 premium card option so that I can choose a richer design.
   - Free manual path remains.
   - Premium status and price are clear before checkout.
+  - Show six selectable premium editions before delivery, including the public card studio; save selection intent without treating it as payment proof.
+  - Keep premium drafts private until signed/retrieved payment confirmation and an explicit guest-authorized Send; free participation remains available.
 - **DCB-E10-S02 Quote book price from included entries** — Post-MVP. As a host, I want a final server quote so that I pay for the correct $15/$30/$79 tier.
   - Tier uses 0–99, 100–299 or 300+ consented entries after day 90.
   - Price cannot be altered by the browser.
@@ -368,10 +392,12 @@ Release: Post-MVP. Sell optional design upgrades and polished books without char
   - Create server-side order and provider session.
   - Do not store PAN/CVV or treat return URL as payment proof.
   - Persist billing.orders/order_items/payment_attempts; customer or same-event guest buyer, unique provider/request references and server prices remain separate from gift funds.
+  - Premium card checkout targets a private saved draft, then returns to review; a success URL alone cannot deliver or grant premium treatment.
 - **DCB-E10-S04 Grant paid entitlement on signed event** — Post-MVP. As a buyer, I want access to the upgrade after payment so that I receive what I bought.
   - Verified provider event is replay-safe.
   - Entitlement applies once to the correct card or event.
   - Durably deduplicate verified billing.provider_events by provider/event ID and grant billing.entitlements once per paid target; no browser-controlled paid state.
+  - Explicit premium draft Send rechecks current entitlement, invitation/guest scope, contribution window and feature switches atomically; unsigned/unpaid/cancelled returns cannot send.
 - **DCB-E10-S05 Handle failed checkout and refund** — Post-MVP. As a buyer, I want an honest order status so that I know whether I was charged.
   - Pending and failed payments do not unlock.
   - Refund updates entitlement and purchase history.
@@ -433,6 +459,7 @@ Release: Post-MVP. Media enriches cards only when the specific distribution righ
 - **DCB-E12-S05 License art templates and GIFs** — Post-MVP. As a founder, I want approved assets so that generated and selected visuals can be displayed and retained.
   - Record creator, source, grant, territory, derivatives and export rights.
   - Reject unlicensed user-added popular media until a permitted route exists.
+  - Original project GIF stickers can support design review; approved third-party API attribution, content filtering, retention and event-book export rights must be resolved before catalog rollout.
 - **DCB-E12-S06 Keep media optional** — Post-MVP. As a guest, I want a complete static card so that licensing or media failures do not block my note or gift.
   - Manual no-song and no-GIF paths always work.
   - Media errors do not roll back accepted cards or gift intents.
@@ -487,6 +514,9 @@ Release: Post-MVP. Assess evidence, vendor terms, cost and risk before schedulin
 - **DCB-E15-S04 Expand GIF library safely** — Post-MVP. As a user or operator of TheDigitalCardBox, I want to expand gif library safely so the product can expand when justified.
   - Use a licensed API/catalog and label attribution and allowed reuse.
   - Scope, pricing and release gate are documented before implementation.
+  - Provide searchable/paginated licensed GIF results with loading/empty/failure states, provider attribution and content filters; use static posters and explicit play/pause, preserve a no-GIF path, and handle removal/rights expiry without losing a note.
+  - Owner choice on 22 October: use freely licensed, locally retained animations without a GIF API fee, subscription or custom provider agreement.
+  - Retain creator, source, license, change notices and immutable asset hashes; selected animation bytes and credits are included in CardVault/book archives.
 
 ### DCB-E16 New gift rails and markets
 
@@ -512,6 +542,7 @@ Release: Post-MVP. Assess evidence, vendor terms, cost and risk before schedulin
 - **DCB-E17-S01 Build consent-safe analytics dashboard** — Post-MVP. As a user or operator of TheDigitalCardBox, I want to build consent-safe analytics dashboard so the product can expand when justified.
   - Track funnel and spend without storing unnecessary message content.
   - Scope, pricing and release gate are documented before implementation.
+  - Administrator UI shows aggregate counts and feature health without private card text, destination identifiers or unverified revenue; device-only fictional stats remain distinct from production analytics.
 - **DCB-E17-S02 Automate retention and deletion requests** — Post-MVP. As a user or operator of TheDigitalCardBox, I want to automate retention and deletion requests so the product can expand when justified.
   - Respect active event windows and lawful financial retention.
   - Scope, pricing and release gate are documented before implementation.
@@ -522,6 +553,11 @@ Release: Post-MVP. Assess evidence, vendor terms, cost and risk before schedulin
 - **DCB-E17-S04 Add scalability and recovery drills** — Post-MVP. As a user or operator of TheDigitalCardBox, I want to add scalability and recovery drills so the product can expand when justified.
   - Load test, restore, queued jobs and independent module health checks.
   - Scope, pricing and release gate are documented before implementation.
+- **DCB-E17-S05 Enforce feature controls on the server** — Post-MVP. As an authorized operator, I want scoped feature switches so that disabling a feature takes effect on all affected operations, not just the interface.
+  - Define scoped/default feature policy, reason, actor, timestamps, rollback and operator MFA/least privilege; deny client-supplied roles and write an audit trail.
+  - Recheck feature availability atomically on server mutations/jobs; disabled gifts, GIF selection, book delivery and new-event creation cannot be re-enabled through direct API calls.
+  - Preserve accepted cards and truthful gift states when features are disabled; keep administrator reads free of private content by default.
+  - The current local administrator switches are UI review only and are not production controls.
 
 ### DCB-E18 Database foundations and migrations
 
@@ -544,3 +580,103 @@ Release: October 2026 private MVP. A managed PostgreSQL foundation stores custom
   - Demonstrate concurrent same-key submission returns one resource, changed-body key reuse conflicts, rollback leaves no orphan outbox work, and crash/duplicate/out-of-order delivery cannot duplicate or regress a projection.
   - Domain stories own route/window/quota/consent/receipt checks using these primitives; backup stays DCB-E08-S05 and later provider-specific retry work stays DCB-E08-S06.
   - **Blocked by:** DCB-E18-S02
+- **DCB-E18-S04 Run a persistent local host and guest test backend** — UI design review. As the owner, I want a persistent local backend for host and guest review so that I can test the full card journey across browsers while the UI continues to change.
+  - Seeded fictional host/operator identities use server sessions; host operations enforce event ownership and guest actions remain invitation-scoped.
+  - Create/publish a card box, open the invitation in another browser, submit a note with an allowlisted GIF and explicit consent, and review the persistent host inbox and both book layouts.
+  - Validate CSRF/origin, revisions, bounded input, retry keys, event windows, link rotation, moderation and feature flags on the server; payment execution remains disabled.
+  - Version and test the isolated local SQLite adapter without replacing the managed PostgreSQL/identity production gates; leave private photo uploads visibly unavailable.
+  - Record API/browser verification and local test access; leave GitHub story #90 open and In Progress for owner closure.
+- **DCB-E18-S05 Host the DEV test backend for live invitations and QR codes** — UI design review. As the owner, I want shared DEV invitations so that QR codes work across phones.
+  - Reuse the event/card repository behind an isolated Cloudflare SQLite Durable Object adapter; keep managed production identity/PostgreSQL open.
+  - Cookie-owned private review workspaces and secret-protected operator access replace public hosted test passwords.
+  - Generate high-resolution QR images from the canonical published guest URL; decode and test fresh-browser guest submission and host inbox.
+  - Persist bounded feedback and approved private card assets with ownership, CSRF, window and quota enforcement; no money movement or TEST/PROD promotion.
+
+### DCB-E19 Customer UI and owner design review
+
+Release: UI design review. The complete customer and operator page set can be reviewed without sign-in before backend integration; production gates remain open.
+
+- **DCB-E19-S01 Build customer discovery and account-free entry** — UI design review. As a visitor, I want intuitive occasion-led creation so that I can begin without understanding the app first.
+  - Use the current logo, fonts and palette for home, how it works, cards, pricing, about, contact, privacy, terms and accessibility pages; remove the public sample-site wording.
+  - Home creation choices retain occasion context through the planned Apple/Google/Amazon/email account screen, with an explicit no-sign-in route for design review.
+  - Include accurate contact draft behavior, copyright and footer navigation; no public guest-event entry or fabricated live service action.
+- **DCB-E19-S02 Build application routing and browser review state** — UI design review. As the business owner, I want all intended UI journeys connected using fictional records so that design choices can be tested before backend work.
+  - Cover host creation/details/share/QR/cards/gifts/book/settings/profile and invitation-only guest landing/composer/review/gift/thanks plus invalid, draft, paused, scheduled, closed and gift-only states.
+  - Direct URLs, refresh and Back/Forward work. Device state and per-invitation drafts survive supported refresh; errors and reset are visible. No sign-in, real event data, payment or provider credentials are needed.
+  - Record the browser adapter boundaries and future replacement with authorized server contracts; maintain all existing backend acceptance criteria and keep this release off production.
+- **DCB-E19-S03 Build administrator design-review pages** — UI design review. As an operator reviewing the design, I want a coherent administrative workspace so that I can evaluate feature controls and useful stats.
+  - Provide overview, feature switches, minimal event directory and activity history in the shared app theme.
+  - Local switches affect gift choices, GIF selection, writing prompts, book view and new-event creation. Existing accepted content is preserved.
+  - Explain device-only fictional access; production roles, MFA, server feature enforcement and analytics remain separate backlog work.
+- **DCB-E19-S04 Review the card and event-book art direction** — UI design review. As the business owner, I want an exceptional coherent keepsake design so that cards and books feel worth revisiting.
+  - Review six original vector card directions, actual note typography, optional photo/animated-sticker placements and responsive long-message handling.
+  - Compare editorial and collage book spreads, cover/dedication, consent filtering and accessible reading/print modes. Do not introduce a guest contribution cap or require a gift.
+  - Record owner choices and remaining polish before approval; keep issues open for the owner and do not infer design approval from automated tests.
+
+### DCB-E20 Invitation discovery and design
+
+Release: UI design review. Prospective hosts can design invitations before creating an event, then attach to an owned card box and publish a private guest link.
+
+- **DCB-E20-S01 Explore and edit invitations before event setup** — UI design review. As a prospective host, I want to browse and personalize invitations without an account or card box so I can decide if the product fits my event.
+  - Public Invitations page with occasion-filtered premium templates and live editable previews before any account/event creation.
+  - Reusable mobile editor offers text selection, editing, font/size/alignment, palettes, movement/nudging, layer order, add/remove text, undo/redo, reset and saved local drafts, plus optional searchable licensed GIFs.
+  - Original text stays readable and separate from ornament/art; keyboard, touch, reduced-motion and narrow-screen flows are verified.
+  - Creating a preview never makes an event public or creates a guest link.
+  - Show whole invitation templates at readable widths using page scrolling; no individual template or text-layer scrollbars. Load more preserves access to the full searchable catalogue.
+- **DCB-E20-S02 Bind invitation designs to owned events before sharing** — UI design review. As a host, I want to keep my invitation design through setup and share it only after I have created and published my card box.
+  - Carry an invitation draft through account choices and event setup; let an existing host select an owned event or edit its invitation from the workspace.
+  - Persist a bounded versioned invitation document with event ownership, CSRF and revision checks. No arbitrary HTML, remote asset URL or cross-event artwork is accepted.
+  - Guest link/QR and platform sharing become available only for a published owned event; public preview cannot create a sendable event link.
+  - Guest landing displays the saved invitation; rotation, paused/draft/window/privacy checks remain authoritative. No email/SMS delivery or payment execution is added.
+- **DCB-E20-S03 Generate moderated studio artwork with shared cost limits** — UI design review. As a visitor, I want to try AI card/invitation artwork through constrained choices without opening an unrestricted paid image endpoint.
+  - Anonymous HttpOnly studio session plus same-origin CSRF; only fixed occasion/palette/style/motif and card/invitation purpose accepted. No prompt/model/size/URL/upload input.
+  - Reuse the existing fixed low-quality one-image provider request and pre/post moderation; explicit/malformed/unavailable safety checks fail closed.
+  - Persistent session/IP caps, global shared daily cap with guest AI, atomic reservations, deduplication, one active request and combined storage ceiling. Failed/ambiguous attempts are not automatically retried.
+  - Artwork remains private until bound to its owned event or current guest submission; authorization is rechecked after generation and on every image read.
+  - Keep manual editing/templates available without an API key; document server-only key setup, known preview/session lifetime and remaining production controls.
+- **DCB-E20-S04 Create and share event-bound save-the-dates** — UI design review. As a host, I want an editable save-the-date tied to my card box so guests can reserve the date before the invitation and contribution window open.
+  - Public save-the-date studio reuses templates, AI backgrounds, inline editing, formatting, GIFs and finite motion, with a separate browser draft.
+  - Persist a separate versioned save-the-date document on the owned event; initial setup binds the actual title/date/venue. Preserve existing invitation/card records.
+  - Sharing requires an owned published card box and uses its opaque revocable link with /save-the-date and an actual matching QR. Scheduled events may show the save-the-date without enabling early contributions; paused/closed/revoked states remain enforced.
+- **DCB-E20-S05 Animate card and invitation layers accessibly** — UI design review. As a creator, I want page, artwork and text entrance effects so my cards and invitations feel expressive when opened.
+  - Allowlisted finite fade/rise/zoom/stagger/float effects can be selected at page, text and artwork levels, previewed and persisted with cards/invitations/save-the-dates.
+  - Native editable text stays readable and independent of decorative art. Pause shows the complete still design; reduced motion and print show static content. No flashing or infinite automatic motion.
+  - Verify direct text editing, movement/resize, mixed typography, formatting, layers and undo/redo remain usable on touch and keyboard.
+  - Persist Standard/Slow/Very slow preview speed, default Slow (3.2-second effects); use finite timing proportional to the selected speed and preserve Stop/reduced-motion/print behavior.
+
+### DCB-E21 Standalone cards and text delivery
+
+Release: Post-MVP. Send private free/premium cards and reviewed external gifts without a card box or account, with SMS delivery and guest purchase support.
+
+- **DCB-E21-S01 Verify an account-free sender and retain contact details** — Post-MVP. As a visitor, I want verify an account-free sender and retain contact details so that I can send a private greeting without creating a card box or account.
+  - Collect sender name, email and verified US mobile number with transactional-SMS notice; no password or account required.
+  - Use expiring HttpOnly sender sessions, CSRF, keyed contact hashes, encrypted personal data, bounded OTP guesses and durable SMS quotas.
+  - Sender receipt capability restores only its own delivery; matching an email/phone never links unrelated customer records.
+- **DCB-E21-S02 Compose and receive a standalone private card** — Post-MVP. As a visitor, I want compose and receive a standalone private card so that I can send a private greeting without creating a card box or account.
+  - Reuse card templates, native editing, GIFs and free/manual flow without an event, card box, QR or login.
+  - Create one canonical note plus bounded design; recipient and sender capabilities are distinct and unguessable.
+  - Only an explicit send queues recipient delivery; revocation and private artwork authorization are checked on every read.
+  - **Blocked by:** DCB-E21-S01
+- **DCB-E21-S03 Purchase standalone premium cards and support guest refunds** — Post-MVP. As a visitor, I want purchase standalone premium cards and support guest refunds so that I can send a private greeting without creating a card box or account.
+  - Offer free and $4.99 premium choices before send using existing Stripe sandbox price and hosted collection.
+  - Verify provider state, exact order/attempt/amount and replay-safe events; return URLs never grant payment.
+  - Retain encrypted buyer contact snapshot, order/payment references and refund requests; operator refunds require fresh authentication and refund original method.
+  - Full refunds/disputes remove the premium finish without deleting the personal note. External gifts are never refunded through product billing.
+  - **Blocked by:** DCB-E21-S02
+- **DCB-E21-S04 Deliver one-time card texts with a durable outbox** — Post-MVP. As a visitor, I want deliver one-time card texts with a durable outbox so that I can send a private greeting without creating a card box or account.
+  - Provide a local DEV outbox and configurable Twilio adapter with exact owner setup instructions.
+  - Durably queue one consumer-initiated recipient invitation and sender receipt, with bounded attempts and truthful accepted/delivered/failed/uncertain states.
+  - Verify provider status/inbound signatures and callback URL, honor opt-outs, and do not add marketing or recurring texts.
+  - Unknown network outcomes do not automatically send duplicate messages; review/retry is explicit.
+  - **Blocked by:** DCB-E21-S01
+- **DCB-E21-S05 Review standalone external gifts by phone or handle** — Post-MVP. As a visitor, I want review standalone external gifts by phone or handle so that I can send a private greeting without creating a card box or account.
+  - Default to the recipient US mobile number; Cash App and Venmo optionally accept validated handles, Zelle accepts enrolled phone/email only.
+  - Show exact recipient/service/amount and require review; only documented fixed HTTPS routes or copy-and-open guidance are used.
+  - Persist unconfirmed handoff intent; neither sender reports, redirects nor SMS imply verified transfer. No funds custody or payment credentials.
+  - **Blocked by:** DCB-E21-S02
+- **DCB-E21-S06 Verify the standalone journey and document operations** — Post-MVP. As a visitor, I want verify the standalone journey and document operations so that I can send a private greeting without creating a card box or account.
+  - Cover free/premium, separate recipient browser, receipt recovery, refund/duplicate/out-of-order callbacks, opt-out, quotas and authorization failures.
+  - Exercise additive local/Worker migrations and preserve prior event/card/billing data and encryption keys.
+  - Check phone/keyboard/reduced-motion accessibility and offer an account only after the transaction.
+  - Update specs, ADR, reference documents and project stories; owner closes stories manually.
+  - **Blocked by:** DCB-E21-S03, DCB-E21-S04, DCB-E21-S05

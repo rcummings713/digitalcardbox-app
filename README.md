@@ -1,51 +1,92 @@
-# TheDigitalCardBox development starter
+# TheDigitalCardBox
 
-TheDigitalCardBox is a digital card, memory and external cash gift experience for events and everyday occasions. The **private MVP target is October 31, 2026**. This repository includes a running React UI starter, the clickable HTML concept, the current Word reference documents, the October backlog and implementation guardrails.
+Production release setup, persistent storage and provider prerequisites are in
+[PRODUCTION_SETUP.md](docs/specs/PRODUCTION_SETUP.md); recovery/limits are in
+[BACKUP_RECOVERY.md](docs/specs/BACKUP_RECOVERY.md). DEV/TEST use sandbox billing;
+guarded PROD requires isolated credentials, backups and owner acceptance before
+customer intake. Normal deployments preserve each stable environment's data.
 
-## Start locally
+Security: the [15 November remediation record](docs/security/SECURITY_REMEDIATION_2026-11-15.md) tracks the six confirmed defect fixes, CI/dependency/header hardening and production requirements that remain open. [ADR 0015](docs/adr/0015-security-remediation.md) records authentication freshness, private draft storage, complete export retrieval and migration compatibility.
 
-1. Install [Node.js](https://nodejs.org/en/download) 22 or newer, [Git](https://git-scm.com/downloads) and [Visual Studio Code](https://code.visualstudio.com/Download) or use Visual Studio with its integrated terminal.
-2. Unzip the starter and open the **digitalcardbox-app** folder: `code digitalcardbox-app` or **File → Open Folder**.
-3. In that folder's terminal run `npm install`, then `npm run dev`.
-4. Open the local URL Vite prints, normally `http://127.0.0.1:5173/`. The longer clickable concept is at `http://127.0.0.1:5173/prototype/index.html`.
-5. Run `npm run build` to typecheck and build, and `npm run check:planning` to check the backlog.
+Digital cards, private event invitations and two event-book styles. Current work
+is on `feature/compact-mobile-layout`, authorized for commit/push and its isolated
+DEV preview on 20 October 2026. TEST/PROD promotion is separate.
 
-The starter uses local sample data. It does **not** create real host accounts, save cards, call AI, or send money. Do not expose real wallet destinations in the demo. Follow the October stories before claiming an MVP release.
+Use Node **22.18 or newer**, then `npm ci` and `npm run dev -- --host 0.0.0.0`.
+This starts Vite and the local API together. Open the URL Vite prints. The API
+listens on loopback and is reached through Vite’s same-origin `/api` proxy.
 
-## UI reference and pages
+Choose **Continue with test host** from `/start`, or sign in at `/workspace`:
 
-The sample UI follows the supplied Margot reference: blush colors, white editorial panels, photographic cards, and Forum/Montserrat/Hanken Grotesk typography. The supplied company logo appears in every shared header and compact footer, including the full demo; its envelope-and-box symbol also appears in the browser tab. The commercial Miss Noteworthy font for decorative script accents requires a licensed webfont; La Belle Aurore is the temporary fallback. Add the licensed declaration to `public/brand-font.css` when available. See [the UI specification](docs/specs/UI_DESIGN.md) for the exact palette and asset sources.
+| Local test account | Email | Password |
+| --- | --- | --- |
+| Host | `host@digitalcardbox.test` | `CardBoxReview!2026` |
+| Second host | `other@digitalcardbox.test` | `CardBoxReview!2026` |
+| Site administrator | `operator@digitalcardbox.test` | `CardBoxReview!2026` |
 
-Home, Guest, Host, About, and Contact are available at `/`, `/guest`, `/host`, `/about`, and `/contact`. The full styled concept remains at `/prototype/index.html`; `/prototype/index.html#setup` opens host setup. The existing Cloudflare SPA configuration supports direct page entry and refresh.
+These are published, fictional **local test identities**, not production secrets.
+The host starts with **A little star is on the way**. Open **Invite & share**,
+copy its invitation, and open it in a private window or another phone on the same
+network. Send a card with a GIF and book consent; return to the host’s Cards &
+notes or Event book. **Refresh** fetches new cards immediately; the workspace
+also refreshes on focus and polls while visible. New card boxes may be created
+and published through the same flow.
 
-Contact lists `support@digitalcardbox.com` for support and `info@digitalcardbox.com` for general information. The form routes support and guest-experience drafts to Support; general, hosting, and feedback drafts go to General Info. Visitors can copy the draft or open it in their own email app. No contact backend is included, and preparing a draft does not send it.
+Records persist in ignored `.data/review.sqlite`. Invitation secrets are hashed
+for lookup and encrypted with ignored `.data/review-link.key` for host copy/QR.
+Session cookies are HttpOnly and event guest sessions cannot open a host inbox.
+Only supported feature controls are available to the separate administrator;
+its overview excludes private note content. Gift matching and reviewed provider
+handoffs are available; this application never submits a payment.
+Use fictional information: managed production identity, PostgreSQL hosting,
+private photo uploads, transaction-data APIs, payment execution and production operations are not
+connected. See [ADR 0008](docs/adr/0008-local-backend-review.md).
 
-## Choose the production backend early
+For gift testing, the seeded event has all three **preview-only** services.
+Send a card, choose an optional service, review the exact recipient and reference,
+then preview the handoff and finish without sending. The host sees the linked
+card, intended amount and nickname as **Unconfirmed**. To inspect actual service
+navigation, use the event’s **Settings**, enter your own verified recipient twice,
+uncheck **Preview only**, and confirm that recipient inside the service.
+Cash App/Venmo open the recipient’s HTTPS profile; Zelle opens its bank finder
+with instructions to use your bank’s app. No amount, memo, guest name or private
+card content is passed to a provider. See [gift routing](docs/specs/GIFT_ROUTING.md).
 
-The React and Vite starter gets development moving in the stack the developer knows. [ADR 0001](docs/adr/0001-production-stack.md) records the still open choice between a Next.js server app and React with Cloudflare Functions. Decide by **October 14**. Both approaches stay in one repository with the same domain contracts. AI keys, host sessions, destination validation, storage and event-window rules must run on the server.
+The isolated feature DEV preview now uses a shared Cloudflare SQLite-backed
+backend: invitations and QR codes work across phones. Choose **Continue without
+signing in** to create a private seven-day browser workspace. Published local test
+passwords do not authenticate hosted accounts. Operator access needs its own
+server secret. TEST/PROD stay on their existing deployment paths.
 
-## Repository map
+There are **26 card designs**, a **144-item searchable same-origin animation store**, four
+opening home-page examples and private feedback. AI artwork is implemented with
+strict choices, moderation and persistent request caps, but needs a server-side
+OpenAI API key. See [card media and setup](docs/specs/CARD_MEDIA.md) and
+[ADR 0009](docs/adr/0009-hosted-dev-media.md). No GIF API key is needed. The 120 added Noto animations use CC BY 4.0 with attribution, are stored with the app, and are embedded in CardVault/book data exports.
 
-| Path | Purpose |
-| --- | --- |
-| `src/` | TypeScript React UI and typed demo contracts |
-| `public/prototype/index.html` | Complete clickable design draft, including guest and host views |
-| `docs/reference/` | Six maintained Word planning documents |
-| `docs/specs/` | Canonical October scope, release gates and money rules |
-| `docs/adr/` | Architecture decisions and an open stack decision |
-| `planning/` | Dated 18 epic / 104 story backlog, database audit and GitHub importer |
-| `.github/` and `AGENTS.md` | Copilot instructions and review prompts |
+The account-free browser adapter remains available with `npm run dev:ui`.
+Default `npm run build` produces that static review mode; DEV CI explicitly builds
+with `VITE_DATA_MODE=server` and uses `wrangler.dev.jsonc`. For local phone testing,
+open the **Network** URL Vite prints before creating/sharing the invitation; a
+localhost QR cannot address this computer from another phone.
 
-The specifications describe the October release. Reference Word files also discuss later business scenarios and integrations; their prices are assumptions pending quotes. If they diverge, update both after a decision.
+Checks: `npm run build`, `npm run check:planning`, `npm run test:api`,
+`npm run test:worker`, `npm run test:ui`, `npm run test:connected`, and
+`node --test scripts/deployment-plan.test.mjs`. Connected tests use a separate
+temporary database, never the owner’s `.data` directory. Playwright uses Chrome
+on macOS and installed Chromium on CI (`npx playwright install chromium`).
 
-## GitHub
+Read [the page map](docs/specs/UI_DESIGN.md), [review guide](planning/UI_REVIEW.md),
+[API contract](docs/specs/LOCAL_API.md), and
+[production release gates](docs/specs/MVP_ACCEPTANCE.md). Issues stay open for the
+owner to review and close. The repository/package/Worker identifiers remain
+`digitalcardbox-app`; PROD requires a separate owner-approved release under
+[ADR 0006](docs/adr/0006-deployment-environments.md).
 
-The production database design is [DATA_MODEL.md](docs/specs/DATA_MODEL.md): one managed PostgreSQL database per environment, event-scoped guest records and separate external gift activity, with private photo/export storage. [ADR 0005](docs/adr/0005-database-design.md) records the decision and [the backlog audit](planning/DATABASE_BACKLOG_AUDIT.md) maps its implementation. Provider/runtime installation remains pending; the demo has no database. The October estimate is now 180 hours across 54 stories, including 24 explicit foundation hours; October 31 requires capacity review.
 
-Use the separate [GitHub setup guide](planning/GITHUB_SETUP.md). Create one **private** repository, import issues and sub-issues, then create a GitHub Projects Board and import those issues. The importer does not run unless you pass `--apply`.
+Public **Cards (`/cards`)** and **Invitations (`/invitations`)** now offer browser-saved text-layer design tools before event setup. Invitations carry into the owned event workspace; publish the event to share its live private link/QR. Generic stationery works without an AI key; public AI uses the same bounded server configuration as guest artwork. See [studio guide and boundaries](docs/specs/INVITATION_STUDIO.md) and [AI key setup](docs/specs/CARD_MEDIA.md#enable-ai-on-the-isolated-dev-preview).
 
-For a disposable public **sample UI** URL, follow [the static preview guide](planning/DEPLOY_DISPOSABLE_POC.md).
 
-## Deployment environments
+## 5 November 2026 stationery update
 
-See [the environment runbook](planning/ENVIRONMENTS.md) and [ADR 0006](docs/adr/0006-deployment-environments.md) for DEV feature previews, TEST develop/release deployments, and owner-approved PROD deployments from master. Self-review is enabled; no second contributor is required.
+5 November DEV update: the shared editor now supports direct text entry, per-layer formatting, resize/duplicate controls and finite page/art/text motion. The original collection has 106 cards and 95 invitations/save-the-dates. Explore `/save-the-dates`; owned boxes expose a separate saved design and matching private QR. PayPal.Me joins the existing reviewed external gift services. See [the stationery/editor and import guide](docs/specs/STATIONERY_EDITOR.md) for approved artwork imports, actual Canva connection requirements, encryption migration and remaining production gates.

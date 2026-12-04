@@ -1,10 +1,13 @@
 # Deployment environments and solo release workflow
 
-The setup follows [ADR 0006](../docs/adr/0006-deployment-environments.md). The application is currently a static, sample-only UI.
+4 December: connected UI/API builds now promote through DEV → TEST → guarded PROD, with separate durable namespaces and unchanged owner approval. [Production setup](../docs/specs/PRODUCTION_SETUP.md) and [ADR 0018](../docs/adr/0018-environment-promotion-and-recovery.md) supersede the historical static-only/no-PROD-authorization statements below. Production customer intake remains gated; the original DEV namespace/key are preserved. New R2 provisioning needs owner activation and a private app-specific bucket; do not broaden CI tokens without a concrete API permission failure.
+
+The setup follows [ADR 0006](../docs/adr/0006-deployment-environments.md). Both the stable `dev` branch and feature DEV routes build the connected UI and deploys `wrangler.dev.jsonc` with a private SQLite-backed Durable Object under ADR 0009. TEST/PROD retain their previous static review route; their production backend/identity decisions are not part of this DEV change. `npm run dev` retains the Node SQLite adapter for local review.
 
 | Environment | Source | URL |
 | --- | --- | --- |
-| DEV | Each `feature/` branch | Its own preview under the DEV Worker; `digitalcardbox-app-dev.rcummings71300.workers.dev` is the initial DEV baseline. |
+| DEV integration | `dev` | `https://digitalcardbox-app-dev.rcummings71300.workers.dev` — connected UI/API and stable Stripe sandbox destination. |
+| DEV feature | Each `feature/` branch | Its own isolated preview under the DEV Worker. |
 | TEST | `develop` | `https://digitalcardbox-app-test.rcummings71300.workers.dev` |
 | TEST candidate | Each `release/` branch | Its own preview under the TEST Worker. |
 | PROD | Approved `master` build | `https://digitalcardbox-app.rcummings71300.workers.dev` |
@@ -49,3 +52,34 @@ Use Actions **Re-run jobs** after adding missing credentials or resolving a tran
 Run `node --test scripts/deployment-plan.test.mjs`, `npm run build`, and `npm run check:planning` before merging. The pipeline pins its actions and Wrangler version, deploys the checked build artifact, and serializes deployment updates. Deleted-branch push events skip jobs so the default-branch fallback cannot select a production deployment. Branch-routing tests cover unsupported refs, tags, PR events, nested names, shell-sensitive characters, and preview-name collisions.
 
 For an application rollback, revert the problematic production change on master through a PR, let Build pass, and approve the rollback deployment. Keep the deployed SHA/version in the incident note. Domain and database release checks remain required when those implementations are introduced.
+
+## DEV shared backend (21 October)
+
+The feature preview has isolated persistent storage, Secure/HttpOnly cookies,
+private seven-day host review sessions and secret-protected operator access.
+Do not share the local published test passwords as hosted logins. Install
+`DCB_OPERATOR_PASSWORD` on the named DEV preview with Wrangler's secret prompt,
+using a generated password of at least 20 characters; operator email is
+`operator@digitalcardbox.test`. `DCB_HOST_PASSWORD` is optional for the seeded
+fictional hosts; ordinary reviewers use Continue without signing in.
+
+GIF/AI setup and limits: [CARD_MEDIA.md](../docs/specs/CARD_MEDIA.md). The OpenAI
+key is not a GitHub build secret and is never embedded into `dist`. A named
+preview's Durable Object namespace is separate from the base Worker and other
+previews. Updating the same named preview retains review data; removing it can
+remove access/data. New preview names require their own secrets.
+
+The original Worker-specific CI token may need narrowly scoped capability to
+create/use this DEV Worker's Durable Object binding. Diagnose the actual API
+error before changing permissions; do not broaden TEST/PROD tokens or grant
+account-wide access for unrelated resources. No production deployment is authorized.
+
+
+## Stripe product tests (6 November)
+
+`wrangler.dev.jsonc` enables sandbox purchase flags. Its top-level return origin is the stable DEV address; existing preview overrides retain their preview origin. Install the six owner-provided Stripe values on the main DEV Worker using PRODUCT_CHECKOUT.md. Main Worker secrets and preview secrets are separate. Keep both namespace identities/keys intact; feature data is not automatically migrated to stable DEV. TEST/PROD remain unchanged. Missing configuration is unavailable, and live keys/events are rejected.
+
+
+## Stable DEV releases
+
+Merge reviewed feature work into `dev` and push; GitHub Actions verifies and deploys the main DEV Worker. This is the integration site for owner/Stripe testing. Use its main URL, never a unique deployment URL, for Stripe's sandbox webhook. Configure runtime secrets with `wrangler secret put ... --config wrangler.dev.jsonc --name digitalcardbox-app-dev`, without the `preview` subcommand. The existing DEV operator credentials are privately installed on this Worker; they are not tracked in Git. Old preview host cookies/links and records remain at the preview origin; start or publish a stable DEV event to test the new origin. This initial release leaves the old preview intact and does not claim a record migration. Once the owner configures Stripe, launch checkout from stable DEV so the order and webhook share its database.
