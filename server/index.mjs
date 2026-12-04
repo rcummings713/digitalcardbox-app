@@ -1,3 +1,4 @@
+import { smsOptions } from "./sms-provider.mjs";
 import { AuthService, authOptions } from "./auth-service.mjs";
 import { BillingService } from "./billing-service.mjs";
 import { billingOptions } from "./billing-options.mjs";
@@ -19,6 +20,11 @@ const repo = new SqliteReviewRepository(
 const server = createApiServer(repo, {
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
   services: {
+    smsOptions: {
+      ...smsOptions(process.env),
+      publicOrigin:
+        process.env.DCB_SMS_PUBLIC_ORIGIN || "http://localhost:5173",
+    },
     auth: new AuthService(repo, {
       ...authOptions(process.env),
       siteOrigin: process.env.DCB_AUTH_ORIGIN || "http://localhost:5173",

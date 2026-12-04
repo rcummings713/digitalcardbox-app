@@ -458,7 +458,7 @@
     flex-wrap: wrap;
     justify-content: center;
     flex: 1 1 100%;
-    gap: clamp(3px, 1vw, 6px);
+    gap: clamp(2px, 0.6vw, 6px);
   }
   .public-shell .workspace-link {
     margin: 0 auto;
@@ -1315,4 +1315,20 @@ html[data-motion="reduce"] .little-star-cover {
 .is-studio-collection [data-layer-id="monogram"],
 .is-studio-collection [data-layer-id="milestone"] {
   line-height: 1.2;
+}
+
+.reading-width > details > summary {
+  min-height: 32px;
+  padding-block: 5px;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .public-shell .navigation-bar nav a {
+    letter-spacing: 0.01em;
+  }
+}
+.reading-width > p:last-child a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
 }

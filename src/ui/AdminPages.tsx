@@ -1,3 +1,4 @@
+import { DirectCardsAdmin } from "./DirectCards";
 import { BillingAdmin } from "./Billing";
 import { FeedbackInbox } from "./FeedbackPages";
 import { useEffect, useState } from "react";
@@ -51,6 +52,7 @@ function ReviewAdmin({ tab }: { tab: string }) {
         operator access and server enforcement.
       </Notice>
       <nav className="admin-tabs" aria-label="Administrator pages">
+        <Link to="/admin/direct-cards" aria-current={tab === "direct-cards" ? "page" : undefined}>Direct cards</Link>
         {[
           ["overview", "Overview"],
           ["features", "Feature controls"],
@@ -288,7 +290,7 @@ function ConnectedAdmin({ tab }: { tab: string }) {
         ))}
       </nav>
       {error && <p role="alert">{error}</p>}
-      {tab === "feedback" ? (
+      {tab === "direct-cards" ? <DirectCardsAdmin /> : tab === "feedback" ? (
         <FeedbackInbox />
       ) : tab === "features" ? (
         <section className="panel">

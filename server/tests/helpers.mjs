@@ -64,13 +64,19 @@ async function setup(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "dcb-api-"));
   const path = join(directory, "review.sqlite");
   const repo = new SqliteReviewRepository(path, { clock });
-  const { mediaOptions, billingOptions, authOptions, ...httpOptions } = options;
+  const {
+    mediaOptions,
+    billingOptions,
+    authOptions,
+    smsOptions,
+    ...httpOptions
+  } = options;
   const media = new MediaService(repo, mediaOptions);
   const billing = new BillingService(repo, billingOptions);
   const auth = new AuthService(repo, authOptions);
   const server = createApiServer(repo, {
     rateLimit: false,
-    services: { media, billing, auth },
+    services: { media, billing, auth, smsOptions },
     ...httpOptions,
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

@@ -72,6 +72,7 @@ test(
         nativeRequestAccepted: true,
         redirectRejected: true,
         artworkRequestAccepted: true,
+        smsRequestAccepted: true,
         authRequestAccepted: true,
         calls: 2,
       },

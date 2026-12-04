@@ -1,5 +1,7 @@
 # Authentication and external gift rules
 
+15 November remediation: [ADR 0015](../adr/0015-security-remediation.md) implements fifteen-minute server-enforced authentication freshness for publishing, all destination saves/disables and private export retrieval in the existing review adapters. Password confirmation is same-subject and session/CSRF-bound; refresh/SSO never renews freshness. Inactive invitation responses minimize personal data, private drafts clear on sign-out/account changes, and complete audited export pages reject stale/tampered continuation. Static/Worker security headers and CI dependency/secret checks apply. These fixes do not satisfy production PostgreSQL, external-key, operator-MFA, durable-alert or recovery gates; see the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md).
+
 The October MVP handles **gift directions**, not gift money. Cash App, Venmo, Zelle or PayPal handle transfers outside TheDigitalCardBox. A host supplied handle, email or phone can still be personal information and must be protected. Neither a disclaimer nor a private repository makes a wrong destination harmless.
 
 ## Authentication and authorization
@@ -43,3 +45,21 @@ ADR 0012 permits Stripe sandbox hosted product checkout only. The browser never 
 
 
 11 November owner-directed DEV extension: see ADR 0013 and ACCOUNT_AND_AI_SETUP.md. Supabase owns passwords and verified provider identities; additive migration 007 stores only issuer/subject links, encrypted session tokens and expiring S256 PKCE flows. Cards-owned premium drafts stay outside host/book views until an authorized Send after verified sandbox payment. Existing accepted records/keys remain intact; production PostgreSQL/identity/recovery gates remain open.
+
+
+## 3 December 2026 standalone cards and text delivery
+
+Owner-directed DCB-E21 #108–114 adds account-free, eventless cards, separate
+recipient/receipt capabilities, verified sender mobile and encrypted customer
+contact snapshots. A dedicated delivery aggregate preserves one authoritative
+note plus native design. An additive local/DEV migration extends the existing
+database/key; it does not create a hidden card box, host/customer account or
+parallel registered identity. Guest premium purchases reuse Billing's verified
+Stripe sandbox state machine, fixed $4.99 Price ID, signed-event deduplication
+and original-method refunds; gift money remains external and unconfirmed.
+SMS uses a scoped DEV outbox or configured/approved Twilio service, durable
+per-message work, signed carrier callbacks, opt-out and quotas. Recipient reads
+exclude sender contact/payment/support data. Account creation is offered after
+completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
+[setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
+acceptance remain separate; the owner reviews and closes stories manually.

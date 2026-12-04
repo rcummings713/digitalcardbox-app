@@ -211,7 +211,10 @@ export function Informational({ page }: { page: string }) {
               cap and no gift required. Optional Signature finish: $4.99 after
               sending.
             </p>
-            <Link className="primary" to="/start">
+            <Link className="primary" to="/send">
+              Send a card & gift
+            </Link>
+            <Link className="secondary" to="/start">
               Create your card box
             </Link>
           </section>
@@ -326,11 +329,12 @@ export function Informational({ page }: { page: string }) {
       "Your words deserve care.",
       [
         mode === "server"
-          ? "Test events and accepted cards are saved on this development server. Host and guest access use separate session cookies. Use fictional information; payments are disabled."
+          ? "Test events and accepted cards are saved on this development server. Host and guest access use separate session cookies. Use consenting test participants; product checkout uses Stripe’s sandbox without real charges. Guest gifts use separate external services."
           : "This design workspace stores fictional records and the changes you make in your browser’s local storage. It does not create an account, upload a photo, send a note to a server, or connect a payment service. Use fictional information while reviewing it.",
         mode === "server"
-          ? "Unsent card drafts stay in this browser tab. Accepted cards remain on the test server until removed by their host or the development database is reset. Clearing browser storage does not erase accepted cards. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
+          ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Guest card drafts stay in this tab, and premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain in the development database; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion while production retention and erasure procedures are being completed. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
+        "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio; DEV outbox messages remain on the test server. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",
       ],
     ],
@@ -339,6 +343,7 @@ export function Informational({ page }: { page: string }) {
       "A thoughtful place, used thoughtfully.",
       [
         "Share only words and images that you have permission to use. Keep payment credentials, financial documents and sensitive personal information out of notes.",
+        "Send standalone cards only as personal, one-time messages to people you know and have permission to contact. A sender verification code authorizes transactional texts to that sender; it does not subscribe a recipient to marketing. Recipients can stop future card texts through the card’s opt-out control or, when supported, by replying STOP. A premium-card refund covers the platform purchase; gift money stays with the external payment service and its own refund process.",
         "External gift activity is separate from a card. A guest report or an app handoff does not verify receipt. The host checks their own payment service before marking a gift as received.",
         mode === "server"
           ? "Local test accounts support card and event-book review. Product checkout uses Stripe’s sandbox, with no real charges. Guest gifts remain external handoffs. Production accounts and paid release remain separate work."
@@ -356,13 +361,31 @@ export function Informational({ page }: { page: string }) {
     ],
   };
   const content = copyByPage[page];
+  const textCardTerms =
+    page === "terms"
+      ? content[2].filter(
+          (p) =>
+            p.startsWith("Send standalone cards") ||
+            p.startsWith("External gift activity"),
+        )
+      : [];
   return (
     <>
       <Heading eyebrow={content[0]} title={content[1]} />
       <article className="panel reading-width">
-        {content[2].map((p) => (
-          <p key={p}>{p}</p>
-        ))}
+        {content[2]
+          .filter((p) => !textCardTerms.includes(p))
+          .map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        {textCardTerms.length > 0 && (
+          <details>
+            <summary>Card texts, gift services and refunds</summary>
+            {textCardTerms.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </details>
+        )}
         <p>
           <Link to="/contact">Get in touch ↗</Link>
         </p>

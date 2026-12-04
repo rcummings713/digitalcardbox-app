@@ -35,6 +35,10 @@ export class BillingService {
   ) {
     this.repo = repository;
     this.records = new BillingRepository(repository);
+    this.tables = {
+      attempts: "billing_payment_attempts",
+      refunds: "billing_refunds",
+    };
     this.provider = new StripeProvider(providerOptions);
     this.enabled = enabled;
     this.priceIds = priceIds;
@@ -272,7 +276,7 @@ export class BillingService {
         fail(409, "This checkout was already paid.");
       if (!attempt || ["expired", "failed"].includes(attempt.state)) {
         const count = this.repo.one(
-          "SELECT count(*) AS n FROM billing_payment_attempts WHERE order_id=?",
+          `SELECT count(*) AS n FROM ${this.tables.attempts} WHERE order_id=?`,
           id,
         ).n;
         if (count >= 5)
@@ -303,7 +307,7 @@ export class BillingService {
       // No provider/network work is inside the database transaction.
       const fresh = this.owned(actor, id);
       this.repo.run(
-        "UPDATE billing_payment_attempts SET provider_session_id=coalesce(provider_session_id,?),checkout_ciphertext=coalesce(checkout_ciphertext,?),state=CASE WHEN state='creating' THEN 'open' ELSE state END,updated_at=? WHERE id=?",
+        `UPDATE ${this.tables.attempts} SET provider_session_id=coalesce(provider_session_id,?),checkout_ciphertext=coalesce(checkout_ciphertext,?),state=CASE WHEN state='creating' THEN 'open' ELSE state END,updated_at=? WHERE id=?`,
         result.id,
         this.repo.encrypt(result.url),
         this.repo.now(),
@@ -344,7 +348,7 @@ export class BillingService {
   applySession(order, attempt, value) {
     this.validateSession(order, attempt, value);
     this.repo.run(
-      "UPDATE billing_payment_attempts SET provider_session_id=coalesce(provider_session_id,?),payment_intent_id=coalesce(payment_intent_id,?),updated_at=? WHERE id=?",
+      `UPDATE ${this.tables.attempts} SET provider_session_id=coalesce(provider_session_id,?),payment_intent_id=coalesce(payment_intent_id,?),updated_at=? WHERE id=?`,
       value.id,
       value.payment_intent || null,
       this.repo.now(),
@@ -352,7 +356,7 @@ export class BillingService {
     );
     if (value.payment_status === "paid" && value.status === "complete") {
       this.repo.run(
-        "UPDATE billing_payment_attempts SET state='paid' WHERE id=?",
+        `UPDATE ${this.tables.attempts} SET state='paid' WHERE id=?`,
         attempt.id,
       );
       const total = this.records.refundTotal(order.id);
@@ -375,7 +379,7 @@ export class BillingService {
       if (this.records.attempt(order.id)?.id !== attempt.id) return;
       if (value.status === "expired") {
         this.repo.run(
-          "UPDATE billing_payment_attempts SET state='expired' WHERE id=? AND state<>'paid'",
+          `UPDATE ${this.tables.attempts} SET state='expired' WHERE id=? AND state<>'paid'`,
           attempt.id,
         );
         this.records.status(order.id, "expired");
@@ -400,7 +404,7 @@ export class BillingService {
     }
     return this.view(order);
   }
-  async webhook(raw, signature) {
+  async webhook(raw, signature, { ignoreUnknown = false } = {}) {
     const event = this.provider.verify(raw, signature);
     if (
       this.repo.one(
@@ -420,7 +424,7 @@ export class BillingService {
         attempt = this.records.bySession(object.id);
         if (!attempt && object.metadata?.dcb_attempt_id)
           attempt = this.repo.one(
-            "SELECT * FROM billing_payment_attempts WHERE id=? AND provider_session_id IS NULL",
+            `SELECT * FROM ${this.tables.attempts} WHERE id=? AND provider_session_id IS NULL`,
             object.metadata.dcb_attempt_id,
           );
         if (attempt) {
@@ -447,14 +451,14 @@ export class BillingService {
         if (!/^pi_[A-Za-z0-9_]{3,240}$/.test(pi || ""))
           fail(400, "Invalid Stripe payment reference.");
         attempt = this.repo.one(
-          "SELECT * FROM billing_payment_attempts WHERE payment_intent_id=?",
+          `SELECT * FROM ${this.tables.attempts} WHERE payment_intent_id=?`,
           pi,
         );
         if (!attempt) {
           const intent = await this.provider.api("payment_intents/" + pi);
           if (intent.metadata?.dcb_attempt_id)
             attempt = this.repo.one(
-              "SELECT * FROM billing_payment_attempts WHERE id=?",
+              `SELECT * FROM ${this.tables.attempts} WHERE id=?`,
               intent.metadata.dcb_attempt_id,
             );
         }
@@ -493,6 +497,7 @@ export class BillingService {
         }
       }
     }
+    if (!attempt && ignoreUnknown) return null;
     return this.repo.transaction(() => {
       if (
         this.repo.one(
@@ -513,14 +518,14 @@ export class BillingService {
           this.records.attempt(order.id)?.id === attempt.id
         ) {
           this.repo.run(
-            "UPDATE billing_payment_attempts SET state='failed' WHERE id=? AND state<>'paid'",
+            `UPDATE ${this.tables.attempts} SET state='failed' WHERE id=? AND state<>'paid'`,
             attempt.id,
           );
           this.records.status(order.id, "failed");
         }
         if (refund) {
           this.repo.run(
-            `INSERT INTO billing_refunds VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id)
+            `INSERT INTO ${this.tables.refunds} VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id)
             DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at`,
             refund.id,
             attempt.id,
@@ -582,12 +587,18 @@ export class BillingService {
       !this.view(order).entitled
     )
       fail(403, "This digital edition needs a confirmed product purchase.");
+    app.requireRecentAuthentication(session);
     const current = app.book(session, order.event_id);
     const ids = this.repo.all(
       "SELECT card_id FROM book_snapshot_entries WHERE snapshot_id=? ORDER BY position",
       order.snapshot_id,
     );
     const entries = new Map(current.entries.map((entry) => [entry.id, entry]));
+    this.repo.audit(
+      session.host.id,
+      "Private paid book export requested.",
+      order.event_id,
+    );
     return {
       event: {
         title: current.event.title,
@@ -631,7 +642,7 @@ export class BillingService {
           "SELECT coalesce(sum(i.amount_minor),0) AS amount FROM billing_order_items i JOIN billing_orders o ON o.id=i.order_id WHERE o.status IN ('paid','partially_refunded','refunded','disputed')",
         ).amount,
         refundedMinor: this.repo.one(
-          "SELECT coalesce(sum(amount_minor),0) AS amount FROM billing_refunds WHERE status='succeeded'",
+          `SELECT coalesce(sum(amount_minor),0) AS amount FROM ${this.tables.refunds} WHERE status='succeeded'`,
         ).amount,
       },
       testMode: true,

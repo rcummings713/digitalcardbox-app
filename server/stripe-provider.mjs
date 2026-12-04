@@ -165,10 +165,30 @@ export class StripeProvider {
         "The configured Stripe test price does not match this product. Ask the site owner to check setup.",
         "price_mismatch",
       );
+    let customer;
+    if (order.directContact) {
+      const value = await this.api(
+        "customers",
+        {
+          name: order.directContact.name,
+          email: order.directContact.email,
+          phone: order.directContact.phone,
+          "metadata[dcb_order_id]": order.id,
+        },
+        "dcb-direct-customer-" + order.id,
+      );
+      if (
+        !/^cus_[A-Za-z0-9_]{3,240}$/.test(value.id || "") ||
+        value.livemode !== false
+      )
+        fail(502, "Stripe did not confirm the expected test customer.");
+      customer = value.id;
+    }
     const result = await this.api(
       "checkout/sessions",
       {
         mode: "payment",
+        ...(customer ? { customer, billing_address_collection: "auto" } : {}),
         "managed_payments[enabled]": "false",
         "allowed_payment_method_types[0]": "card",
         "line_items[0][price]": order.price_id,
@@ -178,9 +198,15 @@ export class StripeProvider {
         "metadata[dcb_attempt_id]": attempt.id,
         "payment_intent_data[metadata][dcb_order_id]": order.id,
         "payment_intent_data[metadata][dcb_attempt_id]": attempt.id,
-        success_url: this.origin + "/checkout/return?order=" + order.id,
+        success_url:
+          this.origin +
+          (order.directContact ? "/send?order=" : "/checkout/return?order=") +
+          order.id,
         cancel_url:
-          this.origin + "/checkout/return?order=" + order.id + "&canceled=1",
+          this.origin +
+          (order.directContact ? "/send?order=" : "/checkout/return?order=") +
+          order.id +
+          "&canceled=1",
       },
       "dcb-checkout-" + attempt.id,
     );

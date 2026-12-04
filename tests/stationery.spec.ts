@@ -1,3 +1,4 @@
+const connectedBaseURL = `http://127.0.0.1:${process.env.DCB_CONNECTED_UI_PORT || "4175"}`;
 import { test, expect } from "@playwright/test";
 import type { Page, BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -223,7 +224,7 @@ test("save-the-date carries through setup, publishes its exact QR, and stays use
     );
     expect(
       (
-        await guest.request.get("http://127.0.0.1:4175/api/host/workspace")
+        await guest.request.get(connectedBaseURL + "/api/host/workspace")
       ).status(),
     ).toBe(401);
     expect(
@@ -399,7 +400,7 @@ test("host configures PayPal and guest sees an unconfirmed profile handoff with 
   ).toBeVisible();
   expect(outbound).toEqual(["https://paypal.me/OwnerReviewed42"]);
   const workspace = await (
-    await page.request.get("http://127.0.0.1:4175/api/host/workspace")
+    await page.request.get(connectedBaseURL + "/api/host/workspace")
   ).json();
   expect(
     workspace.gifts.find(

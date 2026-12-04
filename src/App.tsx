@@ -1,3 +1,4 @@
+import { DirectSendPage, DirectRecipient } from "./ui/DirectCards";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
 import { DesignStudio } from "./ui/DesignStudio";
@@ -10,6 +11,7 @@ import { Admin } from "./ui/AdminPages";
 import { InstagramLink, Link, Logo } from "./ui/shared";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
+import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 
 function locationKey() {
   return location.pathname + location.search;
@@ -27,7 +29,7 @@ function Shell() {
   }, []);
   const path = route.split("?")[0].replace(/\/$/, "") || "/";
   const parts = path.split("/").filter(Boolean);
-  const guest = parts[0] === "g";
+  const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
   useEffect(() => {
@@ -50,7 +52,12 @@ function Shell() {
     return () => clearTimeout(timer);
   }, [route, ready, account]);
   let content;
-  if (guest)
+  if (parts[0] === "card" && parts.length === 2)
+    content = <DirectRecipient token={parts[1] || ""} />;
+  else if (path === "/send") content = <DirectSendPage />;
+  else if (parts[0] === "sent" && parts.length === 2)
+    content = <DirectSendPage receiptToken={parts[1]} />;
+  else if (guest)
     content = <GuestPage token={parts[1] || ""} step={parts[2] || "landing"} />;
   else if (path === "/auth/sign-in")
     content = (
@@ -137,7 +144,8 @@ function Shell() {
               {[
                 ["/", "Home"],
                 ["/how-it-works", "How it works"],
-                ["/cards", "The cards"],
+                ["/cards", "Cards"],
+                ["/send", "Send card"],
                 ["/invitations", "Invitations"],
                 ["/pricing", "Pricing"],
                 ["/about", "About"],
@@ -249,6 +257,7 @@ export default function App() {
   return (
     <StoreProvider>
       <Shell />
+      <ReauthenticationDialog />
     </StoreProvider>
   );
 }

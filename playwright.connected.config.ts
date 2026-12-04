@@ -6,6 +6,8 @@ const database =
   process.env.DCB_CONNECTED_DATABASE ||
   join(mkdtempSync(join(tmpdir(), "dcb-connected-")), "review.sqlite");
 process.env.DCB_CONNECTED_DATABASE = database;
+const directUiPort = process.env.DCB_CONNECTED_UI_PORT || "4175";
+const directApiPort = process.env.DCB_CONNECTED_API_PORT || "8791";
 export default defineConfig({
   testDir: "./tests",
   testMatch: [
@@ -14,6 +16,7 @@ export default defineConfig({
     "stationery.spec.ts",
     "billing.spec.ts",
     "accounts.spec.ts",
+    "direct.spec.ts",
   ],
   outputDir: "test-results/connected",
   fullyParallel: false,
@@ -21,7 +24,7 @@ export default defineConfig({
   timeout: 60000,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4175",
+    baseURL: `http://127.0.0.1:${directUiPort}`,
     headless: true,
     launchOptions:
       process.platform === "darwin"
@@ -34,9 +37,14 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 4175 --strictPort",
-    url: "http://127.0.0.1:4175/api/health",
+    command: `npm run dev -- --host 127.0.0.1 --port ${directUiPort} --strictPort`,
+    url: `http://127.0.0.1:${directUiPort}/api/health`,
     reuseExistingServer: false,
-    env: { DCB_API_PORT: "8791", DCB_DATABASE_PATH: database },
+    env: {
+      DCB_API_PORT: directApiPort,
+      DCB_DATABASE_PATH: database,
+      DCB_SMS_MODE: "outbox",
+      DCB_SMS_PUBLIC_ORIGIN: `http://127.0.0.1:${directUiPort}`,
+    },
   },
 });

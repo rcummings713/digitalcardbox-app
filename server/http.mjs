@@ -1,4 +1,8 @@
+import { DirectService } from "./direct-service.mjs";
+import { DirectBillingService } from "./direct-billing.mjs";
+import { directHttp } from "./direct-http.mjs";
 import { CardDraftService } from "./card-drafts.mjs";
+import { VaultService } from "./vault-service.mjs";
 import { AuthService } from "./auth-service.mjs";
 import { authHttp } from "./auth-http.mjs";
 import { BillingService } from "./billing-service.mjs";
@@ -56,6 +60,28 @@ export function createApiHandler(
   const studio = new StudioService(repository, media);
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
+  const direct = new DirectService(repository, {
+    studio,
+    sms: services.smsOptions ?? {
+      mode: hosted ? "off" : "outbox",
+      publicOrigin: publicSiteUrl,
+    },
+    wake: services.smsWake,
+  });
+  direct.billing = new DirectBillingService(
+    repository,
+    {
+      enabled: billing.enabled,
+      priceIds: billing.priceIds,
+      secretKey: billing.provider.key,
+      webhookSecret: billing.provider.webhookSecret,
+      returnOrigin: billing.provider.origin,
+      fetcher: billing.provider.fetcher,
+    },
+    direct,
+  );
+  if (services.registerDirect) services.registerDirect(direct);
+
   repository.premiumStatus = (id) => billing.premiumCardStatus(id);
   const app = new ReviewApplication(
     repository,
@@ -68,6 +94,7 @@ export function createApiHandler(
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
   );
+  const vault = new VaultService(repository);
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
@@ -88,6 +115,8 @@ export function createApiHandler(
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "no-referrer");
+    if (secureCookies)
+      response.setHeader("Strict-Transport-Security", "max-age=31536000");
     response.setHeader(
       "Content-Security-Policy",
       "default-src 'none'; frame-ancestors 'none'",
@@ -104,7 +133,15 @@ export function createApiHandler(
       if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
         fail(405, "This method is not supported.");
       throttle(`all:${request.socket.remoteAddress}`, 600);
-      if (!read && path !== "/api/billing/stripe/webhook") {
+      if (
+        !read &&
+        ![
+          "/api/billing/stripe/webhook",
+          "/api/direct/sms/status",
+          "/api/direct/sms/inbound",
+        ].includes(path) &&
+        !/^\/api\/direct\/sms\/status\/[a-f0-9-]{36}$/.test(path)
+      ) {
         const origin = request.headers.origin;
         const selfOrigin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
         if (
@@ -122,7 +159,9 @@ export function createApiHandler(
       const session =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : await auth.resolve(app, jar[HOST_COOKIE]);
+          : path.startsWith("/api/direct/")
+            ? null
+            : await auth.resolve(app, jar[HOST_COOKIE]);
       const requireCsrf = () => {
         app.requireHost(session);
         if (
@@ -164,8 +203,26 @@ export function createApiHandler(
         })
       )
         return;
+      if (
+        await directHttp({
+          direct,
+          app,
+          hostSession: session,
+          jar,
+          path,
+          method,
+          request,
+          response,
+          readBody: body,
+          cookie,
+          secureCookies,
+          send,
+        })
+      )
+        return;
       const purchase = await billingHttp({
         billing,
+        directBilling: direct.billing,
         app,
         session,
         jar,
@@ -396,7 +453,21 @@ export function createApiHandler(
         return send(200, { ok: true });
       }
       if (path === "/api/host/workspace" && read) {
-        return send(200, repository.workspace(app.requireHost(session)));
+        const query = new URL(request.url, "http://local.invalid").searchParams;
+        if (
+          [...query.keys()].some(
+            (key) => !["events", "entries", "gifts"].includes(key),
+          ) ||
+          [...query.keys()].some((key) => query.getAll(key).length !== 1)
+        )
+          fail(422, "Choose a valid workspace page.");
+        return send(
+          200,
+          repository.workspace(
+            app.requireHost(session),
+            Object.fromEntries(query),
+          ),
+        );
       }
       if (path === "/api/host/profile" && method === "PATCH") {
         requireCsrf();
@@ -411,7 +482,16 @@ export function createApiHandler(
           event: app.createEvent(session, await body(request), jar.dcb_studio),
         });
       }
-      let match = path.match(/^\/api\/host\/events\/([^/]+)\/destinations$/);
+      let match = path.match(/^\/api\/host\/events\/([^/]+)\/export$/);
+      if (match && method === "POST") {
+        requireCsrf();
+        throttle(`export:${session.host.id}`, 120);
+        return send(
+          200,
+          vault.exportPage(app, session, match[1], await body(request)),
+        );
+      }
+      match = path.match(/^\/api\/host\/events\/([^/]+)\/destinations$/);
       if (match && method === "PATCH") {
         requireCsrf();
         return send(200, {
