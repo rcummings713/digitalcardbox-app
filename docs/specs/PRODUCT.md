@@ -1,5 +1,9 @@
 # TheDigitalCardBox product specification
 
+4 December release: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) promotes the connected application to isolated DEV/TEST and prepares guarded PROD. The current release retains Cloudflare SQLite Durable Objects instead of introducing PostgreSQL, without claiming the original PostgreSQL stories complete. PROD has no seeded/review identities; customer intake stays closed until production configuration, recovery and existing release gates pass. Explicit live Stripe mode is PROD-only; gift money remains external. [Production setup](PRODUCTION_SETUP.md) and [recovery](BACKUP_RECOVERY.md) supersede historical static-only/sandbox-only deployment statements below for this guarded release.
+
+15 November security implementation: [ADR 0015](../adr/0015-security-remediation.md) and the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md) fix recent authentication, inactive invitation disclosures, private draft persistence, studio expiry capacity, gift-first lifecycle locking and complete CardVault retrieval in local/DEV. Production release gates and live-payment boundaries remain unchanged.
+
 **Version:** 13 October 2026. **Target:** private external-wallet MVP by 31 October 2026.
 
 The product name is **TheDigitalCardBox**. See [ADR 0004](../adr/0004-product-name.md) for repository and backlog naming.
@@ -13,11 +17,38 @@ The host creates an event or occasion page and shares a single link or QR. Guest
 1. Managed host sign-in with verified email, server-side event ownership and fresh authentication for publishing or changing gift destinations.
 2. Dated event or bounded undated occasion; stable, unguessable and revocable guest link; QR points to the same link.
 3. Server checks opening, contribution and final gift deadlines on every write. For dated events, open no earlier than six months before the event; cards, notes and photos close 90 days after. A wedding may remain gift-only until 12 months after; other events close at day 90. An undated page closes within 90 days of publication. Closed links show a closed page. The host retains private CardVault access and export.
-4. Manual note, editable card templates, optional bounded photo and explicit book visibility consent. Guided AI offers three editable text choices and card copy/layout suggestions. The server caps and moderates requests. Static templates work without AI. Image generation is a follow-on pilot experiment.
-5. Host may enable any subset of Cash App, Venmo and Zelle. Each service has one exact destination, entered twice and explicitly confirmed by the host after checking that service. A change pauses only that service until fresh confirmation; other confirmed services remain active. Keep an audit record and alert the host.
+4. Manual note, editable card templates, optional bounded photo and explicit book visibility consent. Guided AI offers three editable text choices and card copy/layout suggestions. The server caps and moderates requests. Static templates work without AI. The owner brought a bounded image-generation experiment forward for isolated DEV on 21 October; see ADR 0009. Production image-generation acceptance remains separate.
+5. Host may enable any subset of Cash App, Venmo, Zelle and PayPal (5 November DEV extension). Each service has one exact destination, entered twice and explicitly confirmed by the host after checking that service. A change pauses only that service until fresh confirmation; other confirmed services remain active. Keep an audit record and alert the host.
 6. Guest selects an enabled service, sees the host-supplied recipient and full identifier, confirms they will check the recipient inside that service, and then receives an allowlisted server-generated handoff. Switching services or a destination version invalidates that acknowledgment. Never trust a host-supplied arbitrary redirect.
 7. The app labels a handoff as **unconfirmed**. Only the host can mark a gift **host confirmed** after checking their own account. A click, return URL or guest report is not proof of receipt.
 8. Private host dashboard, consented event-book view, moderation and basic export. Guests are never blocked at premium book entry thresholds.
+
+## Host event choices
+
+The host setup retains Wedding, Other dated event, and One-off occasion, and also offers:
+
+- Gender reveal parties
+- Sip and sees
+- First Communions / Confirmations
+- Debutante balls / Cotillions
+- Proms (and pre-prom parties)
+- College Decision Day
+- Bridal showers
+- Bachelor and bachelorette parties
+- Rehearsal dinners
+- Housewarming parties
+- Retirement parties
+- Career promotions / Professional graduations
+- Bat Mitzvahs
+- Wakes / Celebrations of Life
+
+These additional choices use the existing dated, non-wedding lifecycle: contributions and gifts close at day 90. Wedding alone qualifies for gifts through month 12; bridal showers, bachelor/bachelorette parties, and rehearsal dinners do not inherit that extension. One-off occasion retains its bounded undated lifecycle. The selected event label appears in setup and guest landing; wakes and celebrations of life use remembrance wording.
+
+## Persistent customer, guest and gift records
+
+Production follows [DATA_MODEL.md](DATA_MODEL.md) and [ADR 0005](../adr/0005-database-design.md), with managed PostgreSQL and private photo/export storage. Registered customers represent hosts; anonymous guests are event-scoped and independent of expiring sessions. Cards, consent, destination versions, external gift intent/activity and host receipt marks persist independently. The current UI uses fictional records in device-local storage for account-free owner design review; production authorization and storage remain open. See [UI_DESIGN.md](UI_DESIGN.md) and [ADR 0007](../adr/0007-ui-first-design-review.md).
+
+External gift activity is not proof of a financial transaction. Product purchases now have an isolated DEV sandbox implementation (6 November); approved integrated gift ledgers remain a separate Post-MVP contract. Guest intake closure does not delete CardVault records; ongoing private access follows a published retention/deletion policy.
 
 ## Beyond October
 
@@ -28,3 +59,48 @@ The $500 developer payment is a one-time, indefinitely fixed arrangement for pla
 ## Deployment environments
 
 [ADR 0006](../adr/0006-deployment-environments.md) separates the static UI's DEV feature previews, TEST develop/release deployments and owner-approved PROD deployments from master. The sole contributor can approve their own production deployment; no second-person review is required by this workflow. Each GitHub environment holds a distinct account-owned token with Editor access only to its matching existing Cloudflare Worker. No account-wide or domain-route access is required for the current static UI. Environment setup does not implement the production backend or waive the MVP release gates.
+
+## UI-first design review
+
+The customer interface now includes occasion-led creation and planned Apple/Google/Amazon/email account choices with a no-sign-in continuation, a host workspace, opaque invitation-only guest routes, original illustrated cards with optional local GIFs, editorial/collage book views and an in-app administrator workspace. No public event directory is offered. Feature switches and stats are local fictional review data; production roles, feature enforcement, provider transaction matching and licensed GIF search remain separate work. Known name, payment-app alias and an opaque reference assist host gift matching without verifying receipt. See planning/UI_REVIEW.md for decisions and the page map.
+
+
+## 30 October 2026 design studio
+
+30 October owner-directed DEV extension: prospective hosts may explore/edit invitations before creating an event/card box, with generic stationery and bounded AI artwork. Sending/sharing through the platform remains tied to a created, owned, published event and its private link/QR. The same focused mobile editor serves personal cards. Requested home/process copy and all 17 occasion choices are implemented; payment execution, physical fulfillment and permanent storage are not made live by that copy. See INVITATION_STUDIO.md and ADR 0010.
+
+
+## 5 November 2026 owner-directed extension
+
+Direct on-design editing, a larger original stationery collection, finite entrance effects, eligible-artwork imports and a separate event-bound save-the-date now extend the design review. PayPal remains an external reviewed profile route, not product checkout or integrated gift processing. Scheduled save-the-dates do not advance contribution deadlines. See STATIONERY_EDITOR.md and ADR 0011. The October schedule is a historical planning baseline; this update adds no November delivery estimate or production acceptance.
+
+
+## 6 November 2026 product checkout
+
+Owner-directed DEV extension implements Stripe sandbox product purchases: $4.99 signature finish and $15/$30/$79 self-contained digital keepsake books. No basic box fee or paid AI allowance is introduced. Free templates, manual delivery, CardVault and basic exports remain. Final book quotes use frozen eligible membership after contribution close; an explicit DEV provisional option supports testing before close. The owner must configure private test keys, webhook secret and four Price IDs. Missing setup fails closed, and live keys/events are refused. See [PRODUCT_CHECKOUT.md](PRODUCT_CHECKOUT.md) and [ADR 0012](../adr/0012-product-checkout-sandbox.md). This supersedes the earlier “future checkout” boundary only for isolated DEV. Physical fulfillment, live sales and fee/margin reconciliation remain open.
+
+
+## 11 November 2026 stable DEV deployment
+
+The owner requests the existing connected backend at the main DEV Worker address. `dev` now deploys the tested connected UI/API there; feature previews stay isolated. Stripe sandbox registration uses the stable DEV webhook and return origin in PRODUCT_CHECKOUT.md. The stable store starts separately from retained preview records and uses the same additive migrations and persistent key design. TEST/customer PROD and live-payment boundaries remain unchanged.
+
+
+11 November end-to-end DEV extension: ADR 0013 brings Supabase-managed verified email/password and Google/Apple host accounts forward for DEV. Passwords stay with Supabase; issuer/subject ownership and encrypted backend sessions keep existing data. Provider configuration is owner-managed. Premium card edition selection and sandbox payment move before explicit card delivery; free cards remain directly sendable. Six Signature treatments share the $4.99 price. Whole-template galleries and persisted selectable slow entrance effects extend the shared editor. Production gates remain separate.
+
+
+## 3 December 2026 standalone cards and text delivery
+
+Owner-directed DCB-E21 #108–114 adds account-free, eventless cards, separate
+recipient/receipt capabilities, verified sender mobile and encrypted customer
+contact snapshots. A dedicated delivery aggregate preserves one authoritative
+note plus native design. An additive local/DEV migration extends the existing
+database/key; it does not create a hidden card box, host/customer account or
+parallel registered identity. Guest premium purchases reuse Billing's verified
+Stripe sandbox state machine, fixed $4.99 Price ID, signed-event deduplication
+and original-method refunds; gift money remains external and unconfirmed.
+SMS uses a scoped DEV outbox or configured/approved Twilio service, durable
+per-message work, signed carrier callbacks, opt-out and quotas. Recipient reads
+exclude sender contact/payment/support data. Account creation is offered after
+completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
+[setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
+acceptance remain separate; the owner reviews and closes stories manually.

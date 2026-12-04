@@ -1,9 +1,14 @@
 # October private MVP acceptance
 
+4 December release evidence: connected builds now target DEV/TEST/guarded PROD; production snapshots restore into a separate namespace with FK/unique/count/key checks and survive native Worker restarts. Production startup never reseeds or silently replaces a key. DEV/TEST remain sandbox-only; explicit PROD live-mode settlement/refund fixtures are distinguished from actual provider acceptance. These checks do not close the historical PostgreSQL, operator MFA, notification, erasure/tombstone or live-provider gates. [Production setup](PRODUCTION_SETUP.md); [ADR 0018](../adr/0018-environment-promotion-and-recovery.md).
+
+15 November security regressions: verify stale authentication and token refresh cannot authorize publishing/destination edits/private export; same-subject password confirmation preserves the pending form and rejects cancellation/replay/account changes. Verify inactive-link JSON/artwork minimization, sign-out across tabs, expired studio sessions with retained artwork, first-gift lifecycle locking, and exports/workspaces beyond 100 events/1,000 cards/gifts with tied timestamps and concurrent moderation. [ADR 0015](../adr/0015-security-remediation.md) and the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md) identify local/DEV evidence and outstanding production gates.
+
 **Target:** Saturday, 31 October 2026. The date is a planning target. A failed gate moves the private release; do not remove a safety check to meet the date.
 
 | Gate | Evidence to collect before release |
 | --- | --- |
+| Persistent database | DCB-E18 migrations install DATA_MODEL.md in an empty PostgreSQL environment and rerun safely; failed-migration recovery is documented. Tests reject orphan/cross-event references and duplicate writes. Accepted data survives session expiry and ordinary event closure. Future financial ledgers are not claimed live. |
 | Host access | Unauthenticated user cannot create/edit an event or see another host's CardVault. Recent authentication required for destination changes and export. |
 | Event lifecycle | Test six-month opening, event timezone, day-90 close, wedding gift-only through month 12, undated close, revocation and closed landing for both URL and QR. Writes are rejected by the server, not just hidden in the UI. |
 | Manual content | Note and editable card work with AI disabled; one bounded photo uses private storage, consent is persisted and moderation can hide an entry. |
@@ -15,4 +20,32 @@
 
 ## Release decision
 
+Database evidence includes concurrent route edit/handoff, date edit/first contribution, duplicate outbox delivery, atomic consent, quota reservations and removal/export. Test actual least-privilege runtime credentials. DCB-E08-S05 restores database/private media/key references and reapplies deletion tombstones before reads resume. Domain stories own behavior checks; DCB-E18 provides infrastructure and constrained storage.
+
 On October 30–31, walk through the entire guest and host journey on at least two phones. Ask the host to compare every published destination to their account inside each actual external service. Run wrong-payee, changed-route, service-switch, closed-event and cross-account tests. Record results and issue links. If all gates pass, allow a **small private MVP**. Run two supervised real occasions afterward before expanding access.
+
+
+## DEV product-checkout evidence (6 November extension)
+
+DCB-E10 #100–105 remains OPEN/In Progress for owner review. Verify missing/private/live-key rejection, buyer/CSRF/event scope, fixed prices, 99/100/299/300 book boundaries, frozen membership with current consent, uncertain-create idempotency, expired-session retry, signed/replayed/stale events, missed-webhook recovery, refund-before-paid ordering, full/partial refunds, disputes and operator pause. Original free delivery/exports and external gift wording remain intact. The API fixture injects a private test provider transport; no browser-accessible fake-paid endpoint exists. Browser tests cover pending/paid/refunded receipts, both album downloads and accessibility. A real hosted Stripe sandbox checkout/refund still requires the owner's six configured values and cannot be claimed from fixture tests. No production gate is satisfied merely by this DEV extension.
+
+
+11 November DEV acceptance adds managed-account verification/role/cross-browser/session/PKCE/recovery checks, original data/key preservation through migration 007, whole-template phone galleries, saved speeds and reduced motion, and pre-send premium draft privacy/payment/send/refund checks. Configured Google/Apple/email and real image-generation checks must be distinguished from fixture evidence. These extensions do not close production PostgreSQL/operations/live-payment gates.
+
+
+## 3 December 2026 standalone cards and text delivery
+
+Owner-directed DCB-E21 #108–114 adds account-free, eventless cards, separate
+recipient/receipt capabilities, verified sender mobile and encrypted customer
+contact snapshots. A dedicated delivery aggregate preserves one authoritative
+note plus native design. An additive local/DEV migration extends the existing
+database/key; it does not create a hidden card box, host/customer account or
+parallel registered identity. Guest premium purchases reuse Billing's verified
+Stripe sandbox state machine, fixed $4.99 Price ID, signed-event deduplication
+and original-method refunds; gift money remains external and unconfirmed.
+SMS uses a scoped DEV outbox or configured/approved Twilio service, durable
+per-message work, signed carrier callbacks, opt-out and quotas. Recipient reads
+exclude sender contact/payment/support data. Account creation is offered after
+completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
+[setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
+acceptance remain separate; the owner reviews and closes stories manually.
