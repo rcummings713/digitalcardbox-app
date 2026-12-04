@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { StripeProvider } from "../stripe-provider.mjs";
+import { StripeProvider, checkoutUrl } from "../stripe-provider.mjs";
 import { BillingService } from "../billing-service.mjs";
 import { setup, invitation, card, Agent } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
@@ -361,23 +361,58 @@ test("paid book exports require recent authentication without weakening buyer sc
   });
   assert.equal(quoted.status, 201);
   const order = quoted.data.order;
-  assert.equal((await f.host.call("/api/billing/orders/" + order.id + "/checkout", "POST", {})).status, 200);
-  assert.equal((await f.stripe.webhook(f.base, "checkout.session.completed", f.stripe.pay())).status, 200);
+  assert.equal(
+    (
+      await f.host.call(
+        "/api/billing/orders/" + order.id + "/checkout",
+        "POST",
+        {},
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await f.stripe.webhook(
+        f.base,
+        "checkout.session.completed",
+        f.stripe.pay(),
+      )
+    ).status,
+    200,
+  );
   const path = "/api/billing/orders/" + order.id + "/book";
-  f.repo.run("UPDATE host_sessions SET authenticated_at='2000-01-01T00:00:00Z'");
+  f.repo.run(
+    "UPDATE host_sessions SET authenticated_at='2000-01-01T00:00:00Z'",
+  );
   const stale = await f.host.call(path);
   assert.equal(stale.status, 401);
   assert.equal(stale.data.error.code, "reauthentication_required");
   assert.ok(!("entries" in stale.data));
-  assert.equal((await f.host.call("/api/billing/orders/" + order.id)).data.order.entitled, true);
+  assert.equal(
+    (await f.host.call("/api/billing/orders/" + order.id)).data.order.entitled,
+    true,
+  );
   await f.other.login("other@digitalcardbox.test");
   assert.equal((await f.other.call(path)).status, 404);
-  assert.equal((await f.host.call("/api/auth/reauthenticate", "POST", { password: "CardBoxReview!2026" })).status, 200);
+  assert.equal(
+    (
+      await f.host.call("/api/auth/reauthenticate", "POST", {
+        password: "CardBoxReview!2026",
+      })
+    ).status,
+    200,
+  );
   const restored = await f.host.call(path);
   assert.equal(restored.status, 200);
   assert.ok(restored.data.entries.some((entry) => entry.id === f.cardId));
-  const audit = f.repo.all("SELECT action FROM audit WHERE event_id=?", f.event.id);
-  assert.ok(audit.some((row) => row.action === "Private paid book export requested."));
+  const audit = f.repo.all(
+    "SELECT action FROM audit WHERE event_id=?",
+    f.event.id,
+  );
+  assert.ok(
+    audit.some((row) => row.action === "Private paid book export requested."),
+  );
   assert.ok(!JSON.stringify(audit).includes(card().note));
 });
 test("operator pause blocks new provider sessions while signed payments still settle and private billing stays operator-only", async (t) => {
@@ -856,4 +891,34 @@ test("checkout rejection hints remain operator-only and redact credentials and e
   ])
     assert.ok(!JSON.stringify(result.data).includes(secret));
   assert.equal(result.data.completedTestPaymentCount, 0);
+});
+
+test("checkout-address failures identify the safe rejection category without exposing provider URLs", () => {
+  for (const [value, code] of [
+    [null, "stripe_checkout_address_missing"],
+    ["not a URL", "stripe_checkout_address_malformed"],
+    [
+      "https://attacker.invalid/private-token",
+      "stripe_checkout_origin_rejected",
+    ],
+    [
+      "https://checkout.stripe.com/other/private-token",
+      "stripe_checkout_format_rejected",
+    ],
+    [
+      "https://checkout.stripe.com/c/pay/cs_test_fixture#" + "x".repeat(8192),
+      "stripe_checkout_address_oversized",
+    ],
+  ])
+    assert.throws(
+      () => checkoutUrl(value),
+      (error) =>
+        error.status === 502 &&
+        error.code === code &&
+        !error.message.includes("private-token"),
+    );
+  assert.equal(
+    checkoutUrl("https://checkout.stripe.com/c/pay/cs_test_fixture"),
+    "https://checkout.stripe.com/c/pay/cs_test_fixture",
+  );
 });

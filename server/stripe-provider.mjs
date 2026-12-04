@@ -2,20 +2,47 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { fail } from "./domain/events.mjs";
 export const STRIPE_VERSION = "2026-10-28.endive";
 export function checkoutUrl(value) {
+  if (typeof value !== "string" || !value)
+    fail(
+      502,
+      "Stripe did not provide a hosted checkout address. Your order is saved.",
+      "stripe_checkout_address_missing",
+    );
+  let url;
   try {
-    const url = new URL(value);
-    if (
-      url.protocol === "https:" &&
-      url.hostname === "checkout.stripe.com" &&
-      !url.username &&
-      !url.password &&
-      !url.port &&
-      url.pathname.startsWith("/c/pay/cs_test_") &&
-      value.length <= 8192
-    )
-      return value;
-  } catch {}
-  fail(502, "Stripe did not return a valid test checkout. Please try again.");
+    url = new URL(value);
+  } catch {
+    fail(
+      502,
+      "Stripe returned an invalid checkout address. Your order is saved.",
+      "stripe_checkout_address_malformed",
+    );
+  }
+  if (
+    url.protocol !== "https:" ||
+    url.hostname !== "checkout.stripe.com" ||
+    url.username ||
+    url.password ||
+    url.port
+  )
+    fail(
+      502,
+      "Stripe returned an unsupported checkout origin. Your order is saved.",
+      "stripe_checkout_origin_rejected",
+    );
+  if (!url.pathname.startsWith("/c/pay/cs_test_"))
+    fail(
+      502,
+      "Stripe returned an unsupported checkout format. Your order is saved.",
+      "stripe_checkout_format_rejected",
+    );
+  if (value.length > 8192)
+    fail(
+      502,
+      "Stripe returned an oversized checkout address. Your order is saved.",
+      "stripe_checkout_address_oversized",
+    );
+  return value;
 }
 export class StripeProvider {
   constructor({
