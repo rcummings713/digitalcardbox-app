@@ -53,6 +53,8 @@ export function createApiHandler(
     identity,
     services = {},
     hosted = false,
+    reviewSessions = hosted,
+    production = false,
     publicSiteUrl = "",
   } = {},
 ) {
@@ -72,6 +74,7 @@ export function createApiHandler(
     repository,
     {
       enabled: billing.enabled,
+      liveMode: billing.provider.liveMode,
       priceIds: billing.priceIds,
       secretKey: billing.provider.key,
       webhookSecret: billing.provider.webhookSecret,
@@ -127,6 +130,13 @@ export function createApiHandler(
     };
     try {
       const path = new URL(request.url, "http://local.invalid").pathname;
+      // The seeded DEV operator is never a production identity. Operations in
+      // PROD use the owner's MFA-protected Cloudflare account, not that login.
+      if (production && path.startsWith("/api/admin/"))
+        fail(
+          403,
+          "Production administration uses the protected operations console.",
+        );
       const method = request.method;
       const read = method === "GET";
       if (!path.startsWith("/api/")) fail(404, "Endpoint not found.");
@@ -176,7 +186,7 @@ export function createApiHandler(
         connected: true,
         hosted,
         publicSiteUrl: publicSiteUrl || origin,
-        reviewSessions: hosted,
+        reviewSessions,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -302,7 +312,7 @@ export function createApiHandler(
         });
       }
       if (path === "/api/review/session" && method === "POST") {
-        if (!hosted) fail(404, "Endpoint not found.");
+        if (!reviewSessions) fail(404, "Endpoint not found.");
         keys(await body(request), []);
         const result = session
           ? { account: publicHost(session.host), csrfToken: session.csrf_token }
@@ -419,9 +429,17 @@ export function createApiHandler(
       if (path === "/api/health" && read)
         return send(200, {
           ok: true,
-          mode: hosted ? "hosted-dev" : "local-test",
+          mode: production
+            ? "production"
+            : hosted
+              ? "hosted-review"
+              : "local-test",
           moneyMovement: false,
-          productPayments: "stripe-test-only",
+          productPayments: billing.available
+            ? billing.provider.liveMode
+              ? "stripe-live"
+              : "stripe-test-only"
+            : "disabled",
         });
       if (path === "/api/session" && read)
         return send(200, {

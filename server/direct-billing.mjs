@@ -198,7 +198,7 @@ export class DirectBillingService extends BillingService {
       r.payment_intent !== a.payment_intent_id ||
       r.currency !== "usd" ||
       r.amount !== remaining ||
-      r.livemode !== false ||
+      r.livemode !== this.provider.liveMode ||
       ![
         "pending",
         "requires_action",

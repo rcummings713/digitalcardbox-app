@@ -13,7 +13,7 @@ const prices = {
 };
 const priceKey = (count) =>
   count < 100 ? "book-small" : count < 300 ? "book-medium" : "book-large";
-const supportedEvents = new Set([
+export const supportedEvents = new Set([
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed",
@@ -61,7 +61,7 @@ export class BillingService {
   }
   configuration() {
     return {
-      testMode: true,
+      testMode: !this.provider.liveMode,
       configured: this.provider.configured,
       enabled: !!this.available,
       premiumCards: !!this.available && this.configuredPrice("premium-card"),
@@ -82,7 +82,7 @@ export class BillingService {
     )
       fail(
         503,
-        "Test checkout is not available yet. Your free cards and CardVault still work.",
+        "Checkout is not available yet. Your free cards and CardVault still work.",
         "billing_unavailable",
       );
   }
@@ -249,7 +249,7 @@ export class BillingService {
       amountMinor: order.amount_minor,
       currency: order.currency,
       status: order.status,
-      testMode: true,
+      testMode: !this.provider.liveMode,
       entitled: !!entitlement && entitlement.item_id === order.item_id,
       refundedMinor: this.records.refundTotal(order.id),
       createdAt: order.created_at,
@@ -321,14 +321,14 @@ export class BillingService {
   validateSession(order, attempt, value) {
     const item = value.line_items?.data?.[0];
     if (
-      value.livemode !== false ||
+      value.livemode !== this.provider.liveMode ||
       value.mode !== "payment" ||
       value.client_reference_id !== order.id ||
       value.metadata?.dcb_order_id !== order.id ||
       value.metadata?.dcb_attempt_id !== attempt.id ||
       (attempt.provider_session_id &&
         value.id !== attempt.provider_session_id) ||
-      !/^cs_test_[A-Za-z0-9_]{5,240}$/.test(value.id || "") ||
+      !this.provider.validSessionId(value.id) ||
       value.amount_total !== order.amount_minor ||
       value.currency !== order.currency ||
       value.line_items?.has_more !== false ||
@@ -474,7 +474,7 @@ export class BillingService {
           if (
             value.payment_intent !== pi ||
             state.id !== object.id ||
-            state.livemode !== false ||
+            state.livemode !== this.provider.liveMode ||
             state.currency !== order.currency ||
             !Number.isInteger(state.amount) ||
             state.amount <= 0 ||
@@ -608,7 +608,7 @@ export class BillingService {
       },
       entries: ids.map((row) => entries.get(row.card_id)).filter(Boolean),
       snapshot: this.view(order).snapshot,
-      testMode: true,
+      testMode: !this.provider.liveMode,
     };
   }
   async inspectSetup(app, session) {
@@ -628,7 +628,7 @@ export class BillingService {
         );
         this.repo.audit(
           session.host.id,
-          "Product test checkout " + (input.enabled ? "enabled." : "paused."),
+          "Product checkout " + (input.enabled ? "enabled." : "paused."),
         );
       });
     }
@@ -645,7 +645,7 @@ export class BillingService {
           `SELECT coalesce(sum(amount_minor),0) AS amount FROM ${this.tables.refunds} WHERE status='succeeded'`,
         ).amount,
       },
-      testMode: true,
+      testMode: !this.provider.liveMode,
     };
   }
 }

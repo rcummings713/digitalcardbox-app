@@ -48,7 +48,7 @@ jobs:
       - run: npm run check:planning
       - run: npm run build
         env:
-          VITE_DATA_MODE: ${{ steps.plan.outputs.environment == 'DEV' && 'server' || 'review' }}
+          VITE_DATA_MODE: server
       - run: npm run test:api
       - run: npm run test:worker
       - name: Install browser for UI review checks
@@ -116,7 +116,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: '4.162.0'
+          wranglerVersion: '4.171.0'
           command: ${{ needs.build.outputs.command }}
       - name: Record deployment
         env:

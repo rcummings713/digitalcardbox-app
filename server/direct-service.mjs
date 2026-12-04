@@ -60,7 +60,7 @@ export class DirectService {
       smsReady: this.enabled("direct_sms_enabled") && this.sms.configured,
       premiumReady: !!this.billing?.configuration().premiumCards,
       premiumPriceMinor: 499,
-      testMode: true,
+      testMode: this.billing?.configuration().testMode !== false,
     };
   }
   requireAvailable() {

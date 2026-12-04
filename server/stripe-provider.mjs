@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { fail } from "./domain/events.mjs";
 export const STRIPE_VERSION = "2026-10-28.endive";
-export function checkoutUrl(value) {
+export function checkoutUrl(value, liveMode = false) {
   if (typeof value !== "string" || !value)
     fail(
       502,
@@ -30,7 +30,13 @@ export function checkoutUrl(value) {
       "Stripe returned an unsupported checkout origin. Your order is saved.",
       "stripe_checkout_origin_rejected",
     );
-  if (!/^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname))
+  if (
+    !(
+      liveMode
+        ? /^\/(?:[cg]\/)?pay\/cs_live_[A-Za-z0-9_]+$/
+        : /^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/
+    ).test(url.pathname)
+  )
     fail(
       502,
       "Stripe returned an unsupported checkout format. Your order is saved.",
@@ -46,11 +52,13 @@ export function checkoutUrl(value) {
 }
 export class StripeProvider {
   constructor({
+    liveMode = false,
     secretKey = "",
     webhookSecret = "",
     returnOrigin = "",
     fetcher = (...args) => globalThis.fetch(...args),
   } = {}) {
+    this.liveMode = liveMode === true;
     this.key = secretKey;
     this.webhookSecret = webhookSecret;
     this.fetcher = fetcher;
@@ -69,16 +77,28 @@ export class StripeProvider {
   }
   get configured() {
     return (
-      /^(?:sk|rk)_test_[A-Za-z0-9_]{8,}$/.test(this.key) &&
+      (this.liveMode
+        ? /^(?:sk|rk)_live_[A-Za-z0-9_]{8,}$/
+        : /^(?:sk|rk)_test_[A-Za-z0-9_]{8,}$/
+      ).test(this.key) &&
       /^whsec_[A-Za-z0-9_]{8,}$/.test(this.webhookSecret) &&
       !!this.origin
+    );
+  }
+  validSessionId(id) {
+    return (
+      typeof id === "string" &&
+      (this.liveMode
+        ? /^cs_live_[A-Za-z0-9_]{5,240}$/
+        : /^cs_test_[A-Za-z0-9_]{5,240}$/
+      ).test(id)
     );
   }
   async api(path, params, idempotencyKey) {
     if (!this.configured)
       fail(
         503,
-        "Stripe test checkout needs its private server configuration.",
+        "Stripe checkout needs its private server configuration.",
         "billing_unavailable",
       );
     let response;
@@ -182,14 +202,14 @@ export class StripeProvider {
     if (
       price.id !== order.price_id ||
       price.active !== true ||
-      price.livemode !== false ||
+      price.livemode !== this.liveMode ||
       price.currency !== "usd" ||
       price.unit_amount !== order.amount_minor ||
       price.recurring
     )
       fail(
         503,
-        "The configured Stripe test price does not match this product. Ask the site owner to check setup.",
+        "The configured Stripe price does not match this product. Ask the site owner to check setup.",
         "price_mismatch",
       );
     let customer;
@@ -206,9 +226,9 @@ export class StripeProvider {
       );
       if (
         !/^cus_[A-Za-z0-9_]{3,240}$/.test(value.id || "") ||
-        value.livemode !== false
+        value.livemode !== this.liveMode
       )
-        fail(502, "Stripe did not confirm the expected test customer.");
+        fail(502, "Stripe did not confirm the expected customer.");
       customer = value.id;
     }
     const result = await this.api(
@@ -237,16 +257,18 @@ export class StripeProvider {
       },
       "dcb-checkout-" + attempt.id,
     );
-    if (!/^cs_test_[A-Za-z0-9_]+$/.test(result.id) || result.livemode !== false)
-      fail(502, "Only Stripe test checkouts are supported here.");
-    checkoutUrl(result.url);
+    if (!this.validSessionId(result.id) || result.livemode !== this.liveMode)
+      fail(
+        502,
+        "Stripe returned a checkout from the wrong payment environment.",
+      );
+    checkoutUrl(result.url, this.liveMode);
     if (new URL(result.url).pathname.split("/").pop() !== result.id)
       fail(502, "Stripe returned a mismatched checkout link.");
     return result;
   }
   session(id) {
-    if (!/^cs_test_[A-Za-z0-9_]{5,240}$/.test(id))
-      fail(422, "Invalid checkout reference.");
+    if (!this.validSessionId(id)) fail(422, "Invalid checkout reference.");
     return this.api("checkout/sessions/" + id + "?expand%5B%5D=line_items");
   }
   verify(raw, header, now = Date.now()) {
@@ -283,13 +305,16 @@ export class StripeProvider {
       fail(400, "Invalid Stripe event.");
     }
     if (
-      event.livemode !== false ||
+      event.livemode !== this.liveMode ||
       !/^evt_[A-Za-z0-9_]{3,240}$/.test(event.id) ||
       typeof event.type !== "string" ||
       event.type.length > 100 ||
       !event.data?.object
     )
-      fail(400, "Only valid Stripe test events are accepted.");
+      fail(
+        400,
+        "Only valid Stripe events from this payment environment are accepted.",
+      );
     return event;
   }
 }

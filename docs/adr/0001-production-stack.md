@@ -1,5 +1,7 @@
 # ADR 0001 Production application stack
 
+4 December 2026: [ADR 0018](0018-environment-promotion-and-recovery.md) selects the implemented React/Vite + Cloudflare Worker + SQLite Durable Object runtime with separate Supabase Auth for this guarded release. This supersedes the open-runtime/static-only statements below for that release. It does not claim the originally proposed PostgreSQL spike passed; intake and remaining production gates are explicit.
+
 **Status:** Open. **Decision deadline:** 14 October 2026. **Owner:** developer.
 
 ## Context

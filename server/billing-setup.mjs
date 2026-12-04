@@ -42,12 +42,12 @@ export async function inspectStripeSetup(billing, expectedEvents) {
           result.active = price.active === true;
           result.oneTime =
             price.recurring === null && price.type === "one_time";
-          result.sandbox = price.livemode === false;
+          result.sandbox = price.livemode === billing.provider.liveMode;
           result.verified =
             price.id === billing.priceIds[product] &&
             result.active &&
             result.oneTime &&
-            result.sandbox &&
+            price.livemode === billing.provider.liveMode &&
             result.currency === "usd" &&
             result.actualMinor === expectedMinor;
           return result;
@@ -76,7 +76,9 @@ export async function inspectStripeSetup(billing, expectedEvents) {
       );
       const matches = Array.isArray(endpoints.data)
         ? endpoints.data.filter(
-            (e) => e.url === webhook.expectedUrl && e.livemode === false,
+            (e) =>
+              e.url === webhook.expectedUrl &&
+              e.livemode === billing.provider.liveMode,
           )
         : [];
       const endpoint =
@@ -116,7 +118,7 @@ export async function inspectStripeSetup(billing, expectedEvents) {
     "SELECT count(*) AS n FROM billing_orders WHERE status IN ('paid','partially_refunded','refunded','disputed')",
   ).n;
   return {
-    testMode: true,
+    testMode: !billing.provider.liveMode,
     checkoutEnabled: configuration.premiumCards && configuration.eventBooks,
     pricingVerified: checks.every((c) => c.verified),
     prices: checks,

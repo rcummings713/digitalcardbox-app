@@ -1,5 +1,7 @@
 # Product checkout: Stripe sandbox setup
 
+4 December promotion: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) adds explicit PROD-only `STRIPE_MODE=live` with corresponding live key/price/session/event/refund checks. DEV and TEST still refuse live credentials. Product prices and gift-fund separation are unchanged. [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) lists exact live configuration and required owner acceptance. No real live charge/refund is claimed by fixture tests or by a deployment.
+
 Implemented 6 November 2026 for isolated DEV only. Basic card boxes, manual cards, every current template, CardVault and basic exports remain free. Product purchases are separate from guest-to-host Cash App, Venmo, Zelle and PayPal handoffs. Stripe is the only additional provider account needed for these purchases. No live key is accepted by this implementation.
 
 ## What is sold

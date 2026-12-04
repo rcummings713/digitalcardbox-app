@@ -513,7 +513,7 @@ function SendReview({
             Gift money is completed separately in the selected service. Only the
             card price is charged by TheDigitalCardBox.
           </p>
-          {premium && (
+          {premium && session.configuration.testMode !== false && (
             <p className="notice">
               DEV sandbox checkout. No real card charge is made.
             </p>

@@ -1,5 +1,7 @@
 # ADR 0006 DEV, TEST and PROD deployment workflow
 
+4 December 2026: [ADR 0018](0018-environment-promotion-and-recovery.md) extends the existing routes to connected TEST and guarded PROD backends with isolated storage. The original branch rules and owner-only PROD approval remain unchanged. The owner now requests promotion to all three environments; that does not waive configuration or customer-intake gates.
+
 **Status:** Accepted and configured; Worker-specific CI tokens installed, DEV/TEST deployments verified, and legacy Git-build disconnection confirmed by the owner. PROD deployment requires the owner's own approval.
 **Date:** 13 October 2026. **Owner:** rcummings713, sole repository contributor.
 

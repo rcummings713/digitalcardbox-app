@@ -6,7 +6,7 @@ export const priceIds = {
   "book-medium": "price_medium_test",
   "book-large": "price_large_test",
 };
-export function stripeFixture() {
+export function stripeFixture({ liveMode = false } = {}) {
   const sessions = new Map(),
     refunds = new Map(),
     disputes = new Map(),
@@ -20,7 +20,7 @@ export function stripeFixture() {
   const webhooks = [
     {
       id: "we_fixture",
-      livemode: false,
+      livemode: liveMode,
       status: "enabled",
       api_version: "2026-10-28.endive",
       url: "http://localhost:4175/api/billing/stripe/webhook",
@@ -46,7 +46,7 @@ export function stripeFixture() {
       result = {
         id,
         active: true,
-        livemode: false,
+        livemode: liveMode,
         currency: "usd",
         unit_amount: amounts[id],
         recurring: null,
@@ -89,11 +89,15 @@ export function stripeFixture() {
         );
       result = [...sessions.values()].find((row) => row.retryKey === key);
       if (!result) {
-        const id = "cs_test_review" + (++serial).toString().padStart(5, "0"),
+        const id =
+            "cs_" +
+            (liveMode ? "live" : "test") +
+            "_review" +
+            (++serial).toString().padStart(5, "0"),
           price = params.get("line_items[0][price]");
         result = {
           id,
-          livemode: false,
+          livemode: liveMode,
           mode: "payment",
           status: "open",
           payment_status: "unpaid",
@@ -149,7 +153,7 @@ export function stripeFixture() {
       id = "evt_" + (++serial).toString().padStart(6, "0"),
       stamp = Math.floor(Date.now() / 1000),
       secret = webhookSecret,
-      live = false,
+      live = liveMode,
     } = {},
   ) {
     const raw = JSON.stringify({ id, type, livemode: live, data: { object } });
@@ -177,7 +181,10 @@ export function stripeFixture() {
     webhook,
     options: {
       enabled: true,
-      secretKey: "sk_test_checkout_fixture",
+      liveMode,
+      secretKey: liveMode
+        ? "sk_live_checkout_fixture"
+        : "sk_test_checkout_fixture",
       webhookSecret,
       returnOrigin: "http://localhost:4175",
       priceIds,
