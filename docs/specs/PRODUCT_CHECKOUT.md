@@ -155,3 +155,14 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## Hosted checkout route compatibility — 4 December 2026
+
+Stripe can return a hosted sandbox URL with `/pay/cs_test_…`, `/c/pay/cs_test_…`
+or `/g/pay/cs_test_…`. The DEV account returned the `/g/pay/` form during the
+standalone-card checkout smoke test. These routes are accepted only on the exact
+HTTPS `checkout.stripe.com` origin, with the same test-session ID returned by
+Stripe. Credentials, custom hosts/ports, live sessions, unknown route prefixes
+and added path segments remain blocked. Signed/fresh provider verification still
+authorizes access; a browser return does not establish payment. Safe URL
+rejection codes omit the private URL.

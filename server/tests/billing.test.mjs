@@ -922,3 +922,89 @@ test("checkout-address failures identify the safe rejection category without exp
     "https://checkout.stripe.com/c/pay/cs_test_fixture",
   );
 });
+
+test("Stripe hosted checkout accepts both route formats and still rejects a mismatched test session", async () => {
+  const stripe = stripeFixture();
+  let wrongId = false;
+  const provider = new StripeProvider({
+    ...stripe.options,
+    fetcher: async (url, init) => {
+      const r = await stripe.fetcher(url, init);
+      if (
+        init?.method === "POST" &&
+        new URL(url).pathname === "/v1/checkout/sessions"
+      ) {
+        const value = await r.json();
+        value.url =
+          "https://checkout.stripe.com/pay/" +
+          (wrongId ? "cs_test_another" : value.id);
+        return Response.json(value);
+      }
+      return r;
+    },
+  });
+  const order = {
+    id: "order_legacy_fixture",
+    price_id: "price_card_test",
+    amount_minor: 499,
+  };
+  const r = await provider.create(order, { id: "attempt_legacy_fixture" });
+  assert.equal(new URL(r.url).pathname, "/pay/" + r.id);
+  wrongId = true;
+  await assert.rejects(
+    () => provider.create(order, { id: "attempt_mismatch_fixture" }),
+    /mismatched checkout link/,
+  );
+  assert.equal(
+    checkoutUrl("https://checkout.stripe.com/pay/cs_test_fixture#opaque"),
+    "https://checkout.stripe.com/pay/cs_test_fixture#opaque",
+  );
+  for (const value of [
+    "http://checkout.stripe.com/pay/cs_test_fixture",
+    "https://checkout.stripe.com.attacker.invalid/pay/cs_test_fixture",
+    "https://user:password@checkout.stripe.com/pay/cs_test_fixture",
+    "https://checkout.stripe.com/pay/cs_live_fixture",
+    "https://checkout.stripe.com/pay/cs_test_fixture/extra",
+  ])
+    assert.throws(() => checkoutUrl(value));
+});
+
+test("Stripe c/pay and g/pay routes preserve exact test-session identity", async () => {
+  const stripe = stripeFixture();
+  let prefix = "g";
+  const provider = new StripeProvider({
+    ...stripe.options,
+    fetcher: async (url, init) => {
+      const r = await stripe.fetcher(url, init);
+      if (
+        init?.method === "POST" &&
+        new URL(url).pathname === "/v1/checkout/sessions"
+      ) {
+        const value = await r.json();
+        value.url =
+          "https://checkout.stripe.com/" + prefix + "/pay/" + value.id;
+        return Response.json(value);
+      }
+      return r;
+    },
+  });
+  for (const v of ["c", "g"]) {
+    prefix = v;
+    const r = await provider.create(
+      {
+        id: "order_version_fixture",
+        price_id: "price_card_test",
+        amount_minor: 499,
+      },
+      { id: "attempt_version_" + v },
+    );
+    assert.equal(new URL(r.url).pathname, "/" + v + "/pay/" + r.id);
+  }
+  for (const url of [
+    "https://checkout.stripe.com/c1000/pay/cs_test_fixture",
+    "https://checkout.stripe.com/other/pay/cs_test_fixture",
+    "https://checkout.stripe.com/g/pay/cs_live_fixture",
+    "https://checkout.stripe.com/g/pay/cs_test_fixture/extra",
+  ])
+    assert.throws(() => checkoutUrl(url));
+});

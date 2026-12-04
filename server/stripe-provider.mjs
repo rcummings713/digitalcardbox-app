@@ -30,7 +30,7 @@ export function checkoutUrl(value) {
       "Stripe returned an unsupported checkout origin. Your order is saved.",
       "stripe_checkout_origin_rejected",
     );
-  if (!url.pathname.startsWith("/c/pay/cs_test_"))
+  if (!/^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname))
     fail(
       502,
       "Stripe returned an unsupported checkout format. Your order is saved.",
@@ -240,7 +240,7 @@ export class StripeProvider {
     if (!/^cs_test_[A-Za-z0-9_]+$/.test(result.id) || result.livemode !== false)
       fail(502, "Only Stripe test checkouts are supported here.");
     checkoutUrl(result.url);
-    if (new URL(result.url).pathname !== "/c/pay/" + result.id)
+    if (new URL(result.url).pathname.split("/").pop() !== result.id)
       fail(502, "Stripe returned a mismatched checkout link.");
     return result;
   }
