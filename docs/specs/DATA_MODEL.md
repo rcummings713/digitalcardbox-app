@@ -1,5 +1,9 @@
 # Database design and module ownership
 
+4 December storage update: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) retains the implemented relational SQLite Durable Object adapter for this bounded release. DEV keeps its exact namespace/object/key; TEST and PROD have independent namespaces. PROD uses an externally escrowed field key, encrypted private R2 snapshots and an isolated restore verifier; intake is guarded by setup/recovery checks. The PostgreSQL dictionary below remains a future design contract, not an installed schema or completed #63–65 acceptance. [Production setup](PRODUCTION_SETUP.md); [recovery/limits](BACKUP_RECOVERY.md).
+
+15 November DEV hardening: migration 008 adds nullable `host_sessions.authenticated_at`; prior sessions keep ordinary access but require password confirmation for sensitive retrieval/mutation. Tokens, accepted content, billing records and encryption keys are preserved. The adapter repairs existing gift-first event locks idempotently, prunes only unreferenced expired studio sessions, exposes bounded workspace pages, and uses authenticated five-minute export continuation. This is not installation of the PostgreSQL schema or the production export/retention contracts below. [ADR 0015](../adr/0015-security-remediation.md) records the exact compatibility boundary.
+
 **Version:** 13 October 2026. **Decision:** [ADR 0005](../adr/0005-database-design.md).
 
 Use one managed PostgreSQL database per environment and private object storage for photos and exports. Evaluate Supabase first because it already appears in the financial reference; the provider, PostgreSQL version, identity integration and connection adapter must pass the deployment spike in [ADR 0001](../adr/0001-production-stack.md). This is a production design contract, not an installed database. Implementation belongs to DCB-E18 and the existing domain stories; the UI remains sample-only.
@@ -171,3 +175,39 @@ Integrated money requires a new approved ADR/provider contract before physical l
 ## Delivery and redundancy audit
 
 [DATABASE_BACKLOG_AUDIT.md](../../planning/DATABASE_BACKLOG_AUDIT.md) maps live issues, dependencies and exclusions. DCB-E18 supplies connection/migration foundations, constrained schema installation and reusable transaction/delivery infrastructure. Existing domain stories own behavior. Release evidence includes empty/repeated migration, failed-migration recovery, cross-event FK rejection, concurrent route/handoff and window-lock tests, repeated submission/consumer delivery, private-media authorization and backup restoration.
+
+
+## 30 October 2026 design studio
+
+30 October DEV-only extension (ADR 0010): the SQLite review adapter adds events.invitation_json and cards.design_json plus private studio_sessions/studio_jobs in migration 004. The shared bounded document keeps exact personal text separate from generated artwork and rejects arbitrary URL/CSS/HTML inputs. Claimed studio artwork has an event FK and optional same-event guest FK. Anonymous studio identity is not a customer/event guest and creates no event; accepted content remains independent of its expiring studio session. These review tables do not install or replace the production PostgreSQL contract above. See INVITATION_STUDIO.md; production provisioning/policies/retention/backups remain open.
+
+
+## 5 November 2026 stationery update
+
+5 November DEV extension: optional `events.save_the_date_json` is separate from the formal invitation; both use bounded versioned invitation documents, the save-the-date carrying its explicit variant. Cards retain a single note and independent style metadata. Local/hosted DEV migration 005 admits PayPal without changing existing route versions or accepted records; application code seals legacy/current destination and intent identifiers with the existing key. This does not install the production PostgreSQL design. See STATIONERY_EDITOR.md and ADR 0011.
+
+
+## Isolated DEV billing adapter — 6 November 2026
+
+Migration 006 adds SQLite `billing_orders`, `billing_order_items`, `billing_payment_attempts`, `billing_provider_events`, `billing_entitlements`, `billing_refunds`, `book_snapshots` and `book_snapshot_entries`. They adapt the separate Billing/Book contracts above without copying note bodies or creating a parallel gift transaction ledger. Composite foreign keys enforce event/card/snapshot scope and entitlement/item/product/target consistency. Request references, active attempts, provider sessions/intents, event receipts and refunds are unique. Snapshot membership/count/price stay frozen; current consent/moderation is rechecked when delivering the album. The current policy retains access on partial successful refund and revokes on full successful refund or dispute. No hard deletion of accepted content or DB/key replacement accompanies the migration. This is sandbox persistence in the existing DEV Durable Object/local SQLite store, not delivery of production PostgreSQL financial operations. See ADR 0012 and PRODUCT_CHECKOUT.md.
+
+
+11 November owner-directed DEV extension: see ADR 0013 and ACCOUNT_AND_AI_SETUP.md. Supabase owns passwords and verified provider identities; additive migration 007 stores only issuer/subject links, encrypted session tokens and expiring S256 PKCE flows. Cards-owned premium drafts stay outside host/book views until an authorized Send after verified sandbox payment. Existing accepted records/keys remain intact; production PostgreSQL/identity/recovery gates remain open.
+
+
+## 3 December 2026 standalone cards and text delivery
+
+Owner-directed DCB-E21 #108–114 adds account-free, eventless cards, separate
+recipient/receipt capabilities, verified sender mobile and encrypted customer
+contact snapshots. A dedicated delivery aggregate preserves one authoritative
+note plus native design. An additive local/DEV migration extends the existing
+database/key; it does not create a hidden card box, host/customer account or
+parallel registered identity. Guest premium purchases reuse Billing's verified
+Stripe sandbox state machine, fixed $4.99 Price ID, signed-event deduplication
+and original-method refunds; gift money remains external and unconfirmed.
+SMS uses a scoped DEV outbox or configured/approved Twilio service, durable
+per-message work, signed carrier callbacks, opt-out and quotas. Recipient reads
+exclude sender contact/payment/support data. Account creation is offered after
+completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
+[setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
+acceptance remain separate; the owner reviews and closes stories manually.

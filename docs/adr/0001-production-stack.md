@@ -1,5 +1,7 @@
 # ADR 0001 Production application stack
 
+4 December 2026: [ADR 0018](0018-environment-promotion-and-recovery.md) selects the implemented React/Vite + Cloudflare Worker + SQLite Durable Object runtime with separate Supabase Auth for this guarded release. This supersedes the open-runtime/static-only statements below for that release. It does not claim the originally proposed PostgreSQL spike passed; intake and remaining production gates are explicit.
+
 **Status:** Open. **Decision deadline:** 14 October 2026. **Owner:** developer.
 
 ## Context
@@ -24,3 +26,15 @@ The local starter is a UI demo and can be refactored into either option. Domain 
 The current Cloudflare Worker preview serves built static demo assets only. Its `wrangler.jsonc` enables that sample deployment and branch previews; it provides no host authentication or server validation and does not resolve this production-stack decision.
 
 [ADR 0006](0006-deployment-environments.md) adds DEV, TEST and owner-approved PROD routing for this static UI. Its GitHub Actions workflow and separate Workers do not resolve the server runtime, identity or PostgreSQL provider decisions above.
+
+
+## Local implementation update — 18 October 2026
+
+[ADR 0008](0008-local-backend-review.md) adds a Node HTTP API with isolated local
+SQLite and seeded identity adapters for the owner’s host/guest testing request.
+This is an implemented local runtime, not the deployed PostgreSQL/managed-auth
+spike or a production stack decision. React pages call explicit API operations;
+provider/runtime adapters and production authorization gates remain open here.
+
+
+11 November owner-directed DEV extension: ADR 0013 implements Supabase-managed customer authentication over the current isolated DEV adapter, including an encrypted backend session bridge required by that adapter. This does not close the production runtime/PostgreSQL spike or migrate existing content.

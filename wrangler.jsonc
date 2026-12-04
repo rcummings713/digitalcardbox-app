@@ -1,10 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
   "name": "digitalcardbox-app",
-  "compatibility_date": "2026-10-06",
+  "compatibility_date": "2026-10-13",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": true,
   },
   "previews": {},
   "env": {
@@ -13,27 +15,156 @@
       "workers_dev": true,
       "assets": {
         "directory": "./dist",
-        "not_found_handling": "single-page-application"
+        "not_found_handling": "single-page-application",
+        "binding": "ASSETS",
+        "run_worker_first": true,
       },
-      "previews": {}
+      "previews": {
+        "vars": {
+          "DCB_ENV": "dev",
+          "DCB_PREVIEW_BASE_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
+          "AI_CARDS_ENABLED": "true",
+          "BILLING_ENABLED": "true",
+          "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
+          "DCB_SMS_MODE": "outbox",
+        },
+        "durable_objects": {
+          "bindings": [
+            {
+              "name": "REVIEW",
+              "class_name": "ReviewStore",
+            },
+          ],
+        },
+      },
+      "vars": {
+        "DCB_ENV": "dev",
+        "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
+        "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
+        "AI_CARDS_ENABLED": "true",
+        "BILLING_ENABLED": "true",
+        "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "REVIEW",
+            "class_name": "ReviewStore",
+          },
+        ],
+      },
     },
     "test": {
       "name": "digitalcardbox-app-test",
       "workers_dev": true,
       "assets": {
         "directory": "./dist",
-        "not_found_handling": "single-page-application"
+        "not_found_handling": "single-page-application",
+        "binding": "ASSETS",
+        "run_worker_first": true,
       },
-      "previews": {}
+      "previews": {
+        "vars": {
+          "DCB_ENV": "test",
+          "DCB_SMS_MODE": "outbox",
+          "DCB_PREVIEW_BASE_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
+          "AI_CARDS_ENABLED": "true",
+          "BILLING_ENABLED": "true",
+          "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
+        },
+        "durable_objects": {
+          "bindings": [
+            {
+              "name": "REVIEW",
+              "class_name": "ReviewStore",
+            },
+            {
+              "name": "RECOVERY",
+              "class_name": "RecoveryProbe",
+            },
+          ],
+        },
+      },
+      "vars": {
+        "DCB_ENV": "test",
+        "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
+        "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
+        "AI_CARDS_ENABLED": "true",
+        "BILLING_ENABLED": "true",
+        "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
+        "DCB_SMS_MODE": "outbox",
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "REVIEW",
+            "class_name": "ReviewStore",
+          },
+          {
+            "name": "RECOVERY",
+            "class_name": "RecoveryProbe",
+          },
+        ],
+      },
     },
     "prod": {
       "name": "digitalcardbox-app",
       "workers_dev": true,
       "assets": {
         "directory": "./dist",
-        "not_found_handling": "single-page-application"
+        "not_found_handling": "single-page-application",
+        "binding": "ASSETS",
+        "run_worker_first": true,
       },
-      "previews": {}
-    }
-  }
+      "vars": {
+        "DCB_ENV": "prod",
+        "DCB_AUTH_ORIGIN": "https://digitalcardbox-app.rcummings71300.workers.dev",
+        "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app.rcummings71300.workers.dev",
+        "AI_CARDS_ENABLED": "true",
+        "BILLING_ENABLED": "true",
+        "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "false",
+        "DCB_NONPROD_AUTH_URL": "https://khisehiglabbldatbmpl.supabase.co",
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "REVIEW",
+            "class_name": "ReviewStore",
+          },
+          {
+            "name": "RECOVERY",
+            "class_name": "RecoveryProbe",
+          },
+        ],
+      },
+      "r2_buckets": [
+        {
+          "binding": "BACKUPS",
+          "bucket_name": "digitalcardbox-prod-backups",
+        },
+      ],
+      "triggers": {
+        "crons": ["7 * * * *"],
+      },
+    },
+  },
+  "main": "worker/index.mjs",
+  "compatibility_flags": ["nodejs_compat"],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.sql"],
+      "fallthrough": true,
+    },
+  ],
+  "migrations": [
+    {
+      "tag": "review-v1",
+      "new_sqlite_classes": ["ReviewStore"],
+    },
+    {
+      "tag": "recovery-v1",
+      "new_sqlite_classes": ["RecoveryProbe"],
+    },
+  ],
 }

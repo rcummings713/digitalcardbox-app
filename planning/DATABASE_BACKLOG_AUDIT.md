@@ -67,3 +67,30 @@ Created #62–65, added all four to the existing project in Todo, and extended 2
 ## Schedule and status
 
 The baseline grows from 156 hours/51 October stories to **180 hours/54 stories**. The local complete backlog becomes **18 epics/104 stories**. First-week prerequisites produce 72/54/54 weekly hours, so capacity must be replanned before promising October 31. Historical 114–157 / 126–192 Word ranges are superseded by this detailed 180-hour October baseline and a provisional 192–215-hour broader pilot (180 + prior 12–35 follow-on allowance), pending overlap review. The fixed $500 code-work arrangement is unchanged. No issue is closed or implementation claimed by the documentation/backlog update.
+
+
+## 6 November 2026 DEV product-purchase extension
+
+DCB-E10 is now imported as #100, with S01–S05 #101–105 OPEN/In Progress and S06 #106 OPEN/Todo. Migration 006 implements isolated SQLite Billing/Book tables, unique provider/request references, composite scope, frozen membership and preserved content/key. The production PostgreSQL infrastructure/recovery work stays with DCB-E18; this does not duplicate or close those stories. Sandbox gross/refund totals do not satisfy margins/processing-fee reconciliation in S06.
+
+
+## 11 November stable DEV target
+
+Extend existing hosted DEV story #91 (DCB-E18-S05) and checkout story #103 rather than adding another database epic. The existing DEV Worker's main deployment initializes its own isolated review namespace, preserving the previous preview. `dev` provides repeatable releases and a stable Stripe sandbox endpoint. Migrations/key storage remain unchanged; this is neither a preview-record migration nor delivery of production PostgreSQL/recovery gates. Stories stay open/In Progress for owner review.
+
+
+3 December: DCB-E21 #108–114 owns standalone/eventless delivery, sender contact
+scopes, SMS outbox and its Billing adapter. It extends the same review database
+and shared settlement verifier; DCB-E18 production PostgreSQL/KMS/recovery gates
+remain unchanged. Coordinate ordered migrations with concurrent payment-method
+work before promotion. Neither a hidden event nor a duplicate customer identity
+is introduced; external gift handoffs are never settled financial transactions.
+
+Standalone migration **010** reserves a different version from the concurrent
+payment-wallet migration 009. Loaders accept explicit version/SQL descriptors,
+check each version independently, and preserve existing keys/data. A missing
+reserved 009 is not a placeholder or a reason to renumber an applied migration;
+when the payment branch is combined, its 009 can apply independently of 010.
+
+
+4 December guarded release: ADR 0018 records retaining the implemented relational Durable Object adapter with isolated TEST/PROD namespaces instead of a deployment-time PostgreSQL rewrite. #62–65 remain the existing foundation owners, with original PostgreSQL criteria explicitly unfulfilled. #54/#56 retain encryption/erasure/recovery ownership. External production field keys, private encrypted R2 snapshots and isolated native restore checks add evidence without closing those gates or creating a duplicate infrastructure epic.
