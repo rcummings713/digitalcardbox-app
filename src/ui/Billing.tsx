@@ -70,7 +70,7 @@ async function openCheckout(
     url.username ||
     url.password ||
     url.port ||
-    !url.pathname.startsWith("/c/pay/cs_test_")
+    !/^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname)
   )
     throw new Error("The test checkout link could not be verified.");
   location.assign(url.href);
