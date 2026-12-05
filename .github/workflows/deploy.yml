@@ -16,6 +16,20 @@ jobs:
     if: github.event.deleted != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: dcb-isolated-postgres-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     outputs:
       environment: ${{ steps.plan.outputs.environment }}
       command: ${{ steps.plan.outputs.command }}
@@ -50,6 +64,14 @@ jobs:
         env:
           VITE_DATA_MODE: server
       - run: npm run test:api
+      - name: Verify PostgreSQL migrations and application behavior
+        run: npm run test:postgres
+        env:
+          DCB_TEST_PG_HOST: 127.0.0.1
+          DCB_TEST_PG_PORT: '5432'
+          DCB_TEST_PG_USER: postgres
+          DCB_TEST_PG_PASSWORD: dcb-isolated-postgres-test-only
+          DCB_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
       - run: npm run test:worker
       - name: Install browser for UI review checks
         run: npx playwright install --with-deps chromium

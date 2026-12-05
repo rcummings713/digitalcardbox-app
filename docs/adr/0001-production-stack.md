@@ -1,5 +1,7 @@
 # ADR 0001 Production application stack
 
+5 December 2026: [ADR 0019](0019-production-postgresql.md) selects React/Vite plus Cloudflare Worker/Hyperdrive and managed PostgreSQL for PROD, with separate Supabase Auth and private encrypted object storage. The local/native compatibility spike passes; actual managed provisioning remains pending. DEV/TEST retain their existing Durable Objects. This supersedes ADR 0018’s production storage choice, not its environment/owner-approval safeguards.
+
 4 December 2026: [ADR 0018](0018-environment-promotion-and-recovery.md) selects the implemented React/Vite + Cloudflare Worker + SQLite Durable Object runtime with separate Supabase Auth for this guarded release. This supersedes the open-runtime/static-only statements below for that release. It does not claim the originally proposed PostgreSQL spike passed; intake and remaining production gates are explicit.
 
 **Status:** Open. **Decision deadline:** 14 October 2026. **Owner:** developer.

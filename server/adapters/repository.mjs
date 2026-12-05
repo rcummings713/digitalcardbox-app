@@ -56,12 +56,14 @@ export class ReviewRepository {
       migrations,
       transactionRunner,
       passwordHasher,
+      artworkStore,
     } = {},
   ) {
     this.db = db;
     this.clock = clock;
     this.key = key;
     this.transactionRunner = transactionRunner;
+    this.artworkStore = artworkStore;
     this.passwordHasher =
       passwordHasher ??
       ((password, salt) => scryptSync(password, salt, 64).toString("hex"));
@@ -108,6 +110,12 @@ export class ReviewRepository {
   }
   now() {
     return this.clock().toISOString();
+  }
+  persistArtwork(image) {
+    return this.artworkStore ? this.artworkStore.put(image) : image;
+  }
+  readArtwork(image) {
+    return this.artworkStore ? this.artworkStore.read(image) : image;
   }
   one(sql, ...values) {
     return this.db.prepare(sql).get(...values);
