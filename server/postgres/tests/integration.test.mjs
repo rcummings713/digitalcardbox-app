@@ -1,0 +1,498 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fixture } from "./helpers.mjs";
+import { card, Agent } from "../../tests/helpers.mjs";
+import { stripeFixture } from "../../tests/billing-fixture.mjs";
+import { migrate } from "../migrate.mjs";
+import { authFixture } from "../../tests/auth-fixture.mjs";
+import { createDesign } from "../../../src/modules/design/contracts.ts";
+import { aiOptions } from "../../../src/modules/media/catalog.ts";
+import { PrivateArtwork } from "../artwork.mjs";
+import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+import { SqliteReviewRepository } from "../../adapters/sqlite.mjs";
+import { tables } from "../tables.mjs";
+
+test("every canonical SQLite application table and column has a PostgreSQL migration counterpart", async (t) => {
+  const f = await fixture(t),
+    canonical = new SqliteReviewRepository(":memory:", { seed: false });
+  t.after(() => canonical.close());
+  const names = canonical.all(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name<>'review_schema_versions'",
+  );
+  for (const { name } of names) {
+    assert(tables[name], "Missing PostgreSQL mapping for " + name);
+    const [schema, table] = tables[name].split(".");
+    const expected = canonical
+      .all('PRAGMA table_info("' + name + '")')
+      .map((row) => row.name);
+    const actual = (
+      await f.admin.query(
+        "SELECT column_name FROM information_schema.columns WHERE table_schema=$1 AND table_name=$2 ORDER BY ordinal_position",
+        [schema, table],
+      )
+    ).rows
+      .map((row) => row.column_name)
+      .filter((column) => column !== "rowid");
+    assert.deepEqual(
+      actual,
+      expected,
+      "Add a companion PostgreSQL migration for " +
+        name +
+        "; never regenerate an applied baseline.",
+    );
+  }
+});
+
+test("PostgreSQL book consent, moderation and owner-only export preserve their shared contracts", async (t) => {
+  const f = await ready(t),
+    before = (
+      await f.repo.one(
+        "SELECT count(*) total FROM cards WHERE event_id=?",
+        f.event.id,
+      )
+    ).total,
+    allowed = await f.guest.call(
+      f.path + "/cards",
+      "POST",
+      card("pg-book-allowed-reference", true),
+    ),
+    privateNote = await f.guest.call(
+      f.path + "/cards",
+      "POST",
+      card("pg-book-private-reference", false),
+    );
+  assert.equal(allowed.status, 201);
+  assert.equal(privateNote.status, 201);
+  const path = "/api/host/events/" + f.event.id,
+    book = await f.host.call(path + "/book");
+  assert.equal(book.status, 200, JSON.stringify(book.data));
+  assert(book.data.entries.some((entry) => entry.id === allowed.data.entry.id));
+  assert(
+    !book.data.entries.some((entry) => entry.id === privateNote.data.entry.id),
+  );
+  assert.equal(
+    (
+      await f.host.call("/api/host/cards/" + allowed.data.entry.id, "PATCH", {
+        action: "hide",
+      })
+    ).status,
+    200,
+  );
+  assert(
+    !(await f.host.call(path + "/book")).data.entries.some(
+      (entry) => entry.id === allowed.data.entry.id,
+    ),
+  );
+  const exported = await f.host.call(path + "/export", "POST", {});
+  assert.equal(exported.status, 200, JSON.stringify(exported.data));
+  assert.equal(exported.data.total, before + 1);
+  assert(
+    exported.data.entries.some(
+      (entry) => entry.id === privateNote.data.entry.id,
+    ),
+  );
+  assert(
+    !exported.data.entries.some((entry) => entry.id === allowed.data.entry.id),
+  );
+  assert(
+    [401, 403].includes(
+      (await f.other.call(path + "/export", "POST", {})).status,
+    ),
+  );
+});
+
+async function ready(t, options = {}) {
+  const f = await fixture(t, options);
+  await f.host.login();
+  const workspace = await f.host.call("/api/host/workspace");
+  assert.equal(workspace.status, 200);
+  f.event = workspace.data.events[0];
+  f.path = "/api/invitations/" + f.event.token;
+  assert.equal((await f.guest.call(f.path)).status, 200);
+  return f;
+}
+test("PostgreSQL migration failures roll back DDL and edited applied migrations are rejected", async (t) => {
+  const f = await fixture(t),
+    directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const name of ["001-application.sql", "002-private-artwork.sql"])
+    await copyFile(
+      new URL("../migrations/" + name, import.meta.url),
+      join(directory, name),
+    );
+  const location = pathToFileURL(directory + "/");
+  await writeFile(
+    join(directory, "003-failing.sql"),
+    "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
+  );
+  await assert.rejects(
+    migrate(f.admin, { directory: location }),
+    (error) => error.code === "22012",
+  );
+  assert.equal(
+    (await f.admin.query("SELECT to_regclass('platform.must_rollback') value"))
+      .rows[0].value,
+    null,
+  );
+  await writeFile(
+    join(directory, "001-application.sql"),
+    "-- edited applied migration",
+  );
+  await assert.rejects(
+    migrate(f.admin, { directory: location }),
+    /migration_digest_mismatch/,
+  );
+  assert.equal(
+    (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
+      .rows[0].n,
+    "2",
+  );
+});
+test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
+  const objects = new Map(),
+    bucket = {
+      async put(key, value) {
+        objects.set(key, Buffer.from(value));
+      },
+      async get(key) {
+        const value = objects.get(key);
+        return value
+          ? { size: value.length, arrayBuffer: async () => value }
+          : null;
+      },
+    };
+  const store = new PrivateArtwork(
+    bucket,
+    Buffer.alloc(32, 27).toString("hex"),
+    "test",
+  );
+  const f = await fixture(t, {
+    artworkStore: store,
+    mediaOptions: { apiKey: "isolated-artwork-fixture", aiEnabled: true },
+  });
+  await f.repo.run(
+    "UPDATE runtime_settings SET value='1' WHERE key='ai_cards_enabled'",
+  );
+  const image = Buffer.concat([
+    Buffer.from("RIFF"),
+    Buffer.alloc(4),
+    Buffer.from("WEBP"),
+    Buffer.alloc(600, 42),
+  ]);
+  f.media.renderArtwork = async () => image;
+  assert.equal((await f.guest.call("/api/studio/session")).status, 200);
+  const choices = Object.fromEntries(
+    Object.entries(aiOptions).map(([key, values]) => [key, values[0]]),
+  );
+  const generated = await f.guest.call("/api/studio/art", "POST", {
+    kind: "invitation",
+    requestKey: "private-pg-artwork-reference",
+    ...choices,
+  });
+  assert.equal(generated.status, 201, JSON.stringify(generated.data));
+  const stored = await f.repo.one(
+    "SELECT image,length(image) bytes FROM studio_jobs WHERE id=?",
+    generated.data.artId,
+  );
+  assert(stored.image.length < image.length);
+  assert.equal(stored.bytes, image.length);
+  assert.equal(objects.size, 1);
+  const path = "/api/studio/art/" + generated.data.artId,
+    cookie = [...f.guest.jar.values()].map((value) => value.pair).join("; ");
+  const response = await fetch(f.base + path, { headers: { cookie } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), image);
+  assert([401, 404].includes((await fetch(f.base + path)).status));
+});
+test("PostgreSQL migrations repeat safely and runtime credentials cannot change schema, key identity or audit history", async (t) => {
+  const f = await ready(t);
+  await migrate(f.admin);
+  assert.equal(
+    (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
+      .rows[0].n,
+    "2",
+  );
+  for (const sql of [
+    "CREATE TABLE identity.unapproved(id text)",
+    "CREATE TABLE public.unapproved(id text)",
+    "UPDATE platform.deployment_metadata SET value='replace'",
+    "DELETE FROM platform.audit_events",
+  ])
+    await assert.rejects(f.pool.query(sql), (error) => error.code === "42501");
+  const role = (
+    await f.pool.query(
+      "SELECT rolsuper,rolcreatedb,rolcreaterole,rolbypassrls FROM pg_roles WHERE rolname=current_user",
+    )
+  ).rows[0];
+  assert(Object.values(role).every((value) => value === false));
+  assert.equal((await f.guest.call("/api/host/workspace")).status, 401);
+  await f.other.login("other@digitalcardbox.test");
+  assert.equal(
+    (await f.other.call("/api/host/events/" + f.event.id)).status,
+    404,
+  );
+});
+test("PostgreSQL managed accounts retain provider identity, encrypted sessions and ownership across fresh browsers", async (t) => {
+  const provider = authFixture(),
+    f = await fixture(t, { authOptions: provider.options });
+  const signed = await f.host.call("/api/auth/login", "POST", {
+    email: provider.initial.email,
+    password: provider.initial.password,
+  });
+  assert.equal(signed.status, 200, JSON.stringify(signed.data));
+  assert.equal(signed.data.account.role, "host");
+  const id = signed.data.account.id;
+  const otherBrowser = new Agent(f.base);
+  assert.equal(
+    (
+      await otherBrowser.call("/api/auth/login", "POST", {
+        email: provider.initial.email,
+        password: provider.initial.password,
+      })
+    ).data.account.id,
+    id,
+  );
+  assert.equal(
+    (
+      await f.repo.one(
+        "SELECT count(*) n FROM auth_subjects WHERE host_id=?",
+        id,
+      )
+    ).n,
+    1,
+  );
+  const row = await f.repo.one(
+    "SELECT tokens_ciphertext FROM auth_sessions LIMIT 1",
+  );
+  assert(
+    row.tokens_ciphertext && !row.tokens_ciphertext.includes("access_fixture"),
+  );
+  assert.equal((await f.host.call("/api/session", "DELETE", {})).status, 200);
+  assert.equal((await f.host.call("/api/host/workspace")).status, 401);
+});
+test("PostgreSQL standalone card uses durable scoped OTP/outbox and private receipt without an account or hidden event", async (t) => {
+  const f = await fixture(t),
+    before = {
+      events: (await f.repo.one("SELECT count(*) n FROM events")).n,
+      hosts: (await f.repo.one("SELECT count(*) n FROM hosts")).n,
+    };
+  assert.equal((await f.host.call("/api/direct/session")).status, 200);
+  const verification = await f.host.call("/api/direct/verification", "POST", {
+    phone: "+12025550121",
+    smsConsent: true,
+  });
+  assert.equal(verification.status, 200, JSON.stringify(verification.data));
+  const outbox = await f.host.call("/api/direct/outbox");
+  const code = outbox.data.messages
+    .find((row) => row.kind === "verification")
+    .body.match(/code: (\d{6})/)[1];
+  assert.equal(
+    (
+      await f.host.call("/api/direct/verification/confirm", "POST", {
+        challengeId: verification.data.challengeId,
+        code,
+      })
+    ).status,
+    200,
+  );
+  const created = await f.host.call("/api/direct/cards", "POST", {
+    requestKey: crypto.randomUUID(),
+    sender: { name: "Fictional Sender", email: "sender@example.test" },
+    recipient: { name: "Fictional Recipient", phone: "+12025550122" },
+    design: createDesign("card", "Birthday", "studio-cherry-v1"),
+    gift: null,
+    privacyConsent: true,
+    personalDelivery: true,
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const id = created.data.card.id;
+  const sent = await f.host.call("/api/direct/cards/" + id + "/send", "POST", {
+    confirmed: true,
+  });
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal(
+    (await f.repo.one("SELECT count(*) n FROM events")).n,
+    before.events,
+  );
+  assert.equal(
+    (await f.repo.one("SELECT count(*) n FROM hosts")).n,
+    before.hosts,
+  );
+  const contact = await f.repo.one(
+    "SELECT sender_ciphertext,note_ciphertext FROM direct_cards WHERE id=?",
+    id,
+  );
+  assert(!contact.sender_ciphertext.includes("sender@example.test"));
+  assert(contact.note_ciphertext);
+  await f.other.call("/api/direct/session");
+  assert.equal((await f.other.call("/api/direct/cards/" + id)).status, 404);
+  const messages = (await f.host.call("/api/direct/outbox")).data.messages;
+  assert(messages.some((row) => row.kind === "recipient"));
+  assert(messages.some((row) => row.kind === "receipt"));
+});
+test("PostgreSQL keeps accepted notes through session expiry and closure, rejects duplicate/conflicting submissions, and enforces same-event FKs", async (t) => {
+  const f = await ready(t),
+    input = card("postgres-note-idempotency");
+  const results = await Promise.all([
+    f.guest.call(f.path + "/cards", "POST", input),
+    f.guest.call(f.path + "/cards", "POST", input),
+  ]);
+  assert(
+    results.every((r) => [200, 201].includes(r.status)),
+    JSON.stringify(results.map((r) => r.data)),
+  );
+  assert.equal(results[0].data.entry.id, results[1].data.entry.id);
+  const changed = await f.guest.call(f.path + "/cards", "POST", {
+    ...input,
+    note: "A different private note.",
+  });
+  assert.equal(changed.status, 409);
+  const before = await f.host.call("/api/host/workspace");
+  assert(
+    before.data.entries.some((row) => row.id === results[0].data.entry.id),
+  );
+  await f.repo.run(
+    "UPDATE guest_sessions SET expires_at='2020-01-01T00:00:00.000Z'",
+  );
+  assert.equal(
+    (await f.host.call("/api/host/workspace")).data.entries.length,
+    before.data.entries.length,
+  );
+  const foreign = (
+    await f.repo.all(
+      "SELECT id FROM event_guests WHERE event_id<>?",
+      f.event.id,
+    )
+  )[0];
+  if (foreign)
+    await assert.rejects(
+      f.repo.run(
+        "UPDATE cards SET guest_id=? WHERE id=?",
+        foreign.id,
+        results[0].data.entry.id,
+      ),
+      (e) => e.code === "23503",
+    );
+  const event = await f.host.call("/api/host/events/" + f.event.id);
+  assert.equal(
+    (
+      await f.host.call(
+        "/api/host/events/" + f.event.id,
+        "PATCH",
+        { status: "paused" },
+        { "if-match": String(event.data.event.revision) },
+      )
+    ).status,
+    200,
+  );
+  assert(
+    (await f.host.call("/api/host/workspace")).data.entries.some(
+      (row) => row.id === results[0].data.entry.id,
+    ),
+  );
+});
+test("PostgreSQL unit of work rolls back all effects and serializes concurrent quota/idempotency mutations", async (t) => {
+  const f = await ready(t);
+  await assert.rejects(
+    f.repo.transaction(async () => {
+      await f.repo.run(
+        "INSERT INTO usage_counters(scope,period,used) VALUES('pg-rollback','test',1)",
+      );
+      throw new Error("abort");
+    }),
+  );
+  assert.equal(
+    await f.repo.one("SELECT 1 FROM usage_counters WHERE scope='pg-rollback'"),
+    undefined,
+  );
+  const second = new f.db.constructor(f.pool);
+  await Promise.all(
+    [f.db, second].map((db) =>
+      db.transaction(async () => {
+        const prior = await db.one(
+          "SELECT used FROM usage_counters WHERE scope='pg-concurrent' AND period='test'",
+        );
+        if (!prior)
+          await db.run(
+            "INSERT INTO usage_counters(scope,period,used) VALUES('pg-concurrent','test',1)",
+          );
+        else
+          await db.run(
+            "UPDATE usage_counters SET used=used+1 WHERE scope='pg-concurrent' AND period='test'",
+          );
+      }),
+    ),
+  );
+  assert.equal(
+    (
+      await f.repo.one(
+        "SELECT used FROM usage_counters WHERE scope='pg-concurrent'",
+      )
+    ).used,
+    2,
+  );
+});
+test("PostgreSQL premium order requires verified Stripe settlement, handles replay and revokes after full refund", async (t) => {
+  const stripe = stripeFixture(),
+    f = await ready(t, {
+      billingOptions: { ...stripe.options, fetcher: stripe.fetcher },
+    });
+  const sent = await f.guest.call(
+    f.path + "/cards",
+    "POST",
+    card("pg-billing-card-reference"),
+  );
+  assert.equal(sent.status, 201);
+  const prefix = f.path + "/billing";
+  const quote = await f.guest.call(prefix + "/quotes", "POST", {
+    product: "premium-card",
+    cardId: sent.data.entry.id,
+    requestKey: "pg-billing-quote-reference",
+  });
+  assert.equal(quote.status, 201, JSON.stringify(quote.data));
+  const id = quote.data.order.id;
+  const checkout = await f.guest.call(
+    prefix + "/orders/" + id + "/checkout",
+    "POST",
+    {},
+  );
+  assert.equal(checkout.status, 200, JSON.stringify(checkout.data));
+  assert.equal(
+    (await f.guest.call(prefix + "/orders/" + id)).data.order.entitled,
+    false,
+  );
+  const paid = stripe.pay();
+  for (let i = 0; i < 2; i++)
+    assert.equal(
+      (
+        await stripe.webhook(f.base, "checkout.session.completed", paid, {
+          id: "evt_pg_settlement_repeat",
+        })
+      ).status,
+      200,
+    );
+  assert.equal(
+    (await f.guest.call(prefix + "/orders/" + id)).data.order.entitled,
+    true,
+  );
+  const refund = {
+    id: "re_pg_full_refund",
+    livemode: false,
+    payment_intent: paid.payment_intent,
+    amount: 499,
+    currency: "usd",
+    status: "succeeded",
+  };
+  stripe.refunds.set(refund.id, refund);
+  assert.equal(
+    (await stripe.webhook(f.base, "refund.updated", refund)).status,
+    200,
+  );
+  const refunded = await f.guest.call(prefix + "/orders/" + id);
+  assert.equal(refunded.data.order.entitled, false);
+  assert.equal(refunded.data.order.status, "refunded");
+  assert.equal(refunded.data.order.refundedMinor, 499);
+});

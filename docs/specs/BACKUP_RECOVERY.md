@@ -1,16 +1,77 @@
-# Production data persistence and recovery
+# Production persistence and recovery
 
-4 December 2026 · existing stories #54/#56/#62–65 remain open.
+5 December 2026 · [ADR 0019](../adr/0019-production-postgresql.md). Stories
+#54/#56/#62–65 remain open; the owner reviews/closes them.
 
-## Storage and guarantees
+## Current production choice
 
-The application uses one private, SQLite-backed Durable Object per stable Worker.
-DEV's existing namespace/object/key are preserved. TEST and PROD have different
-namespaces and object names. Accepted application data is server-persisted;
-ordinary deployments, sign-out, browser clearing and event closure do not purge
-it. Browser design drafts remain temporary and are not a substitute for a saved
-card/event. Supabase Auth is a separate identity service; app snapshots do not
-back up that provider's accounts or Stripe/Twilio records.
+PROD application records use a separately provisioned managed PostgreSQL project
+through Hyperdrive; private artwork is encrypted in R2. DEV/TEST retain SQLite.
+The prepared code is locally verified, not evidence that an external PROD
+project, backup plan or full disaster procedure is already configured.
+
+Normal deployments, logout and browser clearing do not delete saved server
+records. Drafts stored only in a browser are temporary. Event closure does not
+purge cards. Retention, explicit erasure, provider failure, compromised credentials
+and operator mistakes still require policies and recovery controls. There is no
+promise of indefinite retention, zero downtime or zero data loss.
+
+## Required layers
+
+- Use a production managed-backup/PITR plan. Record its actual retention, restore
+  window, recovery point objective and recovery time objective; verify provider
+  restore access and alerting. Do not rely on a paused/free project or assume
+  backups include object files. [Supabase backups](https://supabase.com/docs/guides/platform/backups).
+- Run protected independent native exports of all eight private app schemas.
+  `scripts/postgres-admin.mjs backup` streams a custom pg_dump through AES-GCM
+  using an independent escrowed backup key. Keep exports outside Git and outside
+  the only production account; monitor scheduled completion/failures. The tool
+  does not schedule itself or automatically upload an independent copy.
+- Back up private R2 objects and verify references, hashes and decryption with the
+  matching stable data key. Object versioning/retention policies need deliberate
+  configuration. The database archive contains references, not image bytes.
+- Recover Supabase-managed Auth separately using the provider's supported backup
+  process. The app export excludes managed auth/system schemas. Restoring into a
+  different project is quarantined; do not link customers by matching email or
+  point a live Worker at it before identity/session verification.
+- Reconcile Stripe/Twilio provider history after a recovery point, preserve event
+  IDs/idempotency, and resolve queued/ambiguous sends before resuming delivery.
+- Approve retention and replay deletion tombstones before reopening recovered
+  data. This workflow is still acceptance work; do not claim an erasure-aware
+  production recovery drill has passed from the database-only drill.
+
+## Database drill and launch acceptance
+
+Follow [exact commands and private setup](POSTGRES_PRODUCTION_SETUP.md). The
+native drill refuses the source/nonempty targets, authenticates the entire
+archive before restore, checks identity/field-key fingerprints and counts,
+quarantines the copy and removes only restored application schemas afterward.
+Its private receipt explicitly leaves media and erasure acceptance incomplete.
+It is not an automatic live restore. Test wrong keys and corrupted archives;
+never use unverified decrypted SQL. Maintenance requires separately held private
+administrator access; the Worker cannot run DDL or rewrite deployment metadata.
+
+A complete approved drill includes managed identity, private media, deletion
+replay, provider reconciliation and an observed redeploy/private retrieval.
+Only afterward may a trusted maintainer record `recovery_verified_at` in
+`platform.deployment_metadata` through the private admin connection. The Worker
+requires it within 31 days for customer API access; monitor and repeat acceptance
+before expiry. The database-only tool deliberately does not set it. Managed and
+independent backup monitoring remains an operational requirement, not a guarantee
+provided by this timestamp. Pausing customer intake preserves verified callbacks.
+
+Never delete legacy namespaces/classes, snapshots, encryption keys or R2 objects
+as part of cutover. If production already holds accepted records, a verified
+migration is required before switching storage. Code rollback cannot restore
+records written to another database. Record inventory and reconciliation before
+changing any binding.
+
+## Preserved SQLite recovery implementation
+
+The following describes the prior ADR 0018 implementation retained in source and
+old namespaces for recovery/DEV/TEST compatibility. It is **not** the PostgreSQL
+PROD backup service or evidence that DEV/TEST R2 backup bindings are configured.
+PROD Worker backup/drill endpoints are replaced by the native PostgreSQL tool.
 
 Cloudflare documents [30-day PITR](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
 for SQLite Durable Objects. The application additionally writes authenticated,

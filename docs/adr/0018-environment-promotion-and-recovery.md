@@ -1,5 +1,7 @@
 # ADR 0018 — Connected environments and guarded production persistence
 
+5 December 2026: **Production storage choice superseded by [ADR 0019](0019-production-postgresql.md)** at the owner’s explicit request. The waiting SQLite PROD workflow was canceled. Environment isolation, key/namespace preservation and owner-controlled deployment still apply. DEV/TEST keep their implemented SQLite stores. Historical snapshot mechanisms below are not the new PostgreSQL PROD backup service.
+
 **Date:** 4 December 2026. **Status:** Implemented for release preparation;
 production customer intake remains configuration- and acceptance-gated.
 

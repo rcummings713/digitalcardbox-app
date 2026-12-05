@@ -28,6 +28,7 @@ test(
     async function start(enabled) {
       const vars = {
         DCB_LOCAL_TEST: "true",
+      DCB_STORAGE_DRIVER: "legacy-test",
         DCB_DATA_ENCRYPTION_KEY: dataKey,
         DCB_BACKUP_ENCRYPTION_KEY: backupKey,
         DCB_STORAGE_OPERATIONS_TOKEN: token,

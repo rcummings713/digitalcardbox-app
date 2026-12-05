@@ -1,3 +1,4 @@
+import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration10 from "../server/migrations/010-direct-cards.sql";
@@ -306,6 +307,10 @@ function store(env) {
 }
 export default {
   async scheduled(_event, env, ctx) {
+    if (env.DCB_ENV === "prod") {
+      ctx.waitUntil(postgresScheduled(env));
+      return;
+    }
     if (
       env.REVIEW &&
       env.BACKUPS &&
@@ -316,6 +321,12 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/")) {
+      const legacyProbe =
+        env.DCB_LOCAL_TEST === "true" &&
+        env.DCB_STORAGE_DRIVER === "legacy-test" &&
+        ["127.0.0.1", "localhost"].includes(new URL(request.url).hostname);
+      if (env.DCB_ENV === "prod" && !legacyProbe)
+        return postgresFetch(request, env);
       if (!["dev", "test", "prod"].includes(env.DCB_ENV) || !env.REVIEW)
         return unavailable();
       if (path.startsWith("/api/operations/")) {
