@@ -103,3 +103,8 @@ Extend existing DCB-E10 #100/#103–105 with requested Stripe wallets and direct
 ## 7 December payment preparation
 
 ADR 0020 integrates event Stripe/PayPal methods with the prepared PostgreSQL branch. Additive migrations 003/004 provide provider scoping and distributed hashed request quotas; client cleanup and local capture/refund/replay tests do not close canonical schema, RLS/module grants, immutable destination/outbox, erasure, hosted recovery or operator acceptance. #54/#56/#62–65/#100–106 remain open. Separate UAT/PROD Supabase projects are owner setup; PROD uses one project for Auth and PostgreSQL.
+
+
+## 7 December hosted PROD preparation
+
+Supabase MCP created the separate PROD project and installed the four reviewed application migrations: eight private schemas, 41 total tables, 51 FKs, no seeded customers or browser schema access. Fixed artwork helper search path verified on managed PostgreSQL 17.12.0.002; security checks complete with no findings. This does not verify the Cloudflare runtime/Hyperdrive connection, restricted login/key identity, hosted Auth/media/recovery or canonical schema completion. Advisor reports 31 informational unindexed foreign keys; review covering indexes and actual load under #64 before acceptance, retaining existing indexes. #62–65 remain open.

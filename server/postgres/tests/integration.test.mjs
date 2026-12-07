@@ -270,6 +270,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
     "4",
   );
   for (const sql of [
+    "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
     "CREATE TABLE identity.unapproved(id text)",
     "CREATE TABLE public.unapproved(id text)",
     "UPDATE platform.deployment_metadata SET value='replace'",

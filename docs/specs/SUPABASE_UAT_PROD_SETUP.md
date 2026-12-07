@@ -2,10 +2,33 @@
 
 7 December 2026. Use two separate business-owned projects. Keep the existing DEV project `khisehiglabbldatbmpl` unchanged. Creating these projects prepares infrastructure; it does not deploy the application, migrate DEV data or enable real payments.
 
-## 1. Create the two projects
+## Current setup — 7 December 2026
+
+The connected Supabase account now contains both DEV and PROD in organization `gedwmwxkvfmporymvbvp`:
+
+| Environment | Current project name | Project URL | Status |
+| --- | --- | --- | --- |
+| DEV | `rcummings713's Project` | `https://khisehiglabbldatbmpl.supabase.co` | Existing project retained; healthy; data/settings/keys unchanged |
+| PROD | `TheDigitalCardBox PROD` | `https://zkvccrybafxvnyxuocja.supabase.co` | Created in US East (`us-east-1`); healthy PostgreSQL 17.12.0.002 |
+| UAT | Not created by this setup | Pending | Requires its own later setup/cost check |
+
+Supabase quoted **$0/month** for this PROD project on the current Free plan. No paid upgrade or backup/PITR purchase was made. That quote is not production recovery acceptance.
+
+**Two display-name edits remain in the dashboard.** The connected plugin has no organization/project rename action:
+
+1. Open [Organization → General settings](https://supabase.com/dashboard/org/gedwmwxkvfmporymvbvp/general), set **Organization name** from `TheDigitalCardBox DEV` to **TheDigitalCardBox**, and save.
+2. Open [the existing DEV project's General settings](https://supabase.com/dashboard/project/khisehiglabbldatbmpl/settings/general), change its project name from `rcummings713's Project` to **TheDigitalCardBox DEV**, and save. Retain its project reference/API URL, keys and database; a second empty DEV project is unnecessary.
+
+PROD application schema initialization is verified: four immutable repository migrations, eight private module schemas, 41 tables and 51 foreign keys. Browser `anon`/`authenticated` roles have no schema access; no customer/test-account data was seeded. A repeatable provisioning fix pins the artwork helper function to `pg_catalog`; the final Supabase security check reports no findings. Foreign-key index/load review remains open; unused-index notices are expected on an empty database and are not a reason to drop constraints/indexes.
+
+**Still pending:** the restricted runtime login/password and deployment key/issuer identity, Hyperdrive/private media, backups/recovery, Supabase Auth Site URL/redirects/email policy/SMTP and optional OAuth credentials, DNS/HTTPS and approved application deployment. The plugin cannot edit hosted Auth settings. No provider credentials or customer-intake/live-purchase flags were enabled. The application database is prepared, not a customer-ready release.
+
+For PROD, use this same new project for Auth and PostgreSQL. Its API URL is `https://zkvccrybafxvnyxuocja.supabase.co`; its application Site URL is **https://thedigitalcardbox.com**. Do not create another PROD project when following the general instructions below.
+
+## 1. Create missing projects only
 
 1. Sign in to [Supabase Dashboard](https://supabase.com/dashboard) with the business owner's account and select the business's organization.
-2. Choose **New project**. Create the projects below one at a time. Generate a different strong database password for each and save it in the business password manager.
+2. Choose **New project**. Create only missing projects below, one at a time; PROD already exists as recorded above. Generate a different strong database password for each and save it in the business password manager.
 
 | Setting | UAT | PROD |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ Updated 7 December 2026. This is the business owner's **United States / USD** pr
 
 **Production preparation is implemented in this release branch; deployment and customer activation remain pending.** The branch builds connected DEV/TEST/PROD, prepares guarded PostgreSQL/private media and managed sign-in, and supports explicitly selected PROD-only Stripe and event-card/book PayPal live modes. No live transaction or hosted Supabase acceptance is claimed. Keep customer intake and new live purchases disabled until the remaining gates below pass. See [ADR 0020](../adr/0020-payment-production-readiness.md).
 
-**Owner action now:** follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md). Create one UAT project and one PROD project; the PROD project supplies both Auth and PostgreSQL.
+**Owner action now:** follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md). PROD is now created at `https://zkvccrybafxvnyxuocja.supabase.co`; keep that same project for both Auth and PostgreSQL. UAT creation and the remaining Auth/runtime/recovery steps are separate.
 
 | Item | PROD value |
 | --- | --- |

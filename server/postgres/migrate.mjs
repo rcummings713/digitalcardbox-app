@@ -120,6 +120,11 @@ export async function provisionRuntime(
         [name, value],
       );
     }
+    // Supabase's function advisor requires a fixed resolution path. This is
+    // repeatable provisioning hardening; never edit the applied migration.
+    await client.query(
+      "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=pg_catalog",
+    );
     await client.query("REVOKE CREATE ON SCHEMA public FROM PUBLIC");
     for (const schema of schemas) {
       await client.query('REVOKE ALL ON SCHEMA "' + schema + '" FROM PUBLIC');

@@ -1,7 +1,7 @@
 # ADR 0019 — Managed PostgreSQL for production application records
 
 **Date:** 5 December 2026. **Status:** Owner decision accepted; implementation
-prepared and locally verified, provider provisioning/cutover pending.
+prepared and locally verified; hosted PROD project/schema provisioned on 7 December, runtime/recovery/cutover pending.
 
 ## Decision
 
@@ -51,3 +51,12 @@ there is no promise of indefinite retention or zero loss.
 See [setup](../specs/POSTGRES_PRODUCTION_SETUP.md),
 [runtime/schema contracts](../specs/POSTGRES_RUNTIME.md), and
 [recovery](../specs/BACKUP_RECOVERY.md).
+
+
+## 7 December 2026 hosted preparation evidence
+
+Owner requested PROD setup in the existing organization, with a shared TheDigitalCardBox organization name and separate DEV/PROD projects. The plugin created `TheDigitalCardBox PROD` (`zkvccrybafxvnyxuocja`) in `us-east-1` on PostgreSQL 17.12.0.002 after a $0/month quote. Existing DEV remains unchanged. Organization/DEV display-name edits are pending because the plugin has no rename actions.
+
+The initially empty hosted database now has application migrations 1–4 with matching immutable SHA-256 digests, eight private schemas, 41 tables and 51 foreign keys. No customers were seeded; browser roles have no schema usage. Repeatable provisioning pins the artwork helper's search path to `pg_catalog`; actual hosted byte-count queries pass and security advisor checks complete with no findings. Missing FK indexes/load acceptance remain #64 work.
+
+This is Supabase MCP/database preparation, not the completed Cloudflare Hyperdrive/runtime spike or customer release. Runtime credentials and deployment identity, hosted Auth/email/OAuth settings, media, backups/complete recovery, domain connection, owner/provider acceptance and other documented gates remain pending. No existing keys were replaced, intake opened or live payment enabled.
