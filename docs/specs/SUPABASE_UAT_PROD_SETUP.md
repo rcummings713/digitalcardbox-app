@@ -12,7 +12,7 @@
 | Project name | `TheDigitalCardBox UAT` | `TheDigitalCardBox PROD` |
 | Region | US East, if available | US East, if available |
 | Purpose | Separate acceptance-test identities; synthetic test data | Real customer identities and the approved PostgreSQL application database |
-| Application Site URL | `https://digitalcardbox-app-test.rcummings71300.workers.dev` | `https://digitalcardbox-app.rcummings71300.workers.dev` |
+| Application Site URL | `https://digitalcardbox-app-test.rcummings71300.workers.dev` | `https://thedigitalcardbox.com` |
 | Payment mode | Stripe/PayPal sandbox | Live mode only after the production release is approved |
 
 3. Review the current plan price, availability and backup options before confirming any paid purchase. PROD requires an approved recovery plan before customer use; see [Supabase backups](https://supabase.com/docs/guides/platform/backups). Project creation alone is not backup/restore acceptance.
@@ -51,20 +51,22 @@ Open **TheDigitalCardBox PROD → Authentication → URL Configuration**.
 Set **Site URL**:
 
 ```text
-https://digitalcardbox-app.rcummings71300.workers.dev
+https://thedigitalcardbox.com
 ```
 
 Add these **Redirect URLs**:
 
 ```text
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/callback
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/callback?state=*
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/confirmed
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/verify
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/recover
+https://thedigitalcardbox.com/auth/callback
+https://thedigitalcardbox.com/auth/callback?state=*
+https://thedigitalcardbox.com/auth/confirmed
+https://thedigitalcardbox.com/auth/verify
+https://thedigitalcardbox.com/auth/recover
 ```
 
-Use these recorded stable origins until the final customer domain is actually connected and approved. A later domain change requires the application origin, email links and provider callback allowlists to agree before activation.
+The owner selected **https://thedigitalcardbox.com** as the canonical customer PROD origin. Configure these PROD values now; sign-in/email acceptance waits until DNS, the PROD Worker and HTTPS are connected. DEV and UAT retain their own Worker origins. See [Connect the production domain](PRODUCTION_DOMAIN_SETUP.md).
+
+**Project URL is different:** keep `SUPABASE_URL` as the new PROD project's `https://YOUR_PROD_REF.supabase.co`. Put `https://thedigitalcardbox.com` in **Authentication → URL Configuration → Site URL**, not in the Supabase Project URL/API setting. Google/Apple OAuth still returns first to `https://YOUR_PROD_REF.supabase.co/auth/v1/callback`. If existing PROD-only Worker redirect entries have already been used, retain them temporarily while prior links/flows expire; new setup uses the customer-domain entries above.
 
 ## 4. Configure email/password separately in both projects
 

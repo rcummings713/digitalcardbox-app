@@ -18,11 +18,11 @@ Choose the environment below. **UAT uses the existing TEST deployment**; its Git
 | GitHub environment | `DEV` | `TEST` | `PROD` |
 | Worker | `digitalcardbox-app-dev` | `digitalcardbox-app-test` | `digitalcardbox-app` |
 | Wrangler configuration | `wrangler.dev.jsonc` | `wrangler.jsonc`, `env.test` | `wrangler.jsonc`, `env.prod` |
-| Site origin | `https://digitalcardbox-app-dev.rcummings71300.workers.dev` | `https://digitalcardbox-app-test.rcummings71300.workers.dev` | `https://digitalcardbox-app.rcummings71300.workers.dev` |
+| Site origin | `https://digitalcardbox-app-dev.rcummings71300.workers.dev` | `https://digitalcardbox-app-test.rcummings71300.workers.dev` | `https://thedigitalcardbox.com` |
 | Purchase accounts | DEV Stripe sandbox + DEV PayPal sandbox app/seller | Separate UAT Stripe sandbox + UAT PayPal sandbox app/seller | Business's activated Stripe live account + verified PayPal Business/live REST app |
 | Production deployment approval | None under current pipeline | None under current pipeline | Owner approves the GitHub PROD deployment |
 
-`feature/*` creates isolated DEV previews; `release/*` creates TEST previews. Use stable origins for environment webhook registration, not a unique deployment URL. If a final production domain is chosen, use that confirmed origin consistently for callbacks and webhooks before live activation. See [environment routing](../../planning/ENVIRONMENTS.md) and [ADR 0006](../adr/0006-deployment-environments.md).
+`feature/*` creates isolated DEV previews; `release/*` creates TEST previews. Use stable origins for environment webhook registration, not a unique deployment URL. The owner-selected PROD customer origin is `https://thedigitalcardbox.com`; its [DNS/HTTPS connection](PRODUCTION_DOMAIN_SETUP.md) is a launch prerequisite. Use that origin for PROD identity returns and new payment callbacks. See [environment routing](../../planning/ENVIRONMENTS.md) and [ADR 0006](../adr/0006-deployment-environments.md).
 
 ## Which accounts are shared, and which settings are separate?
 

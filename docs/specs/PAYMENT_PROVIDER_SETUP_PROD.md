@@ -13,13 +13,13 @@ Updated 7 December 2026. This is the business owner's **United States / USD** pr
 | Item | PROD value |
 | --- | --- |
 | Purpose | Customer use and real product sales, after approval |
-| Recorded current origin | `https://digitalcardbox-app.rcummings71300.workers.dev` |
+| Canonical customer origin (DNS connection pending) | `https://thedigitalcardbox.com` |
 | Branch / GitHub environment | `master` / `PROD` |
 | Worker / configuration | `digitalcardbox-app` / `wrangler.jsonc`, `env.prod` |
 | Release approval | Owner approves the GitHub PROD deployment after required checks |
 | Merchant accounts | Activated US Stripe live account and verified US PayPal Business account/live REST app |
 
-Use the final approved customer domain if it replaces the recorded origin before launch. The same chosen origin must appear in application returns, identity callbacks and provider webhooks. This guide does not select or attach a new domain.
+The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it consistently in application returns, Supabase Site URL/redirects and new provider webhooks. [Connect the production domain](PRODUCTION_DOMAIN_SETUP.md) before live acceptance; editing a Supabase URL does not attach DNS or deploy the Worker.
 
 ## 1. Owner — account preparation you can do now
 
@@ -90,8 +90,8 @@ Register live webhooks after the reviewed handler is deployed and can verify the
 
 | Provider | Planned PROD webhook |
 | --- | --- |
-| Stripe | `https://digitalcardbox-app.rcummings71300.workers.dev/api/billing/stripe/webhook` |
-| PayPal | `https://digitalcardbox-app.rcummings71300.workers.dev/api/billing/paypal/webhook` |
+| Stripe | `https://thedigitalcardbox.com/api/billing/stripe/webhook` |
+| PayPal | `https://thedigitalcardbox.com/api/billing/paypal/webhook` |
 
 **Stripe:** In the **live account**, open **Workbench → Webhooks → Create event destination**. Select the account, payload type, API version and event set verified by the live implementation. The prepared integration handles these events in its selected environment; confirm the deployed version before registration:
 
@@ -161,7 +161,7 @@ npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.jsonc --env prod
 npx wrangler secret put PAYPAL_CLIENT_SECRET --config wrangler.jsonc --env prod
 ```
 
-Repeat with each required binding name. Paste values at the hidden prompt, never in command arguments, chat or Git. The tracked `BILLING_RETURN_ORIGIN` is the stable PROD HTTPS origin. Activate Amazon Pay in the matching Stripe account before installing `STRIPE_AMAZON_PAY_ENABLED=true` as a PROD secret. `BILLING_ENABLED` is already true in the tracked runtime; **`DCB_LIVE_PAYMENTS_ENABLED` stays unset** during preparation. Only after all launch gates and owner approval, install that switch with value `true` using the same prompt. Keep identity/storage intake approval separate.
+Repeat with each required binding name. Paste values at the hidden prompt, never in command arguments, chat or Git. The prepared `BILLING_RETURN_ORIGIN` is `https://thedigitalcardbox.com`; deploy it only with the reviewed domain cutover. Activate Amazon Pay in the matching Stripe account before installing `STRIPE_AMAZON_PAY_ENABLED=true` as a PROD secret. `BILLING_ENABLED` is already true in the tracked runtime; **`DCB_LIVE_PAYMENTS_ENABLED` stays unset** during preparation. Only after all launch gates and owner approval, install that switch with value `true` using the same prompt. Keep identity/storage intake approval separate.
 
 Inspect configured billing with `node scripts/storage-operations.mjs prod billing --secrets-file "<private-keys.env>"`. The protected diagnostic reports Stripe verification and PayPal configuration/verified receipt count; PayPal webhook registration still requires a dashboard check. Labels, credential presence and fixture success are not live acceptance.
 

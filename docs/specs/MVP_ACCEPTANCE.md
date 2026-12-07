@@ -60,3 +60,8 @@ Under ADR 0016, test Stripe cards/Apple Pay/Google Pay plus explicit Amazon Pay 
 ## 7 December 2026 production payment preparation
 
 ADR 0020 adds mocked live-mode checks, real local PostgreSQL PayPal capture/replay/refund checks, concurrent distributed quotas and native Worker client cleanup. These tests do not establish provider/device eligibility, managed PostgreSQL 17 acceptance, SMTP inbox delivery, hosted recovery, retention/erasure, operator MFA, reconciliation ownership or owner UAT approval. Record those separately before enabling production customer intake or live purchases. Standalone SMS checkout remains Stripe-only. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).
+
+
+## 7 December 2026 customer production origin
+
+The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase Site URL/app redirects, checkout returns and SMS URLs use that origin; the actual PROD Supabase Project URL remains its own `https://<prod-ref>.supabase.co`. DNS/custom-domain/HTTPS and coordinated identity/provider acceptance remain required before activation. DEV/UAT isolation, stored records/keys and closed launch switches remain intact. See [domain setup](PRODUCTION_DOMAIN_SETUP.md) and ADR 0006.

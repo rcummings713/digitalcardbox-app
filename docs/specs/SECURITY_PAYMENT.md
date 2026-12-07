@@ -76,3 +76,8 @@ Credit cards and compatible Apple Pay/Google Pay use the existing Stripe-hosted 
 ## 7 December 2026 production payment preparation
 
 ADR 0020 prepares PROD-only live adapters with HTTPS and fixed per-mode provider origins, exact seller/order/attempt/amount/currency checks, durable retry identities, explicit authorized PayPal capture and verified refund/dispute handling. DCB_LIVE_PAYMENTS_ENABLED independently defaults closed; callbacks continue to reconcile during purchase pauses. PostgreSQL atomic keyed-hash quotas persist across requests and clients close on all request paths. Remaining ADR 0019 identity/MFA, destination history/outbox, deletion/recovery and operational gates remain open; credentials alone cannot activate a safe launch. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).
+
+
+## 7 December 2026 customer production origin
+
+The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase Site URL/app redirects, checkout returns and SMS URLs use that origin; the actual PROD Supabase Project URL remains its own `https://<prod-ref>.supabase.co`. DNS/custom-domain/HTTPS and coordinated identity/provider acceptance remain required before activation. DEV/UAT isolation, stored records/keys and closed launch switches remain intact. See [domain setup](PRODUCTION_DOMAIN_SETUP.md) and ADR 0006.

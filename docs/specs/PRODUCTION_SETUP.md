@@ -15,7 +15,7 @@ but customer actions remain unavailable.
 | --- | --- | --- |
 | DEV | `dev` / `digitalcardbox-app-dev` | https://digitalcardbox-app-dev.rcummings71300.workers.dev |
 | TEST | `develop` / `digitalcardbox-app-test` | https://digitalcardbox-app-test.rcummings71300.workers.dev |
-| PROD | `master` / `digitalcardbox-app` | https://digitalcardbox-app.rcummings71300.workers.dev |
+| PROD | `master` / `digitalcardbox-app` | https://thedigitalcardbox.com |
 
 GitHub Actions builds/tests the release, then deploys these branches to their
 matching Workers. Keep the separate existing GitHub environment deployment
@@ -24,9 +24,7 @@ in its Actions run; approve the newest master commit. Do not bypass this with
 manual Wrangler production deploys. A push or an approved PR alone is not proof
 that PROD deployed.
 
-Use the stable PROD Workers address below until the custom domain is actually
-connected. Do not use changing feature-preview/deployment URLs for webhooks.
-Preview records and DEV records are not migrated into PROD.
+The owner selected **https://thedigitalcardbox.com** as the customer PROD origin. The values below prepare that cutover; domain ownership alone does not connect the site. Complete [production domain setup](PRODUCTION_DOMAIN_SETUP.md), HTTPS and callback verification before activation. Preview and DEV records are not migrated into PROD.
 
 ## 2. Install PostgreSQL and private media storage
 
@@ -139,7 +137,7 @@ TheDigitalCardBox does not collect, hold, refund or pay out gift principal.
    **Snapshot**, API version **2026-10-28.endive**, URL:
 
 ```text
-https://digitalcardbox-app.rcummings71300.workers.dev/api/billing/stripe/webhook
+https://thedigitalcardbox.com/api/billing/stripe/webhook
 ```
 
    Select only these supported events:
@@ -183,7 +181,7 @@ Install PROD Worker Secrets:
 
 ```text
 DCB_SMS_MODE=twilio
-DCB_SMS_PUBLIC_ORIGIN=https://digitalcardbox-app.rcummings71300.workers.dev
+DCB_SMS_PUBLIC_ORIGIN=https://thedigitalcardbox.com
 TWILIO_ACCOUNT_SID=<production AC…>
 TWILIO_AUTH_TOKEN=<private production token>
 TWILIO_MESSAGING_SERVICE_SID=<production MG…>
@@ -211,21 +209,11 @@ frontend build variables. Retained artwork belongs in private encrypted R2; the 
 Native PostgreSQL exports stream outside the Worker and have no old 24 MiB cap.
 Back up media and managed identities separately.
 
-## 7. Custom domain, when ready
+## 7. Connect the selected production domain
 
-Confirm ownership and authoritative DNS for `thedigitalcardbox.com`. In Cloudflare,
-use the business's zone and the PROD Worker's **Custom Domains** flow; do not add
-an arbitrary CNAME to a Workers hostname. Domain connection may require DNS/zone
-setup and owner authorization beyond the Worker-specific CI tokens. Verify TLS,
-root and `www` behavior, and avoid overwriting mail records.
+Use **https://thedigitalcardbox.com** for customer PROD. Follow [the complete domain setup](PRODUCTION_DOMAIN_SETUP.md): preserve and review the existing registrar DNS/mail records, activate the Cloudflare zone and attach the domain to **digitalcardbox-app**, then verify HTTPS and the canonical `www` redirect. The business keeps its registrar account; a registrar transfer is not required.
 
-Choose one canonical origin and update `DCB_AUTH_ORIGIN`,
-`BILLING_RETURN_ORIGIN`, Supabase Site URL/redirects, Stripe webhook and
-`DCB_SMS_PUBLIC_ORIGIN`/Twilio inbound callback together through a reviewed change.
-The tracked Workers origins otherwise return on the next deploy. Keep the stable
-Workers webhook active until in-flight delivery has been reconciled. Existing
-card/share tokens persist, but old links need a deliberate compatible redirect
-plan; never break them by deleting the old Worker.
+The prepared `DCB_AUTH_ORIGIN`, `BILLING_RETURN_ORIGIN` and `DCB_SMS_PUBLIC_ORIGIN` use that origin. Coordinate Supabase Site URL/redirects, email links, Stripe/PayPal callbacks and Twilio callbacks in the same approved cutover. Existing secret overrides can supersede tracked values; inspect binding names without exposing values. Keep credentials and issued callback paths during reconciliation. Protected operations continue using the existing production Worker infrastructure address until a separately verified operations-endpoint move. CI tokens remain Worker-scoped; domain onboarding is an owner-console operation.
 
 ## 8. Customer-intake approval and remaining application work
 

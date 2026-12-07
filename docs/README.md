@@ -35,3 +35,5 @@ When an implementation detail changes, update the relevant spec, ADR, affected r
 
 - [Create UAT and PROD Supabase projects](specs/SUPABASE_UAT_PROD_SETUP.md) — owner setup, exact URLs and private credential handling.
 - [ADR 0020: payment production preparation](adr/0020-payment-production-readiness.md) — implemented preparation and open launch gates.
+
+- [Connect the customer PROD domain](specs/PRODUCTION_DOMAIN_SETUP.md) — `https://thedigitalcardbox.com`, DNS/HTTPS and coordinated callback cutover.

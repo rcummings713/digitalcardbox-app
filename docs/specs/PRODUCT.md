@@ -115,3 +115,8 @@ The owner selects PayPal, Venmo, Cash App and Zelle for sending gifts; these ret
 ## 7 December 2026 production payment preparation
 
 Prepared event card/book purchase methods now integrate with guarded PostgreSQL PROD under ADR 0020: Stripe cards/eligible Apple Pay/Google Pay, opt-in Amazon Pay and separate direct PayPal. DEV/TEST remain sandbox-only; standalone SMS cards retain Stripe. Account activation, hosted identity/recovery/security/operations acceptance and owner release approval remain required. Free participation and unconfirmed external gifts remain unchanged. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).
+
+
+## 7 December 2026 customer production origin
+
+The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase Site URL/app redirects, checkout returns and SMS URLs use that origin; the actual PROD Supabase Project URL remains its own `https://<prod-ref>.supabase.co`. DNS/custom-domain/HTTPS and coordinated identity/provider acceptance remain required before activation. DEV/UAT isolation, stored records/keys and closed launch switches remain intact. See [domain setup](PRODUCTION_DOMAIN_SETUP.md) and ADR 0006.

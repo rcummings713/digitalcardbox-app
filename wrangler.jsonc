@@ -66,8 +66,8 @@
       "previews": {
         "vars": {
           "DCB_ENV": "test",
-        "PAYPAL_ENVIRONMENT": "sandbox",
-        "STRIPE_AMAZON_PAY_ENABLED": "false",
+          "PAYPAL_ENVIRONMENT": "sandbox",
+          "STRIPE_AMAZON_PAY_ENABLED": "false",
           "DCB_SMS_MODE": "outbox",
           "DCB_PREVIEW_BASE_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
           "AI_CARDS_ENABLED": "true",
@@ -122,8 +122,9 @@
       },
       "vars": {
         "DCB_ENV": "prod",
-        "DCB_AUTH_ORIGIN": "https://digitalcardbox-app.rcummings71300.workers.dev",
-        "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app.rcummings71300.workers.dev",
+        "DCB_AUTH_ORIGIN": "https://thedigitalcardbox.com",
+        "BILLING_RETURN_ORIGIN": "https://thedigitalcardbox.com",
+        "DCB_SMS_PUBLIC_ORIGIN": "https://thedigitalcardbox.com",
         "AI_CARDS_ENABLED": "true",
         "BILLING_ENABLED": "true",
         "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "false",
