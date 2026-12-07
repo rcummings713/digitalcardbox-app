@@ -27,3 +27,11 @@ When an implementation detail changes, update the relevant spec, ADR, affected r
 
 - [Production setup and exact provider configuration](specs/PRODUCTION_SETUP.md).
 - [Persistent storage, encrypted backups and recovery](specs/BACKUP_RECOVERY.md); [ADR 0018](adr/0018-environment-promotion-and-recovery.md).
+
+- [Sandbox product checkout and Stripe key setup](specs/PRODUCT_CHECKOUT.md); [ADR 0012](adr/0012-product-checkout-sandbox.md) records isolated DEV scope and refund/access policy.
+
+- [All requested payment methods and exact account/API registration](specs/PAYMENT_PROVIDER_SETUP.md); [ADR 0016](adr/0016-payment-methods.md) adds opt-in Amazon Pay and direct PayPal sandbox product purchases while retaining the four external gift routes.
+  Environment instructions: [DEV](specs/PAYMENT_PROVIDER_SETUP_DEV.md), [UAT / TEST](specs/PAYMENT_PROVIDER_SETUP_UAT.md), [PROD](specs/PAYMENT_PROVIDER_SETUP_PROD.md). Each guide separates owner account tasks from developer prerequisites and release checks.
+
+- [Create UAT and PROD Supabase projects](specs/SUPABASE_UAT_PROD_SETUP.md) — owner setup, exact URLs and private credential handling.
+- [ADR 0020: payment production preparation](adr/0020-payment-production-readiness.md) — implemented preparation and open launch gates.

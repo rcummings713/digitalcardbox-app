@@ -53,36 +53,9 @@ This reports driver/schema/recovery status without customer records. Production
 backup/drill commands now use the private native PostgreSQL tool in the linked
 guide. They no longer invoke the legacy full-snapshot Worker endpoints.
 
-## 3. Create a separate production Supabase Auth project
+## 3. Configure the separate PROD Supabase project
 
-Do **not** use DEV project `khisehiglabbldatbmpl`. The application database stays
-in Cloudflare; Supabase owns customer identities/passwords and OAuth, not these
-application records. No new Supabase server package or service-role key is needed.
-
-1. In the business's [Supabase dashboard](https://supabase.com/dashboard), create
-   a project named **TheDigitalCardBox PROD**. Save its database password privately
-   even though the app does not connect to that PostgreSQL database. Review the
-   provider's plan/availability terms before customer launch.
-2. Under **Project Settings → API**, copy the Project URL and **publishable** key
-   into PROD Worker Secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
-   Do not use a `sb_secret_…` or service-role key. Keep DEV/TEST values separate.
-3. Under **Authentication → URL Configuration**, set Site URL to the exact
-   current PROD origin. Add exact redirect entries:
-
-```text
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/callback
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/confirmed
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/verify
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/recover
-```
-
-4. Enable Email; require email confirmation, secure email/password changes and a
-   minimum 12-character password. Keep leaked-password protection enabled if the
-   selected plan supports it. Do not disable confirmation to work around email.
-5. Configure custom SMTP below, then use the branded confirmation/reset HTML in
-   `docs/email-templates/`. Preserve `{{ .SiteURL }}` and `{{ .TokenHash }}`.
-6. Test signup, actual inbox delivery, confirmation, sign-in, logout, recovery,
-   wrong password and cross-account isolation with email addresses you control.
+Follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md) for exact project names, Site URLs, redirect URLs, email settings and what to share. Use **one TheDigitalCardBox PROD project for both managed Auth and PostgreSQL** under ADR 0019. Do not create a second Auth-only project or reuse DEV project `khisehiglabbldatbmpl`. Install only the publishable Auth key in `SUPABASE_PUBLISHABLE_KEY`; database access uses the separately restricted role/Hyperdrive configuration. No service-role API key or database administrator password belongs in the Worker.
 
 ### Authentication email with Resend
 
@@ -193,11 +166,9 @@ charge.dispute.created
    Verify the signed webhook, app order, entitlement and refund in both systems.
    No real charge is performed automatically by this release.
 
-This committed integration supports Stripe-hosted card checkout, including
-eligible wallet presentation supported by that card method. Separate uncommitted
-PayPal/Amazon/product-wallet work from the other session is not included or
-claimed complete. PayPal gift handoffs are already separate. Physical book
-printing/shipping is not connected; these prices buy digital editions.
+The release now integrates Stripe-hosted cards and eligible Apple Pay/Google Pay, opt-in Amazon Pay, and direct PayPal for event premium cards/digital books. Follow each method's separate [PROD instructions](PAYMENT_PROVIDER_SETUP_PROD.md) and [ADR 0020](../adr/0020-payment-production-readiness.md). PayPal uses its own live REST app, seller ID, Webhook ID and fixed API origin; it does not run through Stripe for this US business. Standalone SMS-card checkout retains Stripe only. Physical printing/shipping remains outside these digital prices.
+
+Keep **`DCB_LIVE_PAYMENTS_ENABLED` unset** until the approved live acceptance stage. This explicit new-purchase switch is separate from `DCB_PRODUCTION_DATA_ENABLED`. A pause retains signed callback/reconciliation capability for existing purchases. Actual accounts, wallet/device eligibility and live refunds still require acceptance; no real charge is performed by automated tests.
 
 ## 5. Connect production SMS
 
@@ -289,8 +260,7 @@ reviews/closes issues.
 ## TEST setup
 
 TEST gets its own persistent namespace, never PROD data. Configure its own
-Supabase values (a shared non-production Auth project is acceptable only with
-TEST's exact redirect URLs), Stripe sandbox key/four prices, and a separate
+Supabase values (create the separate UAT Auth project using the linked Supabase instructions), Stripe sandbox key/four prices, and a separate
 Stripe TEST destination/signing secret at the TEST origin. Do not reuse DEV's
 signing secret for another destination. TEST's explicit SMS outbox accepts only
 reserved `555-0100`–`555-0199` numbers. Use `202-555-0121` / `202-555-0122` for

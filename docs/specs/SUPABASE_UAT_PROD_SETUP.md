@@ -1,0 +1,119 @@
+# Create Supabase projects for UAT and PROD
+
+7 December 2026. Use two separate business-owned projects. Keep the existing DEV project `khisehiglabbldatbmpl` unchanged. Creating these projects prepares infrastructure; it does not deploy the application, migrate DEV data or enable real payments.
+
+## 1. Create the two projects
+
+1. Sign in to [Supabase Dashboard](https://supabase.com/dashboard) with the business owner's account and select the business's organization.
+2. Choose **New project**. Create the projects below one at a time. Generate a different strong database password for each and save it in the business password manager.
+
+| Setting | UAT | PROD |
+| --- | --- | --- |
+| Project name | `TheDigitalCardBox UAT` | `TheDigitalCardBox PROD` |
+| Region | US East, if available | US East, if available |
+| Purpose | Separate acceptance-test identities; synthetic test data | Real customer identities and the approved PostgreSQL application database |
+| Application Site URL | `https://digitalcardbox-app-test.rcummings71300.workers.dev` | `https://digitalcardbox-app.rcummings71300.workers.dev` |
+| Payment mode | Stripe/PayPal sandbox | Live mode only after the production release is approved |
+
+3. Review the current plan price, availability and backup options before confirming any paid purchase. PROD requires an approved recovery plan before customer use; see [Supabase backups](https://supabase.com/docs/guides/platform/backups). Project creation alone is not backup/restore acceptance.
+4. Wait for each project to finish provisioning. For PROD, confirm PostgreSQL **17 or later**, as required by the prepared production migration tooling; if the version is unclear, leave the database untouched and have the developer verify it.
+5. In each project's **Connect** panel or **Project Settings → API**, copy its **Project URL**, for example `https://YOUR_PROJECT_REF.supabase.co`. Record which URL belongs to which environment.
+6. In **Settings → API Keys**, find the project's **publishable key** (`sb_publishable_…`). Retain it for that environment's server configuration. Do not use a secret/service-role API key as the publishable key. [Supabase API keys](https://supabase.com/docs/guides/api/api-keys).
+
+The same owner login/organization can manage both projects. Their passwords, keys, users and data remain separate. The UAT project's PostgreSQL database does not automatically replace the existing UAT application store; that would be a separately reviewed migration. PROD uses the same new PROD project for managed Auth and the prepared PostgreSQL backend, not a second Auth-only project.
+
+## 2. Set UAT authentication URLs
+
+Open **TheDigitalCardBox UAT → Authentication → URL Configuration**.
+
+Set **Site URL**:
+
+```text
+https://digitalcardbox-app-test.rcummings71300.workers.dev
+```
+
+Add these **Redirect URLs**:
+
+```text
+https://digitalcardbox-app-test.rcummings71300.workers.dev/auth/callback
+https://digitalcardbox-app-test.rcummings71300.workers.dev/auth/callback?state=*
+https://digitalcardbox-app-test.rcummings71300.workers.dev/auth/confirmed
+https://digitalcardbox-app-test.rcummings71300.workers.dev/auth/verify
+https://digitalcardbox-app-test.rcummings71300.workers.dev/auth/recover
+```
+
+The callback state pattern is limited to the application's OAuth state query. Keep the host and callback path exact; do not allow every `workers.dev` host or add DEV/PROD URLs to UAT. The developer must verify the provider's actual redirect match during OAuth acceptance. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls).
+
+## 3. Set PROD authentication URLs
+
+Open **TheDigitalCardBox PROD → Authentication → URL Configuration**.
+
+Set **Site URL**:
+
+```text
+https://digitalcardbox-app.rcummings71300.workers.dev
+```
+
+Add these **Redirect URLs**:
+
+```text
+https://digitalcardbox-app.rcummings71300.workers.dev/auth/callback
+https://digitalcardbox-app.rcummings71300.workers.dev/auth/callback?state=*
+https://digitalcardbox-app.rcummings71300.workers.dev/auth/confirmed
+https://digitalcardbox-app.rcummings71300.workers.dev/auth/verify
+https://digitalcardbox-app.rcummings71300.workers.dev/auth/recover
+```
+
+Use these recorded stable origins until the final customer domain is actually connected and approved. A later domain change requires the application origin, email links and provider callback allowlists to agree before activation.
+
+## 4. Configure email/password separately in both projects
+
+For each project, open **Authentication → Sign In / Providers → Email** (the Dashboard may label this **Providers → Email**):
+
+1. Enable email/password sign-in and **require email confirmation**.
+2. Use a minimum password length of **12** characters and keep secure password/email changes enabled. Use available password-protection controls without disabling confirmation to bypass a delivery problem.
+3. Open **Authentication → Emails → SMTP Settings** and configure an approved, environment-specific sender/provider credential. Use separate UAT and PROD sender identities. The production sender must be verified before customer email use.
+4. Install the application's confirmation and recovery templates from `docs/email-templates/`, preserving the application links and token-hash variables. Have the developer review the selected project's Site URL before sending.
+5. Keep link click/open tracking disabled for authentication mail and use the email provider's verified SPF/DKIM/DMARC setup. Retain existing business mail records when adding a sending subdomain.
+6. After the corresponding backend is deployed, test signup → inbox delivery → confirmation → sign-in → sign-out → reset → sign-in with the new password using addresses you control.
+
+Supabase's default sender is restricted and is not the production email service; custom SMTP is required for normal user delivery. [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp).
+
+## 5. Optional Google and Apple account sign-in
+
+These are **sign-in providers**, separate from Apple Pay/Google Pay purchase wallets.
+
+- **Google:** Create a business-owned Web OAuth client for each environment and put that client's ID/secret in the matching Supabase project's Google provider. The Google-authorized redirect URI is `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`, using that project's own reference. It is not the application's `/auth/callback` URL. Complete the provider's audience/publishing requirements before customer launch. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+- **Apple:** If Sign in with Apple is required, complete Apple Developer enrollment and configure the appropriate Services ID, key and client secret for the selected Supabase project. Use its exact Supabase callback, keep the signing key private and plan secret renewal. Email sign-in can be prepared while Apple enrollment is pending. [Supabase Apple setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple).
+
+## 6. What to give the developer next
+
+You can reply in chat with only:
+
+```text
+UAT Project URL: https://YOUR_UAT_REF.supabase.co
+PROD Project URL: https://YOUR_PROD_REF.supabase.co
+```
+
+Keep database passwords, credential-bearing connection strings, SMTP passwords and secret/service-role keys in private storage. The publishable key is not an administrator credential, but configure it through the environment's reviewed secret-entry procedure rather than posting any keys here.
+
+The developer then installs the two projects' values under the same binding names in different environments:
+
+| Binding | UAT / TEST | PROD |
+| --- | --- | --- |
+| `SUPABASE_URL` | UAT Project URL | PROD Project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | UAT publishable key | PROD publishable key |
+| `DCB_AUTH_ORIGIN` | Stable TEST origin above | Approved stable PROD origin above |
+
+For PROD, database migrations, the restricted database runtime role, Hyperdrive, private media storage and a recovery rehearsal also remain necessary. Those are developer setup tasks and use privately entered database credentials; the Worker must not receive the Supabase database administrator password. No project reset or DEV-data copy is part of these instructions.
+
+## Completion checklist
+
+- [ ] Both projects exist and their URLs are recorded against the correct environment.
+- [ ] Database passwords are saved privately and DEV is unchanged.
+- [ ] Site URLs and redirects are set separately.
+- [ ] Email confirmation remains required; SMTP/template preparation is recorded.
+- [ ] UAT/PROD Google and Apple sign-in status is recorded, including any pending setup.
+- [ ] PROD backup/recovery plan is selected before customer activation.
+- [ ] Only the two Project URLs are sent back; private credentials stay private.
+- [ ] Developer-run backend, identity, recovery and payment acceptance remain separate from project creation.

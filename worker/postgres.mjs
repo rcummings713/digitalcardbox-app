@@ -64,12 +64,18 @@ async function context(env) {
     connectionString: env.HYPERDRIVE.connectionString,
     connectionTimeoutMillis: 10000,
     statement_timeout: 15000,
+    application_name: "digitalcardbox-worker",
   });
   await client.connect();
   // A client belongs to one request; Hyperdrive supplies the origin pool.
   const query = (sql, ...args) => client.query(freshRead(sql), ...args);
   const pool = { query, connect: async () => ({ query, release() {} }) };
-  return { ...(await postgresRuntime(pool, env)), client };
+  try {
+    return { ...(await postgresRuntime(pool, env)), client };
+  } catch (error) {
+    await client.end();
+    throw error;
+  }
 }
 export async function postgresFetch(request, env) {
   const path = new URL(request.url).pathname;
@@ -80,7 +86,7 @@ export async function postgresFetch(request, env) {
       headers: { "Cache-Control": "no-store" },
     });
   const callback =
-    /^\/api\/(?:billing\/stripe\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+    /^\/api\/(?:billing\/(?:stripe|paypal)\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
       path,
     );
   const ready =
@@ -103,7 +109,7 @@ export async function postgresFetch(request, env) {
     if (operations) {
       if (path === "/api/operations/billing/check" && request.method === "GET")
         return Response.json(
-          await inspectStripeSetup(runtime.billing, [...supportedEvents]),
+          { ...(await inspectStripeSetup(runtime.billing, [...supportedEvents])), paypal: await runtime.billing.inspectPayPalSetup() },
           { headers: { "Cache-Control": "no-store" } },
         );
       if (path !== "/api/operations/storage/status" || request.method !== "GET")
@@ -129,6 +135,7 @@ export async function postgresFetch(request, env) {
     if (
       !callback &&
       (!Number.isFinite(recoveryTime) ||
+        recoveryTime > Date.now() + 60000 ||
         Date.now() - recoveryTime > 31 * 86400000)
     )
       return request.method === "GET" &&
@@ -189,11 +196,18 @@ export async function postgresFetch(request, env) {
           (/^[a-z_]+$/.test(error.message) ? error.message : error.name),
       );
     return unavailable();
+  } finally {
+    if (runtime?.client) await runtime.client.end();
   }
 }
 export async function postgresScheduled(env) {
   if (!env.HYPERDRIVE) return;
   let runtime;
-  runtime = await context(env);
-  await runtime.direct.flushSms();
+  try {
+    runtime = await context(env);
+    await runtime.direct.flushSms();
+    await runtime.limiter.prune();
+  } finally {
+    if (runtime?.client) await runtime.client.end();
+  }
 }

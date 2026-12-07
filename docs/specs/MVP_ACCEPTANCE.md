@@ -15,7 +15,7 @@
 | Event lifecycle | Test six-month opening, event timezone, day-90 close, wedding gift-only through month 12, undated close, revocation and closed landing for both URL and QR. Writes are rejected by the server, not just hidden in the UI. |
 | Manual content | Note and editable card work with AI disabled; one bounded photo uses private storage, consent is persisted and moderation can hide an entry. |
 | Guided AI | Three editable choices avoid invented memories; request caps, moderation, input limits and fallback work. No key appears in the browser bundle. |
-| Host destination | Each enabled Cash App, Venmo or Zelle route was entered twice and confirmed. Editing one route pauses only that route, alerts host and increments version. |
+| Host destination | Each enabled Cash App, Venmo, Zelle or PayPal route was entered twice and confirmed. Editing one route pauses only that route, alerts host and increments version. |
 | Guest gift | Guest sees full selected identifier and recipient; changing service resets acknowledgment; stale/disabled routes are rejected atomically; outbound route is allowlisted; no app claim of successful external payment. |
 | Private book | Host sees only own consented entries and can export after closure. A gift is never required to submit a note. |
 | Reliability and usability | Phone and keyboard flows work, fallback errors are clear, deployment uses HTTPS, backup/restore path is tested, and serious bugs are closed. |
@@ -51,3 +51,12 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## Requested purchase-method evidence — 3 December 2026
+
+Under ADR 0016, test Stripe cards/Apple Pay/Google Pay plus explicit Amazon Pay activation, and direct PayPal sandbox checkout. Distinguish configuration presence, actual provider eligibility, device visibility and completed sandbox transactions. Missing PayPal credentials/merchant/webhook ID or an off Amazon flag must disable the affected option. Test cross-buyer/CSRF rejection, seller/price/currency/order/attempt mismatches, unsafe provider redirects, active-attempt processor switching, ambiguous create/capture retries, approval/forged-return without capture, pending/denied captures, verified/replayed events, refunds/reversals/disputes and pause semantics. Reopen a pre-migration Stripe purchase after migration 009 and verify order/attempt/receipt/entitlement/key preservation. Premium drafts still require explicit Send after verified payment. External gifts retain all destination/version/window/switch and unconfirmed-wording checks above. Fixture/browser checks cannot establish that the owner's PayPal/Amazon/Apple/Google accounts/devices have passed their real sandbox exercises. Live sales and production gates remain separate.
+
+
+## 7 December 2026 production payment preparation
+
+ADR 0020 adds mocked live-mode checks, real local PostgreSQL PayPal capture/replay/refund checks, concurrent distributed quotas and native Worker client cleanup. These tests do not establish provider/device eligibility, managed PostgreSQL 17 acceptance, SMTP inbox delivery, hosted recovery, retention/erasure, operator MFA, reconciliation ownership or owner UAT approval. Record those separately before enabling production customer intake or live purchases. Standalone SMS checkout remains Stripe-only. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).

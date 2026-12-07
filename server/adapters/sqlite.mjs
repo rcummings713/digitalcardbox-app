@@ -32,6 +32,7 @@ export class SqliteReviewRepository extends ReviewRepository {
       "006-product-checkout.sql",
       "007-managed-accounts-card-drafts.sql",
       "008-recent-authentication.sql",
+      "009-product-wallets.sql",
       "010-direct-cards.sql",
     ].map((name) => ({
       version: Number(name.slice(0, 3)),

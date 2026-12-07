@@ -213,3 +213,12 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## Requested purchase methods — 3 December 2026
+
+DEV migration `009-product-wallets.sql` adds an allowlisted provider discriminator to `billing_payment_attempts`, defaulting retained rows to Stripe. It broadens `billing_provider_events` from Stripe-only to Stripe/PayPal while copying all existing receipts. PayPal orders/captures use the existing attempt references; provider-scoped refund identifiers prevent collision. Existing orders/items/refunds/entitlements and Book snapshots remain the sole purchase records. The same request/active-attempt constraints, frozen price/membership and current-consent rules continue. No gift ledger, copied card content, namespace/key replacement or production PostgreSQL installation is introduced. See ADR 0016 and PAYMENT_PROVIDER_SETUP.md; DCB-E10 owns method behavior and DCB-E18 retains production foundations.
+
+
+## 7 December 2026 production payment preparation
+
+ADR 0020 adds PostgreSQL 003 provider scoping alongside retained baseline migrations and 004 platform.request_limits with an atomic hashed-scope/window counter and expiry index. No raw IP/email/actor ID is stored in quota rows. SQLite 009 preserves existing Stripe purchase/receipt records beside the separately versioned 010 standalone migration. External gifts are still not verified financial transactions. ADR 0019 schema/privilege/history/outbox limitations remain open. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).

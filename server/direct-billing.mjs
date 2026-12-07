@@ -81,7 +81,9 @@ class DirectBillingRecords {
 }
 export class DirectBillingService extends BillingService {
   constructor(repo, options, direct) {
-    super(repo, options);
+    // Standalone SMS checkout retains its approved Stripe-only contract. Event
+    // PayPal configuration must not advertise a route this flow cannot settle.
+    super(repo, { ...options, paypal: {} });
     this.direct = direct;
     this.records = new DirectBillingRecords(repo, direct);
     this.tables = {

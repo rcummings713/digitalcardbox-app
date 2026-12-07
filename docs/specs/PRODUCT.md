@@ -74,7 +74,7 @@ The customer interface now includes occasion-led creation and planned Apple/Goog
 
 ## 5 November 2026 owner-directed extension
 
-Direct on-design editing, a larger original stationery collection, finite entrance effects, eligible-artwork imports and a separate event-bound save-the-date now extend the design review. PayPal remains an external reviewed profile route, not product checkout or integrated gift processing. Scheduled save-the-dates do not advance contribution deadlines. See STATIONERY_EDITOR.md and ADR 0011. The October schedule is a historical planning baseline; this update adds no November delivery estimate or production acceptance.
+Direct on-design editing, a larger original stationery collection, finite entrance effects, eligible-artwork imports and a separate event-bound save-the-date now extend the design review. At that stage PayPal remained an external reviewed profile route. The separate 3 December product-purchase extension below adds sandbox PayPal checkout without integrated gift processing. Scheduled save-the-dates do not advance contribution deadlines. See STATIONERY_EDITOR.md and ADR 0011. The October schedule is a historical planning baseline; this update adds no November delivery estimate or production acceptance.
 
 
 ## 6 November 2026 product checkout
@@ -106,3 +106,12 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## 3 December 2026 requested payment methods
+
+The owner selects PayPal, Venmo, Cash App and Zelle for sending gifts; these retain the reviewed, unconfirmed external handoff flow. Premium card/book purchases offer credit cards, compatible Apple Pay and Google Pay through Stripe-hosted Checkout, opt-in Amazon Pay through Stripe, and direct PayPal sandbox checkout under [ADR 0016](../adr/0016-payment-methods.md). A US Stripe account cannot supply Stripe's European-only PayPal method. Direct PayPal is therefore a separate product processor, with explicit authorized capture, signature verification and exact seller/order/amount matching. Configuration and wallet eligibility govern availability; listing a method is not activation or payment proof. The $4.99/$15/$30/$79 prices and free participation remain. Owner registration, private secrets and test steps are in [PAYMENT_PROVIDER_SETUP.md](PAYMENT_PROVIDER_SETUP.md). Live sales and production acceptance remain separate.
+
+
+## 7 December 2026 production payment preparation
+
+Prepared event card/book purchase methods now integrate with guarded PostgreSQL PROD under ADR 0020: Stripe cards/eligible Apple Pay/Google Pay, opt-in Amazon Pay and separate direct PayPal. DEV/TEST remain sandbox-only; standalone SMS cards retain Stripe. Account activation, hosted identity/recovery/security/operations acceptance and owner release approval remain required. Free participation and unconfirmed external gifts remain unchanged. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).

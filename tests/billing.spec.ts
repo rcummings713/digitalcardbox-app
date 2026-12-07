@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
+import { emptyBilling } from "../src/modules/billing/public";
+import { initialStore } from "../src/ui/model";
 
 // Browser-only status fixtures exercise presentation. The API suite separately
 // proves that production endpoints reject forged paid state and provider events.
@@ -216,4 +218,127 @@ test("portable books retain original Studio SVG and painted artwork as offline b
   expect(saved).toContain("data:image/svg+xml;base64,");
   expect(saved).toContain("data:image/webp;base64,");
   expect(saved).not.toContain('src="/templates/studio/');
+});
+
+test("purchase methods describe all five options and prevent unconfigured checkout providers", async ({ page }) => {
+  let paypalReady = false;
+  // This presentation fixture must not consume the shared sign-in abuse quota;
+  // real buyer authorization is covered by the API and connected journey tests.
+  const workspace = initialStore();
+  const originalId = workspace.events[0].id;
+  workspace.events[0].id = "test-baby-shower";
+  workspace.entries.forEach((entry) => { if (entry.eventId === originalId) entry.eventId = "test-baby-shower"; });
+  await page.route("**/api/host/workspace**", (route) => route.fulfill({ json: workspace }));
+  await page.route("**/api/session", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.account = { id: "wallet-fixture-host", name: "Wallet fixture", email: "wallet@example.invalid", role: "host", reducedMotion: false };
+    body.csrfToken = "wallet-csrf-fixture";
+    body.configuration = {
+      ...body.configuration,
+      billing: {
+        ...emptyBilling, configured: true, enabled: true,
+        premiumCards: true, eventBooks: true, earlyBookPreview: true,
+        productProviders: {
+          "premium-card": { stripe: !paypalReady, paypal: paypalReady },
+          "event-book": { stripe: !paypalReady, paypal: paypalReady },
+        },
+        checkoutProviders: { stripe: !paypalReady, paypal: paypalReady },
+        methods: emptyBilling.methods.map((method) => ({
+          ...method,
+          configured: method.id === "paypal" ? paypalReady
+            : method.id !== "amazon_pay" && !paypalReady,
+        })),
+      },
+    };
+    await route.fulfill({ response, json: body });
+  });
+  const id = "bd99829c-5795-4d66-b142-a67e1e4e9284";
+  const order = {
+    id, product: "event-book", targetId: "test-baby-shower", eventId: "test-baby-shower",
+    amountMinor: 1500, currency: "usd", status: "created", entitled: false,
+    refundedMinor: 0, testMode: true,
+  };
+  await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
+  await page.goto("/workspace/events/test-baby-shower/book");
+  const purchase = page.getByRole("region", { name: "Digital keepsake purchase" });
+  for (const label of ["Credit card", "Apple Pay", "Google Pay", "Amazon Pay", "PayPal"])
+    await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
+  await expect(purchase.getByText("Amazon Pay · available after setup", { exact: true })).toBeVisible();
+  await purchase.getByRole("button", { name: "Review book purchase" }).click();
+  await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
+  await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();
+  paypalReady = true;
+  await page.reload();
+  await purchase.getByRole("button", { name: "Review book purchase" }).click();
+  await expect(purchase.getByRole("radio", { name: /^Credit card/ })).toBeDisabled();
+  await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeChecked();
+  let requestedProvider = "";
+  await page.route("**/api/billing/orders/" + id + "/checkout", (route) => {
+    requestedProvider = route.request().postDataJSON().provider;
+    return route.fulfill({ json: { order: { ...order, provider: "paypal" },
+      url: "https://www.sandbox.paypal.com/checkoutnow?token=APPROVAL123456789" } });
+  });
+  await page.route("https://www.sandbox.paypal.com/**", (route) => route.fulfill({
+    contentType: "text/html", body: "<h1>Intercepted PayPal sandbox</h1>",
+  }));
+  await purchase.getByRole("button", { name: "Continue to PayPal test checkout" }).click();
+  await expect(page.getByRole("heading", { name: "Intercepted PayPal sandbox" })).toBeVisible();
+  expect(requestedProvider).toBe("paypal");
+});
+
+test("PayPal approval return requires an explicit CSRF-protected completion action", async ({ page }) => {
+  const id = "cd99829c-5795-4d66-b142-a67e1e4e9284";
+  let entitled = false, canCapture = false, captures = 0;
+  await page.route("**/api/session", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), csrfToken: "capture-csrf-fixture" } });
+  });
+  await page.route("**/api/billing/orders/" + id, (route) => route.fulfill({ json: {
+    order: { id, product: "premium-card", targetId: "private-draft", eventId: "private-event",
+      amountMinor: 499, currency: "usd", status: entitled ? "paid" : "pending",
+      entitled, refundedMinor: 0, testMode: true, provider: "paypal", attemptState: "open", canCapture },
+  } }));
+  await page.route("**/api/billing/orders/" + id + "/capture", (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["x-csrf-token"]).toBe("capture-csrf-fixture");
+    expect(route.request().postDataJSON()).toEqual({});
+    captures++;
+    entitled = true;
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/checkout/return?order=" + id + "&token=FORGEDTOKEN123&paid=true&PayerID=forged");
+  await expect(page.locator(".purchase-panel").getByRole("status")).toContainText("Paid access is not confirmed");
+  expect(captures).toBe(0);
+  await expect(page.getByRole("button", { name: "Complete PayPal test purchase", exact: true })).toHaveCount(0);
+  canCapture = true;
+  await page.getByRole("button", { name: "Refresh payment status" }).click();
+  await expect(page.getByRole("button", { name: "Complete PayPal test purchase", exact: true })).toBeVisible();
+  expect(captures).toBe(0);
+  await page.getByRole("button", { name: "Complete PayPal test purchase", exact: true }).click();
+  await expect(page.locator(".purchase-panel").getByRole("status")).toContainText("purchase is confirmed");
+  expect(captures).toBe(1);
+});
+
+test("PayPal checkout rejects foreign origins, live checkout, extra query fields and fragments", async ({ page }) => {
+  const id = "dd99829c-5795-4d66-b142-a67e1e4e9284";
+  const order = { id, product: "premium-card", targetId: "private-draft", eventId: "private-event",
+    amountMinor: 499, currency: "usd", status: "pending", entitled: false,
+    refundedMinor: 0, testMode: true, provider: "paypal" };
+  let url = "";
+  await page.route("**/api/billing/orders/" + id, (route) => route.fulfill({ json: { order } }));
+  await page.route("**/api/billing/orders/" + id + "/checkout", (route) =>
+    route.fulfill({ json: { order, url } }));
+  await page.goto("/checkout/return?order=" + id);
+  for (const invalid of [
+    "https://www.paypal.com/checkoutnow?token=APPROVAL123456789",
+    "https://www.sandbox.paypal.com.evil.example/checkoutnow?token=APPROVAL123456789",
+    "https://www.sandbox.paypal.com/checkoutnow?token=APPROVAL123456789&redirect=evil",
+    "https://www.sandbox.paypal.com/checkoutnow?token=APPROVAL123456789#outside",
+  ]) {
+    url = invalid;
+    await page.getByRole("button", { name: "Return to PayPal test checkout" }).click();
+    await expect(page.getByRole("alert")).toContainText("link could not be verified");
+    await expect(page).toHaveURL(new RegExp("/checkout/return\\?order=" + id + "$"));
+  }
 });

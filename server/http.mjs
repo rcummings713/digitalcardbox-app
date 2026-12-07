@@ -101,6 +101,7 @@ export function createApiHandler(
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
+    if (services.rateLimit) return services.rateLimit(key, max, period);
     const now = Date.now();
     if (buckets.size > 5000)
       for (const [k, v] of buckets) if (v.until <= now) buckets.delete(k);
@@ -147,6 +148,7 @@ export function createApiHandler(
         !read &&
         ![
           "/api/billing/stripe/webhook",
+          "/api/billing/paypal/webhook",
           "/api/direct/sms/status",
           "/api/direct/sms/inbound",
         ].includes(path) &&

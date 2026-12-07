@@ -5,6 +5,24 @@ import { BillingService } from "../billing-service.mjs";
 import { setup, invitation, card, Agent } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
+import { billingOptions } from "../billing-options.mjs";
+
+test("hosted Stripe checkout keeps card wallets and enables Amazon Pay only after explicit configuration", async () => {
+  for (const enabled of [false, true]) {
+    const stripe = stripeFixture();
+    const provider = new StripeProvider({ ...stripe.options, fetcher: stripe.fetcher, amazonPayEnabled: enabled });
+    await provider.create({ id: "test-wallet-order", price_id: stripe.options.priceIds["premium-card"], amount_minor: 499 }, { id: "test-wallet-attempt" });
+    const params = new URLSearchParams(stripe.calls.find((call) => call.method === "POST").body);
+    assert.equal(params.get("allowed_payment_method_types[0]"), "card");
+    assert.equal(params.get("allowed_payment_method_types[1]"), enabled ? "amazon_pay" : null);
+    assert.equal(params.has("allowed_payment_method_types[2]"), false);
+    assert.equal(params.has("payment_method_types[0]"), false);
+  }
+  const options = billingOptions({ STRIPE_AMAZON_PAY_ENABLED: "true", PAYPAL_ENVIRONMENT: "sandbox", BILLING_RETURN_ORIGIN: "https://example.com" });
+  assert.equal(options.amazonPayEnabled, true);
+  assert.equal(options.paypal.environment, "sandbox");
+  assert.equal(options.paypal.returnOrigin, "https://example.com");
+});
 async function ready(t, overrides = {}) {
   const stripe = stripeFixture();
   const f = await setup(t, {

@@ -9,6 +9,9 @@ export interface PurchaseOrder {
   entitled: boolean;
   refundedMinor: number;
   testMode: boolean;
+  provider?: "stripe" | "paypal";
+  attemptState?: string;
+  canCapture?: boolean;
   snapshot?: {
     included_count: number;
     revision: number;
@@ -24,6 +27,17 @@ export interface BillingConfiguration {
   eventBooks: boolean;
   earlyBookPreview: boolean;
   prices: Record<string, number>;
+  methods: Array<{
+    id: "card" | "apple_pay" | "google_pay" | "amazon_pay" | "paypal";
+    label: string;
+    processor: "stripe" | "paypal";
+    configured: boolean;
+  }>;
+  checkoutProviders: { stripe: boolean; paypal: boolean };
+  productProviders?: Record<"premium-card" | "event-book", {
+    stripe: boolean;
+    paypal: boolean;
+  }>;
 }
 export const emptyBilling: BillingConfiguration = {
   testMode: true,
@@ -32,6 +46,18 @@ export const emptyBilling: BillingConfiguration = {
   premiumCards: false,
   eventBooks: false,
   earlyBookPreview: false,
+  checkoutProviders: { stripe: false, paypal: false },
+  productProviders: {
+    "premium-card": { stripe: false, paypal: false },
+    "event-book": { stripe: false, paypal: false },
+  },
+  methods: [
+    { id: "card", label: "Credit card", processor: "stripe", configured: false },
+    { id: "apple_pay", label: "Apple Pay", processor: "stripe", configured: false },
+    { id: "google_pay", label: "Google Pay", processor: "stripe", configured: false },
+    { id: "amazon_pay", label: "Amazon Pay", processor: "stripe", configured: false },
+    { id: "paypal", label: "PayPal", processor: "paypal", configured: false },
+  ],
   prices: {
     "premium-card": 499,
     "book-small": 1500,
