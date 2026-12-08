@@ -10,13 +10,13 @@ The prepared release now supports the requested methods across event cards/books
 
 | Environment | Observed deployed API | Remaining provider/release work |
 | --- | --- | --- |
-| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Release the new code; verify existing Stripe account/settings, enable eligible wallets/Amazon Pay and configure the separate DEV PayPal app |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
 | UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
 | PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
 
 PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
 
-Stripe is installed and has two authorized connections, but this chat has no exposed Stripe actions. Select/tag Stripe in the conversation before provider resources can be inspected or provisioned through it. The connection names alone do not establish which account is DEV/UAT/live. PayPal REST apps/sellers/webhook IDs remain separate from Stripe and from host PayPal.Me gift profiles. No account keys, live charges, provider webhook registrations or deployments were changed by this verification.
+The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. UAT and the live account are not exposed by this connection yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). No account keys or signing secrets were fetched/replaced, no duplicate provider resources were created, and no deployments or live charges were performed. Separate PayPal REST apps remain required.
 
 ## Current status and target
 
@@ -39,7 +39,7 @@ The targets above come from [the environment runbook](../../planning/ENVIRONMENT
 - [ ] Deploy and verify the prepared isolated UAT backend and storage configuration under the existing architecture/release process. Preserve DEV and PROD stores and keys.
 - [ ] Configure UAT identity, private sessions, ownership, CSRF, event windows and migration/recovery behavior.
 - [ ] Verify the prepared workflow builds the UAT release with connected data mode (`VITE_DATA_MODE=server`). Record the deployed commit and API checks; a branch build alone is not deployment evidence.
-- [ ] Adapt the backend's explicit environment guard for the approved UAT runtime. It currently admits only `DCB_ENV=dev` with a `REVIEW` binding. Copying a DEV environment label into UAT is not an isolation solution.
+- [ ] Verify the prepared runtime uses `DCB_ENV=test` and its isolated `REVIEW` binding on the UAT deployment. The release code supports DEV/TEST/PROD guards; do not copy a DEV environment label or storage binding into UAT.
 - [ ] Add UAT-scoped billing settings and server secrets to the selected UAT runtime. Verify its real API responses before the owner registers provider callbacks; a static HTML response is not a working webhook.
 - [ ] Set the purchase return origin to the stable TEST origin, use sandbox PayPal, and normally disable the early/provisional book option for release acceptance. Cover any separate provisional-book exercise explicitly in the test plan.
 - [ ] Publish the reviewed candidate through the existing TEST route and record its commit, stable URL and sandbox-only mode.

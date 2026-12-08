@@ -25,13 +25,13 @@ The prepared release now supports the requested methods across event cards/books
 
 | Environment | Observed deployed API | Remaining provider/release work |
 | --- | --- | --- |
-| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Release the new code; verify existing Stripe account/settings, enable eligible wallets/Amazon Pay and configure the separate DEV PayPal app |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
 | UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
 | PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
 
 PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
 
-Stripe is installed and has two authorized connections, but this chat has no exposed Stripe actions. Select/tag Stripe in the conversation before provider resources can be inspected or provisioned through it. The connection names alone do not establish which account is DEV/UAT/live. PayPal REST apps/sellers/webhook IDs remain separate from Stripe and from host PayPal.Me gift profiles. No account keys, live charges, provider webhook registrations or deployments were changed by this verification.
+The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. UAT and the live account are not exposed by this connection yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). No account keys or signing secrets were fetched/replaced, no duplicate provider resources were created, and no deployments or live charges were performed. Separate PayPal REST apps remain required.
 
 ## DEV target and work checklist
 
@@ -133,7 +133,7 @@ The current Apple Pay/Google Pay buttons are on Stripe's hosted page. If they ar
 1. Stay in the same Stripe sandbox and open [Settings → Payment methods](https://dashboard.stripe.com/settings/payment_methods).
 2. Find **Amazon Pay**, choose to turn it on, and complete any activation steps Stripe presents. Confirm the method is enabled. The Stripe integration does not require a separately configured Amazon client ID, API secret or Seller Central integration in this application.
 3. Use the business's US Stripe account and USD prices. Stripe supports US merchants charging USD; availability still depends on the actual account and business category. If Stripe does not offer activation, keep the application flag off and resolve eligibility with Stripe. [Amazon Pay eligibility](https://docs.stripe.com/payments/amazon-pay).
-4. Have the developer set `STRIPE_AMAZON_PAY_ENABLED` to `"true"` in **both** `vars` and `previews.vars` in `wrangler.dev.jsonc` for the intended DEV release, then use the repository's normal DEV deployment. Local development uses `STRIPE_AMAZON_PAY_ENABLED=true` in ignored `.env.server`. This flag defaults to false and adds `amazon_pay` to new hosted sessions only; it does not activate the Stripe account method itself.
+4. The verified stable DEV account has Amazon Pay on, so the next stable release now prepares `STRIPE_AMAZON_PAY_ENABLED="true"` in `vars` in `wrangler.dev.jsonc`. Keep `previews.vars` off until the preview’s own Stripe account/settings are verified, then use the repository's normal DEV deployment. Local development uses `STRIPE_AMAZON_PAY_ENABLED=true` in ignored `.env.server`. The stable DEV flag is now prepared as true after account verification; preview/UAT/PROD remain off until separately verified. The flag adds `amazon_pay` to new hosted sessions only; it does not activate the Stripe account method itself.
 5. Start a **new** app-created test checkout and verify Amazon Pay appears and completes with Stripe's supported test flow. Do not repurpose an ambiguous earlier attempt or infer a payment from returning to the site.
 
 Apple Pay and Google Pay remain card wallets. Amazon Pay has its own allowed method. The website's methods list describes configured support; Stripe decides which buttons a particular customer can use.

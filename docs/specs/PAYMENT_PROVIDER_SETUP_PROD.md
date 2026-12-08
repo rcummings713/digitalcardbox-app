@@ -10,13 +10,13 @@ The prepared release now supports the requested methods across event cards/books
 
 | Environment | Observed deployed API | Remaining provider/release work |
 | --- | --- | --- |
-| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Release the new code; verify existing Stripe account/settings, enable eligible wallets/Amazon Pay and configure the separate DEV PayPal app |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
 | UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
 | PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
 
 PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
 
-Stripe is installed and has two authorized connections, but this chat has no exposed Stripe actions. Select/tag Stripe in the conversation before provider resources can be inspected or provisioned through it. The connection names alone do not establish which account is DEV/UAT/live. PayPal REST apps/sellers/webhook IDs remain separate from Stripe and from host PayPal.Me gift profiles. No account keys, live charges, provider webhook registrations or deployments were changed by this verification.
+The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. UAT and the live account are not exposed by this connection yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). No account keys or signing secrets were fetched/replaced, no duplicate provider resources were created, and no deployments or live charges were performed. Separate PayPal REST apps remain required.
 
 ## Current status and target
 

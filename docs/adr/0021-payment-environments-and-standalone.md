@@ -42,3 +42,7 @@ constraint permits Stripe/PayPal, standalone order count is zero, all eight
 private module schemas deny browser-role usage, and Supabase’s completed
 security check has no findings. This hosted DDL verification does not establish
 PostgreSQL 17 application/recovery acceptance or install runtime credentials.
+
+## Connected Stripe follow-up — 8 December 2026
+
+The owner selected the **Stripe** connection. Its existing DEV sandbox prices/webhook and account-owned card/Apple Pay/Amazon Pay settings are now verified; Google Pay remains off. Prepare the Amazon flag only in stable DEV `vars`, leaving previews and UAT/PROD off until their own accounts/settings are verified. No API-version migration, signing-key rotation or duplicate resource creation is needed for this account check. UAT/live access and Dashboard Google Pay activation remain pending. See [the verified account record](../specs/STRIPE_ENVIRONMENT_STATUS.md). This supersedes the earlier unavailable-tool observation; provider/device acceptance and deployment are still separate.

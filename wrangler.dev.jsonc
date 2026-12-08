@@ -18,7 +18,7 @@
     "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
     "AI_CARDS_ENABLED": "true",
     "BILLING_ENABLED": "true",
-    "STRIPE_AMAZON_PAY_ENABLED": "false",
+    "STRIPE_AMAZON_PAY_ENABLED": "true",
     "PAYPAL_ENVIRONMENT": "sandbox",
     "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
     "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
