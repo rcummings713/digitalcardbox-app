@@ -26,7 +26,13 @@ export async function billingHttp({
       if (size > 262144) fail(413, "Payment-provider event is too large.");
       chunks.push(Buffer.from(chunk));
     }
-    if (path === "/api/billing/paypal/webhook") return { value: await billing.paypalWebhook(Buffer.concat(chunks), request.headers) };
+    if (path === "/api/billing/paypal/webhook") {
+      const raw = Buffer.concat(chunks);
+      const value = (await billing.paypalWebhook(raw, request.headers, {ignoreUnknown: !!directBilling}))
+        ?? (await directBilling.paypalWebhook(raw, request.headers));
+      if (directBilling) { await directBilling.direct.wake(); await directBilling.direct.flushSms(); }
+      return {value};
+    }
     const raw = Buffer.concat(chunks),
       signature = request.headers["stripe-signature"];
     const value =

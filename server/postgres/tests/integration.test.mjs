@@ -16,6 +16,7 @@ import { SqliteReviewRepository } from "../../adapters/sqlite.mjs";
 import { tables } from "../tables.mjs";
 import { PostgresRateLimiter } from "../rate-limit.mjs";
 import { paypalFixture } from "../../tests/paypal-fixture.mjs";
+import {verifiedSender, directPayload} from "../../tests/direct-payment-fixture.mjs";
 
 test("PostgreSQL request limits are atomic across runtime instances and retain no raw identifiers", async (t) => {
   const f = await fixture(t);
@@ -172,14 +173,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "005-failing.sql"),
+    join(directory, "006-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -202,7 +203,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "4",
+    "5",
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -267,7 +268,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "4",
+    "5",
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
@@ -550,4 +551,34 @@ test("PostgreSQL premium order requires verified Stripe settlement, handles repl
   assert.equal(refunded.data.order.entitled, false);
   assert.equal(refunded.data.order.status, "refunded");
   assert.equal(refunded.data.order.refundedMinor, 499);
+});
+
+
+test("PostgreSQL standalone PayPal uses its own buyer/order/refund records and preserves explicit Send", async (t) => {
+ const paypal=paypalFixture({liveMode:true});
+ const f=await fixture(t,{smsOptions:{mode:"outbox"},billingOptions:{enabled:true,paypal:paypal.options}});
+ await verifiedSender(f.host);
+ const made=await f.host.call("/api/direct/cards","POST",directPayload());
+ assert.equal(made.status,201,JSON.stringify(made.data));
+ const quote=await f.host.call(`/api/direct/cards/${made.data.card.id}/quote`,"POST",{});
+ assert.equal(quote.status,200,JSON.stringify(quote.data));
+ const path=`/api/direct/orders/${quote.data.order.id}`;
+ const opened=await f.host.call(path+"/checkout","POST",{provider:"paypal"});
+ assert.equal(opened.status,200,JSON.stringify(opened.data));
+ const providerOrder=[...paypal.sessions.values()][0];providerOrder.status="APPROVED";
+ const approved=await f.host.call(path);
+ assert.equal(approved.data.card.order.entitled,false);assert.equal(approved.data.card.order.canCapture,true);
+ const captured=await f.host.call(path+"/capture","POST",{});
+ assert.equal(captured.status,200,JSON.stringify(captured.data));
+ assert.equal(captured.data.card.order.entitled,true);assert.equal(captured.data.card.status,"draft");
+ const resource=paypal.captureResource(providerOrder.id);
+ assert.equal((await paypal.webhook(f.base,"PAYMENT.CAPTURE.COMPLETED",resource)).status,200);
+ assert.equal((await f.repo.one("SELECT count(*) n FROM billing_orders")).n,0);
+ assert.equal((await f.repo.one("SELECT count(*) n FROM billing_direct_orders WHERE entitled=1")).n,1);
+ await f.operator.login("operator@digitalcardbox.test");
+ const refunded=await f.operator.call(`/api/admin/direct-cards/${quote.data.order.id}/refund`,"POST",{});
+ assert.equal(refunded.status,200,JSON.stringify(refunded.data));assert.equal(refunded.data.order.entitled,false);
+ assert.equal((await paypal.webhook(f.base,"PAYMENT.CAPTURE.COMPLETED",resource)).status,200);
+ assert.equal((await f.host.call(path)).data.card.order.entitled,false);
+ assert.equal((await f.repo.one("SELECT count(*) n FROM billing_direct_refunds")).n,1);
 });

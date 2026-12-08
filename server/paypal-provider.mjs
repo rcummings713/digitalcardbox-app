@@ -257,7 +257,7 @@ export class PayPalProvider {
       order.amount_minor > 99999999
     )
       fail(422, "Invalid purchase amount or currency.");
-    const returnUrl = this.origin + "/checkout/return?order=" + orderId;
+    const returnUrl = this.origin + (order.directContact ? "/send?order=" : "/checkout/return?order=") + orderId;
     const result = await this.api("v2/checkout/orders", {
       intent: "CAPTURE",
       purchase_units: [{
@@ -288,6 +288,14 @@ export class PayPalProvider {
     if (new URL(url).searchParams.get("token") !== result.id)
       fail(502, "PayPal returned a mismatched checkout link.");
     return { ...result, url };
+  }
+
+  issueRefund(captureId, amountMinor, orderId) {
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0 || amountMinor > 99999999)
+      fail(422, "Invalid refund amount.");
+    return this.api("v2/payments/captures/" + providerId(captureId) + "/refund",
+      {amount: {currency_code: "USD", value: (amountMinor / 100).toFixed(2)}},
+      requestId("refund-" + amountMinor, orderId));
   }
 
   session(id) {

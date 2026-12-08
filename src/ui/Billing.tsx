@@ -5,7 +5,7 @@ import { useStore } from "./state";
 import { Heading, Link } from "./shared";
 import { savePaidBook } from "./paid-book";
 
-import { emptyBilling } from "../modules/billing/public";
+import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   PurchaseOrder,
   BillingConfiguration,
@@ -64,19 +64,7 @@ async function openCheckout(
     { method: "POST", body: JSON.stringify({ provider }) },
     csrf || (await csrfFor(value.prefix)),
   );
-  const url = new URL(result.url);
-  const safeOrigin = url.protocol === "https:" && !url.username &&
-    !url.password && !url.port;
-  const providerLink = provider === "paypal"
-    ? url.hostname === (result.order.testMode ? "www.sandbox.paypal.com" : "www.paypal.com") &&
-      url.pathname === "/checkoutnow" && !url.hash &&
-      [...url.searchParams.keys()].length === 1 &&
-      /^[A-Za-z0-9]{5,64}$/.test(url.searchParams.get("token") || "")
-    : url.hostname === "checkout.stripe.com" &&
-      (result.order.testMode ? /^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/ : /^\/(?:[cg]\/)?pay\/cs_live_[A-Za-z0-9_]+$/).test(url.pathname);
-  if (!safeOrigin || !providerLink || result.url.length > 8192)
-    throw new Error("The checkout link could not be verified.");
-  location.assign(url.href);
+  location.assign(hostedCheckoutUrl(result.url, provider, result.order.testMode));
 }
 function PaymentMethods({ billing }: { billing: BillingConfiguration }) {
   return (

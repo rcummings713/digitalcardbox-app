@@ -19,6 +19,20 @@ The owner confirmed **United States** as the business's payment-processing count
 
 Enter provider passwords, identity documents, bank information and card details only inside that provider's website/app. Keep API secrets in server secret bindings, outside chat, screenshots, Git and `VITE_*` values. A readiness flag only checks configuration; a completed sandbox purchase is separate evidence.
 
+## Implementation and deployed readiness — 8 December 2026
+
+The prepared release now supports the requested methods across event cards/books **and standalone cards**: credit cards, eligible Apple Pay/Google Pay, opt-in Amazon Pay, and separate PayPal purchases; external gifts support PayPal/Venmo/Cash App/Zelle. See [ADR 0021](../adr/0021-payment-environments-and-standalone.md). Standalone PayPal still requires explicit authorized capture and then explicit Send. These are code capabilities, not completed provider activation.
+
+| Environment | Observed deployed API | Remaining provider/release work |
+| --- | --- | --- |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Release the new code; verify existing Stripe account/settings, enable eligible wallets/Amazon Pay and configure the separate DEV PayPal app |
+| UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
+| PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
+
+PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
+
+Stripe is installed and has two authorized connections, but this chat has no exposed Stripe actions. Select/tag Stripe in the conversation before provider resources can be inspected or provisioned through it. The connection names alone do not establish which account is DEV/UAT/live. PayPal REST apps/sellers/webhook IDs remain separate from Stripe and from host PayPal.Me gift profiles. No account keys, live charges, provider webhook registrations or deployments were changed by this verification.
+
 ## DEV target and work checklist
 
 | Item | DEV value |

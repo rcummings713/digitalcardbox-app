@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   DirectCard,
   DirectSession,
@@ -424,6 +425,7 @@ function SendReview({
     [error, setError] = useState(""),
     [confirmed, setConfirmed] = useState(false),
     [refundReason, setRefundReason] = useState(""),
+    [provider, setProvider] = useState<"stripe" | "paypal">(card.order?.provider || (session.configuration.paymentProviders?.stripe === false && session.configuration.paymentProviders?.paypal ? "paypal" : "stripe")),
     [refresh, setRefresh] = useState(0);
   async function act(fn: () => Promise<void>) {
     setBusy(true);
@@ -437,6 +439,9 @@ function SendReview({
       setBusy(false);
     }
   }
+  const providers = session.configuration.paymentProviders || {stripe: session.configuration.premiumReady, paypal: false};
+  const processorLocked = !!card.order?.provider && ["creating", "open"].includes(card.order.attemptState || "");
+  const selectedProvider = processorLocked ? card.order!.provider! : provider;
   async function checkout() {
     const q = await directRequest<{ order: DirectOrder }>(
       `/cards/${card.id}/quote`,
@@ -444,16 +449,13 @@ function SendReview({
       {},
       session.csrfToken,
     );
-    const r = await directRequest<{ url: string }>(
+    const r = await directRequest<{ url: string; order: DirectOrder }>(
       `/orders/${q.order.id}/checkout`,
       "POST",
-      {},
+      {provider: selectedProvider},
       session.csrfToken,
     );
-    const url = new URL(r.url);
-    if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com")
-      throw Error("Unexpected checkout address.");
-    window.location.assign(r.url);
+    window.location.assign(hostedCheckoutUrl(r.url, selectedProvider, r.order.testMode));
   }
   async function refreshOrder() {
     if (!card.order) return;
@@ -515,23 +517,47 @@ function SendReview({
           </p>
           {premium && session.configuration.testMode !== false && (
             <p className="notice">
-              DEV sandbox checkout. No real card charge is made.
+              Sandbox checkout. No real card charge is made.
             </p>
+          )}
+          {premium && (
+            <div className="purchase-methods">
+              <p><strong>Buy cards with</strong></p>
+              <ul>{(session.configuration.paymentMethods || emptyBilling.methods).map((method) =>
+                <li key={method.id}>{method.label}{!method.configured && " · unavailable"}</li>)}</ul>
+              <p className="small">Eligible Apple Pay, Google Pay and Amazon Pay appear on hosted checkout. PayPal opens its own checkout.</p>
+            </div>
           )}
           {card.status === "draft" && (
             <>
+              {premium && !card.order?.entitled && (
+                <fieldset disabled={busy || processorLocked}>
+                  <legend>Choose how to pay</legend>
+                  <label className="direct-check"><input type="radio" name="direct-checkout-provider" value="stripe" checked={selectedProvider === "stripe"} disabled={!providers.stripe} onChange={() => setProvider("stripe")} />Credit card or eligible wallet</label>
+                  <label className="direct-check"><input type="radio" name="direct-checkout-provider" value="paypal" checked={selectedProvider === "paypal"} disabled={!providers.paypal} onChange={() => setProvider("paypal")} />PayPal</label>
+                </fieldset>
+              )}
+              {card.order?.provider === "paypal" && card.order.canCapture && !card.order.entitled && (
+                <div>
+                  <p>PayPal approval does not complete this purchase. Complete payment here, then use Send when your card is ready.</p>
+                  <button className="primary full" disabled={busy} onClick={() => void act(async () => {
+                    const result = await directRequest<{card: DirectCard}>(`/orders/${card.order!.id}/capture`, "POST", {}, session.csrfToken);
+                    onCard(result.card);
+                  })}>Complete PayPal purchase</button>
+                </div>
+              )}
               {premium && !card.order?.entitled && (
                 <button
                   className="primary full"
                   disabled={
                     busy ||
-                    !session.configuration.premiumReady ||
+                    !session.configuration.premiumReady || !providers[selectedProvider] ||
                     (!!card.order &&
                       ["refunded", "disputed"].includes(card.order.status))
                   }
                   onClick={() => void act(checkout)}
                 >
-                  Continue to secure $4.99 checkout
+                  {selectedProvider === "paypal" ? "Continue to PayPal $4.99 checkout" : "Continue to secure $4.99 checkout"}
                 </button>
               )}
               {premium && !session.configuration.premiumReady && (
@@ -838,7 +864,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       />
       <p className="direct-intro">
         Choose a card, add your words, and text a private link to someone you
-        care about. Add an optional gift through Cash App, Venmo or Zelle. No
+        care about. Add an optional gift through PayPal, Cash App, Venmo or Zelle. No
         account required.
       </p>
       {session && (
@@ -1114,11 +1140,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                               value={service}
                               onChange={(e) => {
                                 setService(e.target.value as DirectServiceName);
-                                setManual(false);
+                                setManual(e.target.value === "PayPal");
                                 setIdentifier("");
                               }}
                             >
-                              {["Cash App", "Venmo", "Zelle"].map((v) => (
+                              {["PayPal", "Cash App", "Venmo", "Zelle"].map((v) => (
                                 <option key={v}>{v}</option>
                               ))}
                             </select>
@@ -1140,10 +1166,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                           <input
                             type="checkbox"
                             checked={manual}
+                            disabled={service === "PayPal"}
                             onChange={(e) => setManual(e.target.checked)}
                           />
                           <span>
-                            {service === "Zelle"
+                            {service === "PayPal" ? "Use their exact PayPal.Me handle" : service === "Zelle"
                               ? "Use an enrolled Zelle email instead of their mobile number"
                               : "Enter their " +
                                 (service === "Cash App"
@@ -1155,7 +1182,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         {manual ? (
                           <>
                             <label htmlFor="direct-gift-identifier">
-                              {service === "Zelle"
+                              {service === "PayPal" ? "PayPal.Me handle" : service === "Zelle"
                                 ? "Enrolled Zelle email"
                                 : service === "Cash App"
                                   ? "$Cashtag"
@@ -1479,8 +1506,8 @@ export function DirectCardsAdmin() {
             <dd>{detail.sender.phone}</dd>
             <dt>Order</dt>
             <dd>{detail.order.id}</dd>
-            <dt>Stripe customer</dt>
-            <dd>{detail.customerId || "Pending checkout"}</dd>
+            <dt>Checkout customer</dt>
+            <dd>{detail.order.provider === "paypal" ? "PayPal purchase" : detail.customerId || "Pending checkout"}</dd>
             <dt>Payment</dt>
             <dd>{detail.paymentIntentId || "Not settled"}</dd>
             <dt>Support directAdminRequest</dt>

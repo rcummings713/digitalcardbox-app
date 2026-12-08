@@ -80,9 +80,13 @@ export function createApiHandler(
       webhookSecret: billing.provider.webhookSecret,
       returnOrigin: billing.provider.origin,
       fetcher: billing.provider.fetcher,
+      amazonPayEnabled: billing.provider.amazonPayEnabled,
     },
     direct,
   );
+  // Event and standalone orders share the environment-scoped PayPal merchant,
+  // while their repositories and purchase ownership stay separate.
+  direct.billing.paypal = billing.paypal;
   if (services.registerDirect) services.registerDirect(direct);
 
   repository.premiumStatus = (id) => billing.premiumCardStatus(id);

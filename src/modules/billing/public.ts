@@ -65,3 +65,18 @@ export const emptyBilling: BillingConfiguration = {
     "book-large": 7900,
   },
 };
+
+// Shared browser boundary for event and standalone hosted checkouts.
+export function hostedCheckoutUrl(raw: string, provider: "stripe" | "paypal", testMode: boolean): string {
+  const url = new URL(raw);
+  const safeOrigin = url.protocol === "https:" && !url.username && !url.password && !url.port;
+  const valid = provider === "paypal"
+    ? url.hostname === (testMode ? "www.sandbox.paypal.com" : "www.paypal.com") &&
+      url.pathname === "/checkoutnow" && !url.hash &&
+      [...url.searchParams.keys()].length === 1 &&
+      /^[A-Za-z0-9]{5,64}$/.test(url.searchParams.get("token") || "")
+    : url.hostname === "checkout.stripe.com" &&
+      (testMode ? /^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/ : /^\/(?:[cg]\/)?pay\/cs_live_[A-Za-z0-9_]+$/).test(url.pathname);
+  if (!safeOrigin || !valid || raw.length > 8192) throw new Error("The checkout link could not be verified.");
+  return url.href;
+}

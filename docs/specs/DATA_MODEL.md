@@ -227,3 +227,8 @@ ADR 0020 adds PostgreSQL 003 provider scoping alongside retained baseline migrat
 ## 7 December 2026 hosted PROD schema initialization
 
 The new PROD project `zkvccrybafxvnyxuocja` has application migrations 1–4 with their original digests, eight private schemas, 41 total application/metadata/quota tables and 51 FKs. Browser roles have no schema usage; no customers were seeded. The existing DEV project remains unchanged. Repeatable provisioning fixes the artwork helper search path to `pg_catalog`. Runtime credentials/deployment identity, hosted Auth, recovery, canonical typed schema/privilege/history work and FK index/load acceptance remain pending under ADR 0019. See SUPABASE_UAT_PROD_SETUP.md and POSTGRES_PRODUCTION_SETUP.md.
+
+
+## 8 December 2026 requested methods across all environments
+
+[ADR 0021](../adr/0021-payment-environments-and-standalone.md) completes standalone PayPal purchases/refunds and PayPal.Me gifts alongside the existing event methods, and propagates opt-in Amazon Pay to standalone Stripe checkout. Separate buyer/order/refund records, fixed amounts, verified notifications, explicit authorized capture/Send, private contact snapshots and terminal refund/dispute behavior remain. SQLite 011 and PostgreSQL 005 preserve retained Stripe history/ciphertext/keys. DEV/UAT remain sandbox-only; PROD retains explicit live/intake/recovery gates. Actual provider account configuration, device acceptance and deployment are not established by local fixtures.

@@ -4,6 +4,20 @@
 
 Updated 7 December 2026. **UAT means the repository's existing TEST environment.** Keep the GitHub name `TEST`, Wrangler name `test` and current Worker name when following this guide. Every requested purchase and gift method has its own instructions below.
 
+## Implementation and deployed readiness — 8 December 2026
+
+The prepared release now supports the requested methods across event cards/books **and standalone cards**: credit cards, eligible Apple Pay/Google Pay, opt-in Amazon Pay, and separate PayPal purchases; external gifts support PayPal/Venmo/Cash App/Zelle. See [ADR 0021](../adr/0021-payment-environments-and-standalone.md). Standalone PayPal still requires explicit authorized capture and then explicit Send. These are code capabilities, not completed provider activation.
+
+| Environment | Observed deployed API | Remaining provider/release work |
+| --- | --- | --- |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Release the new code; verify existing Stripe account/settings, enable eligible wallets/Amazon Pay and configure the separate DEV PayPal app |
+| UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
+| PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
+
+PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
+
+Stripe is installed and has two authorized connections, but this chat has no exposed Stripe actions. Select/tag Stripe in the conversation before provider resources can be inspected or provisioned through it. The connection names alone do not establish which account is DEV/UAT/live. PayPal REST apps/sellers/webhook IDs remain separate from Stripe and from host PayPal.Me gift profiles. No account keys, live charges, provider webhook registrations or deployments were changed by this verification.
+
 ## Current status and target
 
 **Connected UAT code is prepared in this release branch; deployment and provider acceptance remain pending.** TEST keeps an isolated SQLite namespace, a separate Supabase Auth project and separate Stripe/PayPal sandbox credentials. Follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md) first. Code in a branch does not establish a successful deployment or provider transaction.

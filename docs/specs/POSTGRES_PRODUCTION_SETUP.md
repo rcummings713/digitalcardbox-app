@@ -20,6 +20,17 @@ The restricted runtime role and deployment identity have **not** been installed:
 
 Auth URL/email/OAuth configuration, Hyperdrive, R2, recovery and approved cutover remain pending. See [the current Supabase setup record](SUPABASE_UAT_PROD_SETUP.md).
 
+## Payment schema update — 8 December 2026
+
+Repository migration **005** is now applied and verified on PROD, with SHA-256
+`d0e9a25d44042161d38591e505c822e534a2ab84707b99b01602787a343c9bbe`.
+It permits standalone Stripe/PayPal attempts without changing the four baseline
+migrations or existing records. The application ledger now contains versions
+1–5; the provider constraint allows only `stripe`/`paypal`, standalone orders
+remain empty, browser schema grants remain zero and Supabase’s completed
+security check reports no findings. No runtime credentials, account activation,
+customer intake or deployments were enabled by this schema change.
+
 ## 1. Create the business-owned project
 
 Follow [Create the PROD project](POSTGRES_PROD_PROJECT_SETUP.md). Send the

@@ -1,5 +1,7 @@
 # ADR 0020 — Payment production preparation and activation gates
 
+8 December: [ADR 0021](0021-payment-environments-and-standalone.md) extends the historical Stripe-only/three-gift standalone scope below to the requested Stripe/PayPal purchase methods and all four external gifts. Provider activation, explicit Send and launch gates remain.
+
 Date: 7 December 2026. Status: owner-requested preparation implemented; hosted acceptance and customer activation pending.
 
 ## Decision and scope

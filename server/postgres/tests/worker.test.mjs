@@ -126,7 +126,7 @@ test(
     }
     const status = await response.json();
     assert.equal(status.driver, "postgres");
-    assert.equal(status.schemaVersion, 4);
+    assert.equal(status.schemaVersion, 5);
     assert.equal(
       (await fetch(base + "/api/operations/storage/status")).status,
       404,

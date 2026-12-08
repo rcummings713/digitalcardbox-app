@@ -439,8 +439,8 @@ export class BillingService {
   async capture(app, session, actor, id) {
     return capturePayPal(this, app, session, actor, id);
   }
-  async paypalWebhook(raw, headers) {
-    return paypalWebhook(this, raw, headers);
+  async paypalWebhook(raw, headers, options) {
+    return paypalWebhook(this, raw, headers, options);
   }
   async webhook(raw, signature, { ignoreUnknown = false } = {}) {
     const event = this.provider.verify(raw, signature);
@@ -460,9 +460,10 @@ export class BillingService {
     if (supportedEvents.has(event.type)) {
       if (event.type.startsWith("checkout.session.")) {
         attempt = this.records.bySession(object.id);
+        if (attempt && (attempt.provider || "stripe") !== "stripe") attempt = undefined;
         if (!attempt && object.metadata?.dcb_attempt_id)
           attempt = this.repo.one(
-            `SELECT * FROM ${this.tables.attempts} WHERE id=? AND provider_session_id IS NULL${this.tables.attempts === "billing_payment_attempts" ? " AND provider='stripe'" : ""}`,
+            `SELECT * FROM ${this.tables.attempts} WHERE id=? AND provider_session_id IS NULL AND provider='stripe'`,
             object.metadata.dcb_attempt_id,
           );
         if (attempt) {
@@ -489,14 +490,14 @@ export class BillingService {
         if (!/^pi_[A-Za-z0-9_]{3,240}$/.test(pi || ""))
           fail(400, "Invalid Stripe payment reference.");
         attempt = this.repo.one(
-          `SELECT * FROM ${this.tables.attempts} WHERE payment_intent_id=?${this.tables.attempts === "billing_payment_attempts" ? " AND provider='stripe'" : ""}`,
+          `SELECT * FROM ${this.tables.attempts} WHERE payment_intent_id=? AND provider='stripe'`,
           pi,
         );
         if (!attempt) {
           const intent = await this.provider.api("payment_intents/" + pi);
           if (intent.metadata?.dcb_attempt_id)
             attempt = this.repo.one(
-              `SELECT * FROM ${this.tables.attempts} WHERE id=?${this.tables.attempts === "billing_payment_attempts" ? " AND provider='stripe'" : ""}`,
+              `SELECT * FROM ${this.tables.attempts} WHERE id=? AND provider='stripe'`,
               intent.metadata.dcb_attempt_id,
             );
         }

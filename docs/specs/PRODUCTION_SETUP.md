@@ -164,7 +164,7 @@ charge.dispute.created
    Verify the signed webhook, app order, entitlement and refund in both systems.
    No real charge is performed automatically by this release.
 
-The release now integrates Stripe-hosted cards and eligible Apple Pay/Google Pay, opt-in Amazon Pay, and direct PayPal for event premium cards/digital books. Follow each method's separate [PROD instructions](PAYMENT_PROVIDER_SETUP_PROD.md) and [ADR 0020](../adr/0020-payment-production-readiness.md). PayPal uses its own live REST app, seller ID, Webhook ID and fixed API origin; it does not run through Stripe for this US business. Standalone SMS-card checkout retains Stripe only. Physical printing/shipping remains outside these digital prices.
+The release now integrates Stripe-hosted cards and eligible Apple Pay/Google Pay, opt-in Amazon Pay, and direct PayPal for event premium cards/digital books. Follow each method's separate [PROD instructions](PAYMENT_PROVIDER_SETUP_PROD.md) and [ADR 0020](../adr/0020-payment-production-readiness.md). PayPal uses its own live REST app, seller ID, Webhook ID and fixed API origin; it does not run through Stripe for this US business. Standalone SMS-card checkout now supports the same Stripe/PayPal method set under ADR 0021, with separate buyer/order/refund records and explicit Send. Physical printing/shipping remains outside these digital prices.
 
 Keep **`DCB_LIVE_PAYMENTS_ENABLED` unset** until the approved live acceptance stage. This explicit new-purchase switch is separate from `DCB_PRODUCTION_DATA_ENABLED`. A pause retains signed callback/reconciliation capability for existing purchases. Actual accounts, wallet/device eligibility and live refunds still require acceptance; no real charge is performed by automated tests.
 

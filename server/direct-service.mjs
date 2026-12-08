@@ -59,6 +59,8 @@ export class DirectService {
       smsMode: this.sms.mode,
       smsReady: this.enabled("direct_sms_enabled") && this.sms.configured,
       premiumReady: !!this.billing?.configuration().premiumCards,
+      paymentProviders: this.billing?.configuration().productProviders["premium-card"] || {stripe: false, paypal: false},
+      paymentMethods: this.billing?.configuration().methods || [],
       premiumPriceMinor: 499,
       testMode: this.billing?.configuration().testMode !== false,
     };
@@ -141,7 +143,7 @@ export class DirectService {
     return c;
   }
   actor(s, c) {
-    return { directSessionId: c.session_id, directCardId: c.id };
+    return { sessionId: s.id, directSessionId: c.session_id, directCardId: c.id };
   }
   sessionView(s) {
     const rows = s.restricted_card_id
@@ -336,7 +338,7 @@ export class DirectService {
       keys(input.gift, ["service", "kind", "identifier", "amountMinor"]);
       const g = input.gift;
       if (
-        !["Cash App", "Venmo", "Zelle"].includes(g.service) ||
+        !["Cash App", "Venmo", "Zelle", "PayPal"].includes(g.service) ||
         !["phone", "handle", "email"].includes(g.kind) ||
         !Number.isSafeInteger(g.amountMinor) ||
         g.amountMinor < 100 ||
@@ -347,7 +349,7 @@ export class DirectService {
           "Choose a supported gift service and an amount from $1 to $10,000.",
         );
       let identifier;
-      if (g.kind === "phone") {
+      if (g.kind === "phone" && g.service !== "PayPal") {
         identifier = usPhone(g.identifier);
         if (identifier !== recipient.phone)
           fail(
@@ -368,10 +370,12 @@ export class DirectService {
         /^@?[A-Za-z0-9][A-Za-z0-9_-]{4,29}$/.test(g.identifier || "")
       )
         identifier = g.identifier.replace(/^@/, "");
+      else if (g.kind === "handle" && g.service === "PayPal" && /^[A-Za-z0-9]{1,20}$/.test(g.identifier || ""))
+        identifier = g.identifier;
       else
         fail(
           422,
-          "Use a Cash App/Venmo handle, or an enrolled phone/email for Zelle.",
+          "Use a Cash App/Venmo handle, a PayPal.Me handle, or an enrolled phone/email for Zelle.",
         );
       gift = {
         service: g.service,
@@ -515,7 +519,7 @@ export class DirectService {
         ) ||
         (g.kind === "phone"
           ? fakePhone(g.identifier)
-          : fictionalIdentifier(g.service, g.identifier));
+          : fictionalIdentifier(g.identifier));
       let url =
         g.service === "Cash App"
           ? "https://cash.app/"
@@ -526,6 +530,8 @@ export class DirectService {
         url = "https://cash.app/" + g.identifier;
       if (g.kind === "handle" && g.service === "Venmo")
         url = "https://venmo.com/u/" + encodeURIComponent(g.identifier);
+      if (g.kind === "handle" && g.service === "PayPal")
+        url = "https://paypal.me/" + encodeURIComponent(g.identifier);
       this.repo.run(
         "UPDATE direct_cards SET gift_handoff_at=coalesce(gift_handoff_at,?) WHERE id=?",
         this.repo.now(),

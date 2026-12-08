@@ -4,9 +4,23 @@
 
 Updated 7 December 2026. This is the business owner's **United States / USD** production checklist. Every requested purchase and gift method has its own instructions below.
 
+## Implementation and deployed readiness — 8 December 2026
+
+The prepared release now supports the requested methods across event cards/books **and standalone cards**: credit cards, eligible Apple Pay/Google Pay, opt-in Amazon Pay, and separate PayPal purchases; external gifts support PayPal/Venmo/Cash App/Zelle. See [ADR 0021](../adr/0021-payment-environments-and-standalone.md). Standalone PayPal still requires explicit authorized capture and then explicit Send. These are code capabilities, not completed provider activation.
+
+| Environment | Observed deployed API | Remaining provider/release work |
+| --- | --- | --- |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Release the new code; verify existing Stripe account/settings, enable eligible wallets/Amazon Pay and configure the separate DEV PayPal app |
+| UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
+| PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
+
+PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
+
+Stripe is installed and has two authorized connections, but this chat has no exposed Stripe actions. Select/tag Stripe in the conversation before provider resources can be inspected or provisioned through it. The connection names alone do not establish which account is DEV/UAT/live. PayPal REST apps/sellers/webhook IDs remain separate from Stripe and from host PayPal.Me gift profiles. No account keys, live charges, provider webhook registrations or deployments were changed by this verification.
+
 ## Current status and target
 
-**Production preparation is implemented in this release branch; deployment and customer activation remain pending.** The branch builds connected DEV/TEST/PROD, prepares guarded PostgreSQL/private media and managed sign-in, and supports explicitly selected PROD-only Stripe and event-card/book PayPal live modes. No live transaction or hosted Supabase acceptance is claimed. Keep customer intake and new live purchases disabled until the remaining gates below pass. See [ADR 0020](../adr/0020-payment-production-readiness.md).
+**Production preparation is implemented in this release branch; deployment and customer activation remain pending.** The branch builds connected DEV/TEST/PROD, prepares guarded PostgreSQL/private media and managed sign-in, and supports explicitly selected PROD-only Stripe and PayPal live modes for event and standalone purchases. No live transaction or hosted Supabase acceptance is claimed. Keep customer intake and new live purchases disabled until the remaining gates below pass. See [ADR 0020](../adr/0020-payment-production-readiness.md).
 
 **Owner action now:** follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md). PROD is now created at `https://zkvccrybafxvnyxuocja.supabase.co`; keep that same project for both Auth and PostgreSQL. UAT creation and the remaining Auth/runtime/recovery steps are separate.
 
@@ -73,14 +87,14 @@ These are account-preparation tasks. Live payment requests wait for the develope
 | Requirement | Prepared in code | Remaining before customer activation |
 | --- | --- | --- |
 | Runtime/storage/identity | Connected builds; guarded Worker; PostgreSQL migrations and restricted role; private encrypted R2 media; environment-specific Supabase Auth | Create UAT/PROD projects; provision hosted PostgreSQL 17+, Hyperdrive and media; configure keys/SMTP; complete identity acceptance |
-| Live payment adapters | PROD-only Stripe live mode; fixed live PayPal API/approval origins for event premium cards and books; exact seller/mode/price/order/attempt checks; durable retry and refund/dispute handling | Activate merchant accounts; register each environment's callbacks; test actual provider transactions/refunds after approval |
+| Live payment adapters | PROD-only Stripe live mode; fixed live PayPal API/approval origins for event and standalone premium cards and books; exact seller/mode/price/order/attempt checks; durable retry and refund/dispute handling | Activate merchant accounts; register each environment's callbacks; test actual provider transactions/refunds after approval |
 | Security checks | Account/CSRF/window/route/switch/redirect/replay/privacy tests; atomic PostgreSQL request limits; per-request database-client cleanup | Production sensitive-action/operator MFA and immutable destination-history/outbox acceptance remain open under ADR 0019 |
 | Recovery/operations | Encrypted native PostgreSQL export/isolated restore tooling and runbooks | Hosted recovery rehearsal, managed identity/media recovery, approved deletion/tombstone policy, monitoring/on-call, fees/reconciliation and support ownership |
 | Prices/free gifts | Fixed $4.99/$15/$30/$79 USD products; free participation; external gifts remain unverified | Owner review of actual prices, refund/support terms and method eligibility |
 | Environment configuration | Explicit modes and separate bindings; new-purchase switch defaults closed | Privately install credentials and prove separation; confirm final HTTPS origin |
 | Release acceptance | Automated fixtures/build checks | Actual UAT device/account acceptance, owner approval and controlled PROD purchase/refund evidence |
 
-Follow [production setup](PRODUCTION_SETUP.md), [PostgreSQL setup](POSTGRES_PRODUCTION_SETUP.md) and [recovery](BACKUP_RECOVERY.md). The limitations in ADR 0019 remain launch gates; adding API keys does not close them. Standalone SMS-card checkout retains its approved Stripe route; adding PayPal to that separate flow requires further implementation and acceptance. Do not advertise PayPal there.
+Follow [production setup](PRODUCTION_SETUP.md), [PostgreSQL setup](POSTGRES_PRODUCTION_SETUP.md) and [recovery](BACKUP_RECOVERY.md). The limitations in ADR 0019 remain launch gates; adding API keys does not close them. Standalone SMS-card checkout now uses the same Stripe/PayPal method set under ADR 0021, with separate private purchase records and explicit Send. Actual account activation and acceptance remain required.
 
 Keep `DCB_PRODUCTION_DATA_ENABLED` and **`DCB_LIVE_PAYMENTS_ENABLED` unset or false**. The first gates customer intake; the second gates new live purchases even when merchant credentials exist. Retain credentials during a pause so existing signed notifications and already approved captures can settle. Do not disable event verification to unblock a checkout.
 

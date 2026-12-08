@@ -108,3 +108,8 @@ ADR 0020 integrates event Stripe/PayPal methods with the prepared PostgreSQL bra
 ## 7 December hosted PROD preparation
 
 Supabase MCP created the separate PROD project and installed the four reviewed application migrations: eight private schemas, 41 total tables, 51 FKs, no seeded customers or browser schema access. Fixed artwork helper search path verified on managed PostgreSQL 17.12.0.002; security checks complete with no findings. This does not verify the Cloudflare runtime/Hyperdrive connection, restricted login/key identity, hosted Auth/media/recovery or canonical schema completion. Advisor reports 31 informational unindexed foreign keys; review covering indexes and actual load under #64 before acceptance, retaining existing indexes. #62–65 remain open.
+
+
+## 8 December standalone payment compatibility
+
+ADR 0021 adds SQLite 011 and PostgreSQL 005 for standalone Stripe/PayPal provider scoping while preserving IDs, ciphertext, refund FKs, row ordering and keys. Billing receipts dispatch to the correct event/standalone records; external PayPal gifts remain encrypted unconfirmed handoffs, with no financial gift ledger. Foundation, indexing/load, immutable history, recovery and owner provider acceptance remain open.

@@ -25,6 +25,17 @@ PROD application schema initialization is verified: four immutable repository mi
 
 For PROD, use this same new project for Auth and PostgreSQL. Its API URL is `https://zkvccrybafxvnyxuocja.supabase.co`; its application Site URL is **https://thedigitalcardbox.com**. Do not create another PROD project when following the general instructions below.
 
+## Payment schema update — 8 December 2026
+
+Repository migration **005** is now applied and verified on PROD, with SHA-256
+`d0e9a25d44042161d38591e505c822e534a2ab84707b99b01602787a343c9bbe`.
+It permits standalone Stripe/PayPal attempts without changing the four baseline
+migrations or existing records. The application ledger now contains versions
+1–5; the provider constraint allows only `stripe`/`paypal`, standalone orders
+remain empty, browser schema grants remain zero and Supabase’s completed
+security check reports no findings. No runtime credentials, account activation,
+customer intake or deployments were enabled by this schema change.
+
 ## 1. Create missing projects only
 
 1. Sign in to [Supabase Dashboard](https://supabase.com/dashboard) with the business owner's account and select the business's organization.

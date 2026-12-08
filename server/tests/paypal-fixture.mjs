@@ -4,9 +4,10 @@ import { createHmac } from "node:crypto";
 // local HMAC solely to distinguish genuine fixture deliveries from forgeries.
 export function paypalFixture({ liveMode = false } = {}) {
   const sessions = new Map(), refunds = new Map(), disputes = new Map();
-  const calls = [], creates = new Map(), captures = new Map();
+  const calls = [], creates = new Map(), captures = new Map(), issuedRefunds = new Map();
   const merchantId = "7YDX3PZ7F9EXQ", secret = "fixture-only-signature-secret";
   let serial = 0, eventSerial = 0;
+  const hooks = {};
   const signature = (body) => createHmac("sha256", secret).update(body).digest("base64");
   function pay(id = [...sessions.keys()][0]) {
     const session = sessions.get(id), unit = session.purchase_units[0];
@@ -56,7 +57,19 @@ export function paypalFixture({ liveMode = false } = {}) {
           pay(order[1]);
         }
       }
+      if (init.method === "GET") await hooks.beforeOrderRead?.(sessions.get(order[1]));
       return Response.json(sessions.get(order[1]));
+    }
+    const issue = path.match(/^\/v2\/payments\/captures\/([A-Z0-9]+)\/refund$/);
+    if (issue && init.method === "POST") {
+      const key = init.headers["PayPal-Request-Id"];
+      if (!issuedRefunds.has(key)) {
+        const id = "ISSUEDREFUND" + String(issuedRefunds.size + 1).padStart(5, "0");
+        const result = {id, status: "COMPLETED", amount: body.amount,
+          links: [{rel:"up",href:(liveMode ? "https://api.paypal.com" : "https://api.sandbox.paypal.com") + "/v2/payments/captures/" + issue[1]}]};
+        issuedRefunds.set(key, result); refunds.set(id, result);
+      }
+      return Response.json(issuedRefunds.get(key));
     }
     const refund = path.match(/^\/v2\/payments\/refunds\/([A-Z0-9]+)$/);
     if (refund && refunds.has(refund[1])) return Response.json(refunds.get(refund[1]));
@@ -89,5 +102,5 @@ export function paypalFixture({ liveMode = false } = {}) {
     });
     return { status: response.status, data: await response.json() };
   }
-  return { sessions, refunds, disputes, calls, creates, captures, pay, captureResource, webhook, options };
+  return { hooks, sessions, refunds, disputes, calls, creates, captures, issuedRefunds, pay, captureResource, webhook, options };
 }
