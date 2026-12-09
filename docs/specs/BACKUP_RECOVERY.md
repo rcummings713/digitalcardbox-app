@@ -3,6 +3,69 @@
 5 December 2026 · [ADR 0019](../adr/0019-production-postgresql.md). Stories
 #54/#56/#62–65 remain open; the owner reviews/closes them.
 
+## Free-tier application recovery
+
+9 December owner decision: keep Supabase **Free**, with no paid backup/PITR
+upgrade or extra hosted drill project. [ADR 0023](../adr/0023-free-tier-production-recovery.md)
+supersedes the managed-plan prerequisite below for the initial verification
+stage. The existing default `managed` profile is unchanged. This does not claim
+the full identity/media/erasure acceptance or indefinite Free availability.
+
+Use a private directory outside Git (0700) and existing external keys/config
+(0600). PostgreSQL tools/server must match the hosted patch release or be newer;
+the first 17.11 rehearsal rejected PROD 17.12's `pg_attver` metadata. Updating
+the free local tools to **17.12** resolved it without stripping SQL or weakening
+restore errors. The server is temporary, socket-only and never started as a
+login/background service. From the reviewed checkout with Node 22:
+
+```sh
+node scripts/postgres-admin.mjs backup --pg-bin /opt/homebrew/opt/postgresql@17/bin
+node scripts/postgres-admin.mjs local-drill --archive /absolute/private/export.dcbpg --manifest /absolute/private/export.dcbpg.manifest.json --pg-bin /opt/homebrew/opt/postgresql@17/bin --record-pilot true
+```
+
+Use the exact archive and manifest paths printed by `backup` in the second
+command. Both files are private and immutable at publication. The export and
+all-table counts use the same repeatable-read PostgreSQL snapshot; existing
+backup paths are refused and never deleted on a failed retry. The manifest
+contains counts/identity/digests, not customer content. A rehearsal accepts only
+a fresh manifest (24 hours), authenticates the entire AES-GCM archive before
+executing SQL, restores into its own disposable empty local PG17 cluster, checks
+all counts/migrations/project/key metadata, quarantines the copy, then stops and
+removes only that cluster. Native errors may create an owner-only diagnostic
+file beside the private config; never publish that file. No DEV/UAT/PROD data is
+restored, erased or paused.
+
+Only after success does `--record-pilot true` record
+`platform.deployment_metadata.pilot_recovery_receipt` through the private admin
+connection. Its separate HMAC binds scope, timestamp, project URL, key fingerprint,
+migration manifest and archive/count digests using the existing independent
+backup key. The restricted Worker cannot forge/update deployment metadata.
+`DCB_RECOVERY_PROFILE=free_pilot` requires that proof within 31 days and rejects
+unknown profiles, wrong projects/keys/migrations, tampering and future/stale
+timestamps. Full `recovery_verified_at` is untouched. Other intake/live switches
+and normal owner-reviewed release controls still apply. Callbacks retain their
+signature/mode verification during a recovery pause.
+
+**Actual evidence:** encrypted export `postgres-2026-12-09T16-05-45.290Z.dcbpg`
+restored on local PostgreSQL 17.12; all **41** application table counts, five
+immutable migrations and source identity/key matched. The local cluster was
+removed and a private authenticated receipt recorded. The encrypted archive was
+uploaded to the existing private R2 backup bucket; downloaded ciphertext
+SHA-256 matched the local export. Nonempty application
+record/constraint/sequence restore is independently covered by native fixture
+tests; the fresh PROD data set is not represented as a populated customer test.
+
+Keep encrypted exports locally and in the existing private R2 backup bucket;
+download and compare ciphertext SHA-256 after upload. Escrow keys separately.
+Take exports before/after each controlled PROD session, migration and first real
+payment/refund acceptance. This cadence is **manual**, not a scheduled monitored
+service; recovery point equals the last successful export and no measured full
+RTO is claimed. Auth accounts/sessions, artwork bytes, external provider history
+and post-export erasure replay require separate recovery work before any real
+disaster cutover. Do not reopen a historical copy without those checks. The
+original #51/#56/#62–65 acceptance remains open for owner review. Paid upgrades
+and backup automation are deferred decisions, not purchased by this change.
+
 ## Current production choice
 
 PROD application records use a separately provisioned managed PostgreSQL project
@@ -16,9 +79,9 @@ purge cards. Retention, explicit erasure, provider failure, compromised credenti
 and operator mistakes still require policies and recovery controls. There is no
 promise of indefinite retention, zero downtime or zero data loss.
 
-## Required layers
+## Full recovery layers (managed profile)
 
-- Use a production managed-backup/PITR plan. Record its actual retention, restore
+- For the later managed profile, use a production managed-backup/PITR plan. Record its actual retention, restore
   window, recovery point objective and recovery time objective; verify provider
   restore access and alerting. Do not rely on a paused/free project or assume
   backups include object files. [Supabase backups](https://supabase.com/docs/guides/platform/backups).

@@ -1,5 +1,21 @@
 # Production PostgreSQL setup
 
+<!-- dcb-prod-hosted-progress-2026-12-09 -->
+## Current hosted progress — 9 December 2026
+
+The owner approved and the normal GitHub workflow deployed master `5bc7ac03d2369bd10d5b6436efc98321fd5f8572` ([successful PROD run](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48334600470)). The actual Worker reaches Supabase PostgreSQL through the restricted Hyperdrive binding, reports schema version 5 and private artwork storage, and keeps customer intake/new purchases closed. Existing DEV/UAT releases and namespaces/keys remain intact. The customer domain/TLS are Active; HTTPS and the www path/query redirect passed. All 36 retained mail/service DNS answers matched the owner export across both authoritative nameservers. A stale local resolver may still need propagation; checks used normal TLS verification with public DNS resolution.
+
+The actual PROD restricted Stripe key verifies all four exact active one-time USD live prices. Live webhook `we_1Ukmre34ZfXpgY0vID6eHggE` is enabled at `https://thedigitalcardbox.com/api/billing/stripe/webhook`, snapshot API version `2026-10-28.endive`, with all eight required events; its private signing secret is installed. Runtime settings read back matched, and an unsigned callback is rejected (400). No live purchase/refund or actual Stripe-origin notification/device acceptance has occurred. Cards, Apple Pay, Google Pay and Amazon Pay are enabled in each matching account; displayed availability is still device/provider dependent. PayPal product checkout remains deferred.
+
+The owner confirmed PROD Supabase Site URL/redirects, custom SMTP, confirmation/reset templates, required email confirmation and minimum password length 12 are saved. These hosted settings are owner-confirmed, not plugin inspection. The production sender `auth.thedigitalcardbox.com` is verified, its sending-only domain-restricted credential stays outside Git, and verified-TLS SMTP authentication passed (235). Actual inbox/login/reset acceptance remains. No email has been sent by these setup checks.
+
+**Owner cost decision:** keep Supabase Free; do not require/purchase Pro or paid PITR now. [ADR 0023](../adr/0023-free-tier-production-recovery.md) defines a separate `free_pilot` recovery mode. A real fresh encrypted PROD application export restored into an isolated PostgreSQL **17.12** cluster with private Unix sockets/no TCP; all 41 table counts, migration digests, project identity and stable key fingerprint matched. Cleanup completed and only the separate authenticated pilot receipt was recorded. Full `recovery_verified_at` remains unset. This is application-database coverage, excluding managed Auth, R2 media, deletion-aware full recovery and scheduled independent backups. Export before/after controlled PROD tests; no paid project or DEV pause was needed.
+
+The next reviewed release prepares PROD `DCB_RECOVERY_PROFILE=free_pilot` and enables intake/live-purchase switches only with a valid recent project/key/migration-bound receipt. Missing, altered or expired evidence fails closed; signed callbacks remain available during a pause. The currently deployed guarded code is unchanged. Actual signup/inbox/session, live checkout/settlement/refund and wallet/device acceptance follow the owner's approval of that new deployment. Full public-launch/operations stories remain open.
+
+No Twilio account exists. [Exact free signup and later PROD service/sender steps](TWILIO_PROD_SETUP.md) distinguish the current 30-day predefined-content trial from real custom OTP/card-link sending. Do not buy a number, upgrade or enable PROD texts yet. DEV/UAT retain their outboxes; no fake PROD delivery is substituted. PostgreSQL remains the database; private R2 stores artwork/backups.
+<!-- /dcb-prod-hosted-progress-2026-12-09 -->
+
 5 December 2026 · [ADR 0019](../adr/0019-production-postgresql.md).
 
 This prepares the production database. It does not enable customer intake,
@@ -38,9 +54,7 @@ customer intake or deployments were enabled by this schema change.
 Follow [Create the PROD project](POSTGRES_PROD_PROJECT_SETUP.md). Send the
 developer only its **Project URL**. The existing `khisehiglabbldatbmpl` project
 is DEV and is explicitly rejected for PROD. Keep the production database
-password in the business password manager. Select a production backup plan and
-confirm its current recovery window with Supabase; a free project is not the
-production recovery plan.
+password in the business password manager. For the owner-approved initial free stage, follow [ADR 0023](../adr/0023-free-tier-production-recovery.md) and the [free local recovery procedure](BACKUP_RECOVERY.md#free-tier-application-recovery). Do not purchase a plan or create a paid drill project. Managed recovery remains a later decision.
 
 ## 2. Prepare private credentials locally
 
@@ -132,6 +146,8 @@ and TEST identities, Stripe test prices and SMS preview data separate.
 
 ## 6. Back up and rehearse recovery
 
+**Current free stage:** use `backup` plus `local-drill` from [the free recovery runbook](BACKUP_RECOVERY.md#free-tier-application-recovery). The hosted-target procedure below is retained for a later managed profile; it is not required or authorized now. Use PostgreSQL 17.12 or newer compatible tools, not the older 17.11 patch release.
+
 Choose a private archive path outside Git. With matching PostgreSQL client tools
 on PATH (or `--pg-bin /absolute/path/to/postgresql/bin`):
 
@@ -175,7 +191,7 @@ encrypted export/import with ID, key, identity, relationship, count and media
 verification. An automatic legacy-data importer is not part of this release.
 
 Keep `DCB_PRODUCTION_DATA_ENABLED` unset until those checks and the remaining
-production gates in [Production setup](PRODUCTION_SETUP.md) pass. The runtime
+production gates in [Production setup](PRODUCTION_SETUP.md) pass. The default managed runtime
 also requires a `recovery_verified_at` deployment record no older than 31 days;
 only the trusted maintainer records it after the complete recovery acceptance,
 using the administrator connection. Do not set it merely to bypass the gate.

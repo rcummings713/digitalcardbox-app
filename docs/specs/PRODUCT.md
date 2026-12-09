@@ -1,5 +1,22 @@
 # TheDigitalCardBox product specification
 
+
+## Owner free-tier verification stage — 9 December 2026
+
+The owner explicitly chose Supabase Free while verifying PROD, deferring paid
+upgrades until the app works and real users arrive. [ADR 0023](../adr/0023-free-tier-production-recovery.md)
+supersedes the paid managed-backup prerequisite for this stage. A separate
+`free_pilot` mode requires an authenticated recent application-database restore
+receipt bound to the PROD project, field key and migration manifest; it never
+fills full `recovery_verified_at`. The actual 41-table PROD export/isolated local
+PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
+unchanged. Auth/media/deletion-aware full recovery and scheduled independent
+exports remain unverified. Preserve keys, data, authorization, fixed live
+prices, signed callbacks, explicit Send and the owner's deployment approval.
+Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
+Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
+
+
 5 December 2026 production decision: use separately managed PostgreSQL for application records and encrypted private object storage for artwork; keep existing DEV/TEST SQLite data. The prepared runtime fails closed until separately provisioned and recovery/provider acceptance passes. See [ADR 0019](../adr/0019-production-postgresql.md) and [owner setup](POSTGRES_PRODUCTION_SETUP.md). This supersedes the preceding SQLite PROD release choice; it does not claim customer launch is complete.
 
 4 December release: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) promotes the connected application to isolated DEV/TEST and prepares guarded PROD. The current release retains Cloudflare SQLite Durable Objects instead of introducing PostgreSQL, without claiming the original PostgreSQL stories complete. PROD has no seeded/review identities; customer intake stays closed until production configuration, recovery and existing release gates pass. Explicit live Stripe mode is PROD-only; gift money remains external. [Production setup](PRODUCTION_SETUP.md) and [recovery](BACKUP_RECOVERY.md) supersede historical static-only/sandbox-only deployment statements below for this guarded release.

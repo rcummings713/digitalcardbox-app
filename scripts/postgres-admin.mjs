@@ -6,17 +6,20 @@ import {
   mkdir,
   mkdtemp,
   rm,
+  link,
 } from "node:fs/promises";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
-import { migrate, provisionRuntime } from "../server/postgres/migrate.mjs";
+import { migrate, provisionRuntime, migrationManifest } from "../server/postgres/migrate.mjs";
 import { schemas } from "../server/postgres/tables.mjs";
 import { encryptArchive, decryptArchive } from "../server/postgres/archive.mjs";
 import { needsDatabasePassword, fillDatabasePassword } from "./postgres-connection.mjs";
+import { fileDigest, tableCounts, localRecovery } from "./postgres-local-recovery.mjs";
+import { keyFingerprint, manifestDigest } from "../server/postgres/recovery.mjs";
 
 const [action, ...args] = process.argv.slice(2),
   flags = {};
@@ -180,8 +183,9 @@ async function configure() {
 }
 function processEnvironment(config) {
   const { admin } = validate(config);
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("PG")));
   return {
-    ...process.env,
+    ...inherited,
     PGHOST: admin.hostname,
     PGPORT: admin.port || "5432",
     PGUSER: decodeURIComponent(admin.username),
@@ -218,34 +222,78 @@ async function backup(config, privateKeys) {
   );
   if ((await stat(dirname(destination))).mode & 0o077)
     throw new Error("private_directory_permissions");
-  const run = child(
-    "pg_dump",
-    [
-      "--format=custom",
-      "--no-owner",
-      "--no-acl",
-      ...schemas.flatMap((schema) => ["--schema", schema]),
-    ],
-    config,
-  );
-  try {
-    await Promise.all([
-      encryptArchive(
-        run.process.stdout,
-        destination,
-        privateKeys.DCB_BACKUP_ENCRYPTION_KEY,
-        config.projectUrl,
-      ),
-      run.done,
-    ]);
-  } catch (error) {
-    run.process.kill("SIGTERM");
-    await rm(destination, { force: true });
-    throw error;
+  const manifestFile = destination + ".manifest.json";
+  for (const path of [destination, manifestFile]) {
+    try { await stat(path); throw new Error("backup_destination_exists"); }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
   }
-  console.log(
-    "Encrypted application database export saved. Keep private media and matching recovery keys separately backed up.",
-  );
+  const staging = destination + "." + randomUUID() + ".pending";
+  const client = await connect(config);
+  let run, transfers = [], archivePublished = false, manifestPublished = false;
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const migrations = await checkedIdentity(client, config, privateKeys);
+    const snapshot = (await client.query("SELECT pg_export_snapshot() AS id")).rows[0].id;
+    if (!/^[A-Fa-f0-9-]+$/.test(snapshot)) throw new Error("invalid_database_snapshot");
+    run = child("pg_dump", [
+      "--format=custom", "--no-owner", "--no-acl", "--snapshot=" + snapshot,
+      ...schemas.flatMap((schema) => ["--schema", schema]),
+    ], config);
+    transfers = [
+      encryptArchive(run.process.stdout, staging, privateKeys.DCB_BACKUP_ENCRYPTION_KEY, config.projectUrl),
+      run.done,
+    ];
+    await Promise.all(transfers);
+    const counts = await tableCounts(client);
+    await client.query("ROLLBACK");
+    const manifest = {
+      version: 1, environment: config.environment, projectUrl: config.projectUrl,
+      createdAt: new Date().toISOString(), keyFingerprint: keyFingerprint(privateKeys.DCB_DATA_ENCRYPTION_KEY),
+      migrations, tableCounts: counts, archiveSha256: await fileDigest(staging),
+    };
+    await writeFile(staging + ".manifest.json", JSON.stringify(manifest, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    // Hard links publish without replacing an existing backup, even if another
+    // process created the destination after the preflight check.
+    await link(staging, destination); archivePublished = true;
+    await link(staging + ".manifest.json", manifestFile); manifestPublished = true;
+    console.log(JSON.stringify({ archive: destination, manifest: manifestFile, applicationTables: Object.keys(counts).length, encrypted: true }));
+  } catch (error) {
+    run?.process.kill("SIGTERM");
+    await Promise.allSettled(transfers);
+    if (archivePublished) await rm(destination, { force: true });
+    if (manifestPublished) await rm(manifestFile, { force: true });
+    throw error;
+  } finally {
+    await client.query("ROLLBACK").catch(() => {});
+    await client.end();
+    await rm(staging, { force: true });
+    await rm(staging + ".manifest.json", { force: true });
+  }
+}
+async function checkedIdentity(client, config, privateKeys) {
+  const migrations = (await client.query("SELECT version,digest FROM platform.schema_migrations ORDER BY version")).rows;
+  const identity = Object.fromEntries((await client.query("SELECT key,value FROM platform.deployment_metadata WHERE key IN ('environment','auth_issuer','data_key_fingerprint')")).rows.map(row => [row.key, row.value]));
+  if (manifestDigest(migrations) !== manifestDigest(migrationManifest()) ||
+      identity.environment !== config.environment || identity.auth_issuer !== config.projectUrl ||
+      identity.data_key_fingerprint !== keyFingerprint(privateKeys.DCB_DATA_ENCRYPTION_KEY))
+    throw new Error("source_identity_or_migrations_mismatch");
+  return migrations;
+}
+async function localDrill(config, privateKeys) {
+  const receipt = await localRecovery({ config, privateKeys, archive: flags.archive && resolve(flags.archive), manifestFile: flags.manifest && resolve(flags.manifest), pgBin: flags["pg-bin"] });
+  const path = join(dirname(configPath), "postgres-local-recovery-" + randomUUID() + ".json");
+  await writeFile(path, JSON.stringify({ ...receipt, privateMediaVerified: false, authRestoreVerified: false, erasureReplayVerified: false }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+  if (flags["record-pilot"] === "true") {
+    const client = await connect(config);
+    try {
+      await client.query("BEGIN");
+      await checkedIdentity(client, config, privateKeys);
+      await client.query("INSERT INTO platform.deployment_metadata(key,value) VALUES('pilot_recovery_receipt',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ payload: receipt.payload, mac: receipt.mac })]);
+      await client.query("COMMIT");
+    } catch (error) { await client.query("ROLLBACK"); throw error; }
+    finally { await client.end(); }
+  }
+  console.log(JSON.stringify({ receipt: path, scope: receipt.payload.scope, applicationTables: receipt.payload.tableCount, recordedPilot: flags["record-pilot"] === "true", fullRecoveryApproved: false }));
 }
 async function drill(config, privateKeys) {
   if (!flags.archive || !flags["target-config"])
@@ -274,6 +322,7 @@ async function drill(config, privateKeys) {
     const run = child(
       "pg_restore",
       [
+        "--dbname=" + decodeURIComponent(validate(target).admin.pathname.slice(1)),
         "--no-owner",
         "--no-acl",
         "--single-transaction",
@@ -339,6 +388,7 @@ try {
       privateKeys = await keys(config.privateKeysFile);
     validate(config);
     if (action === "backup") await backup(config, privateKeys);
+    else if (action === "local-drill") await localDrill(config, privateKeys);
     else if (action === "drill") await drill(config, privateKeys);
     else if (["migrate", "status"].includes(action)) {
       const client = await connect(config);
@@ -376,6 +426,9 @@ try {
     } else throw new Error("unknown_action");
   }
 } catch (error) {
+  if (error.privateDiagnostic && !((await stat(dirname(configPath))).mode & 0o077)) {
+    await writeFile(join(dirname(configPath), "postgres-local-error-" + randomUUID() + ".log"), error.privateDiagnostic, { flag: "wx", mode: 0o600 });
+  }
   console.error(
     "PostgreSQL setup did not complete (" +
       (error.code ||
