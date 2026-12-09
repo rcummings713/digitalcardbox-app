@@ -1,5 +1,17 @@
 # Create Supabase projects for UAT and PROD
 
+<!-- dcb-prod-hosted-progress-2026-12-09 -->
+## Current hosted progress — 9 December 2026
+
+Customer domain **thedigitalcardbox.com** is Active on Cloudflare with a valid HTTPS certificate. The assigned nameservers are installed at the registrar. HTTPS returned 200; the www-only 301 preserved the tested path/query. All 18 retained mail/service/verification records matched on both authoritative Cloudflare nameservers (36 answers), preserving Microsoft 365 and DEV sender DNS.
+
+PR #124 is merged to DEV (`6e6b97d14c3101b513750d3c2e77ab976a06ff3d`), and #125 is merged to UAT (`eecf671d81a1416a74fc970f1517eb32db596ed0`). Both full release/deploy pipelines and public API checks passed. PROD promotion #126 passed full CI and is merged to master (`5bc7ac03d2369bd10d5b6436efc98321fd5f8572`); its checked deployment workflow retains owner-only PROD approval. Existing namespaces/keys and closed intake/live-purchase switches remain.
+
+The owner confirmed PROD Supabase Site URL/redirects are saved. Production authentication sender **auth.thedigitalcardbox.com** is verified in Resend (US East, sending enabled, receiving/click/open tracking disabled). Four additive sender records are verified; no existing root/DEV mail records changed. The domain-restricted sending-only key is saved outside Git in an owner-only file; verified TLS SMTP authentication passed (235), with no email sent. The owner confirmed PROD Supabase custom SMTP is saved; the [private SMTP instructions](../email-templates/supabase-prod-smtp-instructions.txt) remain available for reference. The current plan allows three domains (two used), 100 emails/day and 3,000/month; no plan upgrade was made.
+
+PROD application deployment/actual Hyperdrive Worker spike, password-policy/template/inbox acceptance, managed/independent scheduled backup and complete recovery, SMS, live webhook/runtime-key validation and real purchase/refund/device acceptance remain pending. No recovery timestamp was fabricated, real charge made or manual PROD code deployment performed. PostgreSQL remains the Supabase database; R2 holds encrypted files/backups.
+<!-- /dcb-prod-hosted-progress-2026-12-09 -->
+
 7 December 2026. Use two separate business-owned projects. Keep the existing DEV project `khisehiglabbldatbmpl` unchanged. Creating these projects prepares infrastructure; it does not deploy the application, migrate DEV data or enable real payments.
 
 ## Current setup — 7 December 2026
