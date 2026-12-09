@@ -22,7 +22,7 @@ Normal book checkout requires contribution closure. DEV additionally offers an e
 ## 1. Create a Stripe sandbox
 
 1. Sign in to [Stripe Dashboard](https://dashboard.stripe.com/), creating the business owner's account if needed. Open the account picker and choose **Sandboxes → Create sandbox** (or the existing test environment). Stay in that sandbox throughout these instructions.
-2. Open **Developers → API keys** (the Dashboard search can find “API keys”). Reveal/copy the **secret** test key beginning `sk_test_`. Do not use `pk_test_`, `sk_live_` or `rk_live_`. A restricted `rk_test_` key also works if granted Prices read, Checkout Sessions read/write, Payment Intents read, Refunds read and Disputes read.
+2. Open **Developers → API keys** (the Dashboard search can find “API keys”) and choose **Create restricted key**. Prefer a restricted test key beginning `rk_test_`, with Prices Read, Checkout Sessions Write, Customers Write, Payment Intents Read, Refunds Write and Disputes Read. Customers and Refunds Write are required by standalone customer/refund routes. A private `sk_test_` key is also supported, but has broader access. Do not use `pk_test_`, `sk_live_` or `rk_live_` in DEV/UAT.
 3. Keep keys out of chat, Git, screenshots, browser code and `VITE_` variables. A full-page hosted Checkout redirect requires **no publishable frontend key**, Stripe.js or client SDK.
 
 Official reference: [sandbox and secret keys](https://docs.stripe.com/keys).

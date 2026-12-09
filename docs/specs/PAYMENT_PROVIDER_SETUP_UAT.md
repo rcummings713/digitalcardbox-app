@@ -11,12 +11,12 @@ The prepared release now supports the requested methods across event cards/books
 | Environment | Observed deployed API | Remaining provider/release work |
 | --- | --- | --- |
 | DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
-| UAT / TEST | Connected; billing unconfigured/disabled | Release the new code; configure its own Stripe/PayPal sandboxes, prices and verified callbacks; record acceptance |
+| UAT / TEST | Connected; billing unconfigured/disabled | UAT Stripe catalogue/Price bindings verified; install its private API key, finish signed webhook and PayPal setup, enable Google Pay and release/accept the prepared code |
 | PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
 
 PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
 
-The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. The owner confirmed that account ending `XpgY0v` is the default **Test mode** environment and explicitly chose a new general **TheDigitalCardBox UAT** sandbox instead. Its Dashboard creation and plugin connection remain pending. No live-mode context is exposed yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). No account keys or signing secrets were fetched/replaced, no duplicate provider resources were created, and no deployments or live charges were performed. Separate PayPal REST apps remain required.
+The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. The owner confirmed that account ending `XpgY0v` is the default **Test mode** environment and explicitly chose a new general **TheDigitalCardBox UAT** sandbox instead. The new **TheDigitalCardBox UAT** sandbox (`acct_1UkbKi3TfVCV41dt`) is now connected; its four products/prices are created and the Price IDs are installed on the UAT Worker. The private API key, required signed webhook and acceptance remain pending. No live-mode context is exposed yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). No API keys or signing secrets were fetched/replaced. The four new UAT products/prices and their Worker bindings are recorded; no application code release or live charge was performed. Separate PayPal REST apps remain required.
 
 ## Current status and target
 
@@ -53,14 +53,14 @@ npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.jsonc --env test
 npx wrangler secret put PAYPAL_CLIENT_SECRET --config wrangler.jsonc --env test
 ```
 
-Repeat for the matching sandbox Client ID, Merchant ID, Webhook ID, Stripe webhook signing secret and four Price IDs. Enter values only at the prompt. The tracked UAT PayPal environment is `sandbox`; Amazon Pay defaults off until activated and explicitly enabled for UAT. No live credentials or service-role API key belong here.
+Repeat for the matching sandbox Client ID, Merchant ID, Webhook ID, Stripe webhook signing secret and four Price IDs. Enter values only at the prompt. The tracked UAT PayPal environment is `sandbox`; the stable UAT Amazon Pay flag is now prepared as true after account activation was verified; previews remain off. Release/acceptance is still pending. No live credentials or service-role API key belong here.
 
 ## 2. Owner — prepare separate Stripe UAT settings
 
 Account preparation can happen now. Register webhook delivery and install credentials after step 1 supplies a working UAT endpoint.
 
 1. Sign in to the business's [Stripe Dashboard](https://dashboard.stripe.com/). In the account picker choose **Sandboxes → Create sandbox**, naming it `TheDigitalCardBox UAT`, or select the existing dedicated UAT sandbox. Keep DEV and live settings separate. [Stripe sandbox isolation](https://docs.stripe.com/sandboxes).
-2. In this UAT sandbox, open **Developers → API keys** and obtain its secret test key. Use `sk_test_…` or a correctly scoped `rk_test_…`; keep it private.
+2. In this UAT sandbox, open **Developers → API keys** and create a restricted test key (`rk_test_…`) with Prices Read, Checkout Sessions Write, Customers Write, Payment Intents Read, Refunds Write and Disputes Read. Keep it private; use the exact private-prompt command in [the verified UAT setup record](STRIPE_ENVIRONMENT_STATUS.md#install-the-uat-api-key-privately).
 3. Open **Product catalogue → Add product** and create or verify four one-time USD prices: Signature card **$4.99**, small book **$15**, medium book **$30**, large book **$79**. Record the four UAT `price_…` IDs. Use the precise price settings and restricted-key permissions in [product checkout steps 1–2](PRODUCT_CHECKOUT.md#1-create-a-stripe-sandbox), with the **UAT sandbox selected throughout**.
 4. Complete the individual credit-card, Apple Pay, Google Pay and Amazon Pay instructions below in this **UAT sandbox**.
 5. After the developer verifies the UAT backend, open **Workbench → Webhooks → Create event destination**. Select **Your account**, **Snapshot** payloads and the version matching the released provider adapter (currently `2026-10-28.endive`). Choose these eight events:
@@ -83,7 +83,7 @@ https://digitalcardbox-app-test.rcummings71300.workers.dev/api/billing/stripe/we
 ```
 
 7. Copy its UAT `whsec_…` signing secret privately. Give the developer these six values through the approved secret store/prompt: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PREMIUM_CARD`, `STRIPE_PRICE_BOOK_SMALL`, `STRIPE_PRICE_BOOK_MEDIUM`, `STRIPE_PRICE_BOOK_LARGE`.
-8. Request `STRIPE_AMAZON_PAY_ENABLED=true` for **UAT only** after Amazon Pay activation. An application flag does not activate the provider's account setting.
+8. The stable UAT Amazon flag is now prepared as true after this sandbox’s account activation was verified; previews remain off. Publish only through the reviewed UAT release. An application flag does not activate the provider’s account setting.
 
 ### Credit card
 
@@ -106,7 +106,7 @@ https://digitalcardbox-app-test.rcummings71300.workers.dev/api/billing/stripe/we
 ### Amazon Pay
 
 1. In the **UAT Stripe sandbox**, open **Settings → Payment methods → Amazon Pay**, turn it on and complete any activation prompts for the US/USD account. No Amazon API credentials are entered in this app. [Amazon Pay setup](https://docs.stripe.com/payments/amazon-pay).
-2. Have the developer enable `STRIPE_AMAZON_PAY_ENABLED=true` **in the approved UAT configuration**, retaining sandbox mode. DEV's flag/settings do not activate UAT.
+2. This UAT account’s Amazon Pay activation is now verified, and `env.test.vars.STRIPE_AMAZON_PAY_ENABLED=true` is prepared for the stable UAT release. Preview flags stay off. Retain sandbox mode and verify the reviewed deployment; DEV’s flags/settings do not activate UAT.
 3. After the backend is ready, create a new UAT checkout, select Amazon Pay and complete Stripe's sandbox flow. Record provider-confirmed payment, delivery and refund; mark unavailable methods as untested.
 
 ## 3. Owner — prepare a separate PayPal UAT app

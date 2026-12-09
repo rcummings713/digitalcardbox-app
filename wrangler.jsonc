@@ -90,7 +90,7 @@
       "vars": {
         "DCB_ENV": "test",
         "PAYPAL_ENVIRONMENT": "sandbox",
-        "STRIPE_AMAZON_PAY_ENABLED": "false",
+        "STRIPE_AMAZON_PAY_ENABLED": "true",
         "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
         "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
         "AI_CARDS_ENABLED": "true",
