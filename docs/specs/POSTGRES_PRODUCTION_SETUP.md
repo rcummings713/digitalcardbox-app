@@ -18,7 +18,9 @@ The artwork helper's fixed `pg_catalog` search path is repeated by `provisionRun
 
 **9 December update:** private `postgres.json` is configured and the restricted runtime role and deployment identity are installed. All five immutable migration digests were verified. An actual `dcb_runtime` connection passed with TLS certificate/hostname verification using the official Supabase CA. It can read migration history but cannot change migrations, forge recovery metadata, delete audit history or update provider-event history. Browser roles retain zero private-schema access; the security advisor reports no findings. Existing encryption/recovery keys were preserved. Do not rerun `configure` over this file, reset passwords or manufacture a recovery receipt.
 
-Auth URL/email/OAuth configuration, Hyperdrive, R2, recovery and approved cutover remain pending. See [the current Supabase setup record](SUPABASE_UAT_PROD_SETUP.md).
+**9 December Cloudflare update:** Hyperdrive `digitalcardbox-prod-postgres` (`81941ebdc42b4161848181964247e181`) now connects to this Supabase PostgreSQL origin as `dcb_runtime`. Its trusted CA is `90deed5a-8a11-4f2b-9b5d-ecb79bcf16c1`, TLS is `verify-full`, query caching is disabled and the origin connection limit is five. The PROD-only binding is prepared in `wrangler.jsonc`; the actual deployed Worker connection still requires the reviewed release. The owner activated R2; private `digitalcardbox-prod-media` and `digitalcardbox-prod-backups` exist with public domains disabled and no stored-object deletion lifecycle rule. R2 is file/object storage, not a replacement database. PostgreSQL remains hosted by Supabase.
+
+Auth URL/email/OAuth configuration, complete recovery and approved cutover remain pending. See [the current Supabase setup record](SUPABASE_UAT_PROD_SETUP.md).
 
 ## Payment schema update — 8 December 2026
 
@@ -102,7 +104,7 @@ Send the developer the Hyperdrive **configuration ID only**. It is a binding ID,
 not a password. Add it under `env.prod` in `wrangler.jsonc` through review:
 
 ```json
-"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "YOUR_CONFIG_ID" }]
+"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "81941ebdc42b4161848181964247e181" }]
 ```
 
 Do not add a credential-bearing `localConnectionString` to tracked configuration.
@@ -197,4 +199,4 @@ postgresql://postgres.zkvccrybafxvnyxuocja:[YOUR-DATABASE-PASSWORD]@aws-2-us-eas
 
 After `configure`, paste that exact template at the first hidden prompt. Enter the actual PROD database password, unencoded, only at the second hidden prompt. This is the project database password; credentials stay outside chat, Git and screenshots. The optional `npx skills add supabase/agent-skills` instruction is unnecessary here because the Supabase tools/skill are already available. No database connection, role creation or migration is performed by `configure` alone.
 
-That handoff is now complete. The initial certificate-trust error was resolved by obtaining the [official Supabase CA](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners#step-4-connect), saving it privately beside the existing configuration, and adding only `caFile`; all other configuration fields and private permissions were preserved. TLS verification remains enabled. Cloudflare certificate upload/Hyperdrive creation awaits a refreshed Wrangler login with `ssl_certs:write`; R2 still requires dashboard activation. No customer intake, recovery approval or PROD deployment was enabled.
+That handoff is now complete. The initial certificate-trust error was resolved by obtaining the [official Supabase CA](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners#step-4-connect), saving it privately beside the existing configuration, and adding only `caFile`; all other configuration fields and private permissions were preserved. TLS verification remains enabled. Cloudflare certificate upload, Hyperdrive creation and private R2 provisioning are complete. PostgreSQL 17 client tools produced an actual encrypted application-schema export; upload to the private backup bucket and downloaded ciphertext SHA-256 verification passed. The source archive and private receipt remain outside Git. This does not establish full recovery, managed Auth/media/tombstone recovery or scheduled independent exports. No customer intake, recovery approval or PROD application deployment was enabled.

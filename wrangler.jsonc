@@ -113,6 +113,12 @@
     },
     "prod": {
       "name": "digitalcardbox-app",
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "81941ebdc42b4161848181964247e181"
+        }
+      ],
       "workers_dev": true,
       "assets": {
         "directory": "./dist",

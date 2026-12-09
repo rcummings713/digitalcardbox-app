@@ -2,6 +2,14 @@
 
 7 December 2026. The owner selected **https://thedigitalcardbox.com** for customers. Domain connection and HTTPS acceptance are pending; this guide and the prepared code do not change public DNS or deploy PROD.
 
+## Prepared Cloudflare zone — 9 December 2026
+
+The owner supplied the full registrar export `thedigitalcardbox.com.txt`. Cloudflare Free zone `356f5fdefee0ca6277a265a6ef62764b` is prepared in the PROD Worker's account. All **19** CNAME/MX/SRV/TXT records were imported and verified, including Microsoft 365 mail/DKIM/SPF/DMARC, service discovery and DEV email sending. Mail/authentication records remain DNS-only with their original TTLs and values. The export's two SRV names ending in `.@` were expanded to the apex and checked against the original authoritative nameservers. Registrar SOA/NS and the non-IP `A Parked` placeholder were not imported.
+
+The apex is attached to existing **digitalcardbox-app** through its Worker custom domain. Cloudflare supplies the proxied apex routing record; the prepared `www` rule redirects only that hostname with HTTP 301 to `https://thedigitalcardbox.com`, preserving path/query. The `www` CNAME is proxied with Cloudflare's automatic TTL; this is the sole intended change to an imported record. Exact read-back comparison has no other differences. Customer intake/live purchases remain closed.
+
+**Owner step:** in Cheapnames → thedigitalcardbox.com → DNS → Nameservers, replace `ns45.domaincontrol.com` / `ns46.domaincontrol.com` with **`ashton.ns.cloudflare.com`** and **`tegan.ns.cloudflare.com`**. These are the assigned values for this zone. No parent DS record was observed before preparation. Wait for zone Active and valid HTTPS, then verify the website, redirects, Microsoft 365 and sender DNS again. The agent has not changed registrar nameservers. Backend release, identity/recovery, provider callback and live purchase acceptance remain separate checks.
+
 ## Correct environment addresses
 
 | Purpose | Address |
