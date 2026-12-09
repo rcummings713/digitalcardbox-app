@@ -16,7 +16,13 @@ test("the static production configuration applies browser security headers to ro
   const worker = spawn(process.execPath, [
     "node_modules/wrangler/bin/wrangler.js", "dev", "--config", "wrangler.jsonc", "--env", "prod",
     "--ip", "127.0.0.1", "--port", String(port), "--inspector-port", "0", "--persist-to", directory,
-  ], { env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: ["ignore", "pipe", "pipe"] });
+  ], { env: {
+    ...process.env,
+    WRANGLER_SEND_METRICS: "false",
+    // Static assets need no database; keep the Hyperdrive emulator local-only.
+    CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE:
+      "postgresql://unused:unused@127.0.0.1:1/unused",
+  }, stdio: ["ignore", "pipe", "pipe"] });
   let logs = "";
   for (const stream of [worker.stdout, worker.stderr]) stream.on("data", (chunk) => { logs = (logs + chunk).slice(-3000); });
   t.after(async () => {

@@ -16,9 +16,11 @@ The four repository migrations were installed through Supabase MCP into the init
 
 The artwork helper's fixed `pg_catalog` search path is repeated by `provisionRuntime` and verified against inline/object-reference byte counts. The final security advisor has no findings. Informational missing-FK-index/load work remains under #64; no indexes were dropped from the new database.
 
-The restricted runtime role and deployment identity have **not** been installed: `postgres.json` is not configured yet. Use the new project's private administrator password/connection in the hidden configuration prompt below, then rerun `migrate` to verify existing digests and install the restricted login and existing external-key fingerprint. If no database password was retained during plugin creation, set/reset **only this new PROD project's** database password privately in Supabase before that step. Do not share it in chat. The old PROD encryption/recovery keys remain unchanged. Do not enable intake or manufacture a recovery receipt.
+**9 December update:** private `postgres.json` is configured and the restricted runtime role and deployment identity are installed. All five immutable migration digests were verified. An actual `dcb_runtime` connection passed with TLS certificate/hostname verification using the official Supabase CA. It can read migration history but cannot change migrations, forge recovery metadata, delete audit history or update provider-event history. Browser roles retain zero private-schema access; the security advisor reports no findings. Existing encryption/recovery keys were preserved. Do not rerun `configure` over this file, reset passwords or manufacture a recovery receipt.
 
-Auth URL/email/OAuth configuration, Hyperdrive, R2, recovery and approved cutover remain pending. See [the current Supabase setup record](SUPABASE_UAT_PROD_SETUP.md).
+**9 December Cloudflare update:** Hyperdrive `digitalcardbox-prod-postgres` (`81941ebdc42b4161848181964247e181`) now connects to this Supabase PostgreSQL origin as `dcb_runtime`. Its trusted CA is `90deed5a-8a11-4f2b-9b5d-ecb79bcf16c1`, TLS is `verify-full`, query caching is disabled and the origin connection limit is five. The PROD-only binding is prepared in `wrangler.jsonc`; the actual deployed Worker connection still requires the reviewed release. The owner activated R2; private `digitalcardbox-prod-media` and `digitalcardbox-prod-backups` exist with public domains disabled and no stored-object deletion lifecycle rule. R2 is file/object storage, not a replacement database. PostgreSQL remains hosted by Supabase.
+
+Auth URL/email/OAuth configuration, complete recovery and approved cutover remain pending. See [the current Supabase setup record](SUPABASE_UAT_PROD_SETUP.md).
 
 ## Payment schema update — 8 December 2026
 
@@ -46,8 +48,12 @@ Use the reviewed release checkout, Node 22+, `npm ci`, and PostgreSQL 17+
 client tools. In Supabase **Connect**, choose the direct PostgreSQL connection
 on port **5432**. On a network without IPv6, use the **session pooler** on 5432
 for this local migration tool. Do not use the transaction pooler on 6543.
-Replace the database password placeholder privately, URL-encoding reserved
-characters. If TLS needs a project CA, download it from the project's database
+Paste the exported connection URI into the hidden prompt. You can keep
+`[YOUR-DATABASE-PASSWORD]` or `[YOUR-PASSWORD]` in that URI: the script then asks
+for the raw database password in a second hidden prompt and percent-encodes
+special characters automatically. Do not manually encode the password for that
+second prompt. A URI already containing a correctly encoded password is also
+accepted. If TLS needs a project CA, download it from the project's database
 settings; use `--ca-file /absolute/path/to/prod-ca.crt`. Never disable TLS
 certificate verification.
 
@@ -65,7 +71,11 @@ node scripts/postgres-admin.mjs status
 ```
 
 The first command asks for the administrator connection URL in a **hidden
-terminal prompt**. It writes a 0600 private `postgres.json` beside `keys.env`.
+terminal prompt**, then privately asks for the password if the URI has a
+placeholder or no password. Neither input is echoed, empty/unresolved passwords
+are rejected and significant password characters are preserved. It writes a
+0600 private `postgres.json` beside `keys.env` and refuses to overwrite an
+existing file.
 The migration creates private module schemas, verifies immutable migration
 digests, pins the project/environment/key fingerprint and installs `dcb_runtime`
 with its independently generated password. No test hosts/events are seeded.
@@ -94,7 +104,7 @@ Send the developer the Hyperdrive **configuration ID only**. It is a binding ID,
 not a password. Add it under `env.prod` in `wrangler.jsonc` through review:
 
 ```json
-"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "YOUR_CONFIG_ID" }]
+"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "81941ebdc42b4161848181964247e181" }]
 ```
 
 Do not add a credential-bearing `localConnectionString` to tracked configuration.
@@ -177,3 +187,16 @@ standalone text-card receipt, premium checkout settlement and refund. Verify
 saved records after logout, a fresh browser and a redeploy. Keep all project
 stories OPEN/In Progress for the owner's review. Existing namespaces, keys and
 backups remain intact; switching to an empty old database is not a rollback.
+
+
+### Current PROD session-pooler handoff
+
+The owner supplied this valid port-5432 template for the correct PROD project:
+
+```text
+postgresql://postgres.zkvccrybafxvnyxuocja:[YOUR-DATABASE-PASSWORD]@aws-2-us-east-1.pooler.supabase.com:5432/postgres
+```
+
+After `configure`, paste that exact template at the first hidden prompt. Enter the actual PROD database password, unencoded, only at the second hidden prompt. This is the project database password; credentials stay outside chat, Git and screenshots. The optional `npx skills add supabase/agent-skills` instruction is unnecessary here because the Supabase tools/skill are already available. No database connection, role creation or migration is performed by `configure` alone.
+
+That handoff is now complete. The initial certificate-trust error was resolved by obtaining the [official Supabase CA](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners#step-4-connect), saving it privately beside the existing configuration, and adding only `caFile`; all other configuration fields and private permissions were preserved. TLS verification remains enabled. Cloudflare certificate upload, Hyperdrive creation and private R2 provisioning are complete. PostgreSQL 17 client tools produced an actual encrypted application-schema export; upload to the private backup bucket and downloaded ciphertext SHA-256 verification passed. The source archive and private receipt remain outside Git. This does not establish full recovery, managed Auth/media/tombstone recovery or scheduled independent exports. No customer intake, recovery approval or PROD application deployment was enabled.

@@ -16,6 +16,7 @@ import { Writable } from "node:stream";
 import { migrate, provisionRuntime } from "../server/postgres/migrate.mjs";
 import { schemas } from "../server/postgres/tables.mjs";
 import { encryptArchive, decryptArchive } from "../server/postgres/archive.mjs";
+import { needsDatabasePassword, fillDatabasePassword } from "./postgres-connection.mjs";
 
 const [action, ...args] = process.argv.slice(2),
   flags = {};
@@ -71,6 +72,7 @@ function validate(config) {
   if (
     !["postgres:", "postgresql:"].includes(admin.protocol) ||
     !admin.password ||
+    needsDatabasePassword(config.adminUrl) ||
     !admin.username ||
     !["", "5432"].includes(admin.port) ||
     !(
@@ -133,6 +135,10 @@ async function configure() {
   let adminUrl;
   try {
     adminUrl = (await prompt.question("")).trim();
+    if (needsDatabasePassword(adminUrl)) {
+      process.stdout.write("\nEnter the database password (hidden; special characters are encoded automatically): ");
+      adminUrl = fillDatabasePassword(adminUrl, await prompt.question(""));
+    }
   } finally {
     prompt.close();
     process.stdout.write("\n");
