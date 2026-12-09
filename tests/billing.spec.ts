@@ -277,7 +277,7 @@ test("purchase methods describe all five options and prevent unconfigured checko
   await page.route("**/api/billing/orders/" + id + "/checkout", (route) => {
     requestedProvider = route.request().postDataJSON().provider;
     return route.fulfill({ json: { order: { ...order, provider: "paypal" },
-      url: "https://www.sandbox.paypal.com/checkoutnow?token=APPROVAL123456789" } });
+      url: "https://www.sandbox.paypal.com/checkoutnow?token=TEST1111111111111" } });
   });
   await page.route("https://www.sandbox.paypal.com/**", (route) => route.fulfill({
     contentType: "text/html", body: "<h1>Intercepted PayPal sandbox</h1>",
@@ -331,10 +331,10 @@ test("PayPal checkout rejects foreign origins, live checkout, extra query fields
     route.fulfill({ json: { order, url } }));
   await page.goto("/checkout/return?order=" + id);
   for (const invalid of [
-    "https://www.paypal.com/checkoutnow?token=APPROVAL123456789",
-    "https://www.sandbox.paypal.com.evil.example/checkoutnow?token=APPROVAL123456789",
-    "https://www.sandbox.paypal.com/checkoutnow?token=APPROVAL123456789&redirect=evil",
-    "https://www.sandbox.paypal.com/checkoutnow?token=APPROVAL123456789#outside",
+    "https://www.paypal.com/checkoutnow?token=TEST1111111111111",
+    "https://www.sandbox.paypal.com.evil.example/checkoutnow?token=TEST1111111111111",
+    "https://www.sandbox.paypal.com/checkoutnow?token=TEST1111111111111&redirect=evil",
+    "https://www.sandbox.paypal.com/checkoutnow?token=TEST1111111111111#outside",
   ]) {
     url = invalid;
     await page.getByRole("button", { name: "Return to PayPal test checkout" }).click();
