@@ -1,14 +1,14 @@
 # Stripe environment setup status
 
-Verified 8 December 2026 using the connected **Stripe** plugin connection selected by the owner. This is an account-configuration record; it is not payment/device acceptance or a deployment record.
+Verified 8 December 2026 using the connected **Stripe** plugin connection selected by the owner. This records verified account configuration, DEV/UAT deployment and hosted sandbox card acceptance. Wallet/device and PROD acceptance remain separate.
 
 ## Environment access
 
 | Environment | Connected account | Verified setup | Remaining work |
 | --- | --- | --- | --- |
-| DEV | TheDigitalCardBox sandbox · `acct_1UZj9hKv3LwCqCu4` · sandbox only | Existing four one-time USD prices; enabled eight-event webhook; account-owned cards/Apple Pay/Amazon Pay on | Turn on Google Pay; release prepared code/configuration; actual sandbox/device acceptance |
-| UAT / TEST | TheDigitalCardBox UAT · `acct_1UkbKi3TfVCV41dt` · sandbox only | Four exact prices, private API key and signing secret installed; eight-event UAT webhook registered; website-created unpaid checkout and signature/replay/mode probes pass | Enable Google Pay; release prepared Amazon/PayPal code/configuration; verify actual Stripe delivery and completed payment/refund/device acceptance |
-| PROD | Live account not exposed by the selected connection | None claimed | Complete business-owner onboarding inside Stripe; add the live account to the plugin; configure its own live resources after endpoint/release readiness |
+| DEV | TheDigitalCardBox sandbox · `acct_1UZj9hKv3LwCqCu4` · sandbox only | Existing four one-time USD prices; enabled eight-event webhook; account-owned cards/Apple Pay/Amazon Pay on | Payment/refund release deployed and card acceptance passed; Google Pay, PayPal and wallet/product/device acceptance remain |
+| UAT / TEST | TheDigitalCardBox UAT · `acct_1UkbKi3TfVCV41dt` · sandbox only | Four exact prices, private API key and signing secret installed; eight-event UAT webhook registered; website-created unpaid checkout and signature/replay/mode probes pass | Release deployed and card payment/refund/explicit outbox acceptance passed; Google Pay, PayPal and wallet/product/device acceptance remain |
+| PROD | TheDigitalCardBox · `acct_1UZwDn34ZfXpgY0v` · live mode | Charges/payouts enabled; all four Stripe methods on; approved live prices/Worker Price bindings and PROD Supabase connection installed | Private live API key/database configuration, backend/storage/domain, webhook and live/device acceptance |
 
 The owner confirmed the Dashboard’s two existing sandbox entries: **TheDigitalCardBox sandbox** (`acct_1UZj9hKv3LwCqCu4`) is DEV, and **Test mode** (`acct_1UZwDn34ZfXpgY0v`) is the default test-mode environment. The API labels that second context **TheDigitalCardBox**, which caused the earlier ambiguity. It has no active USD prices or webhook endpoints; its account-owned cards/Apple Pay/Amazon Pay are on and Google Pay is off. The owner explicitly chose and then created/connected the separate general **TheDigitalCardBox UAT** sandbox (`acct_1UkbKi3TfVCV41dt`) instead of using default Test mode for UAT. It is exposed through the connection named **Primary**; the explicit UAT account target now identifies that connection unambiguously. Neither existing environment is PROD. No `livemode=true` context is exposed.
 
@@ -43,7 +43,7 @@ The website uses the account-owned default configuration `pmc_1UZjAHKv3LwCqCu4zx
 
 **Owner action — Google Pay:** open the existing DEV sandbox in [Stripe Dashboard](https://dashboard.stripe.com/), then **Settings → Payment methods → Google Pay → Turn on**. Use the account-owned configuration for this website. Return to the method list and verify it is enabled. The plugin exposes only read operations for payment-method configurations, so this switch could not be changed through its tools. If Stripe asks for activation information, complete it inside Stripe. No Google developer API registration is needed for this hosted Checkout integration. See [the DEV Google Pay instructions](PAYMENT_PROVIDER_SETUP_DEV.md#google-pay).
 
-After verifying Amazon Pay’s account-owned activation, `wrangler.dev.jsonc` now prepares `vars.STRIPE_AMAZON_PAY_ENABLED="true"` for the next stable DEV release. The preview flag stays false until that preview’s own account/settings are verified. Stable UAT’s flag is separately prepared as true after its own verification below; UAT previews and PROD remain off/default-off. A tracked flag is not a deployed flag, and method availability in a customer’s checkout still depends on Stripe/device/account eligibility. Test Apple Pay, Google Pay and Amazon Pay separately after the release; opening a checkout does not prove payment.
+After verifying Amazon Pay’s account-owned activation, `wrangler.dev.jsonc` now prepares `vars.STRIPE_AMAZON_PAY_ENABLED="true"` for the stable DEV release (now deployed). The preview flag stays false until that preview’s own account/settings are verified. Stable UAT’s flag is separately prepared as true after its own verification below; UAT previews and PROD remain off/default-off. A tracked flag is not a deployed flag, and method availability in a customer’s checkout still depends on Stripe/device/account eligibility. Test Apple Pay, Google Pay and Amazon Pay separately after the release; opening a checkout does not prove payment.
 
 ## UAT resources created and verified — 8 December 2026
 
@@ -58,7 +58,7 @@ The sandbox initially had no products, prices or webhook endpoints. All four cre
 
 All four Price IDs are installed as bindings on the existing **digitalcardbox-app-test** Worker. The owner privately installed its API key, and the agent registered the required UAT webhook and installed its signing secret through Wrangler’s masked prompt. `/api/config` now reports connected sandbox billing configured/enabled, with premium cards and books enabled. GET `/api/billing/stripe/webhook` returns the expected 405 handler response. Actual Stripe-delivered notifications, completed sandbox payments/refunds and wallet/device acceptance remain separate from the checks below. A command accidentally created an unused `digitalcardbox-app-test-test` Worker; it was deleted and the correct Worker’s four bindings were verified. With `--env test`, use the configured environment name and omit a `--name` override to avoid a second `-test` suffix.
 
-Account-owned configuration `pmc_1UkbKu3TfVCV41dtFFNWh68j` has cards/Apple Pay/Amazon Pay available and on; Google Pay is off. Enable Google Pay in the **UAT** sandbox’s Settings → Payment methods. Stable UAT `env.test.vars.STRIPE_AMAZON_PAY_ENABLED` is now prepared as true after this verification; UAT previews stay false and PROD is unchanged. The flag still needs the reviewed code release; it does not change the already deployed Worker by itself.
+Account-owned configuration `pmc_1UkbKu3TfVCV41dtFFNWh68j` has cards/Apple Pay/Amazon Pay available and on; Google Pay is off. Enable Google Pay in the **UAT** sandbox’s Settings → Payment methods. Stable UAT `env.test.vars.STRIPE_AMAZON_PAY_ENABLED` is now prepared as true after this verification; UAT previews stay false and PROD is unchanged. The reviewed code/flag release is now deployed; fresh UAT sessions include card/Amazon Pay. Account and device eligibility still determine display.
 
 ### Install the UAT API key privately
 
@@ -72,19 +72,19 @@ nvm use 22
 npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.jsonc --env test
 ```
 
-Paste the new **UAT** key only into Wrangler’s private prompt; never into chat or Git. **Completed by owner:** the key is installed and its Prices/Customers/Checkout access was validated through the website-created unpaid sandbox checkout below. The agent subsequently registered the UAT webhook and privately installed its signing secret. Actual Stripe delivery, completed payments/refunds, device acceptance and the reviewed release remain pending. Existing DEV and live keys are not reused.
+Paste the new **UAT** key only into Wrangler’s private prompt; never into chat or Git. **Completed by owner:** the key is installed and its Prices/Customers/Checkout access was validated through the website-created unpaid sandbox checkout below. The agent subsequently registered the UAT webhook and privately installed its signing secret. The reviewed release and hosted card payment/refund now pass below; wallet/device and remaining product acceptance stay pending. Existing DEV and live keys are not reused.
 
 ## Complete UAT and PROD access
 
 1. **Completed by owner:** on the Sandboxes page, create **TheDigitalCardBox UAT**. Leave **Copy live account to sandbox** enabled to copy the starting country/settings/capabilities without ongoing synchronization; this does not copy live purchases or establish completed UAT acceptance. Click **Create sandbox**. [Creation steps](https://docs.stripe.com/sandboxes/dashboard/manage#create-a-sandbox), [copy behavior](https://docs.stripe.com/sandboxes/dashboard/sandbox-settings).
 2. **Completed and verified:** UAT is connected as `acct_1UkbKi3TfVCV41dt` through **Primary**, in sandbox mode. Retain the existing DEV connection. Do not substitute the existing **Test mode** entry or paste API keys into chat.
-3. **UAT base Stripe configuration completed:** four prices, private key and webhook signing secret are installed; the eight-event endpoint is registered and the application/synthetic signature probes below pass. Complete actual Stripe delivery/payment/refund/device acceptance and the reviewed feature release.
+3. **UAT base Stripe configuration completed:** four prices, private key and webhook signing secret are installed; the eight-event endpoint is registered and the application/synthetic signature probes below pass. Release and actual Stripe card delivery/payment/refund are completed below; finish remaining wallet/product/device and owner acceptance.
 4. For PROD, exit Sandboxes to the business’s live account, complete business-owner onboarding inside Stripe, and grant that account’s actual live-mode context separately. The agent must announce any switch to live mode before its operations. No live context is currently exposed.
 5. Keep PROD customer intake/live purchases closed until merchant onboarding, endpoint/identity/recovery readiness, provider acceptance and owner release gates pass. The customer PROD URL remains `https://thedigitalcardbox.com`.
 
 Exact registration and callback instructions: [DEV](PAYMENT_PROVIDER_SETUP_DEV.md), [UAT](PAYMENT_PROVIDER_SETUP_UAT.md), [PROD](PAYMENT_PROVIDER_SETUP_PROD.md). Separate PayPal Business REST apps remain required for PayPal purchases; this Stripe account does not provision them or handle external gift transfers.
 
-## UAT webhook and installed-key verification — 8 December 2026
+## Initial UAT webhook and installed-key verification — before the 8 December release
 
 Webhook **`we_1UkbeF3TfVCV41dtdkyn4Nix`** is enabled at:
 `https://digitalcardbox-app-test.rcummings71300.workers.dev/api/billing/stripe/webhook`.
@@ -105,4 +105,81 @@ Verification on the deployed UAT Worker:
 
 The signature probe used an unsupported, clearly labelled `dcb.configuration_probe` event, which creates no purchase/entitlement and does not count as a Stripe-generated payment event. It verifies the deployed HMAC/replay/mode boundary, **not actual Stripe-origin notification delivery or a paid/refunded transaction**. The fictional test buyer/checkout remain in sandbox history; the private card draft was revoked. Its unpaid provider Checkout Session remains open until normal expiry; no checkout capability URL is published here. A documented reserved operator login attempt was rejected, so that diagnostic was not used and authentication policy was not changed.
 
-The already deployed checkout returned `payment_method_types=["card"]`. Apple Pay remains subject to device eligibility under card checkout, Google Pay is still off in DEV/UAT, and account-level Amazon Pay activation does not change that old deployed session configuration. The prepared stable DEV/UAT Amazon flags and separate PayPal flows still require the reviewed application release and UAT acceptance. No PROD live-mode context is exposed, and the customer PROD API/webhook URLs still return 404. No actual payment, refund, live traffic or application code release was performed during this verification.
+Before the release, the deployed checkout returned `payment_method_types=["card"]`. Apple Pay remains subject to device eligibility under card checkout, Google Pay is still off in DEV/UAT, and account-level Amazon Pay activation does not change that old deployed session configuration. The prepared stable DEV/UAT Amazon flags and separate PayPal flows still require the reviewed application release and UAT acceptance. No PROD live-mode context is exposed, and the customer PROD API/webhook URLs still return 404. That initial configuration-only verification performed no payment, refund, live traffic or code release. The later hosted release results below supersede its deployment/card-acceptance status.
+
+
+## Hosted release verification — 8 December 2026
+
+The owner authorized DEV then UAT under [ADR 0022](../adr/0022-dev-uat-payment-release.md). Master/PROD was not promoted. Existing SQLite Durable Object identities and field keys were retained; no PostgreSQL data cutover or real SMS activation occurred.
+
+| Release | Checked source and successful deployment |
+| --- | --- |
+| DEV dependency/payment | [#120](https://github.com/rcummings713/digitalcardbox-app/pull/120), [#121](https://github.com/rcummings713/digitalcardbox-app/pull/121); [payment deployment 48226688105](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48226688105) |
+| Refund correction | [#123](https://github.com/rcummings713/digitalcardbox-app/pull/123); [full checks 48228246564](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48228246564); [DEV deployment 48228952799](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48228952799), commit `39c8787337bfdd6f6338d7bac5435e72b69a0563` |
+| UAT promotion | [#122](https://github.com/rcummings713/digitalcardbox-app/pull/122); [promotion checks 48228961120](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48228961120); [TEST deployment 48229959820](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48229959820), commit `cc0818f75830fee988c5db4abd272e260aeb3a76` |
+
+Full CI covered the build, API, PostgreSQL 17, native Worker, customer/accessibility and connected browser suites, dependency audit, secret scan and deployment planning. The focused refund regression suite passed 38 billing/standalone tests. A fresh deployment-job assembly also generated successful DEV/TEST dry-run bundles; backend generation now happens inside the deployment job.
+
+| Hosted check | Result |
+| --- | --- |
+| Public DEV/UAT API | Both return HTTP 200, sandbox billing enabled and all five method labels. PayPal is disabled; Google Pay's application `configured` value is not evidence of provider activation. |
+| Fresh Stripe session configuration | Both sandboxes return card/Amazon Pay in new hosted sessions; no wallet payment is inferred from that list. |
+| DEV card payment | Cashless $4.99 test payment; application return held, stored entitlement granted by actual Stripe notification; draft and note preserved, zero automatic recipient messages. |
+| DEV partial/full refunds | $2.00 successful refund retained entitlement; remaining $2.99 revoked it, with total $4.99. Actual refund-created/updated notifications delivered with zero pending webhooks; note preserved. |
+| UAT migration preservation | The unpaid order, private session, original note and Stripe reference created before promotion survived migration and subsequently completed payment/refund. |
+| UAT card/Send/privacy | Actual $4.99 payment notification granted entitlement without automatic Send. Missing confirmation was rejected; explicit confirmation queued exactly one reserved test-outbox recipient message and no real SMS. Recipient view omitted contact/order data. |
+| UAT full refund | Actual $4.99 refund and both notifications passed; premium access removed while the free private card/note remained accessible. |
+| Fresh UAT return | A second, fresh card/Amazon-configured checkout completed a test card payment and normal browser return, then a full refund with zero pending notifications. The earlier retained checkout showed a provider connection error before Stripe confirmed payment; the fresh retest passed. |
+| Cleanup | All successful diagnostic charges fully refunded and all diagnostic cards revoked. Private capability URLs/cookies are not published. One extra method-only checkout remains unpaid until provider expiry, with its app card revoked. |
+| PROD | Customer `https://thedigitalcardbox.com/api/config` still HTTP 404; no live context, live charge or production deployment claimed. |
+
+Provider trace IDs (sandbox history only; no private checkout URL):
+
+- DEV order `53c9d74d-5b58-47e5-8a44-5404410caab7`, payment `pi_3UkccdKv3LwCqCu42r9q16QF`, refunds `re_3UkccdKv3LwCqCu42JE76mnz` / `re_3UkccdKv3LwCqCu42Wrsd5Kh`.
+- Preserved UAT order `c95f861f-2ffa-41ec-8c73-1a49dc359fdf`, payment `pi_3Ukcoj3TfVCV41dt0BCx8Yvt`, refund `re_3Ukcoj3TfVCV41dt0M7YUGG6`.
+- Fresh UAT order `6e7c0670-2ac6-4774-9e64-419fc6392d52`, payment `pi_3Ukcsb3TfVCV41dt0ikfNG4I`, refund `re_3Ukcsb3TfVCV41dt03AVtjaV`.
+
+The initial DEV diagnostic exposed a real bug: Refund API objects omit `livemode`. #123 accepts their actual shape while preserving signed-event and authoritative-session mode, amount/currency, original payment reference and terminal state checks. Dispute mode remains required and explicit conflicting fields remain rejected. Earlier fixtures incorrectly supplied this field; regression fixtures now omit it. Stripe fully refunded the initial diagnostic and its card is revoked. Its historical failed test events `evt_3UkcKZKv3LwCqCu41kkvq2q1` and `evt_3UkcKZKv3LwCqCu41mi3D2Jh` were still pending at the last read; allow provider retry or resend them to the existing DEV endpoint. Repeated post-fix DEV/UAT notifications delivered successfully.
+
+**Owner work remains:** create the separate DEV/UAT PayPal sandbox REST apps (neither exists yet), register their eight-event webhooks and install the four private values; activate/confirm Google Pay in both Stripe sandboxes; exercise Apple Pay/Google Pay/Amazon Pay on eligible devices; complete remaining product acceptance and owner sign-off. No real wallet login or transfer was attempted. PROD remains subject to its separate live onboarding, endpoint, identity, media, recovery, security and approval gates.
+
+
+## Initial Stripe-only launch request — 9 December 2026
+
+The owner deferred PayPal product checkout and requested immediate legitimate PROD card/wallet purchases. PayPal setup is removed from current launch requirements. All four plugin links were checked again: DEV, duplicate DEV, dedicated UAT and default Test mode still report livemode=false; no live account context is available. DEV/UAT account-owned cards/Apple Pay/Amazon Pay are on and Google Pay is off. The plugin still exposes only reads for payment-method configurations. Connect the actual activated live account and enable Google Pay through the matching Dashboard settings; never send private keys in chat.
+
+PROD Supabase is ACTIVE_HEALTHY on PostgreSQL 17 and migration 5, but a fresh read confirms dcb_runtime is absent and platform.deployment_metadata has zero records (no auth issuer or recovery acceptance). The private local postgres.json is absent; existing keys.env was detected without reading or changing it. The customer API returned 404 at the last HTTP check. Production runtime, domain, identity/media/recovery, live credentials/prices/webhook and verified wallet activation remain required. Live Amazon Pay has not been verified, so its PROD flag has not been enabled. Automatic approval review failed on a usage limit; blocked changes were not executed or retried through an alternative tool. The isolated preparation docs are updated locally; publishing and the reconciled main-checkout guide sync remain pending.
+
+
+## Live Stripe preparation verified — 9 December 2026
+
+The owner added the actual live context through the **Stripe** connection: `acct_1UZwDn34ZfXpgY0v`, `livemode=true`, display name **TheDigitalCardBox**. The same account ID also has a separate default Test mode context; always select the explicit mode. DEV/UAT sandbox accounts and their keys are retained. Live account checks report United States/USD, charges/payouts enabled and details submitted, with no currently/past-due or pending-verification fields. Stripe nevertheless reports `invalid_url_website_incomplete_under_construction` for its business website, currently `http://thedigitalcardbox.com/`; completing the real customer site remains necessary.
+
+After the owner enabled Google Pay in each account, all four methods (card, Apple Pay, Google Pay, Amazon Pay) read back available/on in these account-owned defaults:
+
+| Environment | Account / mode | Default configuration |
+| --- | --- | --- |
+| DEV | `acct_1UZj9hKv3LwCqCu4` / sandbox | `pmc_1UZjAHKv3LwCqCu4zx2BBFHo` |
+| UAT | `acct_1UkbKi3TfVCV41dt` / sandbox | `pmc_1UkbKu3TfVCV41dtFFNWh68j` |
+| PROD | `acct_1UZwDn34ZfXpgY0v` / live | `pmc_1UZwEJ34ZfXpgY0vmQvi7AKD` |
+
+The initial catalogue request was rejected by automatic approval review because it needed explicit approval of persistent live prices/tax behavior and the backend/domain was not ready. The owner then explicitly approved **tax-exclusive live prices matching DEV/UAT, while backend work continues**. The same configuration was submitted and successfully created, then read back verified. No live payment, subscription, tax-calculation setting or Payment Link was created.
+
+| Setting | Live Price ID | Product ID | One-time USD |
+| --- | --- | --- | --- |
+| `STRIPE_PRICE_PREMIUM_CARD` | `price_1UkdJp34ZfXpgY0vpTgBiCvr` | `prod_dcb_prod_premium_card_v1` | $4.99 |
+| `STRIPE_PRICE_BOOK_SMALL` | `price_1UkdJu34ZfXpgY0vExDi0vrH` | `prod_dcb_prod_book_small_v1` | $15 |
+| `STRIPE_PRICE_BOOK_MEDIUM` | `price_1UkdJy34ZfXpgY0vb3oBfilv` | `prod_dcb_prod_book_medium_v1` | $30 |
+| `STRIPE_PRICE_BOOK_LARGE` | `price_1UkdK134ZfXpgY0vsgTIXaOg` | `prod_dcb_prod_book_large_v1` | $79 |
+
+All products/prices are active, live, USD, per-unit, one-time, `tax_behavior=exclusive`, with unique `dcb_prod_<product>_usd_v1` lookup keys and PROD metadata. All four IDs are installed through `wrangler secret bulk --config wrangler.jsonc --env prod` on existing **digitalcardbox-app**, omitting a name override. No existing resource was replaced. PROD `SUPABASE_URL` and its existing modern publishable key were installed through masked prompts; no key value was printed or committed, and recovery key bindings remain present.
+
+Tracked PROD configuration now prepares `STRIPE_MODE=live` and `STRIPE_AMAZON_PAY_ENABLED=true`, after account activation was verified. DEV/UAT remain sandbox and preview flags are unchanged. `DCB_LIVE_PAYMENTS_ENABLED` / customer data gates remain closed; this source change has not been deployed to PROD. Build, nine existing production-mode/deployment tests and configuration-isolation checks pass.
+
+### Private owner steps now pending
+
+1. In live Stripe, create restricted key **TheDigitalCardBox PROD website**: Prices Read, Checkout Sessions Write, Customers Write, Payment Intents Read, Refunds Write, Disputes Read, and Webhook Endpoints Read for diagnostics. In Mac Terminal from the preparation checkout and Node 22, run `npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.jsonc --env prod`; paste the live key only into its private prompt.
+2. Run `node scripts/postgres-admin.mjs configure --project-url https://zkvccrybafxvnyxuocja.supabase.co --environment prod` and provide the administrator connection only in the hidden prompt. The direct connection or session pooler must use port 5432. No private database configuration, runtime role or deployment metadata exists yet; preserve the existing recovery keys.
+3. Activate R2 through the Cloudflare Dashboard. The API returned code 10042, explicitly requiring dashboard activation; no buckets were created or billing terms accepted automatically. Review [Cloudflare R2 activation](https://developers.cloudflare.com/r2/get-started/) and [usage pricing](https://developers.cloudflare.com/r2/pricing/).
+
+Cloudflare Hyperdrive listing did not contain `digitalcardbox-prod-postgres`. The current production Worker `/api/config` returns HTML/static UI; the customer domain `/api/config` returns 404. Public DNS still uses ns45/ns46.domaincontrol.com and parked A records 13.248.213.45/76.223.67.189, with Microsoft 365 MX routing. Complete the approved backend/storage/identity/recovery and domain connection, preserving mail, before activation. Register the eight-event live webhook and install its signing secret only after that endpoint is ready; none exists yet. Real live purchase/refund and individual wallet/device acceptance are still pending. PayPal remains deferred.

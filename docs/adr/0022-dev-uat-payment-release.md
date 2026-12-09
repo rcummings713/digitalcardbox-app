@@ -1,6 +1,6 @@
 # ADR 0022 — Promote payment services through DEV and UAT
 
-Date: 8 December 2026. Status: owner authorized nonproduction release; deployment verification in progress.
+Date: 8 December 2026. Status: DEV/UAT released and hosted card payment/refund acceptance verified; remaining provider/device/PROD gates open.
 
 ## Decision
 
@@ -27,3 +27,22 @@ PROD still lacks exposed live-mode account access, customer-domain API connectiv
 DEV payment release #121 passed the complete pipeline and a real cashless $4.99 Stripe sandbox payment. The application return was held while the stored draft independently acquired entitlement through Stripe's completed-session webhook; explicit Send remained mandatory and no recipient text was queued. The full sandbox refund succeeded in Stripe, exposing a rejected adjustment: actual Refund API objects omit `livemode`, unlike Checkout Sessions, signed event envelopes and disputes. Earlier fixture refunds incorrectly supplied that property.
 
 Before UAT promotion, correct both adjustment-webhook and standalone operator-refund validation to accept the provider's actual Refund shape. Retain signature/envelope mode, authenticated provider API, authoritative session mode, original payment reference, amount/currency and terminal entitlement checks. Explicit conflicting mode fields remain rejected, and disputes still require their mode field. Use provider-shaped fixtures without `livemode` for event partial/full refunds, standalone notification and operator refunds. Repeat hosted refund acceptance after the checked DEV fix, then promote DEV to UAT. This changes no pricing, processor, persistence identity or PROD gate. The owner confirmed neither DEV nor UAT PayPal REST app exists; those paths remain disabled pending separate private setup.
+
+
+## Release evidence
+
+Dependency #120, payments #121 and refund correction #123 are merged and deployed to DEV at `39c8787337bfdd6f6338d7bac5435e72b69a0563`. Promotion #122 is merged/deployed to TEST at `cc0818f75830fee988c5db4abd272e260aeb3a76`. Both full release pipelines passed. DEV actual card payment and partial/full refund notifications passed; UAT preserved the pre-release private order/note and completed actual payment, explicit outbox Send and full refund with recipient privacy/note preservation. A fresh UAT checkout also completed normal browser return and full refund. All successful diagnostic charges are fully refunded and cards revoked; no real funds/SMS. Historical initial DEV failed test notifications remain a retry item, while all post-fix receipt checks have zero pending webhooks.
+
+Amazon flags are deployed and both fresh sandbox session configurations include card/Amazon Pay. Separate PayPal apps do not exist yet and PayPal stays disabled. Google Pay provider activation, individual wallet/device and remaining product/owner acceptance remain open; the public configuration list is not wallet acceptance. PROD's customer API remains 404 and no live context/deployment is claimed. See STRIPE_ENVIRONMENT_STATUS.md for pipeline links, provider trace IDs and precise limits.
+
+
+## Owner steering — 9 December 2026
+
+The owner now explicitly requests live PROD Stripe purchases and defers PayPal. The previous nonproduction-only authorization is superseded for the requested Stripe launch, subject to the existing production architecture and deployment controls. No PayPal app setup is required for that launch. Current checks still expose only sandbox Stripe contexts; PROD Supabase is healthy at migration 5 but has no dcb_runtime role or deployment metadata, and private postgres.json is absent. Connect the actual live Stripe account and finish the approved PostgreSQL/Hyperdrive/media/identity/domain/recovery setup before opening intake/live purchases. Google Pay remains off in both sandbox account-owned configurations; its activation needs Dashboard access because the plugin exposes read operations only. Automatic approval review also reported a usage-limit failure, so affected publishing/deployment actions cannot be bypassed. No production switch, real charge, key rotation or data reset was performed.
+
+
+## Live configuration progress — 9 December 2026
+
+Live TheDigitalCardBox access is now verified with charges/payouts enabled. Owner-enabled Google Pay and existing cards/Apple Pay/Amazon Pay read back on in all three matching account-owned configurations. After explicit owner approval, created the four one-time tax-exclusive USD live prices and installed their IDs on the existing PROD Worker. Also privately installed the PROD Supabase URL/publishable key; existing recovery keys remain. No tax calculation or real charge was enabled. Prepare PROD Stripe live mode and Amazon flag in source, retaining closed intake/live-purchase gates and all DEV/UAT isolation. This supersedes earlier missing-live-context/Google-Pay-off observations.
+
+Private live API key/database configuration, R2 dashboard activation, Hyperdrive/runtime/domain, identity/SMS/recovery and actual live/device acceptance remain pending. R2 explicitly requires account activation; no automatic billing agreement was made. The customer API remains 404 and the underlying Worker still serves static HTML. Register the real signed live endpoint after backend readiness, not against the parked domain. Exact account/configuration/Price IDs and validation are in STRIPE_ENVIRONMENT_STATUS.md.

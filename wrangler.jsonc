@@ -122,6 +122,8 @@
       },
       "vars": {
         "DCB_ENV": "prod",
+        "STRIPE_MODE": "live",
+        "STRIPE_AMAZON_PAY_ENABLED": "true",
         "DCB_AUTH_ORIGIN": "https://thedigitalcardbox.com",
         "BILLING_RETURN_ORIGIN": "https://thedigitalcardbox.com",
         "DCB_SMS_PUBLIC_ORIGIN": "https://thedigitalcardbox.com",

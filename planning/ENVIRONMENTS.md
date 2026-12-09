@@ -92,3 +92,13 @@ The owner selected `https://thedigitalcardbox.com`. [Domain connection instructi
 ## 8 December 2026 payment release authorization
 
 The owner authorized proceeding with the prepared payment services in DEV/UAT. Promote dependency PR #120 and payment PR #121 through checked DEV, then TEST/develop; master/PROD activation is unchanged. The deployment job now regenerates ignored backend modules from the checked commit, fixing the earlier missing-module preview failure without expanding Cloudflare scopes. Preserve the frontend artifact and existing namespaces/keys. [Release decision and acceptance limits](../docs/adr/0022-dev-uat-payment-release.md).
+
+
+## DEV/UAT payment deployment verified — 8 December 2026
+
+DEV at `39c8787337bfdd6f6338d7bac5435e72b69a0563` and TEST at `cc0818f75830fee988c5db4abd272e260aeb3a76` are deployed through successful checked pipelines. DEV actual card payment/partial/full refunds and UAT retained-order payment, explicit outbox Send, privacy, full refund and fresh browser return passed. Existing namespaces, field keys and private notes were preserved. Stable Amazon flags are deployed; PayPal remains disabled pending owner-created apps, Google Pay provider activation and wallet/device acceptance remain open. PROD is unchanged and gated. [Detailed release evidence](../docs/specs/STRIPE_ENVIRONMENT_STATUS.md#hosted-release-verification--8-december-2026).
+
+
+## Live Stripe preparation — 9 December 2026
+
+The owner deferred PayPal and authorized a Stripe live launch. Live account charges/payouts and all four requested methods are verified; Google Pay is now on in DEV/UAT/PROD. Approved tax-exclusive live prices and PROD Supabase bindings are installed on the existing PROD Worker. Source prepares PROD Stripe live mode/Amazon only; purchase/intake gates remain closed and DEV/UAT stay sandbox. Private live API key/database configuration, R2 Dashboard activation, Hyperdrive/runtime/domain, identity/SMS/recovery, signed live endpoint and real live/device acceptance remain. Customer DNS is still parked; preserve Microsoft 365 mail when connecting the domain. No PROD code merge/deploy or real charge is claimed. See STRIPE_ENVIRONMENT_STATUS.md.

@@ -1,5 +1,7 @@
 # DEV payment-provider setup
 
+**Current release scope — 9 December 2026:** the owner deferred PayPal product checkout. Deliver Stripe credit cards, Apple Pay, Google Pay and Amazon Pay in DEV/UAT sandbox mode and real live mode on customer PROD. PayPal account/app registration is not a prerequisite for this Stripe release. PayPal purchases remain disabled without credentials. Live Stripe access and account method activation are verified; backend/domain configuration and verified live purchase acceptance remain pending.
+
 [Environment overview](PAYMENT_PROVIDER_SETUP.md) · [UAT](PAYMENT_PROVIDER_SETUP_UAT.md) · [PROD](PAYMENT_PROVIDER_SETUP_PROD.md)
 
 Reorganized 5 December 2026; individual method instructions expanded 7 December 2026. This guide applies to the stable DEV Worker only. Every requested purchase and gift method has its own instructions below.
@@ -19,19 +21,25 @@ The owner confirmed **United States** as the business's payment-processing count
 
 Enter provider passwords, identity documents, bank information and card details only inside that provider's website/app. Keep API secrets in server secret bindings, outside chat, screenshots, Git and `VITE_*` values. A readiness flag only checks configuration; a completed sandbox purchase is separate evidence.
 
-## Implementation and deployed readiness — 8 December 2026
+## Implementation and deployed readiness — 9 December 2026
 
-The prepared release now supports the requested methods across event cards/books **and standalone cards**: credit cards, eligible Apple Pay/Google Pay, opt-in Amazon Pay, and separate PayPal purchases; external gifts support PayPal/Venmo/Cash App/Zelle. See [ADR 0021](../adr/0021-payment-environments-and-standalone.md). Standalone PayPal still requires explicit authorized capture and then explicit Send. These are code capabilities, not completed provider activation.
+The current launch uses Stripe **credit cards, Apple Pay, Google Pay and Amazon Pay**. PayPal product checkout is deferred and is not a launch prerequisite. DEV/UAT remain sandbox-only; PROD is being prepared for legitimate live purchases.
 
-| Environment | Observed deployed API | Remaining provider/release work |
+| Environment | Verified setup and release | Remaining work |
 | --- | --- | --- |
-| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
-| UAT / TEST | Connected sandbox Stripe billing configured/enabled; signed endpoint and website-created unpaid checkout checked | Enable Google Pay; release prepared Amazon/PayPal code/configuration; complete actual Stripe delivery, payment/refund/device acceptance and PayPal setup |
-| PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
+| DEV | Payment/refund release deployed; all four Stripe methods available/on; actual card payment and partial/full refund passed | Individual wallet/device and remaining product acceptance |
+| UAT / TEST | Payment release deployed; all four Stripe methods available/on; retained-order payment/refund, explicit outbox Send/privacy and fresh browser return passed | Individual wallet/device, remaining product and owner acceptance |
+| PROD | Live US Stripe account connected, charges/payouts enabled; all four methods available/on; four approved live prices created and installed; PROD Supabase URL/publishable key installed | Private live API key and database configuration; R2 activation/Hyperdrive/runtime; customer domain; verified webhook, recovery/identity/SMS and live acceptance |
 
-PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
+The owner enabled Google Pay in all three matching accounts, and the agent read back each account-owned configuration: cards/Apple Pay/Google Pay/Amazon Pay are available and on. Each wallet still requires its own eligible-device payment/refund check; an application method label or account switch is not a completed purchase.
 
-The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. The owner confirmed that account ending `XpgY0v` is the default **Test mode** environment and explicitly chose a new general **TheDigitalCardBox UAT** sandbox instead. The new **TheDigitalCardBox UAT** sandbox (`acct_1UkbKi3TfVCV41dt`) is now connected; its four products/prices are created and the Price IDs are installed on the UAT Worker. The owner’s private API key and the new UAT signing secret are installed; its eight-event webhook is registered, and website-created unpaid checkout/signature checks pass. Actual Stripe-delivered events, paid/refunded/device acceptance and the reviewed feature release remain pending. No live-mode context is exposed yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). The API key was installed privately by the owner; the new UAT signing secret was installed directly through Wrangler’s masked prompt without printing it. The UAT resources and configuration bindings are recorded; no application code release or live charge was performed. Separate PayPal REST apps remain required.
+The owner explicitly approved the four **one-time, tax-exclusive USD prices** ($4.99/$15/$30/$79) while backend setup continues. They are created in the live account and their IDs are installed on the existing PROD Worker. This records price tax behavior; no automatic tax calculation or real charge was enabled. Source prepares PROD Stripe live mode and its Amazon flag after verified activation, with customer-intake/live-purchase switches still closed. PayPal stays disabled.
+
+PROD Supabase is healthy at migration 5 but the restricted runtime login and deployment metadata are still absent; private `postgres.json` is required. Cloudflare reports R2 is not activated and no expected Hyperdrive configuration exists. The production Worker still serves the static UI, the customer API returns 404, and the domain remains on its registrar nameservers/parked website records. Existing Microsoft 365 mail records must be preserved during DNS cutover. The live webhook will be registered after the correct backend endpoint is ready.
+
+**Owner inputs pending:** install the live restricted Stripe API key through Wrangler's private prompt; save the PROD administrator connection through `postgres-admin.mjs configure`; activate R2 in Cloudflare after reviewing its billing terms. Do not send credentials or billing details in chat. The remaining runtime/domain/recovery work follows those prerequisites. See [the live Stripe record and identifiers](STRIPE_ENVIRONMENT_STATUS.md#live-stripe-preparation-verified--9-december-2026), [database setup](POSTGRES_PRODUCTION_SETUP.md), [domain setup](PRODUCTION_DOMAIN_SETUP.md) and [release decision](../adr/0022-dev-uat-payment-release.md).
+
+DEV/UAT acceptance exposed and fixed the actual Stripe Refund shape (`livemode` is absent). Repeated payment/refund receipts delivered with zero pending webhooks, notes and private scopes were preserved, and explicit Send remained enforced. All successful diagnostic charges were fully refunded and cards revoked; no real money or SMS was used. Historical initial DEV failed test notifications await provider retry/resend. Full evidence remains in the Stripe record.
 
 ## DEV target and work checklist
 
@@ -48,7 +56,7 @@ The checkout source includes the requested methods. Its presence in this checkou
 
 **Owner — complete or verify:**
 
-- [ ] Select the business's DEV Stripe sandbox; verify its four fixed USD prices and eight-event webhook using sections 2–3 below and PRODUCT_CHECKOUT.md.
+- [x] DEV Stripe sandbox, four fixed USD prices and eight-event webhook verified; retain existing resources.
 - [ ] Enable/check Apple Pay and Google Pay; activate Amazon Pay where eligible before requesting the application flag.
 - [ ] Create or verify the DEV PayPal sandbox app, US Business seller, separate Personal buyer and eight-event webhook in section 4.
 - [ ] Install the six Stripe and four PayPal values privately on the main DEV Worker using the commands below and in the linked Stripe guide; confirm the correct Worker before each prompt.
@@ -56,7 +64,7 @@ The checkout source includes the requested methods. Its presence in this checkou
 
 **Developer — complete or verify:**
 
-- [ ] Release the payment changes through the existing `dev` pipeline, preserving DEV data, namespace and encryption key.
+- [x] Release the payment changes through the existing `dev` pipeline, preserving DEV data, namespace and encryption key. Evidence: Stripe environment record.
 - [ ] Set the Amazon Pay flag only after the owner's activation. Verify the stable return origin and `/api/config` readiness.
 - [ ] Verify signed deliveries reach DEV's database and that pending/cancel/forged-return, refund, dispute and duplicate-event handling pass.
 - [ ] Keep new feature previews separate: their URLs, secrets, webhook destinations and records do not automatically match stable DEV. Do not register the stable DEV webhook against a feature preview's order store.
@@ -139,6 +147,8 @@ The current Apple Pay/Google Pay buttons are on Stripe's hosted page. If they ar
 Apple Pay and Google Pay remain card wallets. Amazon Pay has its own allowed method. The website's methods list describes configured support; Stripe decides which buttons a particular customer can use.
 
 ## 4. Register PayPal product checkout
+
+Deferred for the current release. Keep these steps as future reference; they do not block Stripe card/wallet launch.
 
 The app uses direct PayPal for purchases, separate from any host's PayPal.Me gift profile. A US Stripe account cannot enable Stripe's European-only PayPal method. This direct integration also avoids requiring that Stripe-specific eligibility. [Stripe PayPal business locations](https://docs.stripe.com/payments/paypal).
 
