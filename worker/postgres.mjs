@@ -4,6 +4,7 @@ import { authorizedOperations, configuredKey } from "./environment.mjs";
 import { freshRead } from "../server/postgres/sql.mjs";
 import { inspectStripeSetup } from "../server/postgres-runtime/billing-setup.mjs";
 import { supportedEvents } from "../server/postgres-runtime/billing-service.mjs";
+import { recoveryStatus } from "../server/postgres/recovery.mjs";
 
 function unavailable() {
   return Response.json(
@@ -106,6 +107,7 @@ export async function postgresFetch(request, env) {
   let runtime;
   try {
     runtime = await context(env);
+    const recovery = recoveryStatus(env, runtime.deployment, runtime.schemaManifestDigest);
     if (operations) {
       if (path === "/api/operations/billing/check" && request.method === "GET")
         return Response.json(
@@ -125,19 +127,17 @@ export async function postgresFetch(request, env) {
           driver: "postgres",
           schemaVersion: Number(version),
           privateArtwork: !!env.MEDIA,
-          intakeEnabled: !!ready,
+          intakeEnabled: !!ready && recovery.ready,
           recoveryVerifiedAt: runtime.deployment.recovery_verified_at || null,
+          recoveryProfile: recovery.profile,
+          recoveryReady: recovery.ready,
+          recoveryCoverage: recovery.coverage,
+          pilotRecoveryVerifiedAt: recovery.profile === "free_pilot" ? recovery.verifiedAt : null,
         },
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    const recoveryTime = Date.parse(runtime.deployment.recovery_verified_at);
-    if (
-      !callback &&
-      (!Number.isFinite(recoveryTime) ||
-        recoveryTime > Date.now() + 60000 ||
-        Date.now() - recoveryTime > 31 * 86400000)
-    )
+    if (!callback && !recovery.ready)
       return request.method === "GET" &&
         ["/api/config", "/api/session"].includes(path)
         ? pendingConfiguration(env, path)

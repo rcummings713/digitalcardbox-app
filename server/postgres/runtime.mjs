@@ -11,6 +11,7 @@ import { PostgresDatabase } from "./database.mjs";
 import { PrivateArtwork } from "./artwork.mjs";
 import { migrations } from "../postgres-runtime/schema-manifest.mjs";
 import { PostgresRateLimiter } from "./rate-limit.mjs";
+import { manifestDigest } from "./recovery.mjs";
 
 export async function postgresRuntime(
   pool,
@@ -98,5 +99,5 @@ export async function postgresRuntime(
       },
     },
   });
-  return { repo, db, handler, direct, auth, billing, media, deployment, limiter };
+  return { repo, db, handler, direct, auth, billing, media, deployment, limiter, schemaManifestDigest: manifestDigest(migrations) };
 }

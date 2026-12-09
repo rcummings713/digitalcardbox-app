@@ -1,5 +1,22 @@
 # Authentication and external gift rules
 
+
+## Owner free-tier verification stage — 9 December 2026
+
+The owner explicitly chose Supabase Free while verifying PROD, deferring paid
+upgrades until the app works and real users arrive. [ADR 0023](../adr/0023-free-tier-production-recovery.md)
+supersedes the paid managed-backup prerequisite for this stage. A separate
+`free_pilot` mode requires an authenticated recent application-database restore
+receipt bound to the PROD project, field key and migration manifest; it never
+fills full `recovery_verified_at`. The actual 41-table PROD export/isolated local
+PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
+unchanged. Auth/media/deletion-aware full recovery and scheduled independent
+exports remain unverified. Preserve keys, data, authorization, fixed live
+prices, signed callbacks, explicit Send and the owner's deployment approval.
+Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
+Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
+
+
 5 December 2026 production persistence update: private PostgreSQL module schemas, a non-DDL restricted runtime role, stable external field keys, uncacheable private reads and encrypted R2 artwork replace the planned SQLite production adapter. Browser roles have no schema access; existing server tenant/link checks remain mandatory. Full actor RLS, immutable destination history, operator MFA and erasure/recovery acceptance remain open. See [ADR 0019](../adr/0019-production-postgresql.md) and [recovery](BACKUP_RECOVERY.md). Gift transfers remain with external providers.
 
 4 December guarded release: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) adds isolated TEST/PROD storage, externally held production field/backup keys, encrypted R2 backups and a native-runtime restore rehearsal. PROD disables review sessions/seeded operator APIs. Explicit live Stripe mode is accepted only in PROD and validates live price/session/event/refund mode in addition to existing signature/scope/amount checks. Real identity/provider acceptance, MFA/step-up, durable destination alerts, erasure/tombstone recovery and public-launch gates remain open. [Production setup](PRODUCTION_SETUP.md) distinguishes deployment from public intake.
