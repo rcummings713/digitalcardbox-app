@@ -24,7 +24,7 @@ PROD Supabase is healthy at migration 5 but the restricted runtime login and dep
 
 **Owner inputs pending:** install the live restricted Stripe API key through Wrangler's private prompt; save the PROD administrator connection through `postgres-admin.mjs configure`; activate R2 in Cloudflare after reviewing its billing terms. Do not send credentials or billing details in chat. The remaining runtime/domain/recovery work follows those prerequisites. See [the live Stripe record and identifiers](STRIPE_ENVIRONMENT_STATUS.md#live-stripe-preparation-verified--9-december-2026), [database setup](POSTGRES_PRODUCTION_SETUP.md), [domain setup](PRODUCTION_DOMAIN_SETUP.md) and [release decision](../adr/0022-dev-uat-payment-release.md).
 
-DEV/UAT acceptance exposed and fixed the actual Stripe Refund shape (`livemode` is absent). Repeated payment/refund receipts delivered with zero pending webhooks, notes and private scopes were preserved, and explicit Send remained enforced. All successful diagnostic charges were fully refunded and cards revoked; no real money or SMS was used. Historical initial DEV failed test notifications await provider retry/resend. Full evidence remains in the Stripe record.
+DEV/UAT acceptance exposed and fixed the actual Stripe Refund shape (`livemode` is absent). Repeated payment/refund receipts delivered with zero pending webhooks, notes and private scopes were preserved, and explicit Send remained enforced. All successful diagnostic charges were fully refunded and cards revoked; no real money or SMS was used. Historical initial DEV failed test notifications retried successfully; both show zero pending deliveries on 9 December. Full evidence remains in the Stripe record.
 
 ## Current status and target
 
