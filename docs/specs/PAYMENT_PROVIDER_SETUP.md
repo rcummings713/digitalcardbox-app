@@ -73,3 +73,7 @@ Create the missing [UAT and PROD Supabase projects](SUPABASE_UAT_PROD_SETUP.md),
 3. Complete the [PROD prerequisites and release approval](PAYMENT_PROVIDER_SETUP_PROD.md) before real sales.
 
 [Product checkout details](PRODUCT_CHECKOUT.md) · [Payment architecture](../adr/0016-payment-methods.md) · [Release acceptance](MVP_ACCEPTANCE.md)
+
+## DEV/UAT release authorized — 8 December 2026
+
+The owner asked to proceed with the remaining payment items. The checked package is being promoted through DEV and UAT under [ADR 0022](../adr/0022-dev-uat-payment-release.md), including the guarded PostgreSQL build dependency. Google Pay provider activation, private PayPal app configuration, actual completed provider/device acceptance and PROD launch remain separately pending. The deployment-job fix regenerates backend modules from the tested commit; it does not change data/key identities or open production gates.

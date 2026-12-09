@@ -88,3 +88,7 @@ Merge reviewed feature work into `dev` and push; GitHub Actions verifies and dep
 ## 7 December 2026 customer PROD domain
 
 The owner selected `https://thedigitalcardbox.com`. [Domain connection instructions](../docs/specs/PRODUCTION_DOMAIN_SETUP.md) cover authoritative DNS, existing mail records, the PROD Worker custom domain and coordinated identity/payment/SMS cutover. The existing production Worker hostname remains available for transition and protected operations; `.workers.dev` denotes Cloudflare infrastructure, not the DEV environment. DEV/TEST origins and all deployment approval/data-isolation gates remain unchanged. No DNS, account callback or deployment is changed by this preparation.
+
+## 8 December 2026 payment release authorization
+
+The owner authorized proceeding with the prepared payment services in DEV/UAT. Promote dependency PR #120 and payment PR #121 through checked DEV, then TEST/develop; master/PROD activation is unchanged. The deployment job now regenerates ignored backend modules from the checked commit, fixing the earlier missing-module preview failure without expanding Cloudflare scopes. Preserve the frontend artifact and existing namespaces/keys. [Release decision and acceptance limits](../docs/adr/0022-dev-uat-payment-release.md).
