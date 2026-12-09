@@ -1,28 +1,36 @@
 # Payment-provider setup by environment
 
+**Current release scope — 9 December 2026:** the owner deferred PayPal product checkout. Deliver Stripe credit cards, Apple Pay, Google Pay and Amazon Pay in DEV/UAT sandbox mode and real live mode on customer PROD. PayPal account/app registration is not a prerequisite for this Stripe release. PayPal purchases remain disabled without credentials. Live Stripe access and account method activation are verified; backend/domain configuration and verified live purchase acceptance remain pending.
+
 Updated 7 December 2026. The business's payment-processing country is **United States**; product prices use USD. “Apply Pay” means **Apple Pay**. Each environment guide now contains its own steps for all five purchase methods and all four external gift services.
 
 Choose the environment below. **UAT uses the existing TEST deployment**; its GitHub name remains `TEST` and its Wrangler name remains `test`. This documentation split does not create or rename an environment, deploy code, configure accounts or enable live payments.
 
 | Environment | Open its instructions | Current repository capability | What needs to happen |
 | --- | --- | --- | --- |
-| **DEV** | [DEV setup and checklist](PAYMENT_PROVIDER_SETUP_DEV.md) | Connected UI/API and sandbox checkout configuration | Deploy the payment changes to DEV, verify/install its provider settings and exercise the requested methods in sandbox |
-| **UAT / TEST** | [UAT setup and checklist](PAYMENT_PROVIDER_SETUP_UAT.md) | Connected backend prepared; UAT deployment/account acceptance pending | Developer deploys the isolated acceptance backend; owner prepares separate sandbox accounts/settings and then signs off acceptance |
+| **DEV** | [DEV setup and checklist](PAYMENT_PROVIDER_SETUP_DEV.md) | Payment services deployed; Stripe card payment and partial/full refund verified | Finish Google Pay activation, PayPal setup and separate wallet/product acceptance |
+| **UAT / TEST** | [UAT setup and checklist](PAYMENT_PROVIDER_SETUP_UAT.md) | Isolated connected payment backend deployed; Stripe payment/refund and explicit outbox delivery verified | Finish Google Pay activation, PayPal setup and owner/device acceptance |
 | **PROD** | [PROD preparation and release checklist](PAYMENT_PROVIDER_SETUP_PROD.md) | Guarded PostgreSQL/live-mode code prepared; activation pending | Complete hosted provisioning, remaining security/operations gates, prepare verified merchant accounts and approve the release |
 
-## Implementation and deployed readiness — 8 December 2026
+## Implementation and deployed readiness — 9 December 2026
 
-The prepared release now supports the requested methods across event cards/books **and standalone cards**: credit cards, eligible Apple Pay/Google Pay, opt-in Amazon Pay, and separate PayPal purchases; external gifts support PayPal/Venmo/Cash App/Zelle. See [ADR 0021](../adr/0021-payment-environments-and-standalone.md). Standalone PayPal still requires explicit authorized capture and then explicit Send. These are code capabilities, not completed provider activation.
+The current launch uses Stripe **credit cards, Apple Pay, Google Pay and Amazon Pay**. PayPal product checkout is deferred and is not a launch prerequisite. DEV/UAT remain sandbox-only; PROD is being prepared for legitimate live purchases.
 
-| Environment | Observed deployed API | Remaining provider/release work |
+| Environment | Verified setup and release | Remaining work |
 | --- | --- | --- |
-| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
-| UAT / TEST | Connected sandbox Stripe billing configured/enabled; signed endpoint and website-created unpaid checkout checked | Enable Google Pay; release prepared Amazon/PayPal code/configuration; complete actual Stripe delivery, payment/refund/device acceptance and PayPal setup |
-| PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
+| DEV | Payment/refund release deployed; all four Stripe methods available/on; actual card payment and partial/full refund passed | Individual wallet/device and remaining product acceptance |
+| UAT / TEST | Payment release deployed; all four Stripe methods available/on; retained-order payment/refund, explicit outbox Send/privacy and fresh browser return passed | Individual wallet/device, remaining product and owner acceptance |
+| PROD | Live US Stripe account connected, charges/payouts enabled; all four methods available/on; four approved live prices created and installed; PROD Supabase URL/publishable key installed | Private database configuration and runtime key validation; R2 activation/Hyperdrive/runtime; customer domain; verified webhook, recovery/identity/SMS and live acceptance |
 
-PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
+The owner enabled Google Pay in all three matching accounts, and the agent read back each account-owned configuration: cards/Apple Pay/Google Pay/Amazon Pay are available and on. Each wallet still requires its own eligible-device payment/refund check; an application method label or account switch is not a completed purchase.
 
-The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. The owner confirmed that account ending `XpgY0v` is the default **Test mode** environment and explicitly chose a new general **TheDigitalCardBox UAT** sandbox instead. The new **TheDigitalCardBox UAT** sandbox (`acct_1UkbKi3TfVCV41dt`) is now connected; its four products/prices are created and the Price IDs are installed on the UAT Worker. The owner’s private API key and the new UAT signing secret are installed; its eight-event webhook is registered, and website-created unpaid checkout/signature checks pass. Actual Stripe-delivered events, paid/refunded/device acceptance and the reviewed feature release remain pending. No live-mode context is exposed yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). The API key was installed privately by the owner; the new UAT signing secret was installed directly through Wrangler’s masked prompt without printing it. The UAT resources and configuration bindings are recorded; no application code release or live charge was performed. Separate PayPal REST apps remain required.
+The owner explicitly approved the four **one-time, tax-exclusive USD prices** ($4.99/$15/$30/$79) while backend setup continues. They are created in the live account and their IDs are installed on the existing PROD Worker. This records price tax behavior; no automatic tax calculation or real charge was enabled. Source prepares PROD Stripe live mode and its Amazon flag after verified activation, with customer-intake/live-purchase switches still closed. PayPal stays disabled.
+
+PROD Supabase is healthy at migration 5 but the restricted runtime login and deployment metadata are still absent; private `postgres.json` is required. Cloudflare reports R2 is not activated and no expected Hyperdrive configuration exists. The production Worker still serves the static UI, the customer API returns 404, and the domain remains on its registrar nameservers/parked website records. Existing Microsoft 365 mail records must be preserved during DNS cutover. The live webhook will be registered after the correct backend endpoint is ready.
+
+**Owner inputs pending:** the live Stripe key binding is now installed; runtime API validation awaits backend readiness. Save the PROD administrator connection through `postgres-admin.mjs configure`; activate R2 in Cloudflare after reviewing its billing terms. Do not send credentials or billing details in chat. The remaining runtime/domain/recovery work follows those prerequisites. See [the live Stripe record and identifiers](STRIPE_ENVIRONMENT_STATUS.md#live-stripe-preparation-verified--9-december-2026), [database setup](POSTGRES_PRODUCTION_SETUP.md), [domain setup](PRODUCTION_DOMAIN_SETUP.md) and [release decision](../adr/0022-dev-uat-payment-release.md).
+
+DEV/UAT acceptance exposed and fixed the actual Stripe Refund shape (`livemode` is absent). Repeated payment/refund receipts delivered with zero pending webhooks, notes and private scopes were preserved, and explicit Send remained enforced. All successful diagnostic charges were fully refunded and cards revoked; no real money or SMS was used. Historical initial DEV failed test notifications retried successfully; both show zero pending deliveries on 9 December. Full evidence remains in the Stripe record.
 
 ## Exact environment targets
 
@@ -66,7 +74,7 @@ Enter financial details and identity documents only in the provider's app/site. 
 
 ## Start here
 
-Create the missing [UAT and PROD Supabase projects](SUPABASE_UAT_PROD_SETUP.md), using one PROD project for both Auth and PostgreSQL.
+The PROD Supabase project and migrations 1–5 are already verified. Complete the remaining [UAT/PROD identity, runtime and recovery setup](SUPABASE_UAT_PROD_SETUP.md); retain one PROD project for Auth and PostgreSQL. UAT payment testing currently uses its isolated TEST SQLite runtime.
 
 1. Finish or verify [DEV setup](PAYMENT_PROVIDER_SETUP_DEV.md).
 2. Prepare the isolated [UAT / TEST environment](PAYMENT_PROVIDER_SETUP_UAT.md) and record owner acceptance.
@@ -76,4 +84,4 @@ Create the missing [UAT and PROD Supabase projects](SUPABASE_UAT_PROD_SETUP.md),
 
 ## DEV/UAT release authorized — 8 December 2026
 
-The owner asked to proceed with the remaining payment items. The checked package is being promoted through DEV and UAT under [ADR 0022](../adr/0022-dev-uat-payment-release.md), including the guarded PostgreSQL build dependency. Google Pay provider activation, private PayPal app configuration, actual completed provider/device acceptance and PROD launch remain separately pending. The deployment-job fix regenerates backend modules from the tested commit; it does not change data/key identities or open production gates.
+The owner asked to proceed with the remaining payment items. The checked package is deployed through DEV and UAT under [ADR 0022](../adr/0022-dev-uat-payment-release.md), including the guarded PostgreSQL build dependency. Google Pay provider activation, private PayPal app configuration, remaining wallet/product/device acceptance and PROD launch remain separately pending. The deployment-job fix regenerates backend modules from the tested commit; it does not change data/key identities or open production gates.

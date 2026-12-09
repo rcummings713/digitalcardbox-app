@@ -74,3 +74,11 @@ The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase S
 ## 8 December UAT Stripe configuration checks
 
 UAT’s four prices/private key/eight-event webhook/signing secret are installed. A website-created $4.99 checkout was verified unpaid in the correct sandbox; no grant or purchase/recipient text occurred and the private fixture draft was revoked. Synthetic nonfinancial HMAC, replay and wrong-mode boundary checks pass on the deployed endpoint. These do not establish actual Stripe-origin delivery, a completed payment/refund or device/wallet acceptance. The old deployed checkout is card-only; prepared Amazon/PayPal support still needs reviewed release and acceptance. [Configuration evidence and limits](STRIPE_ENVIRONMENT_STATUS.md).
+
+
+## 9 December 2026 Stripe live-launch scope
+
+The owner deferred PayPal product checkout and requested real customer purchases through Stripe credit cards, eligible Apple Pay/Google Pay and Amazon Pay on PROD. DEV/UAT retain their sandbox accounts; PayPal app registration/credentials are not a launch prerequisite. Existing live-mode, fixed-price, signed settlement/refund, explicit Send, private data/key, runtime/domain/identity and recovery requirements remain. Verify each wallet's live eligibility and device behavior; a configured method label is not a completed purchase. Do not represent a sandbox checkout, separate payment link or disabled customer API as working website sales. The owner will enter actual payment credentials only on the payment provider's hosted page.
+
+
+9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.
