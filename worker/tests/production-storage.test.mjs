@@ -53,7 +53,14 @@ test(
           ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v]),
         ],
         {
-          env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+          env: {
+            ...process.env,
+            WRANGLER_SEND_METRICS: "false",
+            // This retained SQLite fixture never queries Hyperdrive. Pin its
+            // emulator to an unreachable loopback origin, never the hosted DB.
+            CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE:
+              "postgresql://unused:unused@127.0.0.1:1/unused",
+          },
           stdio: ["ignore", "pipe", "pipe"],
         },
       );
