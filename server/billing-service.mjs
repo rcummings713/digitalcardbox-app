@@ -513,7 +513,10 @@ export class BillingService {
           if (
             value.payment_intent !== pi ||
             state.id !== object.id ||
-            state.livemode !== this.provider.liveMode ||
+            // Refund objects omit livemode. The signed event and authoritative
+            // Checkout Session enforce mode; disputes still require their field.
+            ((resource === "disputes" || state.livemode !== undefined) &&
+              state.livemode !== this.provider.liveMode) ||
             state.currency !== order.currency ||
             !Number.isInteger(state.amount) ||
             state.amount <= 0 ||
