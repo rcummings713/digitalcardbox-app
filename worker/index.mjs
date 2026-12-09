@@ -1,9 +1,12 @@
+import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
+import migration11 from "../server/migrations/011-direct-payment-methods.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
 import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.mjs";
 import { AuthService, authOptions } from "../server/auth-service.mjs";
 import migration7 from "../server/migrations/007-managed-accounts-card-drafts.sql";
+import migration9 from "../server/migrations/009-product-wallets.sql";
 import migration8 from "../server/migrations/008-recent-authentication.sql";
 import { BillingService, supportedEvents } from "../server/billing-service.mjs";
 import { inspectStripeSetup } from "../server/billing-setup.mjs";
@@ -82,7 +85,9 @@ export class ReviewStore extends DurableObject {
           migration6,
           migration7,
           migration8,
+          { version: 9, sql: migration9 },
           { version: 10, sql: migration10 },
+          { version: 11, sql: migration11 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -306,6 +311,10 @@ function store(env) {
 }
 export default {
   async scheduled(_event, env, ctx) {
+    if (env.DCB_ENV === "prod") {
+      ctx.waitUntil(postgresScheduled(env));
+      return;
+    }
     if (
       env.REVIEW &&
       env.BACKUPS &&
@@ -316,6 +325,12 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/")) {
+      const legacyProbe =
+        env.DCB_LOCAL_TEST === "true" &&
+        env.DCB_STORAGE_DRIVER === "legacy-test" &&
+        ["127.0.0.1", "localhost"].includes(new URL(request.url).hostname);
+      if (env.DCB_ENV === "prod" && !legacyProbe)
+        return postgresFetch(request, env);
       if (!["dev", "test", "prod"].includes(env.DCB_ENV) || !env.REVIEW)
         return unavailable();
       if (path.startsWith("/api/operations/")) {

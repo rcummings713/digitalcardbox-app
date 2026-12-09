@@ -113,15 +113,16 @@ export class BillingRepository {
       id,
     );
   }
-  newAttempt(orderId) {
+  newAttempt(orderId, provider = "stripe") {
     const id = randomUUID(),
       now = this.repo.now();
     this.repo.run(
-      "INSERT INTO billing_payment_attempts VALUES(?,?,'creating',NULL,NULL,NULL,?,?)",
+      "INSERT INTO billing_payment_attempts (id,order_id,state,created_at,updated_at,provider) VALUES(?,?,'creating',?,?,?)",
       id,
       orderId,
       now,
       now,
+      provider,
     );
     return this.attempt(orderId);
   }

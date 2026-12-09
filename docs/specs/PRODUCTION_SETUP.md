@@ -1,6 +1,6 @@
 # TheDigitalCardBox production setup
 
-4 December 2026 · [Release/storage decision](../adr/0018-environment-promotion-and-recovery.md).
+5 December 2026 · [PostgreSQL decision](../adr/0019-production-postgresql.md).
 
 This guide separates deploying code from opening customer intake. DEV is the
 connected integration site. This release promotes the same application to TEST
@@ -15,7 +15,7 @@ but customer actions remain unavailable.
 | --- | --- | --- |
 | DEV | `dev` / `digitalcardbox-app-dev` | https://digitalcardbox-app-dev.rcummings71300.workers.dev |
 | TEST | `develop` / `digitalcardbox-app-test` | https://digitalcardbox-app-test.rcummings71300.workers.dev |
-| PROD | `master` / `digitalcardbox-app` | https://digitalcardbox-app.rcummings71300.workers.dev |
+| PROD | `master` / `digitalcardbox-app` | https://thedigitalcardbox.com |
 
 GitHub Actions builds/tests the release, then deploys these branches to their
 matching Workers. Keep the separate existing GitHub environment deployment
@@ -24,81 +24,36 @@ in its Actions run; approve the newest master commit. Do not bypass this with
 manual Wrangler production deploys. A push or an approved PR alone is not proof
 that PROD deployed.
 
-Use the stable PROD Workers address below until the custom domain is actually
-connected. Do not use changing feature-preview/deployment URLs for webhooks.
-Preview records and DEV records are not migrated into PROD.
+The owner selected **https://thedigitalcardbox.com** as the customer PROD origin. The values below prepare that cutover; domain ownership alone does not connect the site. Complete [production domain setup](PRODUCTION_DOMAIN_SETUP.md), HTTPS and callback verification before activation. Preview and DEV records are not migrated into PROD.
 
-## 2. Finish production storage and save recovery credentials
+## 2. Install PostgreSQL and private media storage
 
-Customer/event/card/consent/checkout/text-delivery records are server-side SQLite
-inside the PROD `ReviewStore` Durable Object. They survive normal deploys,
-browser clearing, sign-out and event closure. Keep its namespace, class,
-`shared-production-v1` object identity and encryption key. Do not delete the
-Worker/namespace or add a migration deleting that class.
+The owner selected managed PostgreSQL for PROD. Follow the complete
+[PostgreSQL setup guide](POSTGRES_PRODUCTION_SETUP.md), beginning with
+[Create the PROD project](POSTGRES_PROD_PROJECT_SETUP.md). It covers private
+credentials, versioned migrations, the restricted application role, Hyperdrive
+with caching disabled, private encrypted R2 artwork, native encrypted exports
+and isolated recovery. The runtime fails closed until configured. DEV/TEST keep
+their existing SQLite records; the old PROD namespace and encryption keys remain
+recovery assets. The older waiting SQLite PROD workflow was canceled.
 
-1. Open [Cloudflare R2](https://dash.cloudflare.com/952456193371ec8dfc7314a1367b5898/r2/overview).
-   Enable R2 if prompted; the owner must review Cloudflare's billing terms.
-   Create **`digitalcardbox-prod-backups`** with public access **disabled**.
-   Do not enable `r2.dev`, attach a public domain, or configure automatic object
-   deletion. `wrangler.jsonc` binds this bucket as `BACKUPS` in PROD only.
-   A local authenticated operator may instead run
-   `npx wrangler r2 bucket create digitalcardbox-prod-backups` after R2 activation.
-2. In **Workers & Pages → digitalcardbox-app → Settings → Variables and Secrets**,
-   keep these three **Secrets**. They are generated independently as 64 lowercase
-   hexadecimal characters: `DCB_DATA_ENCRYPTION_KEY`,
-   `DCB_BACKUP_ENCRYPTION_KEY`, `DCB_STORAGE_OPERATIONS_TOKEN`.
-   Never put their values in chat, Git, browser code or `VITE_*` variables.
-3. The initial credentials were prepared privately on this Mac at
-   `~/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env`
-   (owner-only permissions). Copy them into the business's password manager and
-   an independently protected recovery location. Restrict access to named owners.
-   The encrypted database/backup is not recoverable without the corresponding
-   keys. **Do not generate replacement keys for an existing store.**
-4. After the backend and bucket are deployed, run these from the repository,
-   without placing tokens on the command line:
+Never delete a namespace, regenerate keys, or substitute a blank database to fix
+a deployment. No DEV data is copied to PROD. Inventory existing PROD records
+before cutover; a reviewed importer is required if accepted real records exist.
 
-```bash
-node scripts/storage-operations.mjs prod backup --secrets-file "$HOME/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env"
-node scripts/storage-operations.mjs prod drill --secrets-file "$HOME/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env"
+Check configured PROD with the read-only operator command:
+
+```sh
 node scripts/storage-operations.mjs prod status --secrets-file "$HOME/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env"
 ```
 
-Require a recent `backup`, a completed `recoveryDrill` for a real backup, and no
-`backupError`. The drill uses a separate namespace and clears its copy. The hourly
-cron runs at minute 7. Monitor it; the code pauses new mutations if a backup fails
-or becomes more than 75 minutes old. See [recovery instructions](BACKUP_RECOVERY.md)
-for retention, independent copies, limits and disaster procedures.
+This reports driver/schema/recovery status without customer records. Production
+backup/drill commands now use the private native PostgreSQL tool in the linked
+guide. They no longer invoke the legacy full-snapshot Worker endpoints.
 
-## 3. Create a separate production Supabase Auth project
+## 3. Configure the separate PROD Supabase project
 
-Do **not** use DEV project `khisehiglabbldatbmpl`. The application database stays
-in Cloudflare; Supabase owns customer identities/passwords and OAuth, not these
-application records. No new Supabase server package or service-role key is needed.
-
-1. In the business's [Supabase dashboard](https://supabase.com/dashboard), create
-   a project named **TheDigitalCardBox PROD**. Save its database password privately
-   even though the app does not connect to that PostgreSQL database. Review the
-   provider's plan/availability terms before customer launch.
-2. Under **Project Settings → API**, copy the Project URL and **publishable** key
-   into PROD Worker Secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
-   Do not use a `sb_secret_…` or service-role key. Keep DEV/TEST values separate.
-3. Under **Authentication → URL Configuration**, set Site URL to the exact
-   current PROD origin. Add exact redirect entries:
-
-```text
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/callback
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/confirmed
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/verify
-https://digitalcardbox-app.rcummings71300.workers.dev/auth/recover
-```
-
-4. Enable Email; require email confirmation, secure email/password changes and a
-   minimum 12-character password. Keep leaked-password protection enabled if the
-   selected plan supports it. Do not disable confirmation to work around email.
-5. Configure custom SMTP below, then use the branded confirmation/reset HTML in
-   `docs/email-templates/`. Preserve `{{ .SiteURL }}` and `{{ .TokenHash }}`.
-6. Test signup, actual inbox delivery, confirmation, sign-in, logout, recovery,
-   wrong password and cross-account isolation with email addresses you control.
+Follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md) for exact project names, Site URLs, redirect URLs, email settings and what to share. Use **one TheDigitalCardBox PROD project for both managed Auth and PostgreSQL** under ADR 0019. Do not create a second Auth-only project or reuse DEV project `khisehiglabbldatbmpl`. Install only the publishable Auth key in `SUPABASE_PUBLISHABLE_KEY`; database access uses the separately restricted role/Hyperdrive configuration. No service-role API key or database administrator password belongs in the Worker.
 
 ### Authentication email with Resend
 
@@ -182,7 +137,7 @@ TheDigitalCardBox does not collect, hold, refund or pay out gift principal.
    **Snapshot**, API version **2026-10-28.endive**, URL:
 
 ```text
-https://digitalcardbox-app.rcummings71300.workers.dev/api/billing/stripe/webhook
+https://thedigitalcardbox.com/api/billing/stripe/webhook
 ```
 
    Select only these supported events:
@@ -209,11 +164,9 @@ charge.dispute.created
    Verify the signed webhook, app order, entitlement and refund in both systems.
    No real charge is performed automatically by this release.
 
-This committed integration supports Stripe-hosted card checkout, including
-eligible wallet presentation supported by that card method. Separate uncommitted
-PayPal/Amazon/product-wallet work from the other session is not included or
-claimed complete. PayPal gift handoffs are already separate. Physical book
-printing/shipping is not connected; these prices buy digital editions.
+The release now integrates Stripe-hosted cards and eligible Apple Pay/Google Pay, opt-in Amazon Pay, and direct PayPal for event premium cards/digital books. Follow each method's separate [PROD instructions](PAYMENT_PROVIDER_SETUP_PROD.md) and [ADR 0020](../adr/0020-payment-production-readiness.md). PayPal uses its own live REST app, seller ID, Webhook ID and fixed API origin; it does not run through Stripe for this US business. Standalone SMS-card checkout now supports the same Stripe/PayPal method set under ADR 0021, with separate buyer/order/refund records and explicit Send. Physical printing/shipping remains outside these digital prices.
+
+Keep **`DCB_LIVE_PAYMENTS_ENABLED` unset** until the approved live acceptance stage. This explicit new-purchase switch is separate from `DCB_PRODUCTION_DATA_ENABLED`. A pause retains signed callback/reconciliation capability for existing purchases. Actual accounts, wallet/device eligibility and live refunds still require acceptance; no real charge is performed by automated tests.
 
 ## 5. Connect production SMS
 
@@ -228,7 +181,7 @@ Install PROD Worker Secrets:
 
 ```text
 DCB_SMS_MODE=twilio
-DCB_SMS_PUBLIC_ORIGIN=https://digitalcardbox-app.rcummings71300.workers.dev
+DCB_SMS_PUBLIC_ORIGIN=https://thedigitalcardbox.com
 TWILIO_ACCOUNT_SID=<production AC…>
 TWILIO_AUTH_TOKEN=<private production token>
 TWILIO_MESSAGING_SERVICE_SID=<production MG…>
@@ -252,31 +205,23 @@ existing moderation/allowlisted card-artwork controls. Install only
 free editing/templates still work. Follow [AI artwork setup](AI_ARTWORK_DEV_SETUP.md)
 with PROD as the target and verify the production quota/moderation behavior.
 Budgets/alerts are not an unconditional hard spending cap. No API key goes into
-frontend build variables. Watch backup size: retained artwork currently shares
-the database and the initial snapshot limit is 24 MiB.
+frontend build variables. Retained artwork belongs in private encrypted R2; the database keeps references.
+Native PostgreSQL exports stream outside the Worker and have no old 24 MiB cap.
+Back up media and managed identities separately.
 
-## 7. Custom domain, when ready
+## 7. Connect the selected production domain
 
-Confirm ownership and authoritative DNS for `thedigitalcardbox.com`. In Cloudflare,
-use the business's zone and the PROD Worker's **Custom Domains** flow; do not add
-an arbitrary CNAME to a Workers hostname. Domain connection may require DNS/zone
-setup and owner authorization beyond the Worker-specific CI tokens. Verify TLS,
-root and `www` behavior, and avoid overwriting mail records.
+Use **https://thedigitalcardbox.com** for customer PROD. Follow [the complete domain setup](PRODUCTION_DOMAIN_SETUP.md): preserve and review the existing registrar DNS/mail records, activate the Cloudflare zone and attach the domain to **digitalcardbox-app**, then verify HTTPS and the canonical `www` redirect. The business keeps its registrar account; a registrar transfer is not required.
 
-Choose one canonical origin and update `DCB_AUTH_ORIGIN`,
-`BILLING_RETURN_ORIGIN`, Supabase Site URL/redirects, Stripe webhook and
-`DCB_SMS_PUBLIC_ORIGIN`/Twilio inbound callback together through a reviewed change.
-The tracked Workers origins otherwise return on the next deploy. Keep the stable
-Workers webhook active until in-flight delivery has been reconciled. Existing
-card/share tokens persist, but old links need a deliberate compatible redirect
-plan; never break them by deleting the old Worker.
+The prepared `DCB_AUTH_ORIGIN`, `BILLING_RETURN_ORIGIN` and `DCB_SMS_PUBLIC_ORIGIN` use that origin. Coordinate Supabase Site URL/redirects, email links, Stripe/PayPal callbacks and Twilio callbacks in the same approved cutover. Existing secret overrides can supersede tracked values; inspect binding names without exposing values. Keep credentials and issued callback paths during reconciliation. Protected operations continue using the existing production Worker infrastructure address until a separately verified operations-endpoint move. CI tokens remain Worker-scoped; domain onboarding is an owner-console operation.
 
 ## 8. Customer-intake approval and remaining application work
 
 Keep **`DCB_PRODUCTION_DATA_ENABLED` unset** until the technical checks, key escrow,
 real provider acceptance, owner workflow review and existing production gates
 pass. Then set it as a PROD **Secret** with value `true` so subsequent deploys
-retain the setting. This does not bypass freshness/backup checks. Leave it unset
+retain the setting. This does not bypass project/key/schema verification or the 31-day recovery
+acceptance freshness check. Leave it unset
 or set `false` for a launch pause; retain storage/provider verification keys.
 
 These are application/release gates, **not settings the owner can fix by adding
@@ -285,8 +230,8 @@ another API key**. Existing stories remain open for review:
 - **#54/#12/#36:** finish immutable destination history and durable destination-
   change alerts; review external-key rotation/escrow and production policies.
 - **#56:** approve actual retention/erasure periods, deletion tombstones and a
-  deletion-aware disaster drill. The new isolated full-snapshot drill does not
-  implement a complete privacy-erasure workflow or automatically restore PROD.
+  deletion-aware disaster drill. The isolated PostgreSQL drill does not implement a complete privacy-erasure
+  workflow, recover managed Auth/media, or automatically restore PROD.
 - **#8–10 / #51:** production identity/SSO sensitive-action acceptance and named
   in-app operator MFA. Seeded DEV administration is disabled in PROD; use the
   business's MFA-protected provider consoles for initial operations/refunds.
@@ -303,8 +248,7 @@ reviews/closes issues.
 ## TEST setup
 
 TEST gets its own persistent namespace, never PROD data. Configure its own
-Supabase values (a shared non-production Auth project is acceptable only with
-TEST's exact redirect URLs), Stripe sandbox key/four prices, and a separate
+Supabase values (create the separate UAT Auth project using the linked Supabase instructions), Stripe sandbox key/four prices, and a separate
 Stripe TEST destination/signing secret at the TEST origin. Do not reuse DEV's
 signing secret for another destination. TEST's explicit SMS outbox accepts only
 reserved `555-0100`–`555-0199` numbers. Use `202-555-0121` / `202-555-0122` for

@@ -1,5 +1,7 @@
 # TheDigitalCardBox product specification
 
+5 December 2026 production decision: use separately managed PostgreSQL for application records and encrypted private object storage for artwork; keep existing DEV/TEST SQLite data. The prepared runtime fails closed until separately provisioned and recovery/provider acceptance passes. See [ADR 0019](../adr/0019-production-postgresql.md) and [owner setup](POSTGRES_PRODUCTION_SETUP.md). This supersedes the preceding SQLite PROD release choice; it does not claim customer launch is complete.
+
 4 December release: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) promotes the connected application to isolated DEV/TEST and prepares guarded PROD. The current release retains Cloudflare SQLite Durable Objects instead of introducing PostgreSQL, without claiming the original PostgreSQL stories complete. PROD has no seeded/review identities; customer intake stays closed until production configuration, recovery and existing release gates pass. Explicit live Stripe mode is PROD-only; gift money remains external. [Production setup](PRODUCTION_SETUP.md) and [recovery](BACKUP_RECOVERY.md) supersede historical static-only/sandbox-only deployment statements below for this guarded release.
 
 15 November security implementation: [ADR 0015](../adr/0015-security-remediation.md) and the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md) fix recent authentication, inactive invitation disclosures, private draft persistence, studio expiry capacity, gift-first lifecycle locking and complete CardVault retrieval in local/DEV. Production release gates and live-payment boundaries remain unchanged.
@@ -72,7 +74,7 @@ The customer interface now includes occasion-led creation and planned Apple/Goog
 
 ## 5 November 2026 owner-directed extension
 
-Direct on-design editing, a larger original stationery collection, finite entrance effects, eligible-artwork imports and a separate event-bound save-the-date now extend the design review. PayPal remains an external reviewed profile route, not product checkout or integrated gift processing. Scheduled save-the-dates do not advance contribution deadlines. See STATIONERY_EDITOR.md and ADR 0011. The October schedule is a historical planning baseline; this update adds no November delivery estimate or production acceptance.
+Direct on-design editing, a larger original stationery collection, finite entrance effects, eligible-artwork imports and a separate event-bound save-the-date now extend the design review. At that stage PayPal remained an external reviewed profile route. The separate 3 December product-purchase extension below adds sandbox PayPal checkout without integrated gift processing. Scheduled save-the-dates do not advance contribution deadlines. See STATIONERY_EDITOR.md and ADR 0011. The October schedule is a historical planning baseline; this update adds no November delivery estimate or production acceptance.
 
 
 ## 6 November 2026 product checkout
@@ -104,3 +106,30 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## 3 December 2026 requested payment methods
+
+The owner selects PayPal, Venmo, Cash App and Zelle for sending gifts; these retain the reviewed, unconfirmed external handoff flow. Premium card/book purchases offer credit cards, compatible Apple Pay and Google Pay through Stripe-hosted Checkout, opt-in Amazon Pay through Stripe, and direct PayPal sandbox checkout under [ADR 0016](../adr/0016-payment-methods.md). A US Stripe account cannot supply Stripe's European-only PayPal method. Direct PayPal is therefore a separate product processor, with explicit authorized capture, signature verification and exact seller/order/amount matching. Configuration and wallet eligibility govern availability; listing a method is not activation or payment proof. The $4.99/$15/$30/$79 prices and free participation remain. Owner registration, private secrets and test steps are in [PAYMENT_PROVIDER_SETUP.md](PAYMENT_PROVIDER_SETUP.md). Live sales and production acceptance remain separate.
+
+
+## 7 December 2026 production payment preparation
+
+Prepared event card/book purchase methods now integrate with guarded PostgreSQL PROD under ADR 0020: Stripe cards/eligible Apple Pay/Google Pay, opt-in Amazon Pay and separate direct PayPal. DEV/TEST remain sandbox-only; standalone SMS cards retain Stripe. Account activation, hosted identity/recovery/security/operations acceptance and owner release approval remain required. Free participation and unconfirmed external gifts remain unchanged. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).
+
+
+## 7 December 2026 customer production origin
+
+The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase Site URL/app redirects, checkout returns and SMS URLs use that origin; the actual PROD Supabase Project URL remains its own `https://<prod-ref>.supabase.co`. DNS/custom-domain/HTTPS and coordinated identity/provider acceptance remain required before activation. DEV/UAT isolation, stored records/keys and closed launch switches remain intact. See [domain setup](PRODUCTION_DOMAIN_SETUP.md) and ADR 0006.
+
+
+## 8 December 2026 requested methods across all environments
+
+[ADR 0021](../adr/0021-payment-environments-and-standalone.md) completes standalone PayPal purchases/refunds and PayPal.Me gifts alongside the existing event methods, and propagates opt-in Amazon Pay to standalone Stripe checkout. Separate buyer/order/refund records, fixed amounts, verified notifications, explicit authorized capture/Send, private contact snapshots and terminal refund/dispute behavior remain. SQLite 011 and PostgreSQL 005 preserve retained Stripe history/ciphertext/keys. DEV/UAT remain sandbox-only; PROD retains explicit live/intake/recovery gates. Actual provider account configuration, device acceptance and deployment are not established by local fixtures.
+
+
+## 9 December 2026 Stripe live-launch scope
+
+The owner deferred PayPal product checkout and requested real customer purchases through Stripe credit cards, eligible Apple Pay/Google Pay and Amazon Pay on PROD. DEV/UAT retain their sandbox accounts; PayPal app registration/credentials are not a launch prerequisite. Existing live-mode, fixed-price, signed settlement/refund, explicit Send, private data/key, runtime/domain/identity and recovery requirements remain. Verify each wallet's live eligibility and device behavior; a configured method label is not a completed purchase. Do not represent a sandbox checkout, separate payment link or disabled customer API as working website sales. The owner will enter actual payment credentials only on the payment provider's hosted page.
+
+
+9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.

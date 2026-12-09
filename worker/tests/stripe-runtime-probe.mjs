@@ -3,6 +3,7 @@ import { SmsProvider } from "../../server/sms-provider.mjs";
 import { MediaService } from "../../server/media-service.mjs";
 import { AuthProvider } from "../../server/auth-provider.mjs";
 export { ReviewStore } from "../index.mjs";
+import { PayPalProvider } from "../../server/paypal-provider.mjs";
 import { StripeProvider } from "../../server/stripe-provider.mjs";
 const setup = {
   secretKey: "sk_test_runtime_fixture_only",
@@ -102,7 +103,30 @@ export default {
       )
       .digest("base64");
     sms.verify(path, params, sig);
+    const paypalOptions = {
+      environment: "sandbox", clientId: "sandbox-runtime-client", clientSecret: "sandbox-runtime-secret",
+      webhookId: "WEBHOOK12345", merchantId: "MERCHANT12345", returnOrigin: "https://example.com",
+    };
+    const paypal = new PayPalProvider({ ...paypalOptions, fetcher: async (input, init) => {
+      const request = new Request(input, init);
+      if (request.redirect !== "manual" || new URL(request.url).origin !== "https://api-m.sandbox.paypal.com")
+        throw new Error("PayPal must retain fixed sandbox request options");
+      return Response.json(request.url.endsWith("/oauth2/token")
+        ? { access_token: "sandbox-runtime-token-123456789", token_type: "Bearer", expires_in: 3600 }
+        : { id: "PAYPALORDER12345" });
+    } });
+    const paypalNativeRequestAccepted = (await paypal.session("PAYPALORDER12345")).id === "PAYPALORDER12345";
+    const paypalRedirect = new PayPalProvider({ ...paypalOptions, fetcher: async (input, init) => {
+      new Request(input, init);
+      return new Response(null, { status: 302, headers: { location: "https://untrusted.invalid" } });
+    } });
+    let paypalRedirectRejected = false;
+    try { await paypalRedirect.session("PAYPALORDER12345"); }
+    catch (error) { paypalRedirectRejected = error.code === "paypal_redirect_rejected"; }
+
     return Response.json({
+      paypalNativeRequestAccepted,
+      paypalRedirectRejected,
       smsRequestAccepted: delivered.state === "accepted",
       artworkRequestAccepted,
       authRequestAccepted,

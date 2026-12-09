@@ -1,5 +1,7 @@
 # ADR 0017 Standalone cards, guest purchases and one-time text delivery
 
+8 December: [ADR 0021](0021-payment-environments-and-standalone.md) extends the historical Stripe-only/three-gift standalone scope below to the requested Stripe/PayPal purchase methods and all four external gifts. Provider activation, explicit Send and launch gates remain.
+
 Accepted for local/DEV implementation · 3 December 2026 · DCB-E21 #108–114.
 
 The owner adds a second customer journey: a visitor can send a free or $4.99

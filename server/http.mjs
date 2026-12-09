@@ -80,9 +80,13 @@ export function createApiHandler(
       webhookSecret: billing.provider.webhookSecret,
       returnOrigin: billing.provider.origin,
       fetcher: billing.provider.fetcher,
+      amazonPayEnabled: billing.provider.amazonPayEnabled,
     },
     direct,
   );
+  // Event and standalone orders share the environment-scoped PayPal merchant,
+  // while their repositories and purchase ownership stay separate.
+  direct.billing.paypal = billing.paypal;
   if (services.registerDirect) services.registerDirect(direct);
 
   repository.premiumStatus = (id) => billing.premiumCardStatus(id);
@@ -101,6 +105,7 @@ export function createApiHandler(
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
+    if (services.rateLimit) return services.rateLimit(key, max, period);
     const now = Date.now();
     if (buckets.size > 5000)
       for (const [k, v] of buckets) if (v.until <= now) buckets.delete(k);
@@ -147,6 +152,7 @@ export function createApiHandler(
         !read &&
         ![
           "/api/billing/stripe/webhook",
+          "/api/billing/paypal/webhook",
           "/api/direct/sms/status",
           "/api/direct/sms/inbound",
         ].includes(path) &&
@@ -243,14 +249,15 @@ export function createApiHandler(
         throttle,
       });
       if (purchase) return send(purchase.status || 200, purchase.value);
-      const sendImage = (image) => {
+      const sendImage = async (image) => {
+        const bytes = await repository.readArtwork(image.image);
         response.statusCode = 200;
         response.setHeader("Content-Type", image.mime);
         response.setHeader(
           "Content-Disposition",
           "inline; filename=card-art.webp",
         );
-        response.end(image.image);
+        response.end(bytes);
       };
       if (path === "/api/studio/session" && read) {
         throttle(`studio:${request.socket.remoteAddress}`, 20);
@@ -282,17 +289,17 @@ export function createApiHandler(
       }
       const studioImage = path.match(/^\/api\/studio\/art\/([a-f0-9-]{36})$/);
       if (studioImage && read)
-        return sendImage(studio.image(jar.dcb_studio, studioImage[1]));
+        return await sendImage(studio.image(jar.dcb_studio, studioImage[1]));
       const hostStudioImage = path.match(
         /^\/api\/host\/studio-art\/([a-f0-9-]{36})$/,
       );
       if (hostStudioImage && read)
-        return sendImage(studio.hostImage(app, session, hostStudioImage[1]));
+        return await sendImage(studio.hostImage(app, session, hostStudioImage[1]));
       const guestStudioImage = path.match(
         /^\/api\/invitations\/([A-Za-z0-9_-]{20,100})\/studio-art\/([a-f0-9-]{36})$/,
       );
       if (guestStudioImage && read)
-        return sendImage(
+        return await sendImage(
           studio.guestImage(
             app,
             guestStudioImage[1],
@@ -414,7 +421,7 @@ export function createApiHandler(
           return send(result.repeated ? 200 : 201, result);
         }
         if (read && featureMatch[2])
-          return sendImage(
+          return await sendImage(
             media.guestArt(
               app,
               featureMatch[1],
@@ -425,7 +432,7 @@ export function createApiHandler(
       }
       featureMatch = path.match(/^\/api\/host\/art\/([A-Za-z0-9-]+)$/);
       if (featureMatch && read)
-        return sendImage(media.hostArt(app, session, featureMatch[1]));
+        return await sendImage(media.hostArt(app, session, featureMatch[1]));
       if (path === "/api/health" && read)
         return send(200, {
           ok: true,

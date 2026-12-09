@@ -5,7 +5,7 @@ import { stripeFixture } from "./billing-fixture.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
 import { BillingService } from "../billing-service.mjs";
 
-test("migrations 007/008/010 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
+test("migrations 007–011 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
   const stripe = stripeFixture(),
     f = await setup(t, {
       billingOptions: { ...stripe.options, fetcher: stripe.fetcher },
@@ -37,6 +37,8 @@ test("migrations 007/008/010 preserve version-6 cards, purchases, destinations, 
       "SELECT id,event_id,guest_id,note,request_key,created_at FROM cards ORDER BY id",
     ),
     orders: f.repo.all("SELECT * FROM billing_orders ORDER BY id"),
+    attempts: f.repo.all("SELECT * FROM billing_payment_attempts ORDER BY id"),
+    providerEvents: f.repo.all("SELECT * FROM billing_provider_events ORDER BY provider,provider_event_id"),
     entitlements: f.repo.all("SELECT * FROM billing_entitlements ORDER BY id"),
     destinations: f.repo.all(
       "SELECT * FROM gift_destinations ORDER BY event_id,service",
@@ -50,14 +52,14 @@ test("migrations 007/008/010 preserve version-6 cards, purchases, destinations, 
     "DROP INDEX studio_direct_art; ALTER TABLE studio_jobs DROP COLUMN direct_card_id; DROP TABLE direct_sms_suppressions; DROP TABLE direct_sms_outbox; DROP TABLE billing_direct_refunds; DROP TABLE billing_direct_attempts; DROP TABLE billing_direct_orders; DROP TABLE direct_verifications; DROP TABLE direct_cards; DROP TABLE direct_sessions; DELETE FROM runtime_settings WHERE key IN ('direct_cards_enabled','direct_sms_enabled');",
   );
   f.repo.db.exec(
-    "DROP TABLE auth_flows;DROP TABLE auth_sessions;DROP TABLE auth_subjects;DROP INDEX cards_delivery;ALTER TABLE cards DROP COLUMN premium_edition;ALTER TABLE cards DROP COLUMN delivery_state;ALTER TABLE host_sessions DROP COLUMN authenticated_at;DELETE FROM review_schema_versions WHERE version>=7;",
+    "DROP TABLE auth_flows;DROP TABLE auth_sessions;DROP TABLE auth_subjects;DROP INDEX cards_delivery;ALTER TABLE cards DROP COLUMN premium_edition;ALTER TABLE cards DROP COLUMN delivery_state;ALTER TABLE host_sessions DROP COLUMN authenticated_at;ALTER TABLE billing_payment_attempts DROP COLUMN provider;DELETE FROM review_schema_versions WHERE version>=7;",
   );
   for (let run = 0; run < 2; run++) {
     const reopened = new SqliteReviewRepository(f.path, { seed: false });
     try {
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        10,
+        11,
       );
       assert.deepEqual(
         reopened.all(
@@ -69,6 +71,8 @@ test("migrations 007/008/010 preserve version-6 cards, purchases, destinations, 
         reopened.all("SELECT * FROM billing_orders ORDER BY id"),
         before.orders,
       );
+      assert.deepEqual(reopened.all("SELECT * FROM billing_payment_attempts ORDER BY id"), before.attempts);
+      assert.deepEqual(reopened.all("SELECT * FROM billing_provider_events ORDER BY provider,provider_event_id"), before.providerEvents);
       assert.deepEqual(
         reopened.all("SELECT * FROM billing_entitlements ORDER BY id"),
         before.entitlements,

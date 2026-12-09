@@ -1,5 +1,7 @@
 # October private MVP acceptance
 
+5 December 2026 PostgreSQL preparation: local real-database migrations/privileges, hosted identity, scoped card submission, concurrency/rollback, standalone delivery records, verified checkout/refund, private artwork and native encrypted dump/restore pass. A native Cloudflare Worker connects through a Hyperdrive binding. Existing SQLite API tests still pass. These are compatibility/preparation evidence; actual managed PROD configuration, full recovery/media/erasure, provider acceptance and owner approval remain required. [ADR 0019](../adr/0019-production-postgresql.md); [setup](POSTGRES_PRODUCTION_SETUP.md).
+
 4 December release evidence: connected builds now target DEV/TEST/guarded PROD; production snapshots restore into a separate namespace with FK/unique/count/key checks and survive native Worker restarts. Production startup never reseeds or silently replaces a key. DEV/TEST remain sandbox-only; explicit PROD live-mode settlement/refund fixtures are distinguished from actual provider acceptance. These checks do not close the historical PostgreSQL, operator MFA, notification, erasure/tombstone or live-provider gates. [Production setup](PRODUCTION_SETUP.md); [ADR 0018](../adr/0018-environment-promotion-and-recovery.md).
 
 15 November security regressions: verify stale authentication and token refresh cannot authorize publishing/destination edits/private export; same-subject password confirmation preserves the pending form and rejects cancellation/replay/account changes. Verify inactive-link JSON/artwork minimization, sign-out across tabs, expired studio sessions with retained artwork, first-gift lifecycle locking, and exports/workspaces beyond 100 events/1,000 cards/gifts with tied timestamps and concurrent moderation. [ADR 0015](../adr/0015-security-remediation.md) and the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md) identify local/DEV evidence and outstanding production gates.
@@ -13,7 +15,7 @@
 | Event lifecycle | Test six-month opening, event timezone, day-90 close, wedding gift-only through month 12, undated close, revocation and closed landing for both URL and QR. Writes are rejected by the server, not just hidden in the UI. |
 | Manual content | Note and editable card work with AI disabled; one bounded photo uses private storage, consent is persisted and moderation can hide an entry. |
 | Guided AI | Three editable choices avoid invented memories; request caps, moderation, input limits and fallback work. No key appears in the browser bundle. |
-| Host destination | Each enabled Cash App, Venmo or Zelle route was entered twice and confirmed. Editing one route pauses only that route, alerts host and increments version. |
+| Host destination | Each enabled Cash App, Venmo, Zelle or PayPal route was entered twice and confirmed. Editing one route pauses only that route, alerts host and increments version. |
 | Guest gift | Guest sees full selected identifier and recipient; changing service resets acknowledgment; stale/disabled routes are rejected atomically; outbound route is allowlisted; no app claim of successful external payment. |
 | Private book | Host sees only own consented entries and can export after closure. A gift is never required to submit a note. |
 | Reliability and usability | Phone and keyboard flows work, fallback errors are clear, deployment uses HTTPS, backup/restore path is tested, and serious bugs are closed. |
@@ -49,3 +51,34 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## Requested purchase-method evidence — 3 December 2026
+
+Under ADR 0016, test Stripe cards/Apple Pay/Google Pay plus explicit Amazon Pay activation, and direct PayPal sandbox checkout. Distinguish configuration presence, actual provider eligibility, device visibility and completed sandbox transactions. Missing PayPal credentials/merchant/webhook ID or an off Amazon flag must disable the affected option. Test cross-buyer/CSRF rejection, seller/price/currency/order/attempt mismatches, unsafe provider redirects, active-attempt processor switching, ambiguous create/capture retries, approval/forged-return without capture, pending/denied captures, verified/replayed events, refunds/reversals/disputes and pause semantics. Reopen a pre-migration Stripe purchase after migration 009 and verify order/attempt/receipt/entitlement/key preservation. Premium drafts still require explicit Send after verified payment. External gifts retain all destination/version/window/switch and unconfirmed-wording checks above. Fixture/browser checks cannot establish that the owner's PayPal/Amazon/Apple/Google accounts/devices have passed their real sandbox exercises. Live sales and production gates remain separate.
+
+
+## 7 December 2026 production payment preparation
+
+ADR 0020 adds mocked live-mode checks, real local PostgreSQL PayPal capture/replay/refund checks, concurrent distributed quotas and native Worker client cleanup. These tests do not establish provider/device eligibility, managed PostgreSQL 17 acceptance, SMTP inbox delivery, hosted recovery, retention/erasure, operator MFA, reconciliation ownership or owner UAT approval. Record those separately before enabling production customer intake or live purchases. Standalone SMS checkout remains Stripe-only. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).
+
+
+## 7 December 2026 customer production origin
+
+The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase Site URL/app redirects, checkout returns and SMS URLs use that origin; the actual PROD Supabase Project URL remains its own `https://<prod-ref>.supabase.co`. DNS/custom-domain/HTTPS and coordinated identity/provider acceptance remain required before activation. DEV/UAT isolation, stored records/keys and closed launch switches remain intact. See [domain setup](PRODUCTION_DOMAIN_SETUP.md) and ADR 0006.
+
+
+## 8 December 2026 requested methods across all environments
+
+[ADR 0021](../adr/0021-payment-environments-and-standalone.md) completes standalone PayPal purchases/refunds and PayPal.Me gifts alongside the existing event methods, and propagates opt-in Amazon Pay to standalone Stripe checkout. Separate buyer/order/refund records, fixed amounts, verified notifications, explicit authorized capture/Send, private contact snapshots and terminal refund/dispute behavior remain. SQLite 011 and PostgreSQL 005 preserve retained Stripe history/ciphertext/keys. DEV/UAT remain sandbox-only; PROD retains explicit live/intake/recovery gates. Actual provider account configuration, device acceptance and deployment are not established by local fixtures.
+
+## 8 December UAT Stripe configuration checks
+
+UAT’s four prices/private key/eight-event webhook/signing secret are installed. A website-created $4.99 checkout was verified unpaid in the correct sandbox; no grant or purchase/recipient text occurred and the private fixture draft was revoked. Synthetic nonfinancial HMAC, replay and wrong-mode boundary checks pass on the deployed endpoint. These do not establish actual Stripe-origin delivery, a completed payment/refund or device/wallet acceptance. The old deployed checkout is card-only; prepared Amazon/PayPal support still needs reviewed release and acceptance. [Configuration evidence and limits](STRIPE_ENVIRONMENT_STATUS.md).
+
+
+## 9 December 2026 Stripe live-launch scope
+
+The owner deferred PayPal product checkout and requested real customer purchases through Stripe credit cards, eligible Apple Pay/Google Pay and Amazon Pay on PROD. DEV/UAT retain their sandbox accounts; PayPal app registration/credentials are not a launch prerequisite. Existing live-mode, fixed-price, signed settlement/refund, explicit Send, private data/key, runtime/domain/identity and recovery requirements remain. Verify each wallet's live eligibility and device behavior; a configured method label is not a completed purchase. Do not represent a sandbox checkout, separate payment link or disabled customer API as working website sales. The owner will enter actual payment credentials only on the payment provider's hosted page.
+
+
+9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.

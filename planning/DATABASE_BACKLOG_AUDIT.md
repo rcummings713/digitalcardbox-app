@@ -94,3 +94,22 @@ when the payment branch is combined, its 009 can apply independently of 010.
 
 
 4 December guarded release: ADR 0018 records retaining the implemented relational Durable Object adapter with isolated TEST/PROD namespaces instead of a deployment-time PostgreSQL rewrite. #62–65 remain the existing foundation owners, with original PostgreSQL criteria explicitly unfulfilled. #54/#56 retain encryption/erasure/recovery ownership. External production field keys, private encrypted R2 snapshots and isolated native restore checks add evidence without closing those gates or creating a duplicate infrastructure epic.
+
+## 3 December 2026 requested purchase methods
+
+Extend existing DCB-E10 #100/#103–105 with requested Stripe wallets and direct PayPal sandbox purchases (ADR 0016). Migration 009 adds provider scope to attempts/receipts while preserving existing Stripe rows and reusing orders/items/refunds/entitlements/snapshots. No duplicate payment epic/database/ledger is created. Production PostgreSQL and recovery gates remain with DCB-E18. Real merchant activation, live sales and processor fee reconciliation remain separate acceptance.
+
+
+## 7 December payment preparation
+
+ADR 0020 integrates event Stripe/PayPal methods with the prepared PostgreSQL branch. Additive migrations 003/004 provide provider scoping and distributed hashed request quotas; client cleanup and local capture/refund/replay tests do not close canonical schema, RLS/module grants, immutable destination/outbox, erasure, hosted recovery or operator acceptance. #54/#56/#62–65/#100–106 remain open. Separate UAT/PROD Supabase projects are owner setup; PROD uses one project for Auth and PostgreSQL.
+
+
+## 7 December hosted PROD preparation
+
+Supabase MCP created the separate PROD project and installed the four reviewed application migrations: eight private schemas, 41 total tables, 51 FKs, no seeded customers or browser schema access. Fixed artwork helper search path verified on managed PostgreSQL 17.12.0.002; security checks complete with no findings. This does not verify the Cloudflare runtime/Hyperdrive connection, restricted login/key identity, hosted Auth/media/recovery or canonical schema completion. Advisor reports 31 informational unindexed foreign keys; review covering indexes and actual load under #64 before acceptance, retaining existing indexes. #62–65 remain open.
+
+
+## 8 December standalone payment compatibility
+
+ADR 0021 adds SQLite 011 and PostgreSQL 005 for standalone Stripe/PayPal provider scoping while preserving IDs, ciphertext, refund FKs, row ordering and keys. Billing receipts dispatch to the correct event/standalone records; external PayPal gifts remain encrypted unconfirmed handoffs, with no financial gift ledger. Foundation, indexing/load, immutable history, recovery and owner provider acceptance remain open.

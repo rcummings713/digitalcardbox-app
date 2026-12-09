@@ -5,7 +5,7 @@ import { useStore } from "./state";
 import { Heading, Link } from "./shared";
 import { savePaidBook } from "./paid-book";
 
-import { emptyBilling } from "../modules/billing/public";
+import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   PurchaseOrder,
   BillingConfiguration,
@@ -50,6 +50,7 @@ async function openCheckout(
   order: PurchaseOrder,
   value: CheckoutContext,
   csrf?: string,
+  provider: "stripe" | "paypal" = order.provider || "stripe",
 ) {
   try {
     sessionStorage.setItem("dcb-purchase-" + order.id, JSON.stringify(value));
@@ -60,24 +61,30 @@ async function openCheckout(
   }
   const result = await request<{ url: string; order: PurchaseOrder }>(
     value.prefix + "/orders/" + order.id + "/checkout",
-    { method: "POST", body: "{}" },
+    { method: "POST", body: JSON.stringify({ provider }) },
     csrf || (await csrfFor(value.prefix)),
   );
-  const url = new URL(result.url);
-  if (
-    url.protocol !== "https:" ||
-    url.hostname !== "checkout.stripe.com" ||
-    url.username ||
-    url.password ||
-    url.port ||
-    !(
-      result.order.testMode
-        ? /^\/(?:[cg]\/)?pay\/cs_test_[A-Za-z0-9_]+$/
-        : /^\/(?:[cg]\/)?pay\/cs_live_[A-Za-z0-9_]+$/
-    ).test(url.pathname)
-  )
-    throw new Error("The checkout link could not be verified.");
-  location.assign(url.href);
+  location.assign(hostedCheckoutUrl(result.url, provider, result.order.testMode));
+}
+function PaymentMethods({ billing }: { billing: BillingConfiguration }) {
+  return (
+    <div className="purchase-methods">
+      <p><strong>Buy cards and keepsakes with</strong></p>
+      <ul>
+        {(billing.methods || emptyBilling.methods).map((method) => (
+          <li key={method.id}>
+            {method.label}{method.configured ? "" : " · available after setup"}
+          </li>
+        ))}
+      </ul>
+      <p className="small">
+        Apple Pay and Google Pay appear in card checkout on compatible devices
+        with an eligible wallet. Amazon Pay requires an eligible account and
+        activation. PayPal opens its own checkout. Availability is checked by
+        the payment service.
+      </p>
+    </div>
+  );
 }
 function OrderDetails({ order }: { order: PurchaseOrder }) {
   return (
@@ -109,6 +116,12 @@ function OrderDetails({ order }: { order: PurchaseOrder }) {
         <dt>Payment status</dt>
         <dd>{order.status.replaceAll("_", " ")}</dd>
       </div>
+      {order.provider && (
+        <div>
+          <dt>Checkout service</dt>
+          <dd>{order.provider === "paypal" ? "PayPal" : "Stripe"}</dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -134,6 +147,15 @@ export function PurchasePanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [provider, setProvider] = useState<"stripe" | "paypal">("stripe");
+  const providers = billing.productProviders?.[product] || billing.checkoutProviders || {
+    stripe: billing.configured && billing.enabled,
+    paypal: false,
+  };
+  useEffect(() => {
+    if (order?.provider) setProvider(order.provider);
+    else if (!providers.stripe && providers.paypal) setProvider("paypal");
+  }, [order?.provider, providers.stripe, providers.paypal]);
   const key = useRef(crypto.randomUUID());
   const callback = useRef(onAccess);
   callback.current = onAccess;
@@ -203,10 +225,9 @@ export function PurchasePanel({
           : "Download a self-contained digital album with complete notes, retained artwork and animations, in editorial or collage style. Your basic CardVault and exports stay free. Physical printing and shipping are separate."}
       </p>
       <p className="purchase-test-label">
-        {billing.testMode
-          ? "Stripe test mode · No real money is charged."
-          : "Secure checkout by Stripe."}
+{billing.testMode ? "Sandbox test mode · No real money is charged." : "Secure hosted checkout."}
       </p>
+      <PaymentMethods billing={billing} />
       {access?.active ? (
         <>
           <p role="status">
@@ -250,21 +271,45 @@ export function PurchasePanel({
           {order ? (
             <>
               <OrderDetails order={order} />
+              <fieldset disabled={busy}>
+                <legend>Choose checkout service</legend>
+                <label className="check-row">
+                  <input type="radio" name={"checkout-provider-" + order.id}
+                    checked={provider === "stripe"}
+                    disabled={!providers.stripe || (!!order.provider && order.provider !== "stripe")}
+                    onChange={() => setProvider("stripe")} />
+                  Credit card, Apple Pay, Google Pay or Amazon Pay through Stripe
+                  {!providers.stripe && " · available after setup"}
+                </label>
+                <label className="check-row">
+                  <input type="radio" name={"checkout-provider-" + order.id}
+                    checked={provider === "paypal"}
+                    disabled={!providers.paypal || (!!order.provider && order.provider !== "paypal")}
+                    onChange={() => setProvider("paypal")} />
+                  PayPal{!providers.paypal && " · available after setup"}
+                </label>
+              </fieldset>
+              {order.provider && (
+                <p className="small">
+                  This purchase already has a {order.provider === "paypal" ? "PayPal" : "Stripe"}
+                  {" checkout. Resume that checkout to avoid starting another payment."}
+                </p>
+              )}
               <button
                 className="primary"
-                disabled={busy || !enabled || order.entitled}
+                disabled={busy || !enabled || order.entitled || !providers[provider]}
                 onClick={async () => {
                   setBusy(true);
                   setError("");
                   try {
-                    await openCheckout(order, { prefix, back });
+                    await openCheckout(order, { prefix, back }, undefined, provider);
                   } catch (error) {
                     setError((error as Error).message);
                     setBusy(false);
                   }
                 }}
               >
-                {busy ? "Opening Stripe…" : "Continue to Stripe checkout"}
+{busy ? "Opening checkout…" : provider === "paypal" ? (billing.testMode ? "Continue to PayPal test checkout" : "Continue to PayPal checkout") : (billing.testMode ? "Continue to Stripe test checkout" : "Continue to Stripe checkout")}
               </button>
               <button
                 className="text-link"
@@ -367,14 +412,19 @@ export function CheckoutReturn() {
       />
       <section className="panel purchase-panel">
         <p className="purchase-test-label">
-          {order?.testMode === false
-            ? "Secure checkout by Stripe."
-            : "Stripe test mode · No real money is charged."}
+{order?.testMode === false ? "Secure hosted checkout." : "Sandbox test mode · No real money is charged."}
         </p>
         <p>
-          Only a payment verified with Stripe unlocks a product. Returning here
+          Only a payment verified with the checkout service unlocks a product. Returning here
           or closing checkout does not confirm a payment.
         </p>
+        {order?.provider === "paypal" && !order.entitled && (
+          <p>
+            PayPal approval alone does not complete a purchase. After approving
+            in PayPal, choose {order.testMode ? "Complete PayPal test purchase" : "Complete PayPal purchase"} here to request the payment.
+            {order.product === "premium-card" && " Your card stays private until you explicitly send it."}
+          </p>
+        )}
         {error && (
           <p role="alert">
             {error} Use the original browser and invitation or signed-in
@@ -440,7 +490,32 @@ export function CheckoutReturn() {
                 </button>
               </div>
             )}
+            {!order.entitled && order.provider === "paypal" && order.canCapture && (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await request(
+                      value.prefix + "/orders/" + id + "/capture",
+                      { method: "POST", body: "{}" },
+                      await csrfFor(value.prefix),
+                    );
+                    await refresh();
+                  } catch (error) {
+                    setError((error as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Completing PayPal purchase…" : order.testMode ? "Complete PayPal test purchase" : "Complete PayPal purchase"}
+              </button>
+            )}
             {!order.entitled &&
+              !order.canCapture &&
               ["created", "pending", "failed", "expired"].includes(
                 order.status,
               ) && (
@@ -457,7 +532,7 @@ export function CheckoutReturn() {
                     }
                   }}
                 >
-                  Return to Stripe checkout
+{order.provider === "paypal" ? (order.testMode ? "Return to PayPal test checkout" : "Return to PayPal checkout") : (order.testMode ? "Return to Stripe test checkout" : "Return to Stripe checkout")}
                 </button>
               )}
           </>
@@ -505,11 +580,12 @@ export function BillingAdmin() {
       {value && (
         <>
           <p>
-            Stripe configuration:{" "}
+            Checkout configuration:{" "}
             {value.configuration.configured
               ? "Test connection configured"
-              : "Awaiting private Stripe test setup"}
+              : "Awaiting private payment service test setup"}
           </p>
+          <PaymentMethods billing={value.configuration} />
           <button
             className="secondary"
             role="switch"

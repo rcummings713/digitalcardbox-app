@@ -1,0 +1,102 @@
+import { createHash } from "node:crypto";
+import { ReviewRepository } from "../postgres-runtime/adapters/repository.mjs";
+import { HostedReviewIdentity } from "../postgres-runtime/adapters/hosted-review-identity.mjs";
+import { createApiHandler } from "../postgres-runtime/http.mjs";
+import { AuthService, authOptions } from "../postgres-runtime/auth-service.mjs";
+import { BillingService } from "../postgres-runtime/billing-service.mjs";
+import { MediaService } from "../postgres-runtime/media-service.mjs";
+import { billingOptions } from "../billing-options.mjs";
+import { smsOptions } from "../sms-provider.mjs";
+import { PostgresDatabase } from "./database.mjs";
+import { PrivateArtwork } from "./artwork.mjs";
+import { migrations } from "../postgres-runtime/schema-manifest.mjs";
+import { PostgresRateLimiter } from "./rate-limit.mjs";
+
+export async function postgresRuntime(
+  pool,
+  env,
+  { hosted = true, clock, verifyDeployment = true, services = {} } = {},
+) {
+  if (!/^[a-f0-9]{64}$/.test(env.DCB_DATA_ENCRYPTION_KEY || ""))
+    throw new Error("data_key_missing");
+  const db = new PostgresDatabase(pool),
+    key = Buffer.from(env.DCB_DATA_ENCRYPTION_KEY, "hex");
+  let deployment = {};
+  if (verifyDeployment) {
+    const values = Object.fromEntries(
+      (
+        await pool.query("SELECT key,value FROM platform.deployment_metadata")
+      ).rows.map((row) => [row.key, row.value]),
+    );
+    if (
+      values.environment !== env.DCB_ENV ||
+      values.data_key_fingerprint !==
+        createHash("sha256").update(key).digest("hex")
+    )
+      throw new Error("deployment_identity_mismatch");
+    if (
+      env.DCB_ENV === "prod" &&
+      (values.auth_issuer !== env.SUPABASE_URL ||
+        values.recovery_quarantine === "true")
+    )
+      throw new Error("production_project_mismatch");
+    const installed = (
+      await pool.query(
+        "SELECT version,digest FROM platform.schema_migrations ORDER BY version",
+      )
+    ).rows;
+    if (
+      migrations.some(
+        (expected) =>
+          !installed.some(
+            (row) =>
+              Number(row.version) === expected.version &&
+              row.digest === expected.digest,
+          ),
+      )
+    )
+      throw new Error("migration_required");
+    deployment = values;
+    const role = (
+      await pool.query(
+        "SELECT rolsuper,rolcreatedb,rolcreaterole,rolbypassrls,rolinherit,EXISTS(SELECT 1 FROM pg_auth_members WHERE member=pg_roles.oid) member,has_schema_privilege(current_user,'platform','CREATE') ddl FROM pg_roles WHERE rolname=current_user",
+      )
+    ).rows[0];
+    if (Object.values(role).some(Boolean))
+      throw new Error("unsafe_runtime_role");
+  }
+  const artworkStore = env.MEDIA
+    ? new PrivateArtwork(env.MEDIA, env.DCB_DATA_ENCRYPTION_KEY, env.DCB_ENV)
+    : undefined;
+  const repo = new ReviewRepository(db, { key, clock, artworkStore });
+  const media =
+    services.media ||
+    new MediaService(repo, {
+      apiKey: env.OPENAI_API_KEY || "",
+      aiEnabled: !!artworkStore && env.AI_CARDS_ENABLED === "true",
+    });
+  const billing =
+    services.billing || new BillingService(repo, billingOptions(env));
+  const auth = services.auth || new AuthService(repo, authOptions(env));
+  let direct;
+  const limiter = new PostgresRateLimiter(pool, key);
+  const handler = createApiHandler(repo, {
+    hosted,
+    production: env.DCB_ENV === "prod",
+    reviewSessions: hosted && env.DCB_ENV !== "prod",
+    secureCookies: hosted,
+    identity: hosted ? new HostedReviewIdentity(repo, env) : undefined,
+    services: {
+      rateLimit: (scope, maximum, period) => limiter.consume(scope, maximum, period),
+      media,
+      billing,
+      auth,
+      smsOptions: smsOptions(env, hosted),
+      smsWake: async () => {},
+      registerDirect(value) {
+        direct = value;
+      },
+    },
+  });
+  return { repo, db, handler, direct, auth, billing, media, deployment, limiter };
+}

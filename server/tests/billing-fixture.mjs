@@ -87,6 +87,15 @@ export function stripeFixture({ liveMode = false } = {}) {
           },
           { status: 400 },
         );
+      const methods = [...params.entries()]
+        .filter(([name]) => name.startsWith("allowed_payment_method_types["))
+        .map(([, method]) => method);
+      if (methods.some((method) => !["card", "amazon_pay"].includes(method)) ||
+          methods.length > 2 || new Set(methods).size !== methods.length)
+        return Response.json(
+          { error: { message: "Only card wallets and optional Amazon Pay are supported" } },
+          { status: 400 },
+        );
       result = [...sessions.values()].find((row) => row.retryKey === key);
       if (!result) {
         const id =
@@ -102,6 +111,7 @@ export function stripeFixture({ liveMode = false } = {}) {
           status: "open",
           payment_status: "unpaid",
           payment_intent: null,
+          payment_method_types: methods,
           amount_total: amounts[price],
           currency: "usd",
           url: "https://checkout.stripe.com/c/pay/" + id,
@@ -186,7 +196,7 @@ export function stripeFixture({ liveMode = false } = {}) {
         ? "sk_live_checkout_fixture"
         : "sk_test_checkout_fixture",
       webhookSecret,
-      returnOrigin: "http://localhost:4175",
+      returnOrigin: liveMode ? "https://digitalcardbox.production.example" : "http://localhost:4175",
       priceIds,
     },
   };

@@ -10,7 +10,7 @@ The setup follows [ADR 0006](../docs/adr/0006-deployment-environments.md). Both 
 | DEV feature | Each `feature/` branch | Its own isolated preview under the DEV Worker. |
 | TEST | `develop` | `https://digitalcardbox-app-test.rcummings71300.workers.dev` |
 | TEST candidate | Each `release/` branch | Its own preview under the TEST Worker. |
-| PROD | Approved `master` build | `https://digitalcardbox-app.rcummings71300.workers.dev` |
+| PROD | Approved `master` build | `https://thedigitalcardbox.com` — owner-selected customer origin; DNS/HTTPS cutover pending |
 
 Preview links and the exact deployed SHA appear in the Actions run and GitHub environment deployment. Preview names include a short hash of the full branch name. These addresses are disposable; no purchased domain is required.
 
@@ -83,3 +83,22 @@ account-wide access for unrelated resources. No production deployment is authori
 ## Stable DEV releases
 
 Merge reviewed feature work into `dev` and push; GitHub Actions verifies and deploys the main DEV Worker. This is the integration site for owner/Stripe testing. Use its main URL, never a unique deployment URL, for Stripe's sandbox webhook. Configure runtime secrets with `wrangler secret put ... --config wrangler.dev.jsonc --name digitalcardbox-app-dev`, without the `preview` subcommand. The existing DEV operator credentials are privately installed on this Worker; they are not tracked in Git. Old preview host cookies/links and records remain at the preview origin; start or publish a stable DEV event to test the new origin. This initial release leaves the old preview intact and does not claim a record migration. Once the owner configures Stripe, launch checkout from stable DEV so the order and webhook share its database.
+
+
+## 7 December 2026 customer PROD domain
+
+The owner selected `https://thedigitalcardbox.com`. [Domain connection instructions](../docs/specs/PRODUCTION_DOMAIN_SETUP.md) cover authoritative DNS, existing mail records, the PROD Worker custom domain and coordinated identity/payment/SMS cutover. The existing production Worker hostname remains available for transition and protected operations; `.workers.dev` denotes Cloudflare infrastructure, not the DEV environment. DEV/TEST origins and all deployment approval/data-isolation gates remain unchanged. No DNS, account callback or deployment is changed by this preparation.
+
+## 8 December 2026 payment release authorization
+
+The owner authorized proceeding with the prepared payment services in DEV/UAT. Promote dependency PR #120 and payment PR #121 through checked DEV, then TEST/develop; master/PROD activation is unchanged. The deployment job now regenerates ignored backend modules from the checked commit, fixing the earlier missing-module preview failure without expanding Cloudflare scopes. Preserve the frontend artifact and existing namespaces/keys. [Release decision and acceptance limits](../docs/adr/0022-dev-uat-payment-release.md).
+
+
+## DEV/UAT payment deployment verified — 8 December 2026
+
+DEV at `39c8787337bfdd6f6338d7bac5435e72b69a0563` and TEST at `cc0818f75830fee988c5db4abd272e260aeb3a76` are deployed through successful checked pipelines. DEV actual card payment/partial/full refunds and UAT retained-order payment, explicit outbox Send, privacy, full refund and fresh browser return passed. Existing namespaces, field keys and private notes were preserved. Stable Amazon flags are deployed; PayPal remains disabled pending owner-created apps, Google Pay provider activation and wallet/device acceptance remain open. PROD is unchanged and gated. [Detailed release evidence](../docs/specs/STRIPE_ENVIRONMENT_STATUS.md#hosted-release-verification--8-december-2026).
+
+
+## Live Stripe preparation — 9 December 2026
+
+The owner deferred PayPal and authorized a Stripe live launch. Live account charges/payouts and all four requested methods are verified; Google Pay is now on in DEV/UAT/PROD. Approved tax-exclusive live prices and PROD Supabase bindings are installed on the existing PROD Worker. Source prepares PROD Stripe live mode/Amazon only; purchase/intake gates remain closed and DEV/UAT stay sandbox. Private live API key/database configuration, R2 Dashboard activation, Hyperdrive/runtime/domain, identity/SMS/recovery, signed live endpoint and real live/device acceptance remain. Customer DNS is still parked; preserve Microsoft 365 mail when connecting the domain. No PROD code merge/deploy or real charge is claimed. See STRIPE_ENVIRONMENT_STATUS.md.

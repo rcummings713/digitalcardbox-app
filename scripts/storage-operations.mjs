@@ -15,6 +15,10 @@ const routes = {
   billing: ["GET", "billing/check"],
 };
 try {
+  if (environment === "prod" && ["backup", "drill"].includes(action))
+    throw new Error(
+      "PostgreSQL PROD uses scripts/postgres-admin.mjs backup|drill with a private configuration file. See docs/specs/POSTGRES_PRODUCTION_SETUP.md.",
+    );
   if (
     !origins[environment] ||
     !routes[action] ||
