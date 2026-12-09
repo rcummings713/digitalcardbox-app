@@ -14,6 +14,61 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { SqliteReviewRepository } from "../../adapters/sqlite.mjs";
 import { tables } from "../tables.mjs";
+import { PostgresRateLimiter } from "../rate-limit.mjs";
+import { paypalFixture } from "../../tests/paypal-fixture.mjs";
+import {verifiedSender, directPayload} from "../../tests/direct-payment-fixture.mjs";
+
+test("PostgreSQL request limits are atomic across runtime instances and retain no raw identifiers", async (t) => {
+  const f = await fixture(t);
+  let now = Date.now() - 120000;
+  const one = new PostgresRateLimiter(f.pool, f.key, () => now);
+  const two = new PostgresRateLimiter(f.pool, f.key, () => now);
+  const scope = "fixture-only-address-and-account";
+  const outcomes = await Promise.allSettled(Array.from({length: 12}, (_, i) => (i % 2 ? one : two).consume(scope, 3)));
+  assert.equal(outcomes.filter((x) => x.status === "fulfilled").length, 3);
+  for (const x of outcomes.filter((x) => x.status === "rejected")) assert.equal(x.reason.status, 429);
+  await assert.rejects(new PostgresRateLimiter(f.pool, f.key, () => now).consume(scope, 3), (e) => e.status === 429);
+  await one.consume("different-scope", 3);
+  const stored = (await f.admin.query("SELECT * FROM platform.request_limits")).rows;
+  assert.equal(stored.length, 2);
+  assert(!JSON.stringify(stored).includes(scope));
+  assert(stored.every((row) => /^[a-f0-9]{64}$/.test(row.scope_hash)));
+  now += 180000;
+  await two.consume(scope, 3);
+  await one.prune();
+  assert.equal((await f.admin.query("SELECT count(*) n FROM platform.request_limits")).rows[0].n, "1");
+});
+
+test("PostgreSQL PayPal capture, verified replay and refund retain one durable entitlement", async (t) => {
+  const paypal = paypalFixture({liveMode: true});
+  const f = await ready(t, {billingOptions: {enabled: true, paypal: paypal.options}});
+  const entry = await f.guest.call(f.path + "/cards", "POST", card("pg-paypal-card-reference"));
+  assert.equal(entry.status, 201);
+  const prefix = f.path + "/billing";
+  const q = await f.guest.call(prefix + "/quotes", "POST", {product: "premium-card", cardId: entry.data.entry.id, requestKey: "pg-paypal-order-reference"});
+  assert.equal(q.status, 201, JSON.stringify(q.data));
+  const path = prefix + "/orders/" + q.data.order.id;
+  const opened = await f.guest.call(path + "/checkout", "POST", {provider: "paypal"});
+  assert.equal(opened.status, 200, JSON.stringify(opened.data));
+  const value = [...paypal.sessions.values()][0];
+  value.status = "APPROVED";
+  assert.equal((await f.guest.call(path)).data.order.entitled, false);
+  assert([401, 403].includes((await f.other.call(path + "/capture", "POST", {})).status));
+  const captured = await f.guest.call(path + "/capture", "POST", {});
+  assert.equal(captured.status, 200, JSON.stringify(captured.data));
+  assert.equal(captured.data.order.entitled, true);
+  const resource = paypal.captureResource(value.id), id = "PGPAYPALREPLAY12345";
+  assert.equal((await paypal.webhook(f.base, "PAYMENT.CAPTURE.COMPLETED", resource, {id})).status, 200);
+  assert.equal((await paypal.webhook(f.base, "PAYMENT.CAPTURE.COMPLETED", resource, {id})).data.repeated, true);
+  const refund = {id: "PGREFUND12345", status: "COMPLETED", amount: {value: "4.99", currency_code: "USD"}, links: [{rel: "up", href: "https://api.paypal.com/v2/payments/captures/" + resource.id}]};
+  paypal.refunds.set(refund.id, refund);
+  assert.equal((await paypal.webhook(f.base, "PAYMENT.CAPTURE.REFUNDED", refund)).status, 200);
+  assert.equal((await paypal.webhook(f.base, "PAYMENT.CAPTURE.COMPLETED", resource)).status, 200);
+  assert.equal((await f.guest.call(path)).data.order.entitled, false);
+  const saved = await f.repo.one("SELECT status FROM billing_orders WHERE id=?", q.data.order.id);
+  assert.equal(saved.status, "refunded");
+  assert.equal((await f.repo.one("SELECT count(*) n FROM billing_refunds")).n, 1);
+});
 
 test("every canonical SQLite application table and column has a PostgreSQL migration counterpart", async (t) => {
   const f = await fixture(t),
@@ -118,14 +173,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "003-failing.sql"),
+    join(directory, "006-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -148,7 +203,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "2",
+    "5",
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -213,9 +268,10 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "2",
+    "5",
   );
   for (const sql of [
+    "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
     "CREATE TABLE identity.unapproved(id text)",
     "CREATE TABLE public.unapproved(id text)",
     "UPDATE platform.deployment_metadata SET value='replace'",
@@ -495,4 +551,34 @@ test("PostgreSQL premium order requires verified Stripe settlement, handles repl
   assert.equal(refunded.data.order.entitled, false);
   assert.equal(refunded.data.order.status, "refunded");
   assert.equal(refunded.data.order.refundedMinor, 499);
+});
+
+
+test("PostgreSQL standalone PayPal uses its own buyer/order/refund records and preserves explicit Send", async (t) => {
+ const paypal=paypalFixture({liveMode:true});
+ const f=await fixture(t,{smsOptions:{mode:"outbox"},billingOptions:{enabled:true,paypal:paypal.options}});
+ await verifiedSender(f.host);
+ const made=await f.host.call("/api/direct/cards","POST",directPayload());
+ assert.equal(made.status,201,JSON.stringify(made.data));
+ const quote=await f.host.call(`/api/direct/cards/${made.data.card.id}/quote`,"POST",{});
+ assert.equal(quote.status,200,JSON.stringify(quote.data));
+ const path=`/api/direct/orders/${quote.data.order.id}`;
+ const opened=await f.host.call(path+"/checkout","POST",{provider:"paypal"});
+ assert.equal(opened.status,200,JSON.stringify(opened.data));
+ const providerOrder=[...paypal.sessions.values()][0];providerOrder.status="APPROVED";
+ const approved=await f.host.call(path);
+ assert.equal(approved.data.card.order.entitled,false);assert.equal(approved.data.card.order.canCapture,true);
+ const captured=await f.host.call(path+"/capture","POST",{});
+ assert.equal(captured.status,200,JSON.stringify(captured.data));
+ assert.equal(captured.data.card.order.entitled,true);assert.equal(captured.data.card.status,"draft");
+ const resource=paypal.captureResource(providerOrder.id);
+ assert.equal((await paypal.webhook(f.base,"PAYMENT.CAPTURE.COMPLETED",resource)).status,200);
+ assert.equal((await f.repo.one("SELECT count(*) n FROM billing_orders")).n,0);
+ assert.equal((await f.repo.one("SELECT count(*) n FROM billing_direct_orders WHERE entitled=1")).n,1);
+ await f.operator.login("operator@digitalcardbox.test");
+ const refunded=await f.operator.call(`/api/admin/direct-cards/${quote.data.order.id}/refund`,"POST",{});
+ assert.equal(refunded.status,200,JSON.stringify(refunded.data));assert.equal(refunded.data.order.entitled,false);
+ assert.equal((await paypal.webhook(f.base,"PAYMENT.CAPTURE.COMPLETED",resource)).status,200);
+ assert.equal((await f.host.call(path)).data.card.order.entitled,false);
+ assert.equal((await f.repo.one("SELECT count(*) n FROM billing_direct_refunds")).n,1);
 });

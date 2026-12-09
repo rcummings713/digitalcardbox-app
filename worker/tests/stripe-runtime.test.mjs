@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 test(
-  "Stripe requests use supported Worker request options and never follow credential-bearing redirects",
+  "Stripe and PayPal requests use supported Worker options and never follow credential-bearing redirects",
   { timeout: 60000 },
   async (t) => {
     const probe = createServer();
@@ -69,6 +69,8 @@ test(
     assert.deepEqual(
       result,
       {
+        paypalNativeRequestAccepted: true,
+        paypalRedirectRejected: true,
         nativeRequestAccepted: true,
         redirectRejected: true,
         artworkRequestAccepted: true,

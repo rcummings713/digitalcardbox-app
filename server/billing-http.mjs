@@ -11,20 +11,27 @@ export async function billingHttp({
   readBody,
   throttle,
 }) {
-  if (path === "/api/billing/stripe/webhook") {
-    if (method !== "POST") fail(405, "Use POST for Stripe events.");
+  if (["/api/billing/stripe/webhook", "/api/billing/paypal/webhook"].includes(path)) {
+    if (method !== "POST") fail(405, "Use POST for payment-provider events.");
     if (
       !/^application\/json(?:\s*;|$)/i.test(
         request.headers["content-type"] || "",
       )
     )
-      fail(415, "Use a JSON Stripe event.");
+      fail(415, "Use a JSON payment-provider event.");
     const chunks = [];
     let size = 0;
     for await (const chunk of request) {
       size += chunk.length;
-      if (size > 262144) fail(413, "Stripe event is too large.");
+      if (size > 262144) fail(413, "Payment-provider event is too large.");
       chunks.push(Buffer.from(chunk));
+    }
+    if (path === "/api/billing/paypal/webhook") {
+      const raw = Buffer.concat(chunks);
+      const value = (await billing.paypalWebhook(raw, request.headers, {ignoreUnknown: !!directBilling}))
+        ?? (await directBilling.paypalWebhook(raw, request.headers));
+      if (directBilling) { await directBilling.direct.wake(); await directBilling.direct.flushSms(); }
+      return {value};
     }
     const raw = Buffer.concat(chunks),
       signature = request.headers["stripe-signature"];
@@ -85,7 +92,7 @@ export async function billingHttp({
   if (access && method === "GET")
     return { value: billing.access(app, session, actor, access[1]) };
   const order = operation.match(
-    /^\/orders\/([a-f0-9-]{36})(?:\/(checkout|book))?$/,
+    /^\/orders\/([a-f0-9-]{36})(?:\/(checkout|book|capture))?$/,
   );
   if (order) {
     if (!order[2] && method === "GET")
@@ -93,8 +100,13 @@ export async function billingHttp({
     if (order[2] === "book" && method === "GET")
       return { value: billing.book(app, session, actor, order[1]) };
     if (order[2] === "checkout" && method === "POST") {
+      const input = await readBody(request);
+      keys(input, ["provider"]);
+      return { value: await billing.checkout(app, session, actor, order[1], input.provider) };
+    }
+    if (order[2] === "capture" && method === "POST") {
       keys(await readBody(request), []);
-      return { value: await billing.checkout(app, session, actor, order[1]) };
+      return { value: await billing.capture(app, session, actor, order[1]) };
     }
   }
   fail(404, "Purchase endpoint not found.");

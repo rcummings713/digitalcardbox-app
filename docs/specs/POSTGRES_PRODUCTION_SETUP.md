@@ -7,6 +7,30 @@ replace DEV/TEST, delete the old Cloudflare store, or finish the other productio
 acceptance gates. Never send passwords, API secrets or credential-bearing URLs
 through chat, issues, commits or screenshots.
 
+
+## Hosted preparation status — 7 December 2026
+
+`TheDigitalCardBox PROD` now exists at `https://zkvccrybafxvnyxuocja.supabase.co` in `us-east-1`, healthy on PostgreSQL 17.12.0.002. The existing DEV project is unchanged. Supabase quoted $0/month for creation on the Free plan; managed production recovery/availability acceptance remains pending.
+
+The four repository migrations were installed through Supabase MCP into the initially empty application database. The application ledger contains the exact original file SHA-256 digests; Supabase's own migration journal additionally records the invocation envelopes and repeatable helper-function hardening. Eight private schemas, 41 tables and 51 FKs are verified; browser roles have no schema access and no customers were seeded. Applied baseline files remain immutable.
+
+The artwork helper's fixed `pg_catalog` search path is repeated by `provisionRuntime` and verified against inline/object-reference byte counts. The final security advisor has no findings. Informational missing-FK-index/load work remains under #64; no indexes were dropped from the new database.
+
+The restricted runtime role and deployment identity have **not** been installed: `postgres.json` is not configured yet. Use the new project's private administrator password/connection in the hidden configuration prompt below, then rerun `migrate` to verify existing digests and install the restricted login and existing external-key fingerprint. If no database password was retained during plugin creation, set/reset **only this new PROD project's** database password privately in Supabase before that step. Do not share it in chat. The old PROD encryption/recovery keys remain unchanged. Do not enable intake or manufacture a recovery receipt.
+
+Auth URL/email/OAuth configuration, Hyperdrive, R2, recovery and approved cutover remain pending. See [the current Supabase setup record](SUPABASE_UAT_PROD_SETUP.md).
+
+## Payment schema update — 8 December 2026
+
+Repository migration **005** is now applied and verified on PROD, with SHA-256
+`d0e9a25d44042161d38591e505c822e534a2ab84707b99b01602787a343c9bbe`.
+It permits standalone Stripe/PayPal attempts without changing the four baseline
+migrations or existing records. The application ledger now contains versions
+1–5; the provider constraint allows only `stripe`/`paypal`, standalone orders
+remain empty, browser schema grants remain zero and Supabase’s completed
+security check reports no findings. No runtime credentials, account activation,
+customer intake or deployments were enabled by this schema change.
+
 ## 1. Create the business-owned project
 
 Follow [Create the PROD project](POSTGRES_PROD_PROJECT_SETUP.md). Send the

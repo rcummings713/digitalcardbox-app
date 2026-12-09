@@ -39,7 +39,7 @@ const asyncMethods = new Set([
   "ReviewRepository.readArtwork",
 ]);
 const asyncFunctions = new Set();
-const injected = new Set(["premiumStatus", "claimArtwork", "canDeliver"]);
+const injected = new Set(["premiumStatus", "claimArtwork", "canDeliver", "revalidate", "rateLimit"]);
 const getters = new Set();
 const units = files.map((name) => ({
   name,
@@ -116,7 +116,8 @@ function callAsync(node, owner) {
     if (
       injected.has(e.name.text) &&
       (e.expression.kind === ts.SyntaxKind.ThisKeyword ||
-        receiverModels(e.expression, owner).length)
+        receiverModels(e.expression, owner).length ||
+        (ts.isIdentifier(e.expression) && ["actor", "services"].includes(e.expression.text)))
     )
       return true;
     return receiverModels(e.expression, owner).some((model) =>

@@ -1,0 +1,221 @@
+# PROD payment-provider preparation and release
+
+[Environment overview](PAYMENT_PROVIDER_SETUP.md) · [DEV](PAYMENT_PROVIDER_SETUP_DEV.md) · [UAT](PAYMENT_PROVIDER_SETUP_UAT.md)
+
+Updated 7 December 2026. This is the business owner's **United States / USD** production checklist. Every requested purchase and gift method has its own instructions below.
+
+## Implementation and deployed readiness — 8 December 2026
+
+The prepared release now supports the requested methods across event cards/books **and standalone cards**: credit cards, eligible Apple Pay/Google Pay, opt-in Amazon Pay, and separate PayPal purchases; external gifts support PayPal/Venmo/Cash App/Zelle. See [ADR 0021](../adr/0021-payment-environments-and-standalone.md). Standalone PayPal still requires explicit authorized capture and then explicit Send. These are code capabilities, not completed provider activation.
+
+| Environment | Observed deployed API | Remaining provider/release work |
+| --- | --- | --- |
+| DEV | Connected; existing Stripe sandbox enabled; deployed API does not yet expose the new method list | Existing Stripe prices/webhook and cards/Apple Pay/Amazon verified; enable Google Pay, release the prepared DEV Amazon flag/code and configure its PayPal app |
+| UAT / TEST | Connected sandbox Stripe billing configured/enabled; signed endpoint and website-created unpaid checkout checked | Enable Google Pay; release prepared Amazon/PayPal code/configuration; complete actual Stripe delivery, payment/refund/device acceptance and PayPal setup |
+| PROD | Customer `https://thedigitalcardbox.com/api/config` returned 404 | Complete domain/runtime/identity/recovery gates, live merchant setup, reviewed release and approved live acceptance; keep intake/live-purchase switches closed |
+
+PROD database migration 005 is applied and verified; provider accounts and deployment remain pending.
+
+The owner selected the **Stripe** connection, which now exposes the existing DEV sandbox. Its four correct prices and eight-event webhook are verified; account-owned cards/Apple Pay/Amazon Pay are on, and Google Pay still needs its Dashboard switch. The owner confirmed that account ending `XpgY0v` is the default **Test mode** environment and explicitly chose a new general **TheDigitalCardBox UAT** sandbox instead. The new **TheDigitalCardBox UAT** sandbox (`acct_1UkbKi3TfVCV41dt`) is now connected; its four products/prices are created and the Price IDs are installed on the UAT Worker. The owner’s private API key and the new UAT signing secret are installed; its eight-event webhook is registered, and website-created unpaid checkout/signature checks pass. Actual Stripe-delivered events, paid/refunded/device acceptance and the reviewed feature release remain pending. No live-mode context is exposed yet. See [the verified Stripe account record and exact remaining steps](STRIPE_ENVIRONMENT_STATUS.md). The API key was installed privately by the owner; the new UAT signing secret was installed directly through Wrangler’s masked prompt without printing it. The UAT resources and configuration bindings are recorded; no application code release or live charge was performed. Separate PayPal REST apps remain required.
+
+## Current status and target
+
+**Production preparation is implemented in this release branch; deployment and customer activation remain pending.** The branch builds connected DEV/TEST/PROD, prepares guarded PostgreSQL/private media and managed sign-in, and supports explicitly selected PROD-only Stripe and PayPal live modes for event and standalone purchases. No live transaction or hosted Supabase acceptance is claimed. Keep customer intake and new live purchases disabled until the remaining gates below pass. See [ADR 0020](../adr/0020-payment-production-readiness.md).
+
+**Owner action now:** follow [Create Supabase projects for UAT and PROD](SUPABASE_UAT_PROD_SETUP.md). PROD is now created at `https://zkvccrybafxvnyxuocja.supabase.co`; keep that same project for both Auth and PostgreSQL. UAT creation and the remaining Auth/runtime/recovery steps are separate.
+
+| Item | PROD value |
+| --- | --- |
+| Purpose | Customer use and real product sales, after approval |
+| Canonical customer origin (DNS connection pending) | `https://thedigitalcardbox.com` |
+| Branch / GitHub environment | `master` / `PROD` |
+| Worker / configuration | `digitalcardbox-app` / `wrangler.jsonc`, `env.prod` |
+| Release approval | Owner approves the GitHub PROD deployment after required checks |
+| Merchant accounts | Activated US Stripe live account and verified US PayPal Business account/live REST app |
+
+The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it consistently in application returns, Supabase Site URL/redirects and new provider webhooks. [Connect the production domain](PRODUCTION_DOMAIN_SETUP.md) before live acceptance; editing a Supabase URL does not attach DNS or deploy the Worker.
+
+## 1. Owner — account preparation you can do now
+
+### Stripe live account
+
+1. Sign in to the business's [Stripe Dashboard](https://dashboard.stripe.com/). Use the account picker to leave the sandbox and select the business's **live account**. Complete its account onboarding and any business/representative verification requested for live processing. Enter bank and identity information only in Stripe. [Official account setup](https://docs.stripe.com/get-started/account/set-up).
+2. Verify the business country is **United States** and confirm public business name, customer-support details, website and statement descriptor.
+3. Complete the individual credit-card, Apple Pay, Google Pay and Amazon Pay steps below in the **live account**. DEV/UAT sandbox settings do not activate a live method.
+4. Under **Product catalogue**, create or verify the four **live**, one-time USD prices: Signature card **$4.99**, small book **$15**, medium **$30**, large **$79**. Retain their new live `price_…` IDs. Keep the approved fixed-total product settings; any tax/pricing change must be handled in the live checkout design before launch.
+5. Keep account access limited to the required people and protect the account with MFA. Retain live API credentials only in approved private storage; installation follows the reviewed live-mode release in step 3.
+
+### Credit card
+
+1. In the **live Stripe account**, open **Settings → Payment methods** and confirm **Cards** is enabled/available after business onboarding.
+2. Have the developer connect the approved production Stripe API credential, four **live** Price IDs and production webhook signing secret during the live-mode release. No additional card-processor signup is needed beyond Stripe.
+3. After the approved release, verify card payment and refund using the agreed live exercise. Enter card details only on Stripe's hosted page. Record the server-confirmed order and delivery result. [Stripe Checkout](https://docs.stripe.com/payments/checkout).
+
+### Apple Pay
+
+1. Keep **Cards** available in the **live Stripe account**. This full-page hosted Checkout flow supports Apple Pay without separate Apple Developer enrollment, merchant certificates or an Apple API key. [Hosted Apple Pay setup](https://docs.stripe.com/apple-pay?platform=web).
+2. After release approval, use a compatible device/browser with Apple Wallet configured; open a new app purchase and choose Apple Pay on Stripe's page.
+3. Record payment/refund results separately from card entry. Visibility depends on wallet eligibility. Domain registration must be revisited if buttons move onto our own embedded page.
+
+### Google Pay
+
+1. In the **live Stripe account**, open **Settings → Payment methods → Google Pay** and turn it on. Stripe-hosted Checkout needs no separate Google developer account or Google API key. [Google Pay setup](https://docs.stripe.com/google-pay?platform=web).
+2. After release approval, open a new hosted purchase with an eligible browser, Google account and saved wallet card; choose Google Pay and record the result.
+3. Verify payment/refund and delivery separately. Register domains if Google Pay buttons are later embedded on our own pages.
+
+### Amazon Pay
+
+1. In the **live Stripe account**, open **Settings → Payment methods → Amazon Pay**, turn it on and complete Stripe's activation prompts. Confirm it is available for this US business and USD prices. This Stripe route does not require Amazon API credentials in the app. [Amazon Pay setup](https://docs.stripe.com/payments/amazon-pay).
+2. After activation, have the developer enable `STRIPE_AMAZON_PAY_ENABLED=true` in the **approved production configuration** and include `amazon_pay` in new hosted sessions. The live-mode code is prepared; deployment, account activation and release acceptance are still required.
+3. After release approval, start a new app purchase, choose Amazon Pay and sign in to the customer's Amazon account. Record the verified purchase, refund and delivery results; sandbox activation or a displayed method name does not establish live acceptance.
+
+### PayPal purchases
+
+PayPal purchases use the separate PayPal REST integration. Stripe's PayPal method does not support this US merchant location. [Stripe PayPal eligibility](https://docs.stripe.com/payments/paypal).
+
+1. Create or verify the business's **US PayPal Business account** and complete the provider's requested business/identity/account checks. This is separate from each event host's personal PayPal.Me gift destination. [PayPal REST requirements](https://developer.paypal.com/api/rest/).
+2. Sign in to [PayPal Developer Dashboard](https://developer.paypal.com/dashboard/) with the business owner's account. Open **Apps & Credentials**, select **Live**, then create or select the production REST app, for example `TheDigitalCardBox PROD`.
+3. Retain the app's **live Client ID** and **live Secret** privately. In the matching Business account, find **Account Settings → Business information → PayPal Merchant ID** and retain the production seller's ID.
+4. Complete any provider activation/review steps applicable to the business. Sandbox Business/Personal test accounts and sandbox app credentials do not become live credentials. [Live REST app management](https://developer.paypal.com/api/rest/production/).
+
+These are account-preparation tasks. Live payment requests wait for the developer and release tasks below.
+
+## 2. Developer — implementation and remaining acceptance
+
+“Prepared” means code and local verification in this branch. It does not mean deployed or approved for customers.
+
+| Requirement | Prepared in code | Remaining before customer activation |
+| --- | --- | --- |
+| Runtime/storage/identity | Connected builds; guarded Worker; PostgreSQL migrations and restricted role; private encrypted R2 media; environment-specific Supabase Auth | Create UAT/PROD projects; provision hosted PostgreSQL 17+, Hyperdrive and media; configure keys/SMTP; complete identity acceptance |
+| Live payment adapters | PROD-only Stripe live mode; fixed live PayPal API/approval origins for event and standalone premium cards and books; exact seller/mode/price/order/attempt checks; durable retry and refund/dispute handling | Activate merchant accounts; register each environment's callbacks; test actual provider transactions/refunds after approval |
+| Security checks | Account/CSRF/window/route/switch/redirect/replay/privacy tests; atomic PostgreSQL request limits; per-request database-client cleanup | Production sensitive-action/operator MFA and immutable destination-history/outbox acceptance remain open under ADR 0019 |
+| Recovery/operations | Encrypted native PostgreSQL export/isolated restore tooling and runbooks | Hosted recovery rehearsal, managed identity/media recovery, approved deletion/tombstone policy, monitoring/on-call, fees/reconciliation and support ownership |
+| Prices/free gifts | Fixed $4.99/$15/$30/$79 USD products; free participation; external gifts remain unverified | Owner review of actual prices, refund/support terms and method eligibility |
+| Environment configuration | Explicit modes and separate bindings; new-purchase switch defaults closed | Privately install credentials and prove separation; confirm final HTTPS origin |
+| Release acceptance | Automated fixtures/build checks | Actual UAT device/account acceptance, owner approval and controlled PROD purchase/refund evidence |
+
+Follow [production setup](PRODUCTION_SETUP.md), [PostgreSQL setup](POSTGRES_PRODUCTION_SETUP.md) and [recovery](BACKUP_RECOVERY.md). The limitations in ADR 0019 remain launch gates; adding API keys does not close them. Standalone SMS-card checkout now uses the same Stripe/PayPal method set under ADR 0021, with separate private purchase records and explicit Send. Actual account activation and acceptance remain required.
+
+Keep `DCB_PRODUCTION_DATA_ENABLED` and **`DCB_LIVE_PAYMENTS_ENABLED` unset or false**. The first gates customer intake; the second gates new live purchases even when merchant credentials exist. Retain credentials during a pause so existing signed notifications and already approved captures can settle. Do not disable event verification to unblock a checkout.
+
+## 3. Owner and developer — register production callbacks after step 2
+
+Register live webhooks after the reviewed handler is deployed and can verify them. These are the **target** URLs using the recorded Worker origin; substitute the confirmed final customer origin if it differs:
+
+| Provider | Planned PROD webhook |
+| --- | --- |
+| Stripe | `https://thedigitalcardbox.com/api/billing/stripe/webhook` |
+| PayPal | `https://thedigitalcardbox.com/api/billing/paypal/webhook` |
+
+**Stripe:** In the **live account**, open **Workbench → Webhooks → Create event destination**. Select the account, payload type, API version and event set verified by the live implementation. The prepared integration handles these events in its selected environment; confirm the deployed version before registration:
+
+```text
+checkout.session.completed
+checkout.session.async_payment_succeeded
+checkout.session.async_payment_failed
+checkout.session.expired
+refund.created
+refund.updated
+refund.failed
+charge.dispute.created
+```
+
+Privately retain the production endpoint's own `whsec_…` signing secret. It is distinct from API credentials and all sandbox signing secrets. See [Stripe webhook registration](https://docs.stripe.com/webhooks).
+
+**PayPal:** In **Apps & Credentials → Live → TheDigitalCardBox PROD → Webhooks → Add webhook**, register the verified production URL and events handled by the reviewed live release. The prepared event set is:
+
+```text
+PAYMENT.CAPTURE.COMPLETED
+PAYMENT.CAPTURE.PENDING
+PAYMENT.CAPTURE.DENIED
+PAYMENT.CAPTURE.REFUNDED
+PAYMENT.CAPTURE.REVERSED
+PAYMENT.REFUND.PENDING
+PAYMENT.REFUND.FAILED
+CUSTOMER.DISPUTE.CREATED
+```
+
+Privately retain this live app's production **Webhook ID**. It is not a Stripe signing secret. See [PayPal webhook registration](https://developer.paypal.com/api/rest/webhooks/rest/).
+
+The production configuration record must identify these values without placing the secrets in this document:
+
+| Value | PROD source |
+| --- | --- |
+| Stripe API credential | Approved live account key with the permissions required by the live implementation |
+| Four Stripe Price IDs | Live card/small/medium/large prices from step 1 |
+| Stripe webhook signing secret | Verified PROD endpoint in the live account |
+| PayPal Client ID and Secret | Production **Live** REST app |
+| PayPal Merchant ID | Verified production Business seller |
+| PayPal Webhook ID | Listener registered on that same Live app |
+| Return origin, processor mode and Amazon Pay flag | Reviewed production runtime configuration |
+
+### Exact binding names and private installation
+
+The prepared Worker uses these names with **PROD-specific** values:
+
+```text
+STRIPE_MODE=live
+STRIPE_SECRET_KEY=<live secret or restricted key>
+STRIPE_WEBHOOK_SECRET=<this PROD destination signing secret>
+STRIPE_PRICE_PREMIUM_CARD=<live $4.99 price>
+STRIPE_PRICE_BOOK_SMALL=<live $15 price>
+STRIPE_PRICE_BOOK_MEDIUM=<live $30 price>
+STRIPE_PRICE_BOOK_LARGE=<live $79 price>
+PAYPAL_ENVIRONMENT=live
+PAYPAL_CLIENT_ID=<live app Client ID>
+PAYPAL_CLIENT_SECRET=<live app Secret>
+PAYPAL_MERCHANT_ID=<live business Merchant ID>
+PAYPAL_WEBHOOK_ID=<live app Webhook ID>
+```
+
+Use an interactive secret prompt for each name; for example, from the reviewed checkout:
+
+```sh
+npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.jsonc --env prod
+npx wrangler secret put PAYPAL_CLIENT_SECRET --config wrangler.jsonc --env prod
+```
+
+Repeat with each required binding name. Paste values at the hidden prompt, never in command arguments, chat or Git. The prepared `BILLING_RETURN_ORIGIN` is `https://thedigitalcardbox.com`; deploy it only with the reviewed domain cutover. Activate Amazon Pay in the matching Stripe account before installing `STRIPE_AMAZON_PAY_ENABLED=true` as a PROD secret. `BILLING_ENABLED` is already true in the tracked runtime; **`DCB_LIVE_PAYMENTS_ENABLED` stays unset** during preparation. Only after all launch gates and owner approval, install that switch with value `true` using the same prompt. Keep identity/storage intake approval separate.
+
+Inspect configured billing with `node scripts/storage-operations.mjs prod billing --secrets-file "<private-keys.env>"`. The protected diagnostic reports Stripe verification and PayPal configuration/verified receipt count; PayPal webhook registration still requires a dashboard check. Labels, credential presence and fixture success are not live acceptance.
+
+## 4. Event hosts — configure real external gift destinations
+
+Each host supplies their own receiving account. These gift destinations are separate from the website business's Stripe/PayPal product-sales accounts and require no developer API keys.
+
+### PayPal gifts
+
+1. The host signs in or creates an account at [PayPal.Me](https://www.paypal.com/paypalme/) and creates/reviews their receiving link.
+2. Enter its letters/numbers handle, up to 20 characters, in the event's PayPal settings. The app constructs the approved `paypal.me` URL; enter no arbitrary redirect or REST API credentials.
+3. Verify the recipient in PayPal, complete the common host-confirmation steps below and review the guest handoff. A PayPal.Me gift link does not activate PayPal product purchases.
+
+### Venmo
+
+1. The host creates/signs into Venmo and completes its phone/email and any requested account checks inside Venmo.
+2. Find the username under **Me → Settings → Account → Profile**, then enter it twice in the event's Venmo settings.
+3. Confirm the actual recipient and the guest's exact `venmo.com/u/…` profile route. No Venmo merchant API registration is needed for this external gift handoff. [Venmo registration](https://help.venmo.com/cs/articles/how-to-sign-up-for-a-personal-venmo-account-vhel211).
+
+### Cash App
+
+1. The host creates/signs into Cash App and completes the provider's account/identity steps there.
+2. Copy the receiving `$cashtag` into the event's Cash App settings twice and check the recipient in Cash App.
+3. Complete host confirmation and review the exact `cash.app/$…` guest route. No Cash App API key is required. [Cash App setup](https://cash.app/learn/getting-started/what-is-cash-app-and-how-does-it-work).
+
+### Zelle
+
+1. The host enrolls through a participating bank's app/online banking with an email or US mobile number. Receiving-bank information stays inside the bank.
+2. Enter the enrolled email/mobile twice in the event's Zelle settings and confirm it against the bank's Zelle profile.
+3. Review the guest's displayed recipient and bank guidance. There is no Zelle developer registration or automatic transfer in this app. [Zelle enrollment](https://enroll.zellepay.com/).
+
+Before a host publishes a real gift route, enter its identifier twice, review the exact recipient inside that service, explicitly confirm it, and turn **Preview only** off for the intended live route. A later edit pauses that service until reconfirmed. Check each published route on the guest view. Zelle uses bank guidance; the app never initiates a Zelle transfer. Gift handoffs remain **unconfirmed** until the host records their own receipt check.
+
+## 5. Owner — approve and verify the live release
+
+- [ ] Confirm account activation, UAT acceptance, production safeguards and the exact release commit.
+- [ ] Merge the checked release through the existing PR process, then approve its GitHub **PROD** deployment. [Deployment workflow](../../planning/ENVIRONMENTS.md).
+- [ ] With the developer, verify the deployed production origin, expected modes and private webhook delivery, using an explicitly agreed live verification/refund exercise. Real charges belong only in this approved stage.
+- [ ] Confirm each requested method's actual device/account availability; record failures instead of treating a method label as acceptance.
+- [ ] Confirm receipts, premium card Send, purchased book retrieval, refunds, alerts and accounting/reconciliation ownership.
+- [ ] Record the deployed version, monitoring owner and rollback plan. Preserve purchase/content history and keys during recovery.
+
+Until these tasks are complete, keep real product sales disabled. Product checkout status must never be used as proof that an external gift was received.

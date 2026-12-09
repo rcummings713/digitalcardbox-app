@@ -954,6 +954,7 @@ test("a reserved earlier migration applies once after 010 without rerunning it o
   const c = await create(f.host),
     before = f.repo.one("SELECT * FROM direct_cards WHERE id=?", c.id);
   const { ReviewRepository } = await import("../adapters/repository.mjs");
+  f.repo.run("DELETE FROM review_schema_versions WHERE version=9");
   const migrations = [
     {
       version: 9,

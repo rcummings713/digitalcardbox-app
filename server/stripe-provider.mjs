@@ -56,12 +56,14 @@ export class StripeProvider {
     secretKey = "",
     webhookSecret = "",
     returnOrigin = "",
+    amazonPayEnabled = false,
     fetcher = (...args) => globalThis.fetch(...args),
   } = {}) {
     this.liveMode = liveMode === true;
     this.key = secretKey;
     this.webhookSecret = webhookSecret;
     this.fetcher = fetcher;
+    this.amazonPayEnabled = amazonPayEnabled === true;
     try {
       const u = new URL(returnOrigin);
       if (
@@ -82,6 +84,7 @@ export class StripeProvider {
         : /^(?:sk|rk)_test_[A-Za-z0-9_]{8,}$/
       ).test(this.key) &&
       /^whsec_[A-Za-z0-9_]{8,}$/.test(this.webhookSecret) &&
+      (!this.liveMode || this.origin?.startsWith("https://")) &&
       !!this.origin
     );
   }
@@ -238,6 +241,9 @@ export class StripeProvider {
         ...(customer ? { customer, billing_address_collection: "auto" } : {}),
         "managed_payments[enabled]": "false",
         "allowed_payment_method_types[0]": "card",
+        ...(this.amazonPayEnabled
+          ? { "allowed_payment_method_types[1]": "amazon_pay" }
+          : {}),
         "line_items[0][price]": order.price_id,
         "line_items[0][quantity]": "1",
         client_reference_id: order.id,

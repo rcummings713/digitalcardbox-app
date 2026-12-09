@@ -26,6 +26,8 @@ export async function inspectStripeSetup(billing, expectedEvents) {
           active: false,
           oneTime: false,
           sandbox: false,
+          live: false,
+          modeMatches: false,
           verified: false,
         };
         if (!billing.provider.configured || !billing.configuredPrice(product))
@@ -42,7 +44,9 @@ export async function inspectStripeSetup(billing, expectedEvents) {
           result.active = price.active === true;
           result.oneTime =
             price.recurring === null && price.type === "one_time";
-          result.sandbox = price.livemode === billing.provider.liveMode;
+          result.sandbox = price.livemode === false;
+          result.live = price.livemode === true;
+          result.modeMatches = price.livemode === billing.provider.liveMode;
           result.verified =
             price.id === billing.priceIds[product] &&
             result.active &&

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BillingService } from "./billing-service.mjs";
+import { applyPayPalSession, paypalMinor } from "./paypal-billing.mjs";
 import { fail } from "./domain/events.mjs";
 class DirectBillingRecords {
   constructor(repo, direct) {
@@ -25,14 +26,15 @@ class DirectBillingRecords {
       id,
     );
   }
-  newAttempt(id) {
+  newAttempt(id, provider = "stripe") {
     const now = this.repo.now();
     this.repo.run(
-      "INSERT INTO billing_direct_attempts(id,order_id,state,created_at,updated_at) VALUES(?,?,'creating',?,?)",
+      "INSERT INTO billing_direct_attempts(id,order_id,state,created_at,updated_at,provider) VALUES(?,?,'creating',?,?,?)",
       randomUUID(),
       id,
       now,
       now,
+      provider,
     );
     return this.attempt(id);
   }
@@ -102,10 +104,9 @@ export class DirectBillingService extends BillingService {
   validateTarget(app, session, actor, order) {
     this.direct.requireAvailable();
     this.owned(actor, order.id);
-    const c = this.repo.one(
-      "SELECT status FROM direct_cards WHERE id=?",
-      order.card_id,
-    );
+    const buyer = this.repo.one("SELECT * FROM direct_sessions WHERE id=?", actor.sessionId || actor.directSessionId);
+    if (!buyer || new Date(buyer.expires_at) <= this.repo.clock()) fail(401, "Open your private card receipt again.");
+    const c = this.direct.own(buyer, order.card_id);
     if (!c || c.status !== "draft")
       fail(409, "This card is no longer waiting to be sent.");
   }
@@ -131,7 +132,7 @@ export class DirectBillingService extends BillingService {
           card.session_id,
           card.id,
           randomUUID(),
-          this.priceIds["premium-card"],
+          this.priceIds["premium-card"] || "",
           card.sender_ciphertext,
           now,
           now,
@@ -173,6 +174,7 @@ export class DirectBillingService extends BillingService {
     const a = this.records.attempt(id);
     if (!a?.payment_intent_id)
       fail(409, "There is no settled payment to refund.");
+    if (a.provider === "paypal") return this.refundPayPal(app, hostSession, o, a);
     const v = await this.provider.session(a.provider_session_id);
     this.repo.transaction(() => this.applySession(o, a, v));
     o = this.records.order(id);
@@ -223,6 +225,33 @@ export class DirectBillingService extends BillingService {
     await this.direct.wake();
     await this.direct.flushSms();
     return this.view(this.records.order(id));
+  }
+  async refundPayPal(app, hostSession, order, attempt) {
+    const value = await this.paypal.session(attempt.provider_session_id);
+    this.repo.transaction(() => applyPayPalSession(this, this.records.order(order.id), attempt, value));
+    order = this.records.order(order.id);
+    if (order.status === "refunded") return this.view(order);
+    if (!["paid", "partially_refunded"].includes(order.status))
+      fail(409, "Review this purchase in PayPal before refunding.");
+    const remaining = order.amount_minor - this.records.refundTotal(order.id);
+    const captureId = attempt.payment_intent_id?.replace(/^paypal:/, "");
+    this.repo.audit(hostSession.host.id, "Standalone premium-card refund requested: " + order.id);
+    const refund = await this.paypal.issueRefund(captureId, remaining, order.id);
+    if (!/^[A-Za-z0-9]{5,64}$/.test(refund.id || "") || paypalMinor(refund.amount) !== remaining ||
+        !["COMPLETED", "PENDING", "FAILED", "CANCELLED"].includes(refund.status))
+      fail(502, "PayPal did not confirm the expected refund.");
+    this.repo.transaction(() => {
+      const key = "paypal:" + refund.id;
+      const existing = this.repo.one("SELECT * FROM billing_direct_refunds WHERE provider_refund_id=?", key);
+      if (existing && (existing.attempt_id !== attempt.id || existing.amount_minor !== remaining))
+        fail(409, "The refund reference does not match this purchase.");
+      this.repo.run("INSERT INTO billing_direct_refunds VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at",
+        key, attempt.id, remaining, "usd", {COMPLETED:"succeeded",PENDING:"pending",FAILED:"failed",CANCELLED:"canceled"}[refund.status], this.repo.now());
+      applyPayPalSession(this, this.records.order(order.id), attempt, value);
+    });
+    await this.direct.wake();
+    await this.direct.flushSms();
+    return this.view(this.records.order(order.id));
   }
   search(app, session, value) {
     app.requireOperator(session);

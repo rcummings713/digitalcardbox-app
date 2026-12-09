@@ -126,7 +126,7 @@ test(
     }
     const status = await response.json();
     assert.equal(status.driver, "postgres");
-    assert.equal(status.schemaVersion, 2);
+    assert.equal(status.schemaVersion, 5);
     assert.equal(
       (await fetch(base + "/api/operations/storage/status")).status,
       404,
@@ -134,5 +134,7 @@ test(
     assert.equal((await fetch(base + "/api/host/workspace")).status, 401);
     const health = await (await fetch(base + "/api/health")).json();
     assert.equal(health.mode, "production");
+    assert.equal((await f.admin.query("SELECT count(*) n FROM platform.request_limits")).rows[0].n, "1", "requests share one persisted address quota");
+    assert.equal((await f.admin.query("SELECT count(*) n FROM pg_stat_activity WHERE datname=current_database() AND application_name='digitalcardbox-worker'")).rows[0].n, "0", "each Worker request closes its Hyperdrive client");
   },
 );

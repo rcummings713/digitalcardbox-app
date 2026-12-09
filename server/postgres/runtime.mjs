@@ -10,6 +10,7 @@ import { smsOptions } from "../sms-provider.mjs";
 import { PostgresDatabase } from "./database.mjs";
 import { PrivateArtwork } from "./artwork.mjs";
 import { migrations } from "../postgres-runtime/schema-manifest.mjs";
+import { PostgresRateLimiter } from "./rate-limit.mjs";
 
 export async function postgresRuntime(
   pool,
@@ -78,6 +79,7 @@ export async function postgresRuntime(
     services.billing || new BillingService(repo, billingOptions(env));
   const auth = services.auth || new AuthService(repo, authOptions(env));
   let direct;
+  const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
     hosted,
     production: env.DCB_ENV === "prod",
@@ -85,6 +87,7 @@ export async function postgresRuntime(
     secureCookies: hosted,
     identity: hosted ? new HostedReviewIdentity(repo, env) : undefined,
     services: {
+      rateLimit: (scope, maximum, period) => limiter.consume(scope, maximum, period),
       media,
       billing,
       auth,
@@ -95,5 +98,5 @@ export async function postgresRuntime(
       },
     },
   });
-  return { repo, db, handler, direct, auth, billing, media, deployment };
+  return { repo, db, handler, direct, auth, billing, media, deployment, limiter };
 }

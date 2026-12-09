@@ -3,6 +3,8 @@
 5 December 2026. This is the owner setup step for the PostgreSQL migration;
 creating the project does not switch the running application or copy DEV data.
 
+**Already created on 7 December:** `TheDigitalCardBox PROD`, project `zkvccrybafxvnyxuocja`, API URL `https://zkvccrybafxvnyxuocja.supabase.co`. Keep it; do not repeat project creation. See [current setup status](SUPABASE_UAT_PROD_SETUP.md). The instructions below are retained for reference.
+
 1. Open https://supabase.com/dashboard and choose the business-owned organization.
 2. Select **New project** and name it **TheDigitalCardBox PROD**.
 3. Generate a strong database password and save it in the business password

@@ -15,10 +15,23 @@ The sender gets a private receipt; account creation is offered after completion.
 The app stores encrypted contact snapshots, exact consent version/timestamps,
 card content, order/customer/payment/refund references and delivery statuses for
 customer support. Email is sender-provided, not verified identity. Payment/billing
-credentials stay with Stripe. An operator can search by order reference, email or
+credentials stay with Stripe or PayPal. An operator can search by order reference, email or
 verified sender phone, inspect customer details with recent authentication, and
 refund the premium-card charge to its original method. Support requests do not
 automatically refund money. Third-party cash gifts remain outside these refunds.
+
+## Payment-method completion — 8 December 2026
+
+The prepared release now supports credit cards, eligible Apple Pay/Google Pay,
+opt-in Amazon Pay and separate PayPal checkout for standalone premium cards,
+using each environment’s own account configuration. The existing Stripe product
+and each provider’s `/api/billing/{stripe|paypal}/webhook` also serve standalone
+orders; private buyer records and grants stay separate from event purchases.
+PayPal approval requires explicit **Complete PayPal purchase**, followed by
+review and **Text my card**. A recently authenticated operator can refund the
+original PayPal capture; cash gifts are excluded. Provider setup and deployed
+acceptance remain pending as recorded in [the environment guides](PAYMENT_PROVIDER_SETUP.md)
+and [ADR 0021](../adr/0021-payment-environments-and-standalone.md).
 
 ## Test immediately without an SMS account
 
@@ -34,7 +47,8 @@ All outbox gift handoffs remain previews.
 2. Use sender number `202-555-0121`, request a verification code, and read the six
    digits from the DEV outbox. Confirm it; no login/password is created.
 3. Enter a name/support email and recipient `202-555-0122`. Test a Cash App/Venmo/
-   Zelle gift by phone or choose an explicit handle/email. Fictional recipients
+   Zelle gift by phone or choose an explicit handle/email. PayPal uses a validated
+   PayPal.Me handle, with the same separate recipient review. Fictional recipients
    stay in preview (all outbox handoffs remain previews). Accept the personal-delivery and privacy notices.
 4. Review the card. Review the exact gift details when selected. Choose **Text my
    card**. The recipient invitation and sender receipt appear in the outbox.
