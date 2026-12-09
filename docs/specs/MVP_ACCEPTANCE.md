@@ -1,5 +1,22 @@
 # October private MVP acceptance
 
+
+## Owner free-tier verification stage — 9 December 2026
+
+The owner explicitly chose Supabase Free while verifying PROD, deferring paid
+upgrades until the app works and real users arrive. [ADR 0023](../adr/0023-free-tier-production-recovery.md)
+supersedes the paid managed-backup prerequisite for this stage. A separate
+`free_pilot` mode requires an authenticated recent application-database restore
+receipt bound to the PROD project, field key and migration manifest; it never
+fills full `recovery_verified_at`. The actual 41-table PROD export/isolated local
+PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
+unchanged. Auth/media/deletion-aware full recovery and scheduled independent
+exports remain unverified. Preserve keys, data, authorization, fixed live
+prices, signed callbacks, explicit Send and the owner's deployment approval.
+Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
+Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
+
+
 5 December 2026 PostgreSQL preparation: local real-database migrations/privileges, hosted identity, scoped card submission, concurrency/rollback, standalone delivery records, verified checkout/refund, private artwork and native encrypted dump/restore pass. A native Cloudflare Worker connects through a Hyperdrive binding. Existing SQLite API tests still pass. These are compatibility/preparation evidence; actual managed PROD configuration, full recovery/media/erasure, provider acceptance and owner approval remain required. [ADR 0019](../adr/0019-production-postgresql.md); [setup](POSTGRES_PRODUCTION_SETUP.md).
 
 4 December release evidence: connected builds now target DEV/TEST/guarded PROD; production snapshots restore into a separate namespace with FK/unique/count/key checks and survive native Worker restarts. Production startup never reseeds or silently replaces a key. DEV/TEST remain sandbox-only; explicit PROD live-mode settlement/refund fixtures are distinguished from actual provider acceptance. These checks do not close the historical PostgreSQL, operator MFA, notification, erasure/tombstone or live-provider gates. [Production setup](PRODUCTION_SETUP.md); [ADR 0018](../adr/0018-environment-promotion-and-recovery.md).

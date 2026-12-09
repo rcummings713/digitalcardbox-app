@@ -2,6 +2,19 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { schemas } from "./tables.mjs";
 
+function migrationFiles(directory) {
+  return readdirSync(directory)
+    .filter((name) => /^\d{3}-[a-z0-9-]+\.sql$/.test(name)).sort()
+    .map((name) => {
+      const sql = readFileSync(new URL(name, directory), "utf8");
+      return { version: Number(name.slice(0, 3)), sql, digest: createHash("sha256").update(sql).digest("hex") };
+    });
+}
+
+export function migrationManifest(directory = new URL("./migrations/", import.meta.url)) {
+  return migrationFiles(directory).map(({ version, digest }) => ({ version, digest }));
+}
+
 export async function migrate(
   client,
   { directory = new URL("./migrations/", import.meta.url) } = {},
@@ -16,12 +29,7 @@ export async function migrate(
         "SELECT to_regclass('platform.schema_migrations') AS installed",
       )
     ).rows[0].installed;
-    for (const name of readdirSync(directory)
-      .filter((name) => /^\d{3}-[a-z0-9-]+\.sql$/.test(name))
-      .sort()) {
-      const version = Number(name.slice(0, 3)),
-        sql = readFileSync(new URL(name, directory), "utf8");
-      const digest = createHash("sha256").update(sql).digest("hex");
+    for (const { version, sql, digest } of migrationFiles(directory)) {
       const previous = installed
         ? (
             await client.query(

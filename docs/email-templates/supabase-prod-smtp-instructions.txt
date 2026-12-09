@@ -1,0 +1,46 @@
+PROD Supabase SMTP setup — 9 December 2026
+
+Owner confirmed SMTP saved. The procedure below remains for reference; password
+policy/templates and actual inbox/session acceptance are separate checks.
+
+Open the PROD project only:
+https://supabase.com/dashboard/project/zkvccrybafxvnyxuocja/auth/smtp
+
+Enable Custom SMTP. Enter:
+Sender email: no-reply@auth.thedigitalcardbox.com
+Sender name: TheDigitalCardBox
+Host: smtp.resend.com
+Port: 465
+Username: resend
+Password: use the privately saved PROD sending-only credential below.
+
+To copy the password without displaying it, run this in local Terminal:
+python3 /private/tmp/dcb-copy-prod-smtp-password.py
+
+Paste the clipboard into the PROD Supabase SMTP Password field and save.
+The helper reads the existing owner-only file outside Git, verifies its domain,
+and copies only the secret to the clipboard. Never paste the password into chat.
+After saving, clear the clipboard by running: pbcopy < /dev/null
+
+In Authentication → Sign In / Providers → Email:
+- Enable email/password sign-in and require email confirmation.
+- Use a minimum password length of 12 and keep secure changes enabled.
+
+After custom SMTP is saved, install these existing branded template sources:
+- Confirmation: docs/email-templates/confirm-signup.html
+- Password reset: docs/email-templates/reset-password.html
+Preserve their Supabase token-hash/application-link variables. Keep Resend
+click/open tracking disabled (already verified off).
+
+Provider preparation verified:
+- Domain auth.thedigitalcardbox.com, US East, verified.
+- All four additive sender DNS records verified; root Microsoft 365/DEV mail unchanged.
+- Sending-only key restricted to this PROD domain, saved privately (0600).
+- SMTP authentication over verified TLS passed (235); no email sent by this check.
+- Account supports three domains; two are now used. Current sending limits are
+  100/day and 3,000/month. No plan upgrade or billing agreement was made.
+
+Saving SMTP is not inbox-delivery or customer-launch acceptance. After the
+reviewed backend deployment and remaining gates, test real signup/confirmation,
+sign-in/out and recovery with an address you control. Keep PROD intake and live
+purchases closed until the required launch checks pass.

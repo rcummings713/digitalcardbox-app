@@ -1,5 +1,13 @@
 # Standalone card and SMS setup
 
+9 December 2026: the owner has no Twilio account and wants to avoid paid upgrades
+initially. Follow [the exact PROD Twilio setup](TWILIO_PROD_SETUP.md). The current
+30-day trial supports predefined content only and cannot run the app's custom
+OTP/card-link bodies. Account creation/Console examples can be free; actual app
+delivery requires compatible sending access and approved sender configuration.
+PROD SMS stays off; DEV/UAT outboxes remain test-only. PayPal product checkout is
+deferred for the current Stripe launch.
+
 4 December promotion: TEST has its own persistent store and explicitly reserved-number outbox; PROD has no outbox fallback or review login. PROD credentials, approved live SMS and live product billing are separate setup steps in [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md). The sandbox-only statements below describe DEV. Live product mode is explicitly PROD-only; gift transfers remain external. See [BACKUP_RECOVERY.md](BACKUP_RECOVERY.md) for persistence and outstanding production gates.
 
 3 December 2026 · DEV · Epic #108, stories #109–114.
@@ -116,8 +124,9 @@ fees. This work does not buy a number or send real messages without configuratio
    stable DEV it is `https://digitalcardbox-app-dev.rcummings71300.workers.dev`.
    Do not use a changing feature-preview URL for a stable integration. The app
    rejects actual sending when its configured origin differs from the website.
-6. Add your own test mobile numbers to the provider's allowed/verified recipients
-   if the account is still on trial. Test with the owner's consenting phones.
+6. Use compatible paid/approved sending access for actual application tests;
+   the current predefined-content trial cannot send these custom OTP/card links.
+   Test with the owner's consenting phones.
    Request a code, send a free card, inspect the carrier delivery status in Twilio,
    reply STOP, verify suppression, and reply START before testing again. Then test
    a sandbox premium purchase and an original-method refund. A Console/API send
