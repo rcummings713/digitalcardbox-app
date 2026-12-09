@@ -50,3 +50,7 @@ The owner selected the **Stripe** connection. Its existing DEV sandbox prices/we
 ## Dedicated UAT provisioned — 8 December 2026
 
 The owner created/connected a separate general UAT sandbox (`acct_1UkbKi3TfVCV41dt`), resolving default Test mode ambiguity. Its empty catalogue now contains four verified fixed one-time USD sandbox products/prices. Four Price ID bindings are installed on the existing UAT Worker. Its account-owned Amazon Pay is verified on, so prepare only the stable UAT Amazon flag; previews/PROD remain unchanged. Private API-key/signing-secret installation, signed callback delivery, the reviewed release and provider/device acceptance remain separate. Preserve the reviewed adapter version when registering the webhook; account provisioning does not authorize an API-version migration. See [the verified resource record](../specs/STRIPE_ENVIRONMENT_STATUS.md).
+
+## UAT credentials and webhook follow-up — 8 December 2026
+
+The owner installed UAT’s private test key; the agent registered the eight-event snapshot endpoint at the reviewed 2026-10-28.endive version and transferred its new signing secret through a masked private prompt. The website-created unpaid sandbox checkout validates the installed key’s relevant Prices/Customers/Checkout access. Synthetic signature/replay/mode tests pass; actual Stripe delivery, paid/refunded/device acceptance and the prepared feature release remain separate. No keys were printed or committed, and no application code was released. [Evidence and limits](../specs/STRIPE_ENVIRONMENT_STATUS.md).

@@ -70,3 +70,7 @@ The owner selected `https://thedigitalcardbox.com` for customer PROD. Supabase S
 ## 8 December 2026 requested methods across all environments
 
 [ADR 0021](../adr/0021-payment-environments-and-standalone.md) completes standalone PayPal purchases/refunds and PayPal.Me gifts alongside the existing event methods, and propagates opt-in Amazon Pay to standalone Stripe checkout. Separate buyer/order/refund records, fixed amounts, verified notifications, explicit authorized capture/Send, private contact snapshots and terminal refund/dispute behavior remain. SQLite 011 and PostgreSQL 005 preserve retained Stripe history/ciphertext/keys. DEV/UAT remain sandbox-only; PROD retains explicit live/intake/recovery gates. Actual provider account configuration, device acceptance and deployment are not established by local fixtures.
+
+## 8 December UAT Stripe configuration checks
+
+UAT’s four prices/private key/eight-event webhook/signing secret are installed. A website-created $4.99 checkout was verified unpaid in the correct sandbox; no grant or purchase/recipient text occurred and the private fixture draft was revoked. Synthetic nonfinancial HMAC, replay and wrong-mode boundary checks pass on the deployed endpoint. These do not establish actual Stripe-origin delivery, a completed payment/refund or device/wallet acceptance. The old deployed checkout is card-only; prepared Amazon/PayPal support still needs reviewed release and acceptance. [Configuration evidence and limits](STRIPE_ENVIRONMENT_STATUS.md).
