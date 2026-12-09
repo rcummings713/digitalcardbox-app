@@ -46,8 +46,12 @@ Use the reviewed release checkout, Node 22+, `npm ci`, and PostgreSQL 17+
 client tools. In Supabase **Connect**, choose the direct PostgreSQL connection
 on port **5432**. On a network without IPv6, use the **session pooler** on 5432
 for this local migration tool. Do not use the transaction pooler on 6543.
-Replace the database password placeholder privately, URL-encoding reserved
-characters. If TLS needs a project CA, download it from the project's database
+Paste the exported connection URI into the hidden prompt. You can keep
+`[YOUR-DATABASE-PASSWORD]` or `[YOUR-PASSWORD]` in that URI: the script then asks
+for the raw database password in a second hidden prompt and percent-encodes
+special characters automatically. Do not manually encode the password for that
+second prompt. A URI already containing a correctly encoded password is also
+accepted. If TLS needs a project CA, download it from the project's database
 settings; use `--ca-file /absolute/path/to/prod-ca.crt`. Never disable TLS
 certificate verification.
 
@@ -65,7 +69,11 @@ node scripts/postgres-admin.mjs status
 ```
 
 The first command asks for the administrator connection URL in a **hidden
-terminal prompt**. It writes a 0600 private `postgres.json` beside `keys.env`.
+terminal prompt**, then privately asks for the password if the URI has a
+placeholder or no password. Neither input is echoed, empty/unresolved passwords
+are rejected and significant password characters are preserved. It writes a
+0600 private `postgres.json` beside `keys.env` and refuses to overwrite an
+existing file.
 The migration creates private module schemas, verifies immutable migration
 digests, pins the project/environment/key fingerprint and installs `dcb_runtime`
 with its independently generated password. No test hosts/events are seeded.
@@ -177,3 +185,14 @@ standalone text-card receipt, premium checkout settlement and refund. Verify
 saved records after logout, a fresh browser and a redeploy. Keep all project
 stories OPEN/In Progress for the owner's review. Existing namespaces, keys and
 backups remain intact; switching to an empty old database is not a rollback.
+
+
+### Current PROD session-pooler handoff
+
+The owner supplied this valid port-5432 template for the correct PROD project:
+
+```text
+postgresql://postgres.zkvccrybafxvnyxuocja:[YOUR-DATABASE-PASSWORD]@aws-2-us-east-1.pooler.supabase.com:5432/postgres
+```
+
+After `configure`, paste that exact template at the first hidden prompt. Enter the actual PROD database password, unencoded, only at the second hidden prompt. This is the project database password; credentials stay outside chat, Git and screenshots. The optional `npx skills add supabase/agent-skills` instruction is unnecessary here because the Supabase tools/skill are already available. No database connection, role creation or migration is performed by `configure` alone.
