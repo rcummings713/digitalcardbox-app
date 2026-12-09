@@ -28,3 +28,6 @@ playwright-report/
 !.dev.vars.example
 !.env.server.example
 .worker-test-dist/
+
+# Deterministic asynchronous PostgreSQL runtime; built from canonical modules.
+/server/postgres-runtime/

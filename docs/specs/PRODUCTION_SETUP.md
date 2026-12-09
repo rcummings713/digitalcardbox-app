@@ -1,6 +1,6 @@
 # TheDigitalCardBox production setup
 
-4 December 2026 · [Release/storage decision](../adr/0018-environment-promotion-and-recovery.md).
+5 December 2026 · [PostgreSQL decision](../adr/0019-production-postgresql.md).
 
 This guide separates deploying code from opening customer intake. DEV is the
 connected integration site. This release promotes the same application to TEST
@@ -28,46 +28,30 @@ Use the stable PROD Workers address below until the custom domain is actually
 connected. Do not use changing feature-preview/deployment URLs for webhooks.
 Preview records and DEV records are not migrated into PROD.
 
-## 2. Finish production storage and save recovery credentials
+## 2. Install PostgreSQL and private media storage
 
-Customer/event/card/consent/checkout/text-delivery records are server-side SQLite
-inside the PROD `ReviewStore` Durable Object. They survive normal deploys,
-browser clearing, sign-out and event closure. Keep its namespace, class,
-`shared-production-v1` object identity and encryption key. Do not delete the
-Worker/namespace or add a migration deleting that class.
+The owner selected managed PostgreSQL for PROD. Follow the complete
+[PostgreSQL setup guide](POSTGRES_PRODUCTION_SETUP.md), beginning with
+[Create the PROD project](POSTGRES_PROD_PROJECT_SETUP.md). It covers private
+credentials, versioned migrations, the restricted application role, Hyperdrive
+with caching disabled, private encrypted R2 artwork, native encrypted exports
+and isolated recovery. The runtime fails closed until configured. DEV/TEST keep
+their existing SQLite records; the old PROD namespace and encryption keys remain
+recovery assets. The older waiting SQLite PROD workflow was canceled.
 
-1. Open [Cloudflare R2](https://dash.cloudflare.com/952456193371ec8dfc7314a1367b5898/r2/overview).
-   Enable R2 if prompted; the owner must review Cloudflare's billing terms.
-   Create **`digitalcardbox-prod-backups`** with public access **disabled**.
-   Do not enable `r2.dev`, attach a public domain, or configure automatic object
-   deletion. `wrangler.jsonc` binds this bucket as `BACKUPS` in PROD only.
-   A local authenticated operator may instead run
-   `npx wrangler r2 bucket create digitalcardbox-prod-backups` after R2 activation.
-2. In **Workers & Pages → digitalcardbox-app → Settings → Variables and Secrets**,
-   keep these three **Secrets**. They are generated independently as 64 lowercase
-   hexadecimal characters: `DCB_DATA_ENCRYPTION_KEY`,
-   `DCB_BACKUP_ENCRYPTION_KEY`, `DCB_STORAGE_OPERATIONS_TOKEN`.
-   Never put their values in chat, Git, browser code or `VITE_*` variables.
-3. The initial credentials were prepared privately on this Mac at
-   `~/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env`
-   (owner-only permissions). Copy them into the business's password manager and
-   an independently protected recovery location. Restrict access to named owners.
-   The encrypted database/backup is not recoverable without the corresponding
-   keys. **Do not generate replacement keys for an existing store.**
-4. After the backend and bucket are deployed, run these from the repository,
-   without placing tokens on the command line:
+Never delete a namespace, regenerate keys, or substitute a blank database to fix
+a deployment. No DEV data is copied to PROD. Inventory existing PROD records
+before cutover; a reviewed importer is required if accepted real records exist.
 
-```bash
-node scripts/storage-operations.mjs prod backup --secrets-file "$HOME/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env"
-node scripts/storage-operations.mjs prod drill --secrets-file "$HOME/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env"
+Check configured PROD with the read-only operator command:
+
+```sh
 node scripts/storage-operations.mjs prod status --secrets-file "$HOME/Library/Application Support/TheDigitalCardBox/production-recovery/keys.env"
 ```
 
-Require a recent `backup`, a completed `recoveryDrill` for a real backup, and no
-`backupError`. The drill uses a separate namespace and clears its copy. The hourly
-cron runs at minute 7. Monitor it; the code pauses new mutations if a backup fails
-or becomes more than 75 minutes old. See [recovery instructions](BACKUP_RECOVERY.md)
-for retention, independent copies, limits and disaster procedures.
+This reports driver/schema/recovery status without customer records. Production
+backup/drill commands now use the private native PostgreSQL tool in the linked
+guide. They no longer invoke the legacy full-snapshot Worker endpoints.
 
 ## 3. Create a separate production Supabase Auth project
 
@@ -252,8 +236,9 @@ existing moderation/allowlisted card-artwork controls. Install only
 free editing/templates still work. Follow [AI artwork setup](AI_ARTWORK_DEV_SETUP.md)
 with PROD as the target and verify the production quota/moderation behavior.
 Budgets/alerts are not an unconditional hard spending cap. No API key goes into
-frontend build variables. Watch backup size: retained artwork currently shares
-the database and the initial snapshot limit is 24 MiB.
+frontend build variables. Retained artwork belongs in private encrypted R2; the database keeps references.
+Native PostgreSQL exports stream outside the Worker and have no old 24 MiB cap.
+Back up media and managed identities separately.
 
 ## 7. Custom domain, when ready
 
@@ -276,7 +261,8 @@ plan; never break them by deleting the old Worker.
 Keep **`DCB_PRODUCTION_DATA_ENABLED` unset** until the technical checks, key escrow,
 real provider acceptance, owner workflow review and existing production gates
 pass. Then set it as a PROD **Secret** with value `true` so subsequent deploys
-retain the setting. This does not bypass freshness/backup checks. Leave it unset
+retain the setting. This does not bypass project/key/schema verification or the 31-day recovery
+acceptance freshness check. Leave it unset
 or set `false` for a launch pause; retain storage/provider verification keys.
 
 These are application/release gates, **not settings the owner can fix by adding
@@ -285,8 +271,8 @@ another API key**. Existing stories remain open for review:
 - **#54/#12/#36:** finish immutable destination history and durable destination-
   change alerts; review external-key rotation/escrow and production policies.
 - **#56:** approve actual retention/erasure periods, deletion tombstones and a
-  deletion-aware disaster drill. The new isolated full-snapshot drill does not
-  implement a complete privacy-erasure workflow or automatically restore PROD.
+  deletion-aware disaster drill. The isolated PostgreSQL drill does not implement a complete privacy-erasure
+  workflow, recover managed Auth/media, or automatically restore PROD.
 - **#8–10 / #51:** production identity/SSO sensitive-action acceptance and named
   in-app operator MFA. Seeded DEV administration is disabled in PROD; use the
   business's MFA-protected provider consoles for initial operations/refunds.

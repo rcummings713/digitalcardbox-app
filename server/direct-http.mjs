@@ -145,7 +145,7 @@ export async function directHttp({
       const a = direct.receiveArt(received[1]);
       response.statusCode = 200;
       response.setHeader("Content-Type", a.mime);
-      response.end(a.image);
+      response.end(await direct.repo.readArtwork(a.image));
       return true;
     }
     if (method === "GET" && !received[2])
@@ -214,7 +214,7 @@ export async function directHttp({
       const a = direct.studio.directArtwork(c.id);
       response.statusCode = 200;
       response.setHeader("Content-Type", a.mime);
-      response.end(a.image);
+      response.end(await direct.repo.readArtwork(a.image));
       return true;
     }
     if (method !== "POST") fail(405, "Use POST.");

@@ -318,11 +318,12 @@ export class MediaService {
     });
     if (context.previous) return { artId: context.previous.id, repeated: true };
     try {
-      const image = await this.renderArtwork(
+      const rendered = await this.renderArtwork(
         choices,
         "card",
         context.session.guest_id,
       );
+      const image = await this.repo.persistArtwork(rendered);
       this.repo.transaction(() => {
         // Recheck access after the network work. Revoked links cannot receive an asset.
         const current = app.guestSession(token, cookieToken);

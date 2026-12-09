@@ -1,12 +1,14 @@
 # Database design and module ownership
 
+5 December 2026: the owner selected PostgreSQL for PROD. [ADR 0019](../adr/0019-production-postgresql.md) supersedes the 4 December production storage choice. The prepared compatibility schema/runtime is documented in [POSTGRES_RUNTIME](POSTGRES_RUNTIME.md); committed SQL is authoritative for its 38 app tables plus migration/deployment metadata across eight namespaces. Provisioning/cutover and the full original dictionary/RLS/outbox acceptance remain pending. DEV/TEST and legacy PROD data/keys are preserved. [Setup](POSTGRES_PRODUCTION_SETUP.md).
+
 4 December storage update: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) retains the implemented relational SQLite Durable Object adapter for this bounded release. DEV keeps its exact namespace/object/key; TEST and PROD have independent namespaces. PROD uses an externally escrowed field key, encrypted private R2 snapshots and an isolated restore verifier; intake is guarded by setup/recovery checks. The PostgreSQL dictionary below remains a future design contract, not an installed schema or completed #63–65 acceptance. [Production setup](PRODUCTION_SETUP.md); [recovery/limits](BACKUP_RECOVERY.md).
 
 15 November DEV hardening: migration 008 adds nullable `host_sessions.authenticated_at`; prior sessions keep ordinary access but require password confirmation for sensitive retrieval/mutation. Tokens, accepted content, billing records and encryption keys are preserved. The adapter repairs existing gift-first event locks idempotently, prunes only unreferenced expired studio sessions, exposes bounded workspace pages, and uses authenticated five-minute export continuation. This is not installation of the PostgreSQL schema or the production export/retention contracts below. [ADR 0015](../adr/0015-security-remediation.md) records the exact compatibility boundary.
 
 **Version:** 13 October 2026. **Decision:** [ADR 0005](../adr/0005-database-design.md).
 
-Use one managed PostgreSQL database per environment and private object storage for photos and exports. Evaluate Supabase first because it already appears in the financial reference; the provider, PostgreSQL version, identity integration and connection adapter must pass the deployment spike in [ADR 0001](../adr/0001-production-stack.md). This is a production design contract, not an installed database. Implementation belongs to DCB-E18 and the existing domain stories; the UI remains sample-only.
+Use one managed PostgreSQL database per environment and private object storage for photos and exports. Evaluate Supabase first because it already appears in the financial reference; the provider, PostgreSQL version, identity integration and connection adapter must pass the deployment spike in [ADR 0001](../adr/0001-production-stack.md). This is a production design contract, not an installed database. Implementation belongs to DCB-E18 and the existing domain stories; the current UI and backend have evolved beyond the original planning baseline.
 
 ## Scope and conventions
 

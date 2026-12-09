@@ -177,11 +177,12 @@ export class StudioService {
     if (reservation.previous)
       return { artId: reservation.previous.id, repeated: true };
     try {
-      const image = await this.media.renderArtwork(
+      const rendered = await this.media.renderArtwork(
         choices,
         kind,
         session.token_hash,
       );
+      const image = await this.repo.persistArtwork(rendered);
       this.repo.transaction(() => {
         this.requireSession(cookieToken, csrf);
         if (!this.media.available || !this.repo.flags().assistance)
