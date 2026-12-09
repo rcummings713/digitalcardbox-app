@@ -137,7 +137,10 @@
         "BILLING_ENABLED": "true",
         "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "false",
         "DCB_NONPROD_AUTH_URL": "https://khisehiglabbldatbmpl.supabase.co",
-        "DCB_STORAGE_DRIVER": "postgres"
+        "DCB_STORAGE_DRIVER": "postgres",
+        "DCB_RECOVERY_PROFILE": "free_pilot",
+        "DCB_PRODUCTION_DATA_ENABLED": "true",
+        "DCB_LIVE_PAYMENTS_ENABLED": "true"
       },
       "durable_objects": {
         "bindings": [

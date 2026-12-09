@@ -1,5 +1,19 @@
 # TheDigitalCardBox production setup
 
+9 December 2026 owner cost decision: retain **Supabase Free** while verifying
+PROD. [ADR 0023](../adr/0023-free-tier-production-recovery.md) and the
+[free recovery procedure](BACKUP_RECOVERY.md#free-tier-application-recovery)
+replace the paid managed-backup prerequisite for this stage. A real encrypted
+41-table PROD export restored on isolated local PostgreSQL 17.12 with matching
+counts, migrations, identity/key and cleanup. Only the separate authenticated
+pilot receipt is recorded; full recovery approval is unset. The next reviewed
+release prepares intake/live purchases behind this explicit recovery mode.
+The currently deployed guarded release remains closed until that deployment.
+Hosted Auth URL/SMTP/templates/password policy are owner-confirmed; actual
+inbox/session/purchase/refund/device acceptance remains. Keep Twilio off and
+follow [free signup and later sender setup](TWILIO_PROD_SETUP.md). Do not buy a
+plan, extra project or SMS number to complete initial account setup.
+
 5 December 2026 · [PostgreSQL decision](../adr/0019-production-postgresql.md).
 
 This guide separates deploying code from opening customer intake. DEV is the
