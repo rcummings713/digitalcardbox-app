@@ -37,9 +37,9 @@ for lookup and encrypted with ignored `.data/review-link.key` for host copy/QR.
 Session cookies are HttpOnly and event guest sessions cannot open a host inbox.
 Only supported feature controls are available to the separate administrator;
 its overview excludes private note content. Gift matching and reviewed provider
-handoffs are available; this application never submits a payment.
+handoffs are available; gift transfers stay inside those external services. Product purchases use separate sandbox checkout, as documented below.
 Use fictional information: managed production identity, PostgreSQL hosting,
-private photo uploads, transaction-data APIs, payment execution and production operations are not
+private photo uploads, transaction-data APIs, live payment execution and production operations are not
 connected. See [ADR 0008](docs/adr/0008-local-backend-review.md).
 
 For gift testing, the seeded event has all three **preview-only** services.
@@ -48,7 +48,7 @@ then preview the handoff and finish without sending. The host sees the linked
 card, intended amount and nickname as **Unconfirmed**. To inspect actual service
 navigation, use the event’s **Settings**, enter your own verified recipient twice,
 uncheck **Preview only**, and confirm that recipient inside the service.
-Cash App/Venmo open the recipient’s HTTPS profile; Zelle opens its bank finder
+Cash App/Venmo/PayPal open the recipient’s HTTPS profile; Zelle opens its bank finder
 with instructions to use your bank’s app. No amount, memo, guest name or private
 card content is passed to a provider. See [gift routing](docs/specs/GIFT_ROUTING.md).
 
@@ -90,3 +90,8 @@ Public **Cards (`/cards`)** and **Invitations (`/invitations`)** now offer brows
 ## 5 November 2026 stationery update
 
 5 November DEV update: the shared editor now supports direct text entry, per-layer formatting, resize/duplicate controls and finite page/art/text motion. The original collection has 106 cards and 95 invitations/save-the-dates. Explore `/save-the-dates`; owned boxes expose a separate saved design and matching private QR. PayPal.Me joins the existing reviewed external gift services. See [the stationery/editor and import guide](docs/specs/STATIONERY_EDITOR.md) for approved artwork imports, actual Canva connection requirements, encryption migration and remaining production gates.
+
+
+## Requested payment methods
+
+Send gifts through PayPal, Venmo, Cash App or Zelle using reviewed external recipients. Buy optional premium cards/books with credit cards, compatible Apple Pay/Google Pay, opt-in Amazon Pay (Stripe), or direct PayPal sandbox checkout. Purchases remain test-only until a separately approved live release. Provider setup controls availability; wallet buttons depend on account/device eligibility. Follow [the exact account and API registration guide](docs/specs/PAYMENT_PROVIDER_SETUP.md) for host profiles, Stripe wallet activation and PayPal app/webhook/secrets. [ADR 0016](docs/adr/0016-payment-methods.md) records the processor decision and unchanged free participation.

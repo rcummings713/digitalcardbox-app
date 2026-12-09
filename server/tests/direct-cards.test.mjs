@@ -57,11 +57,11 @@ function payments() {
       const v = new URLSearchParams(init.body);
       const result = {
         id: "re_operator_direct",
+        object: "refund",
         payment_intent: v.get("payment_intent"),
         amount: Number(v.get("amount")),
         currency: "usd",
         status: "succeeded",
-        livemode: false,
       };
       stripe.refunds.set(result.id, result);
       return Response.json(result);
@@ -479,11 +479,11 @@ test("premium direct checkout verifies $4.99, captures a guest customer, waits f
   );
   const refund = {
     id: "re_direct_full",
+    object: "refund",
     payment_intent: paid.payment_intent,
     amount: 499,
     currency: "usd",
     status: "succeeded",
-    livemode: false,
   };
   stripe.refunds.set(refund.id, refund);
   assert.equal(
@@ -954,6 +954,7 @@ test("a reserved earlier migration applies once after 010 without rerunning it o
   const c = await create(f.host),
     before = f.repo.one("SELECT * FROM direct_cards WHERE id=?", c.id);
   const { ReviewRepository } = await import("../adapters/repository.mjs");
+  f.repo.run("DELETE FROM review_schema_versions WHERE version=9");
   const migrations = [
     {
       version: 9,

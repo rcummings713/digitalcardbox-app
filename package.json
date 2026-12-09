@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "tsc -b && vite build",
+    "build": "npm run build:backend && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:planning": "python3 planning/check_backlog.py",
@@ -15,9 +15,13 @@
     "test:api": "node --test server/tests/*.test.mjs",
     "test:connected": "playwright test --config playwright.connected.config.ts",
     "test:worker": "node --test --test-concurrency=1 worker/tests/*.test.mjs",
-    "import:templates": "node scripts/import-stationery.mjs"
+    "test:postgres": "npm run build:backend && node --test --test-concurrency=1 server/postgres/tests/*.test.mjs",
+    "import:templates": "node scripts/import-stationery.mjs",
+    "build:backend": "node scripts/build-postgres-runtime.mjs",
+    "pretest:worker": "npm run build:backend"
   },
   "dependencies": {
+    "pg": "8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

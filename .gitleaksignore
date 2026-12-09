@@ -4,3 +4,9 @@
 de4277253bd01eaf916bf516456217b5820d609b:src/ui/model.ts:generic-api-key:164
 de4277253bd01eaf916bf516456217b5820d609b:src/ui/model.ts:generic-api-key:259
 de4277253bd01eaf916bf516456217b5820d609b:src/ui/model.ts:generic-api-key:271
+
+# Reviewed historical dummy PayPal approval IDs in mocked browser checkout URLs.
+# These are synthetic fixture values, scoped to the exact original commit/path/line.
+646172e22517bf602f91b7106d056c2531101cb2:tests/billing.spec.ts:generic-api-key:280
+646172e22517bf602f91b7106d056c2531101cb2:tests/billing.spec.ts:generic-api-key:334
+646172e22517bf602f91b7106d056c2531101cb2:tests/billing.spec.ts:generic-api-key:335

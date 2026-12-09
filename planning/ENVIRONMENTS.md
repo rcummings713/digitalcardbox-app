@@ -10,7 +10,7 @@ The setup follows [ADR 0006](../docs/adr/0006-deployment-environments.md). Both 
 | DEV feature | Each `feature/` branch | Its own isolated preview under the DEV Worker. |
 | TEST | `develop` | `https://digitalcardbox-app-test.rcummings71300.workers.dev` |
 | TEST candidate | Each `release/` branch | Its own preview under the TEST Worker. |
-| PROD | Approved `master` build | `https://digitalcardbox-app.rcummings71300.workers.dev` |
+| PROD | Approved `master` build | `https://thedigitalcardbox.com` — owner-selected customer origin; DNS/HTTPS cutover pending |
 
 Preview links and the exact deployed SHA appear in the Actions run and GitHub environment deployment. Preview names include a short hash of the full branch name. These addresses are disposable; no purchased domain is required.
 
@@ -83,3 +83,12 @@ account-wide access for unrelated resources. No production deployment is authori
 ## Stable DEV releases
 
 Merge reviewed feature work into `dev` and push; GitHub Actions verifies and deploys the main DEV Worker. This is the integration site for owner/Stripe testing. Use its main URL, never a unique deployment URL, for Stripe's sandbox webhook. Configure runtime secrets with `wrangler secret put ... --config wrangler.dev.jsonc --name digitalcardbox-app-dev`, without the `preview` subcommand. The existing DEV operator credentials are privately installed on this Worker; they are not tracked in Git. Old preview host cookies/links and records remain at the preview origin; start or publish a stable DEV event to test the new origin. This initial release leaves the old preview intact and does not claim a record migration. Once the owner configures Stripe, launch checkout from stable DEV so the order and webhook share its database.
+
+
+## 7 December 2026 customer PROD domain
+
+The owner selected `https://thedigitalcardbox.com`. [Domain connection instructions](../docs/specs/PRODUCTION_DOMAIN_SETUP.md) cover authoritative DNS, existing mail records, the PROD Worker custom domain and coordinated identity/payment/SMS cutover. The existing production Worker hostname remains available for transition and protected operations; `.workers.dev` denotes Cloudflare infrastructure, not the DEV environment. DEV/TEST origins and all deployment approval/data-isolation gates remain unchanged. No DNS, account callback or deployment is changed by this preparation.
+
+## 8 December 2026 payment release authorization
+
+The owner authorized proceeding with the prepared payment services in DEV/UAT. Promote dependency PR #120 and payment PR #121 through checked DEV, then TEST/develop; master/PROD activation is unchanged. The deployment job now regenerates ignored backend modules from the checked commit, fixing the earlier missing-module preview failure without expanding Cloudflare scopes. Preserve the frontend artifact and existing namespaces/keys. [Release decision and acceptance limits](../docs/adr/0022-dev-uat-payment-release.md).

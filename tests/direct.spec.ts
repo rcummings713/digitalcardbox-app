@@ -152,3 +152,39 @@ test("a premium standalone draft shows its price before delivery and cannot be s
     "recipient · accepted",
   );
 });
+
+test("standalone PayPal return lists all methods, requires explicit capture, and still waits for Send", async ({page}) => {
+  const {createDesign}=await import("../src/modules/design/contracts");
+  const id="12345678-1234-4234-8234-123456789abc";
+  let captures=0;
+  const card={id:"12345678-1234-4234-8234-123456789def",sender:{name:"Fixture Sender",email:"sender@example.test",phone:"+12025550121"},recipient:{name:"Fixture Recipient",phone:"+12025550122"},note:"A private fixture card",design:{...createDesign("card","Birthday","studio-cherry-v1"),premiumEdition:"gilded"},gift:null,giftRevision:1,giftReviewed:false,giftHandoffAt:null,status:"draft",createdAt:new Date().toISOString(),sentAt:null,receiptPath:"/sent/"+"x".repeat(43),cardPath:null,texts:[],refundRequestedAt:null,order:{id,status:"expired",amountMinor:499,currency:"usd",entitled:false,refundedMinor:0,testMode:true,provider:"paypal",attemptState:"expired",canCapture:false}};
+  const configuration={available:true,smsMode:"outbox",smsReady:true,premiumReady:true,premiumPriceMinor:499,testMode:true,paymentProviders:{stripe:true,paypal:true},paymentMethods:[{id:"card",label:"Credit card",processor:"stripe",configured:true},{id:"apple_pay",label:"Apple Pay",processor:"stripe",configured:true},{id:"google_pay",label:"Google Pay",processor:"stripe",configured:true},{id:"amazon_pay",label:"Amazon Pay",processor:"stripe",configured:true},{id:"paypal",label:"PayPal",processor:"paypal",configured:true}]};
+  await page.route("**/api/direct/**",async route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(path==="/api/direct/session")return route.fulfill({json:{restricted:false,csrfToken:"fixture-csrf",verifiedPhone:"+12025550121",cards:[card],configuration}});
+    if(path==="/api/direct/outbox")return route.fulfill({json:{messages:[]}});
+    if(path===`/api/direct/orders/${id}`)return route.fulfill({json:{card}});
+    if(path===`/api/direct/orders/${id}/capture`){
+      expect(request.method()).toBe("POST");expect(request.headers()["x-csrf-token"]).toBe("fixture-csrf");expect(request.postDataJSON()).toEqual({});
+      captures++;return route.fulfill({json:{card:{...card,order:{...card.order,status:"paid",entitled:true,canCapture:false,attemptState:"paid"}}}});
+    }
+    return route.fulfill({status:404,json:{error:{message:"Unexpected fixture endpoint"}}});
+  });
+  await page.goto(`/send?order=${id}`);
+  await page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true}).check();
+  await expect(page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true})).toBeChecked();
+  card.order.status="pending";card.order.attemptState="open";card.order.canCapture=true;
+  await page.reload();
+  await expect(page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true})).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Complete PayPal purchase",exact:true})).toBeVisible();
+  const methods=page.locator(".purchase-methods");
+  for(const label of ["Credit card","Apple Pay","Google Pay","Amazon Pay","PayPal"])await expect(methods.getByRole("listitem").filter({hasText:label})).toBeVisible();
+  expect(captures).toBe(0);
+  await page.getByRole("button",{name:"Complete PayPal purchase",exact:true}).click();
+  expect(captures).toBe(1);
+  await expect(page.getByRole("button",{name:"Complete PayPal purchase",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Text my card",exact:true})).toBeDisabled();
+  await page.getByRole("checkbox",{name:/I have reviewed this card/}).check();
+  await expect(page.getByRole("button",{name:"Text my card",exact:true})).toBeEnabled();
+  await expect(page.getByText("Order status",{exact:true})).toBeVisible();
+});

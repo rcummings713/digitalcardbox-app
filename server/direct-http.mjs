@@ -145,7 +145,7 @@ export async function directHttp({
       const a = direct.receiveArt(received[1]);
       response.statusCode = 200;
       response.setHeader("Content-Type", a.mime);
-      response.end(a.image);
+      response.end(await direct.repo.readArtwork(a.image));
       return true;
     }
     if (method === "GET" && !received[2])
@@ -214,7 +214,7 @@ export async function directHttp({
       const a = direct.studio.directArtwork(c.id);
       response.statusCode = 200;
       response.setHeader("Content-Type", a.mime);
-      response.end(a.image);
+      response.end(await direct.repo.readArtwork(a.image));
       return true;
     }
     if (method !== "POST") fail(405, "Use POST.");
@@ -236,7 +236,7 @@ export async function directHttp({
     }
   }
   const order = path.match(
-    /^\/api\/direct\/orders\/([a-f0-9-]{36})(?:\/(checkout))?$/,
+    /^\/api\/direct\/orders\/([a-f0-9-]{36})(?:\/(checkout|capture))?$/,
   );
   if (order) {
     const o = direct.billing.records.order(order[1]);
@@ -244,16 +244,23 @@ export async function directHttp({
     const c = direct.own(s, o.card_id),
       actor = direct.actor(s, c);
     if (method === "POST" && order[2] === "checkout") {
-      keys(await readBody(request), []);
+      const input = await readBody(request);
+      keys(input, ["provider"]);
       return output(
-        await direct.billing.checkout(app, hostSession, actor, o.id),
+        await direct.billing.checkout(app, hostSession, actor, o.id, input.provider),
       );
     }
+    if (method === "POST" && order[2] === "capture") {
+      keys(await readBody(request), []);
+      const result = await direct.billing.capture(app, hostSession, actor, o.id);
+      await direct.wake(); await direct.flushSms();
+      return output({card: {...direct.view(direct.own(s, c.id)), order: result.order}});
+    }
     if (method === "GET" && !order[2]) {
-      await direct.billing.status(actor, o.id);
+      const status = await direct.billing.status(actor, o.id);
       await direct.wake();
       await direct.flushSms();
-      return output({ card: direct.view(direct.own(s, c.id)) });
+      return output({ card: {...direct.view(direct.own(s, c.id)), order: status} });
     }
   }
   fail(404, "Standalone card endpoint not found.");

@@ -1,12 +1,14 @@
 # Database design and module ownership
 
+5 December 2026: the owner selected PostgreSQL for PROD. [ADR 0019](../adr/0019-production-postgresql.md) supersedes the 4 December production storage choice. The prepared compatibility schema/runtime is documented in [POSTGRES_RUNTIME](POSTGRES_RUNTIME.md); committed SQL is authoritative for its 38 app tables plus migration/deployment metadata across eight namespaces. Provisioning/cutover and the full original dictionary/RLS/outbox acceptance remain pending. DEV/TEST and legacy PROD data/keys are preserved. [Setup](POSTGRES_PRODUCTION_SETUP.md).
+
 4 December storage update: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) retains the implemented relational SQLite Durable Object adapter for this bounded release. DEV keeps its exact namespace/object/key; TEST and PROD have independent namespaces. PROD uses an externally escrowed field key, encrypted private R2 snapshots and an isolated restore verifier; intake is guarded by setup/recovery checks. The PostgreSQL dictionary below remains a future design contract, not an installed schema or completed #63–65 acceptance. [Production setup](PRODUCTION_SETUP.md); [recovery/limits](BACKUP_RECOVERY.md).
 
 15 November DEV hardening: migration 008 adds nullable `host_sessions.authenticated_at`; prior sessions keep ordinary access but require password confirmation for sensitive retrieval/mutation. Tokens, accepted content, billing records and encryption keys are preserved. The adapter repairs existing gift-first event locks idempotently, prunes only unreferenced expired studio sessions, exposes bounded workspace pages, and uses authenticated five-minute export continuation. This is not installation of the PostgreSQL schema or the production export/retention contracts below. [ADR 0015](../adr/0015-security-remediation.md) records the exact compatibility boundary.
 
 **Version:** 13 October 2026. **Decision:** [ADR 0005](../adr/0005-database-design.md).
 
-Use one managed PostgreSQL database per environment and private object storage for photos and exports. Evaluate Supabase first because it already appears in the financial reference; the provider, PostgreSQL version, identity integration and connection adapter must pass the deployment spike in [ADR 0001](../adr/0001-production-stack.md). This is a production design contract, not an installed database. Implementation belongs to DCB-E18 and the existing domain stories; the UI remains sample-only.
+Use one managed PostgreSQL database per environment and private object storage for photos and exports. Evaluate Supabase first because it already appears in the financial reference; the provider, PostgreSQL version, identity integration and connection adapter must pass the deployment spike in [ADR 0001](../adr/0001-production-stack.md). This is a production design contract, not an installed database. Implementation belongs to DCB-E18 and the existing domain stories; the current UI and backend have evolved beyond the original planning baseline.
 
 ## Scope and conventions
 
@@ -211,3 +213,22 @@ exclude sender contact/payment/support data. Account creation is offered after
 completion. See [ADR 0017](../adr/0017-standalone-cards-sms.md) and
 [setup/operations](DIRECT_CARD_SMS_SETUP.md). Provider setup and production
 acceptance remain separate; the owner reviews and closes stories manually.
+
+## Requested purchase methods — 3 December 2026
+
+DEV migration `009-product-wallets.sql` adds an allowlisted provider discriminator to `billing_payment_attempts`, defaulting retained rows to Stripe. It broadens `billing_provider_events` from Stripe-only to Stripe/PayPal while copying all existing receipts. PayPal orders/captures use the existing attempt references; provider-scoped refund identifiers prevent collision. Existing orders/items/refunds/entitlements and Book snapshots remain the sole purchase records. The same request/active-attempt constraints, frozen price/membership and current-consent rules continue. No gift ledger, copied card content, namespace/key replacement or production PostgreSQL installation is introduced. See ADR 0016 and PAYMENT_PROVIDER_SETUP.md; DCB-E10 owns method behavior and DCB-E18 retains production foundations.
+
+
+## 7 December 2026 production payment preparation
+
+ADR 0020 adds PostgreSQL 003 provider scoping alongside retained baseline migrations and 004 platform.request_limits with an atomic hashed-scope/window counter and expiry index. No raw IP/email/actor ID is stored in quota rows. SQLite 009 preserves existing Stripe purchase/receipt records beside the separately versioned 010 standalone migration. External gifts are still not verified financial transactions. ADR 0019 schema/privilege/history/outbox limitations remain open. See [ADR 0020](../adr/0020-payment-production-readiness.md) and [Supabase setup](SUPABASE_UAT_PROD_SETUP.md).
+
+
+## 7 December 2026 hosted PROD schema initialization
+
+The new PROD project `zkvccrybafxvnyxuocja` has application migrations 1–4 with their original digests, eight private schemas, 41 total application/metadata/quota tables and 51 FKs. Browser roles have no schema usage; no customers were seeded. The existing DEV project remains unchanged. Repeatable provisioning fixes the artwork helper search path to `pg_catalog`. Runtime credentials/deployment identity, hosted Auth, recovery, canonical typed schema/privilege/history work and FK index/load acceptance remain pending under ADR 0019. See SUPABASE_UAT_PROD_SETUP.md and POSTGRES_PRODUCTION_SETUP.md.
+
+
+## 8 December 2026 requested methods across all environments
+
+[ADR 0021](../adr/0021-payment-environments-and-standalone.md) completes standalone PayPal purchases/refunds and PayPal.Me gifts alongside the existing event methods, and propagates opt-in Amazon Pay to standalone Stripe checkout. Separate buyer/order/refund records, fixed amounts, verified notifications, explicit authorized capture/Send, private contact snapshots and terminal refund/dispute behavior remain. SQLite 011 and PostgreSQL 005 preserve retained Stripe history/ciphertext/keys. DEV/UAT remain sandbox-only; PROD retains explicit live/intake/recovery gates. Actual provider account configuration, device acceptance and deployment are not established by local fixtures.
