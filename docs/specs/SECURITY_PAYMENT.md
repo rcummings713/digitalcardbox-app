@@ -1,5 +1,23 @@
 # Authentication and external gift rules
 
+## Social sign-in environment decision — 9 December 2026
+
+The owner requested Google, Apple and Facebook in DEV/UAT/PROD and explicitly
+approved **shared DEV/UAT test Auth, with PROD separate** to stay within the two
+Supabase Free project slots. [ADR 0024](../adr/0024-social-signin-environments.md)
+and [exact provider/private setup](SOCIAL_SIGNIN_SETUP.md) supersede separate-UAT
+Auth instructions for this arrangement. DEV/UAT retain separate application
+stores, sessions, encryption keys and Stripe sandboxes. Test templates choose
+only fixed DEV/UAT origins using the exact requested action; PROD uses its own
+Auth project, SMTP and templates. No production identity/data is copied.
+
+Facebook reuses verified-email identity and browser-bound one-use S256 PKCE;
+roles remain application-owned and email never determines account ownership.
+SQLite 012/PostgreSQL 006 preserve pending Google/Apple flows and existing keys,
+customers and sessions. Source checks pass; no provider applications exist yet,
+so real Google/Apple/Facebook acceptance and hosted activation remain pending.
+PostgreSQL 006 and its fresh manifest-bound recovery drill precede the new PROD
+runtime; the currently deployed schema remains version 5.
 
 ## Owner free-tier verification stage — 9 December 2026
 

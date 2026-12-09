@@ -45,3 +45,12 @@ Save SMTP settings, then install `confirm-signup.html` and `reset-password.html`
 
 
 15 November DEV verification evidence: [sanitized email workflow report](dev-email-verification.json). One empty, clearly labeled QA host account remains; no events were created, and temporary credentials were removed after sign-out. Keep story #8 OPEN / In Progress for owner review and the remaining provider/production acceptance.
+
+## Shared DEV/UAT test Auth (owner approved, 9 December 2026)
+
+Use `confirm-signup-shared-test.html` and `reset-password-shared-test.html` only
+in DEV Auth project `khisehiglabbldatbmpl`. Exact `.RedirectTo` action matching
+chooses fixed UAT origins; the fallback is fixed DEV, never arbitrary input.
+The original `confirm-signup.html` and `reset-password.html` remain PROD sources.
+The local `scripts/configure-shared-test-auth.mjs apply` helper preserves SMTP
+and password policy and verifies saved settings. [Full setup](../specs/SOCIAL_SIGNIN_SETUP.md).

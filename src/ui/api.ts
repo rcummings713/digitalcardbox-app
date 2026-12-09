@@ -175,6 +175,7 @@ export interface AuthConfiguration {
   email: boolean;
   google: boolean;
   apple: boolean;
+  facebook: boolean;
   unavailable?: boolean;
 }
 export interface PublicConfiguration {

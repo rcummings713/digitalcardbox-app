@@ -3,6 +3,12 @@ import { request } from "./api";
 import { useStore } from "./state";
 import { Link, go } from "./shared";
 
+const socialProviders = [
+  { id: "google", label: "Google" },
+  { id: "apple", label: "Apple" },
+  { id: "facebook", label: "Facebook" },
+] as const;
+
 export function ManagedAccounts({
   returnTo = "/workspace",
   create = false,
@@ -21,7 +27,7 @@ export function ManagedAccounts({
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const auth = configuration.auth;
-  async function social(provider: "google" | "apple") {
+  async function social(provider: "google" | "apple" | "facebook") {
     setBusy(true);
     setError("");
     try {
@@ -86,18 +92,18 @@ export function ManagedAccounts({
       {mode !== "recover" && (
         <>
           <div className="provider-list">
-            {(["google", "apple"] as const).map((provider) => (
+            {socialProviders.map(({ id, label }) => (
               <button
-                key={provider}
+                key={id}
                 className="provider-button"
-                disabled={busy || !auth?.[provider]}
-                onClick={() => social(provider)}
+                disabled={busy || !auth?.[id]}
+                onClick={() => social(id)}
               >
-                Continue with {provider === "google" ? "Google" : "Apple"}
+                Continue with {label}
               </button>
             ))}
           </div>
-          {(!auth?.google || !auth?.apple) && (
+          {socialProviders.some(({ id }) => !auth?.[id]) && (
             <p className="small">
               Unavailable sign-in options will appear when they’re ready.
             </p>

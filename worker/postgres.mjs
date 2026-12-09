@@ -28,6 +28,7 @@ export function pendingConfiguration(env, path) {
       email: false,
       google: false,
       apple: false,
+      facebook: false,
       unavailable: true,
     },
     billing: {

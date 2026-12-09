@@ -1,5 +1,12 @@
 # ADR 0013: managed DEV accounts and premium cards before delivery
 
+9 December 2026: [ADR 0024](0024-social-signin-environments.md) records the
+owner-approved shared DEV/UAT test Auth exception under Supabase Free and the
+requested Facebook provider extension. PROD Auth remains separate; DEV/UAT app
+stores, sessions, keys and Stripe sandboxes stay separate. This supersedes older
+separate-UAT-Auth instructions only; original domain and release criteria remain.
+Provider registrations/real sign-in and hosted read-back are still pending.
+
 Date: 11 November 2026. Status: accepted for the owner-requested DEV extension; external provider configuration and production gates remain separate.
 
 Use Supabase Auth for customer email/password, verified email, Google and Apple. Credentials stay with that managed provider; the app never stores customer password hashes. Link customers by pinned provider issuer and subject, never by matching email or browser roles. Existing operator credentials do not become public customer accounts. Keep existing DEV SQLite content and encryption key; the production PostgreSQL work in ADR 0001/0005 and #64 stays open.
