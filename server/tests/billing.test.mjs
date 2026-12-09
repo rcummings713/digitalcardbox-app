@@ -279,7 +279,7 @@ test("successful partial/full refunds and disputes retain history, revoke only t
   const r = {
     id: "re_first",
     payment_intent: session.payment_intent,
-    livemode: false,
+    object: "refund",
     currency: "usd",
     amount: 200,
     status: "pending",

@@ -200,7 +200,9 @@ export class DirectBillingService extends BillingService {
       r.payment_intent !== a.payment_intent_id ||
       r.currency !== "usd" ||
       r.amount !== remaining ||
-      r.livemode !== this.provider.liveMode ||
+      // Stripe Refund objects omit livemode; the authenticated request and
+      // validated originating Checkout Session bind this refund to its mode.
+      (r.livemode !== undefined && r.livemode !== this.provider.liveMode) ||
       ![
         "pending",
         "requires_action",
