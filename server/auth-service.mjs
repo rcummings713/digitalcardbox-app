@@ -348,8 +348,8 @@ export class AuthService {
   }
   async begin(input, prior) {
     keys(input, ["provider", "returnTo"]);
-    if (!["google", "apple"].includes(input.provider))
-      fail(422, "Choose Google or Apple.");
+    if (!["google", "apple", "facebook"].includes(input.provider))
+      fail(422, "Choose Google, Apple or Facebook.");
     const settings = await this.provider.settings();
     if (!settings[input.provider] || !this.origin)
       fail(

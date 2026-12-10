@@ -1,5 +1,24 @@
 # Database design and module ownership
 
+## Social sign-in environment decision — 9 December 2026
+
+The owner requested Google, Apple and Facebook in DEV/UAT/PROD and explicitly
+approved **shared DEV/UAT test Auth, with PROD separate** to stay within the two
+Supabase Free project slots. [ADR 0024](../adr/0024-social-signin-environments.md)
+and [exact provider/private setup](SOCIAL_SIGNIN_SETUP.md) supersede separate-UAT
+Auth instructions for this arrangement. DEV/UAT retain separate application
+stores, sessions, encryption keys and Stripe sandboxes. Test templates choose
+only fixed DEV/UAT origins using the exact requested action; PROD uses its own
+Auth project, SMTP and templates. No production identity/data is copied.
+
+Facebook reuses verified-email identity and browser-bound one-use S256 PKCE;
+roles remain application-owned and email never determines account ownership.
+SQLite 012/PostgreSQL 006 preserve pending Google/Apple flows and existing keys,
+customers and sessions. Source checks pass; no provider applications exist yet,
+so real Google/Apple/Facebook acceptance and hosted activation remain pending.
+PostgreSQL 006 and its fresh manifest-bound recovery drill precede the new PROD
+runtime; the currently deployed schema remains version 5.
+
 5 December 2026: the owner selected PostgreSQL for PROD. [ADR 0019](../adr/0019-production-postgresql.md) supersedes the 4 December production storage choice. The prepared compatibility schema/runtime is documented in [POSTGRES_RUNTIME](POSTGRES_RUNTIME.md); committed SQL is authoritative for its 38 app tables plus migration/deployment metadata across eight namespaces. Provisioning/cutover and the full original dictionary/RLS/outbox acceptance remain pending. DEV/TEST and legacy PROD data/keys are preserved. [Setup](POSTGRES_PRODUCTION_SETUP.md).
 
 4 December storage update: [ADR 0018](../adr/0018-environment-promotion-and-recovery.md) retains the implemented relational SQLite Durable Object adapter for this bounded release. DEV keeps its exact namespace/object/key; TEST and PROD have independent namespaces. PROD uses an externally escrowed field key, encrypted private R2 snapshots and an isolated restore verifier; intake is guarded by setup/recovery checks. The PostgreSQL dictionary below remains a future design contract, not an installed schema or completed #63–65 acceptance. [Production setup](PRODUCTION_SETUP.md); [recovery/limits](BACKUP_RECOVERY.md).

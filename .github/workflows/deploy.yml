@@ -59,6 +59,7 @@ jobs:
         name: Select deployment from branch
         run: node scripts/deployment-plan.mjs
       - run: node --test scripts/deployment-plan.test.mjs
+      - run: node --test scripts/configure-shared-test-auth.test.mjs
       - run: npm run check:planning
       - run: npm run build
         env:

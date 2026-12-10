@@ -1,5 +1,12 @@
 # ADR 0005 Managed PostgreSQL and module-owned relational data
 
+9 December 2026: [ADR 0024](0024-social-signin-environments.md) records the
+owner-approved shared DEV/UAT test Auth exception under Supabase Free and the
+requested Facebook provider extension. PROD Auth remains separate; DEV/UAT app
+stores, sessions, keys and Stripe sandboxes stay separate. This supersedes older
+separate-UAT-Auth instructions only; original domain and release criteria remain.
+Provider registrations/real sign-in and hosted read-back are still pending.
+
 5 December 2026: the owner explicitly selected managed PostgreSQL for PROD in [ADR 0019](0019-production-postgresql.md), reinstating this architecture direction. The compatibility implementation uses eight private schemas, stable legacy IDs/encrypted payloads and a restricted application role; it does not complete every original dictionary/RLS/domain-outbox acceptance item. [Runtime details](../specs/POSTGRES_RUNTIME.md); [setup](../specs/POSTGRES_PRODUCTION_SETUP.md).
 
 4 December 2026: [ADR 0018](0018-environment-promotion-and-recovery.md) supersedes the PostgreSQL provisioning choice for this bounded guarded release, retaining the implemented SQLite Durable Object adapter with isolated namespaces, external production keys and encrypted private R2 recovery snapshots. PostgreSQL remains a future option; its original stories/criteria are not marked complete. Domain/data ownership, authorization and recovery requirements remain.

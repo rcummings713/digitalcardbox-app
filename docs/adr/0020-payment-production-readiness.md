@@ -1,5 +1,12 @@
 # ADR 0020 — Payment production preparation and activation gates
 
+9 December 2026: [ADR 0024](0024-social-signin-environments.md) records the
+owner-approved shared DEV/UAT test Auth exception under Supabase Free and the
+requested Facebook provider extension. PROD Auth remains separate; DEV/UAT app
+stores, sessions, keys and Stripe sandboxes stay separate. This supersedes older
+separate-UAT-Auth instructions only; original domain and release criteria remain.
+Provider registrations/real sign-in and hosted read-back are still pending.
+
 8 December: [ADR 0021](0021-payment-environments-and-standalone.md) extends the historical Stripe-only/three-gift standalone scope below to the requested Stripe/PayPal purchase methods and all four external gifts. Provider activation, explicit Send and launch gates remain.
 
 Date: 7 December 2026. Status: owner-requested preparation implemented; hosted acceptance and customer activation pending.

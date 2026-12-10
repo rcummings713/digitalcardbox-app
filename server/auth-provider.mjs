@@ -123,7 +123,7 @@ export class AuthProvider {
   }
   async settings() {
     if (!this.configured)
-      return { configured: false, email: false, google: false, apple: false };
+      return { configured: false, email: false, google: false, apple: false, facebook: false };
     if (this.cached && this.cached.until > Date.now()) return this.cached.value;
     try {
       const s = await this.call("settings");
@@ -132,6 +132,7 @@ export class AuthProvider {
         email: s.external?.email === true,
         google: s.external?.google === true,
         apple: s.external?.apple === true,
+        facebook: s.external?.facebook === true,
       };
       this.cached = { until: Date.now() + 60000, value };
       return value;
@@ -141,6 +142,7 @@ export class AuthProvider {
         email: false,
         google: false,
         apple: false,
+        facebook: false,
         unavailable: true,
       };
     }
