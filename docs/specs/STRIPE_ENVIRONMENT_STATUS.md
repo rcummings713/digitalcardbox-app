@@ -1,5 +1,40 @@
 # Stripe environment setup status
 
+<!-- dcb-prod-acceptance-current-2026-12-09 -->
+## Actual PROD acceptance and checkout blocker — 9 December 2026
+
+The normal owner-approved workflow deployed master
+`b3b8e8b14d72040eca1f61fd71b657022ecdccb4`
+([successful run](https://github.com/rcummings713/digitalcardbox-app/actions/runs/48430802788)).
+PostgreSQL schema 5, private artwork storage, valid free-pilot application
+recovery, intake and live-purchase switches are active. This supersedes the
+older closed-switch deployment status below.
+
+Actual owner-inbox signup/confirmation/login/reset passed; the previous session
+was revoked and the new password reached the same account. Both emails reached
+INBOX with SPF/DKIM/DMARC passing. A fresh unauthenticated browser cannot access
+the private workspace. A normal published QA event and consented free GIF card
+passed; the card is visible only to its owning host. A $4.99 live premium quote
+passed, while the unpaid draft remained hidden and Send correctly returned 402.
+
+**Live checkout is currently blocked:** the first normal website
+`POST /v1/checkout/sessions` attempt received Stripe HTTP 403, surfaced as
+`stripe_permission_denied` (503). No Checkout Session, charge, payment entitlement
+or signed notification is claimed. Price/webhook-settings inspection alone did
+not establish Checkout-create permission. The installed restricted key/account
+restriction must be diagnosed from the corresponding live Workbench request
+error; the plugin cannot read those logs. Owner was asked for only the error
+message, excluding keys/headers/customer data. Do not create a replacement key or
+change permissions speculatively. Retest the saved unpaid order after fixing the
+identified restriction; preserve idempotency and real settlement checks.
+
+Google/Apple/Facebook provider apps, Twilio and OpenAI API project/key do not
+exist yet. DEV/UAT shared test Auth is owner-approved under ADR 0024, with hosted
+redirect/template read-back and UAT installation pending. PROD remains separate.
+See [social setup](SOCIAL_SIGNIN_SETUP.md), [Twilio](TWILIO_PROD_SETUP.md) and
+[artwork](AI_ARTWORK_PROD_SETUP.md). No paid plan or real charge was made.
+<!-- /dcb-prod-acceptance-current-2026-12-09 -->
+
 <!-- dcb-prod-hosted-progress-2026-12-09 -->
 ## Current hosted progress — 9 December 2026
 

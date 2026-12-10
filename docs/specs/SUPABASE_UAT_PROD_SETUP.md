@@ -134,8 +134,11 @@ owner-approved [PROD workflow](https://github.com/rcummings713/digitalcardbox-ap
 The actual Worker reports PostgreSQL schema **5**, private artwork storage,
 customer intake enabled and live product checkout enabled. All four exact live
 USD one-time prices and the registered eight-event webhook configuration match.
-Actual real payment/refund/device acceptance and Stripe-origin notification
-acceptance remain separate; no real charge has been made by these setup checks.
+Actual Checkout creation received Stripe HTTP 403 (`stripe_permission_denied`),
+so live purchases are blocked pending diagnosis of the installed restricted-key
+or account restriction. No session/charge was created. Price/webhook inspection
+alone does not prove Checkout-create permission. Actual payment/refund/device
+and Stripe-origin callback acceptance remain pending.
 PayPal product checkout is deferred by the owner.
 
 Supabase remains Free. The actual application-database export restored into an
