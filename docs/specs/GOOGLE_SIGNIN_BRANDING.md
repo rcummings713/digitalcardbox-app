@@ -15,6 +15,13 @@ pending. Registered accounts now receive **Your workspace** app wording;
 fictional review-account disclosures remain separate from customer accounts.
 Earlier pending-PROD-login observations below are historical.
 
+The owner checked Google's PROD console: the app name is correct, but Audience
+is **Testing** and Verification Center says verification is not required for
+that status. For public PROD use, publish the Audience, then open **Branding →
+Verify Branding** and, after successful evaluation, **Publish branding**.
+Verification Center tracks status; a Testing exemption is not published brand
+approval. Keep the separate DEV/UAT Google project in Testing.
+
 The owner reports actual Google sign-in succeeded in UAT. The shared TEST OAuth
 client hands off correctly from both DEV and UAT; actual DEV Google browser
 acceptance remains pending. PROD Google activation, branding verification and
@@ -62,9 +69,11 @@ the OAuth client display name and the underlying callback domain.
    Google account that also owns/edits the Google Cloud project. Supply Google's
    exact TXT record for additive Cloudflare installation; preserve mail/DNS.
    Do not claim ownership of `supabase.co` or `workers.dev`.
-5. Open [Verification Center](https://console.cloud.google.com/auth/verification),
+5. Open [Branding](https://console.cloud.google.com/auth/branding),
    review branding requirements, and use **Verify Branding** when eligible.
    After approval, publish the verified branding using **Publish branding**.
+   [Verification Center](https://console.cloud.google.com/auth/verification)
+   can be used to review status.
    Google can complete automatic verification quickly or require manual review.
    Keep TEST in Testing while diagnosing its display; do not publish it merely
    to remove a label. Some verification options apply only to published apps.
