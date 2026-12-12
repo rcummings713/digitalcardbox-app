@@ -1,5 +1,14 @@
 # Production PostgreSQL setup
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 <!-- dcb-prod-hosted-progress-2026-12-09 -->
 ## Current hosted progress — 9 December 2026
 
@@ -197,7 +206,8 @@ only the trusted maintainer records it after the complete recovery acceptance,
 using the administrator connection. Do not set it merely to bypass the gate.
 Signed payment/SMS callbacks remain supported during an intake pause.
 
-Deploy through the normal master workflow and the owner's PROD approval.
+Deploy automatically through the checked master workflow under the owner's
+12 December instruction in ADR 0006; no per-deployment approval is required.
 Smoke-test real confirmation/login, host setup, private guest submission,
 standalone text-card receipt, premium checkout settlement and refund. Verify
 saved records after logout, a fresh browser and a redeploy. Keep all project

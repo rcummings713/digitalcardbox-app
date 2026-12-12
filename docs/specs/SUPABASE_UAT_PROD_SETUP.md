@@ -1,5 +1,14 @@
 # Create Supabase projects for UAT and PROD
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 <!-- dcb-prod-hosted-progress-2026-12-09 -->
 ## Current hosted progress — 9 December 2026
 

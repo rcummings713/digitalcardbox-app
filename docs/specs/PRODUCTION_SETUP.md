@@ -1,5 +1,14 @@
 # TheDigitalCardBox production setup
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 9 December 2026 owner cost decision: retain **Supabase Free** while verifying
 PROD. [ADR 0023](../adr/0023-free-tier-production-recovery.md) and the
 [free recovery procedure](BACKUP_RECOVERY.md#free-tier-application-recovery)
@@ -33,10 +42,11 @@ but customer actions remain unavailable.
 
 GitHub Actions builds/tests the release, then deploys these branches to their
 matching Workers. Keep the separate existing GitHub environment deployment
-tokens. PROD requires the owner's **Review deployments → Approve and deploy**
-in its Actions run; approve the newest master commit. Do not bypass this with
-manual Wrangler production deploys. A push or an approved PR alone is not proof
-that PROD deployed.
+tokens. Under the owner's 12 December instruction, PROD deploys automatically
+after the checked `master` build, without a required-reviewer step. Retain the
+master PR/Build and environment branch restrictions; use the newest master
+commit. Deploy through GitHub Actions and verify the successful deployment and
+live site. A push or a merged PR alone is not proof that PROD deployed.
 
 The owner selected **https://thedigitalcardbox.com** as the customer PROD origin. The values below prepare that cutover; domain ownership alone does not connect the site. Complete [production domain setup](PRODUCTION_DOMAIN_SETUP.md), HTTPS and callback verification before activation. Preview and DEV records are not migrated into PROD.
 
