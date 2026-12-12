@@ -7,6 +7,14 @@ Story [#8](https://github.com/rcummings713/digitalcardbox-app/issues/8), parent
 
 ## Current acceptance
 
+12 December 2026 follow-up: the owner completed real PROD Google login and
+reached the workspace. Configuration, distinct PROD client, exact production
+callback, PKCE/browser-flow cookie and Google handoff were verified separately.
+Google still displays the PROD Supabase hostname, so visible branding remains
+pending. Registered accounts now receive **Your workspace** app wording;
+fictional review-account disclosures remain separate from customer accounts.
+Earlier pending-PROD-login observations below are historical.
+
 The owner reports actual Google sign-in succeeded in UAT. The shared TEST OAuth
 client hands off correctly from both DEV and UAT; actual DEV Google browser
 acceptance remains pending. PROD Google activation, branding verification and
