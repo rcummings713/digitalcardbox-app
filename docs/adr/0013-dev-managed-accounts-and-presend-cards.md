@@ -1,5 +1,11 @@
 # ADR 0013: managed DEV accounts and premium cards before delivery
 
+12 December 2026 presentation clarification: registered managed customers see
+**Your workspace** in every environment. The server adapter alone is not a
+test-account indicator; fictional review accounts retain explicit review
+wording. Google-hosted branding remains a separate verified/published provider
+setting under [the branding guide](../specs/GOOGLE_SIGNIN_BRANDING.md).
+
 Date: 11 November 2026. Status: accepted for the owner-requested DEV extension; external provider configuration and production gates remain separate.
 
 Use Supabase Auth for customer email/password, verified email, Google and Apple. Credentials stay with that managed provider; the app never stores customer password hashes. Link customers by pinned provider issuer and subject, never by matching email or browser roles. Existing operator credentials do not become public customer accounts. Keep existing DEV SQLite content and encryption key; the production PostgreSQL work in ADR 0001/0005 and #64 stays open.

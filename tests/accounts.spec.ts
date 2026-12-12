@@ -31,6 +31,7 @@ test("mobile account creation, confirmed login, provider cancellation and recove
         configuration: {
           ...value.configuration,
           hosted: true,
+          reviewSessions: false,
           auth: { configured: true, email: true, google: true, apple: false },
         },
       },
@@ -127,6 +128,9 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.locator("main")).toContainText("Alex");
+  await expect(page.locator(".workspace-reviewbar")).toContainText(
+    "Your workspace · alex@example.invalid",
+  );
   await page.goto("/auth/callback?error=access_denied");
   await expect(page.getByRole("alert")).toContainText("cancelled");
   expect(new URL(page.url()).search).toBe("");
