@@ -1,5 +1,7 @@
 # TheDigitalCardBox product specification
 
+12 December 2026 account-verification correction: Google and Apple customers confirm sensitive actions through their sign-in provider, without creating an app password. The same-account, session/CSRF-bound provider flow preserves the pending form and fifteen-minute security window. Ordinary login callbacks and token refresh do not extend it. See [ADR 0025](../adr/0025-provider-account-verification.md).
+
 
 ## Owner free-tier verification stage — 9 December 2026
 

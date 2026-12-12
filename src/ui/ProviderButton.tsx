@@ -13,10 +13,12 @@ const providers = {
 // Presentation only: each caller retains its provider-readiness and OAuth rules.
 export function ProviderButton({
   provider,
+  label: buttonLabel,
   className = "",
   ...props
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   provider: SignInProvider;
+  label?: string;
 }) {
   const { label, icon } = providers[provider];
   return (
@@ -34,7 +36,7 @@ export function ProviderButton({
         aria-hidden="true"
         draggable="false"
       />
-      <span className="provider-label">Continue with {label}</span>
+      <span className="provider-label">{buttonLabel ?? `Continue with ${label}`}</span>
     </button>
   );
 }

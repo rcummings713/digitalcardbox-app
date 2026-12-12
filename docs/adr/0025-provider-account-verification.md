@@ -1,0 +1,17 @@
+# ADR 0025: confirm social accounts through their sign-in provider
+
+Date: 12 December 2026. Status: accepted at the owner's request. Story: DCB-E02-S01 #8, parent #7. Supersedes the social-account password workaround in ADR 0015.
+
+Google and Apple customers must not create a separate TheDigitalCardBox password for publishing, gift-destination saves/disables or private exports. Email/password customers retain password confirmation. All sensitive operations retain the server-enforced fifteen-minute window.
+
+The server records the selected sign-in method inside the existing encrypted token envelope and preserves it across refresh. Existing sessions use provider-owned `app_metadata.provider` from a server-verified same-subject user response; editable `user_metadata` and email matching never select authority. Verification starts with session/CSRF checks and the recorded method. Provider readiness still fails closed.
+
+Explicit confirmation opens the existing managed provider authorization in a separate window. A ten-minute, single-use S256 PKCE transaction retains the current session hash and provider subject inside the existing encrypted verifier envelope. Historical raw-verifier flows remain readable; there is no schema migration, key replacement or recovery-manifest change. Google requests `prompt=select_account` (Google does not support `prompt=login`); Apple controls its authorization screen. This is fresh explicit provider authorization, not a guarantee of a newly typed provider password or provider MFA.
+
+The callback page removes one-use parameters from browser history and sends only its one-use code/state over a same-origin, random-flow-specific BroadcastChannel. It never changes the current account. The original window submits that evidence with its unchanged session and CSRF. The server claims the flow once, exchanges PKCE server-to-server, verifies the issuer/subject and matching provider identity, and rechecks the original live session and unexpired, uncancelled transaction before recording freshness. A different account/session, logout, cancellation, replay or expiry cannot authorize the pending action. Ordinary login callbacks and provider token refresh still do not renew freshness. No provider token enters browser storage.
+
+The original form and pending request stay in memory; after successful verification the request retries once. Popup blocking, provider cancellation or failure leaves the form available for retry/cancel. Google/Apple password-reset instructions are removed. Existing host ownership, event time windows, destination versions, feature switches and unconfirmed external-gift wording remain server-enforced.
+
+Validation includes managed email/password regressions, social-only Google/Apple accounts, legacy bridges, token refresh, wrong provider/subject/session, missing linked identity, CSRF, expired/replayed flows, cancellation and logout races, plus phone-width browser tests that preserve and retry a pending destination edit. Real provider/device acceptance remains distinct from fixtures; Apple readiness still depends on its existing owner configuration. Operator MFA and other original #8/#64 production gates remain open for owner review.
+
+References checked 12 December 2026: [Supabase Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [Supabase Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple), [Google supported prompt values](https://developers.google.com/identity/openid-connect/reference). No new paid provider/service is required.

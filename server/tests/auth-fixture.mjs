@@ -13,6 +13,8 @@ export function authFixture() {
       id: randomUUID(),
       email,
       email_confirmed_at: verified ? "2026-10-18T16:00:00Z" : null,
+      app_metadata: { provider: "email", providers: ["email", "google", "apple"] },
+      identities: [{ provider: "email" }, { provider: "google" }, { provider: "apple" }],
       user_metadata: { full_name: "Account Owner", role: "operator" },
       password: "Correct managed password!",
     };
