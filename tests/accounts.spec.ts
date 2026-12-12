@@ -208,7 +208,7 @@ test("stale destination edits preserve the form through password confirmation, c
 });
 
 for (const provider of ["google", "apple"] as const) {
-  test(`${provider} confirmation keeps the form and retries the protected action without a password`, async ({ page, context }) => {
+  test(`${provider} confirmation keeps the form and retries the protected action without a password`, async ({ page, context }, testInfo) => {
     const token = randomBytes(32).toString("base64url");
     const db = new DatabaseSync(process.env.DCB_CONNECTED_DATABASE!);
     try {
@@ -262,6 +262,10 @@ for (const provider of ["google", "apple"] as const) {
     await expect(dialog).not.toContainText("Forgot password");
     const button = dialog.getByRole("button", { name: `Confirm with ${provider === "google" ? "Google" : "Apple"}`, exact: true });
     await expect(button).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("provider-confirmation.png") });
+    const icon = await button.locator("img").boundingBox();
+    const label = await button.locator(".provider-label").boundingBox();
+    expect(Math.abs((icon!.y + icon!.height / 2) - (label!.y + label!.height / 2))).toBeLessThan(3);
     await button.click();
     await expect(dialog.getByRole("alert")).toContainText("Verification was cancelled");
     expect(confirmations).toBe(0);
@@ -275,6 +279,7 @@ for (const provider of ["google", "apple"] as const) {
     await expect(dialog).not.toBeVisible();
     await expect(form).toContainText("Host confirmed");
     expect(confirmations).toBe(2);
+    await expect.poll(() => context.pages().length).toBe(1);
     expect((await context.cookies()).find((cookie) => cookie.name === "dcb_host")!.value).toBe(token);
     expect(page.url()).toContain("/workspace/events/test-baby-shower/settings");
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("browser-fixture-code");
