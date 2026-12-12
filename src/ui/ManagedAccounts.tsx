@@ -246,9 +246,13 @@ export function AccountCallback({ kind }: { kind: string }) {
         return;
       }
       const channel = new BroadcastChannel("dcb-verification-" + state);
+      channel.onmessage = (event) => {
+        if (event.data?.finished !== true) return;
+        channel.close();
+        window.close(); // Still works when the provider severs window.opener.
+      };
       channel.postMessage(params.has("error") || !params.get("code")
         ? { error: true, state } : { code: params.get("code"), state });
-      channel.close();
       setStatus("Return to your open form to finish verification. You can close this window.");
       return;
     }

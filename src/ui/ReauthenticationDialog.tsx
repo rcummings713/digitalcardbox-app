@@ -28,6 +28,7 @@ export function ReauthenticationDialog() {
     setProviderPending(false);
     if (!flow) return;
     clearTimeout(flow.timer);
+    flow.channel.postMessage({ finished: true });
     flow.channel.close();
     flow.popup.close();
     if (cancel) void request("/api/auth/reauthenticate/cancel", {
@@ -187,8 +188,10 @@ export function ReauthenticationDialog() {
       {!temporary && !method && <p role="status">Checking your sign-in method…</p>}
       {!temporary && method && method !== "password" && <>
         <p>Use the same {method === "google" ? "Google" : "Apple"} account you used to sign in. Your form will stay open.</p>
-        <ProviderButton provider={method} disabled={busy || providerPending} onClick={confirmProvider}
-          label={providerPending ? "Waiting for verification…" : `Confirm with ${method === "google" ? "Google" : "Apple"}`} />
+        <div className="provider-list">
+          <ProviderButton provider={method} disabled={busy || providerPending} onClick={confirmProvider}
+            label={providerPending ? "Waiting for verification…" : `Confirm with ${method === "google" ? "Google" : "Apple"}`} />
+        </div>
       </>}
       {!temporary && method === "password" && <form onSubmit={confirm}>
         <label htmlFor="reauthentication-password">Current password</label>
