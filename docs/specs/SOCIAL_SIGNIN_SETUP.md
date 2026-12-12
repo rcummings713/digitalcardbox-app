@@ -4,8 +4,11 @@ Updated 12 December 2026. The owner requested all three providers in all three a
 Google/Apple code already exists; Facebook now uses the same verified-email,
 browser-bound S256 PKCE flow in the follow-up branch. The owner enabled the
 business-owned Google TEST client in shared DEV/UAT Auth and reports UAT Google
-login passed. Actual DEV Google browser acceptance and separate PROD Google
-setup remain pending. Apple/Meta registrations remain pending. Provider buttons
+login passed. PROD Google is also configured: the owner completed login to the
+PROD workspace, and hosted Auth confirms a verified Google identity. The owner
+published Google branding; a fresh actual browser flow now displays
+TheDigitalCardBox without the Supabase hostname. Actual DEV Google browser
+acceptance and Apple/Meta registrations remain pending. Provider buttons
 reflect actual readiness and now share local recognizable marks. See the exact
 [Google name/logo and verification steps](GOOGLE_SIGNIN_BRANDING.md); naming the
 Supabase organization TheDigitalCardBox does not rename Google's hosted screen.
