@@ -1,5 +1,8 @@
 # Documentation map
 
+- [Google sign-in branding and provider icons](specs/GOOGLE_SIGNIN_BRANDING.md) —
+  DEV/UAT/PROD names, verification, free setup and custom-domain cost boundary.
+
 - `specs/LOCAL_API.md`: local persistent host/guest API and test boundaries.
 - `adr/0008-local-backend-review.md`: isolated local backend while production adapters remain open.
 - `specs/UI_DESIGN.md`: current application pages and UI-first review boundaries.
