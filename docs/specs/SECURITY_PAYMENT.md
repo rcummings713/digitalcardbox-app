@@ -1,5 +1,14 @@
 # Authentication and external gift rules
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 
 ## Owner free-tier verification stage — 9 December 2026
 
@@ -12,7 +21,7 @@ fills full `recovery_verified_at`. The actual 41-table PROD export/isolated loca
 PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
 unchanged. Auth/media/deletion-aware full recovery and scheduled independent
 exports remain unverified. Preserve keys, data, authorization, fixed live
-prices, signed callbacks, explicit Send and the owner's deployment approval.
+prices, signed callbacks, explicit Send and required deployment checks.
 Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
 Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
 
@@ -54,7 +63,7 @@ Integrated guest-gift checkout is a separate phase requiring written provider ap
 
 ## Deployment credentials
 
-DEV, TEST and PROD use distinct Cloudflare account-owned API tokens restricted to their existing individual Worker with the Editor role, held as GitHub environment secrets. Keep the account ID as a non-secret environment variable. The current static UI needs no whole-account, domain-route, Pages, KV, R2, Containers or Workers CI policy. Do not use a broad template token as if it were project-isolated. Never expose deployment credentials in browser bundles, source files, command arguments or logs. Existing Cloudflare Git-connected builds must be disconnected before the GitHub production approval is treated as the sole automatic production path. New Workers, custom domains and future storage bindings require separately reviewed scopes under ADR 0006.
+DEV, TEST and PROD use distinct Cloudflare account-owned API tokens restricted to their existing individual Worker with the Editor role, held as GitHub environment secrets. Keep the account ID as a non-secret environment variable. The current static UI needs no whole-account, domain-route, Pages, KV, R2, Containers or Workers CI policy. Do not use a broad template token as if it were project-isolated. Never expose deployment credentials in browser bundles, source files, command arguments or logs. Existing Cloudflare Git-connected builds must be disconnected before the checked GitHub Actions pipeline is treated as the sole automatic production path. New Workers, custom domains and future storage bindings require separately reviewed scopes under ADR 0006.
 
 
 5 November DEV: PayPal accepts a structured PayPal.Me handle and only a fixed HTTPS profile route; it uses all existing ownership/version/window/CSRF and acknowledgment checks. Current and snapshotted routing identifiers are application-encrypted using the existing key, with an idempotent upgrade of legacy plaintext. This is not full-database encryption or a production KMS/identity rollout. See STATIONERY_EDITOR.md and ADR 0011 for scope and rollback compatibility.

@@ -111,12 +111,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Reject an outdated production approval
+      - name: Reject an outdated production deployment
         if: needs.build.outputs.environment == 'PROD'
         run: |
           PROD_BRANCH_SHA=$(git ls-remote origin refs/heads/master | cut -f1)
           if [ "$PROD_BRANCH_SHA" != "$GITHUB_SHA" ]; then
-            echo 'master has moved. Approve the newest workflow run instead.'
+            echo 'master has moved. Deploy only the newest checked master commit.'
             exit 1
           fi
       - name: Check deployment credentials
