@@ -88,6 +88,31 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   expect(requestedProvider).toBe("facebook");
   expect(new URL(page.url()).search).toBe("");
   await page.goto("/auth/register");
+  for (const provider of ["Google", "Apple", "Facebook"]) {
+    const button = page.getByRole("button", {
+      name: `Continue with ${provider}`,
+      exact: true,
+    });
+    const icon = button.locator("img[aria-hidden=true]");
+    await expect(icon).toBeVisible();
+    await expect.poll(() => icon.evaluate((image: HTMLImageElement) =>
+      image.complete && image.naturalWidth > 0,
+    )).toBe(true);
+    expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  let oauthRequest: Record<string, string> | undefined;
+  await page.route("**/api/auth/oauth", async (route) => {
+    oauthRequest = route.request().postDataJSON();
+    await route.fulfill({ status: 503, json: { error: {
+      code: "provider_unavailable", message: "Please try sign-in again.",
+    } } });
+  });
+  await page.getByRole("button", { name: "Continue with Google", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("Please try sign-in again.");
+  expect(oauthRequest).toEqual({ provider: "google", returnTo: "/workspace" });
+  await expect(page.getByRole("button", { name: "Continue with Google", exact: true })).toBeEnabled();
   await page.getByLabel("Your name", { exact: true }).fill("Alex");
   await page
     .getByLabel("Email address", { exact: true })

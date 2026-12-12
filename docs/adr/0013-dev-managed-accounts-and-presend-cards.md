@@ -30,3 +30,15 @@ Owner-confirmed sending domain: `auth-dev.thedigitalcardbox.com`, beneath the ow
 
 
 15 November social sign-in activation: the owner requested enabling Google and Apple. The existing Supabase OAuth adapter remains unchanged. Google requires owner-created Web OAuth credentials in Supabase; Apple is pending the owner’s Developer Program enrollment, which the owner confirmed is not active. The project-specific guide records exact callback/origin values, minimal Google identity scopes, Apple Services ID/key/relay steps and secret renewal. No provider is marked enabled without actual configuration and a real sign-in check. See `docs/specs/GOOGLE_APPLE_DEV_SETUP.txt`.
+
+## 12 December 2026 sign-in presentation correction
+
+The owner requests recognizable provider icons and TheDigitalCardBox branding
+on Google's sign-in screen. Share local provider-button presentation across
+managed and review pages; retain readiness and existing S256 PKCE/issuer/subject
+contracts. Google-hosted branding requires Google Console configuration and
+verification, not an organization rename or callback rewrite. Use the current
+Free setup; paid Supabase custom domains require a later explicit cost decision
+and reviewed identity/callback migration. Preserve existing SMTP subdomains.
+The owner reports UAT Google sign-in passed; DEV/PROD acceptance and Google
+branding verification remain pending. See [branding setup](../specs/GOOGLE_SIGNIN_BRANDING.md).

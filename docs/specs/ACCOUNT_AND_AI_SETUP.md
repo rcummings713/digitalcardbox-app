@@ -1,5 +1,13 @@
 # DEV accounts and AI setup
 
+12 December 2026: the owner reports UAT Google login passed. DEV/UAT share TEST
+Auth by the owner's Free-plan choice; PROD remains separate. See
+[Google sign-in branding across environments](GOOGLE_SIGNIN_BRANDING.md) for
+the exact name/logo/verification steps and the distinction between verified
+Google branding and Supabase's paid custom-domain option. Website provider
+icons do not activate providers. Actual DEV and PROD Google acceptance remains
+pending; earlier disabled-provider observations below are historical.
+
 9 December 2026: the owner approved DEV/UAT sharing test Auth while PROD stays
 separate. Use [the current all-environment sign-in guide](SOCIAL_SIGNIN_SETUP.md)
 for Google/Apple/Facebook and the shared-test email templates; its fixed-origin

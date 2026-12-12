@@ -36,6 +36,13 @@ test("public pages offer creation without exposing an event directory", async ({
   await expect(
     page.getByRole("button", { name: "Continue with Apple" }),
   ).toBeVisible();
+  for (const provider of ["Apple", "Google", "Amazon"]) {
+    const icon = page.getByRole("button", { name: `Continue with ${provider}`, exact: true }).locator("img");
+    await expect(icon).toBeVisible();
+    await expect.poll(() => icon.evaluate((image: HTMLImageElement) =>
+      image.complete && image.naturalWidth > 0,
+    )).toBe(true);
+  }
   await page.getByRole("link", { name: "Continue without signing in" }).click();
   await expect(page.getByLabel("Occasion", { exact: true })).toHaveValue(
     "Wedding",

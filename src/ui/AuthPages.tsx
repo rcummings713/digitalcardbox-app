@@ -1,4 +1,5 @@
 import { ManagedAccounts } from "./ManagedAccounts";
+import { ProviderButton } from "./ProviderButton";
 import { designContinuation } from "../modules/design/contracts";
 import { useState } from "react";
 import { Link, go } from "./shared";
@@ -74,18 +75,16 @@ export function SignIn({
       <h1>{showChoices ? "Make room for a memory." : "Welcome back."}</h1>
       {showChoices && (
         <div className="provider-list">
-          {["Apple", "Google", "Amazon"].map((provider) => (
-            <button
+          {(["apple", "google", "amazon"] as const).map((provider) => (
+            <ProviderButton
               key={provider}
-              className="provider-button"
+              provider={provider}
               onClick={() =>
                 notify(
-                  `${provider} sign-in is not connected yet. Use the continue option below.`,
+                  `${provider[0].toUpperCase() + provider.slice(1)} sign-in is not connected yet. Use the continue option below.`,
                 )
               }
-            >
-              Continue with {provider}
-            </button>
+            />
           ))}
         </div>
       )}

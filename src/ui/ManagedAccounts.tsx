@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { request } from "./api";
 import { useStore } from "./state";
 import { Link, go } from "./shared";
+import { ProviderButton } from "./ProviderButton";
 
 const socialProviders = [
   { id: "google", label: "Google" },
@@ -92,15 +93,13 @@ export function ManagedAccounts({
       {mode !== "recover" && (
         <>
           <div className="provider-list">
-            {socialProviders.map(({ id, label }) => (
-              <button
+            {socialProviders.map(({ id }) => (
+              <ProviderButton
                 key={id}
-                className="provider-button"
+                provider={id}
                 disabled={busy || !auth?.[id]}
                 onClick={() => social(id)}
-              >
-                Continue with {label}
-              </button>
+              />
             ))}
           </div>
           {socialProviders.some(({ id }) => !auth?.[id]) && (

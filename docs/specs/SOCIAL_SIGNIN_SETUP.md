@@ -1,9 +1,14 @@
 # Google, Apple and Facebook sign-in — DEV, UAT and PROD
 
-9 December 2026. The owner requested all three providers in all three apps.
+Updated 12 December 2026. The owner requested all three providers in all three apps.
 Google/Apple code already exists; Facebook now uses the same verified-email,
-browser-bound S256 PKCE flow in the follow-up branch. No provider applications
-or credentials exist yet. Provider buttons must reflect actual readiness.
+browser-bound S256 PKCE flow in the follow-up branch. The owner enabled the
+business-owned Google TEST client in shared DEV/UAT Auth and reports UAT Google
+login passed. Actual DEV Google browser acceptance and separate PROD Google
+setup remain pending. Apple/Meta registrations remain pending. Provider buttons
+reflect actual readiness and now share local recognizable marks. See the exact
+[Google name/logo and verification steps](GOOGLE_SIGNIN_BRANDING.md); naming the
+Supabase organization TheDigitalCardBox does not rename Google's hosted screen.
 
 ## Environment mapping
 
@@ -19,7 +24,8 @@ records the owner's explicit approval to share DEV/UAT **test Auth only**,
 keeping their app data, sessions, encryption keys and Stripe sandboxes separate.
 PROD Auth stays separate. DEV/UAT use the same test provider applications and
 callback, with both app origins allowed and correctly routed test email templates.
-The hosted shared-test settings and UAT Worker installation are still pending.
+The owner applied the shared-test settings on 10 December; UAT Worker Auth
+bindings and email routing were verified, and the owner confirmed UAT login.
 
 These are sign-in registrations. Stripe Apple Pay/Google Pay account settings
 are separate and already configured; payment/device acceptance is tested separately.
