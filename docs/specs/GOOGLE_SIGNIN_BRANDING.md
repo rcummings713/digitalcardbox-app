@@ -10,15 +10,19 @@ Story [#8](https://github.com/rcummings713/digitalcardbox-app/issues/8), parent
 12 December 2026 follow-up: the owner completed real PROD Google login and
 reached the workspace. Configuration, distinct PROD client, exact production
 callback, PKCE/browser-flow cookie and Google handoff were verified separately.
-Google still displays the PROD Supabase hostname, so visible branding remains
-pending. Registered accounts now receive **Your workspace** app wording;
+The owner published PROD Google branding. A fresh actual website OAuth flow
+at 20:39 UTC showed **TheDigitalCardBox** on Google's sign-in page, with no
+Supabase hostname visible and no OAuth configuration error. Registered accounts
+now receive **Your workspace** app wording;
 fictional review-account disclosures remain separate from customer accounts.
 Earlier pending-PROD-login observations below are historical.
 
-The owner checked Google's PROD console: the app name is correct, but Audience
-is **Testing** and Verification Center says verification is not required for
-that status. For public PROD use, publish the Audience, then open **Branding →
-Verify Branding** and, after successful evaluation, **Publish branding**.
+Before publication, the owner checked Google's PROD console: the app name was
+correct, but Audience was **Testing** and Verification Center exempted that
+status. The owner subsequently reported **Branding published**, and the fresh
+browser result above verifies the visible outcome. For public PROD setup, publish
+the Audience, then open **Branding → Verify Branding** and, after successful
+evaluation, **Publish branding**.
 Verification Center tracks status; a Testing exemption is not published brand
 approval. Keep the separate DEV/UAT Google project in Testing.
 
