@@ -76,7 +76,7 @@ test("sensitive changes expire at fifteen minutes; provider refresh cannot renew
   assert.ok(!audit.includes(destination.identifier));
 });
 
-test("OAuth sign-in alone is not interactive password evidence; confirming the current managed password authorizes sensitive actions", async (t) => {
+test("OAuth accounts verify through their provider without creating an app password", async (t) => {
   const provider = authFixture();
   const f = await setup(t, { authOptions: provider.options });
   const start = await f.other.call("/api/auth/oauth", "POST", { provider: "google", returnTo: "/workspace" });
@@ -85,7 +85,20 @@ test("OAuth sign-in alone is not interactive password evidence; confirming the c
   assert.equal(sessionRow(f, f.other).authenticated_at, null);
   assert.equal((await f.other.call("/api/host/workspace")).status, 200);
   assert.equal((await f.other.call("/api/host/events", "POST", { ...eventInput, status: "published" })).status, 401);
-  assert.equal((await f.other.call("/api/auth/reauthenticate", "POST", { password: provider.initial.password })).status, 200);
+  assert.equal((await f.other.call("/api/auth/reauthenticate")).data.method, "google");
+  assert.equal((await f.other.call("/api/auth/reauthenticate", "POST", { password: provider.initial.password })).status, 403);
+  provider.initial.password = undefined;
+  const verification = await f.other.call("/api/auth/reauthenticate/oauth", "POST", { provider: "google" });
+  assert.equal(verification.status, 200);
+  const url = new URL(verification.data.url);
+  assert.equal(url.searchParams.get("prompt"), "select_account");
+  assert.equal(new URL(url.searchParams.get("redirect_to")).searchParams.get("verification"), "1");
+  const before = sessionRow(f, f.other);
+  const confirmed = await f.other.call("/api/auth/reauthenticate/callback", "POST", { code: "valid-oauth-code", state: verification.data.state });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.response.headers.getSetCookie().length, 0);
+  assert.equal(sessionRow(f, f.other).token_hash, before.token_hash);
+  assert.equal(sessionRow(f, f.other).csrf_token, before.csrf_token);
   assert.equal((await f.other.call("/api/host/events", "POST", { ...eventInput, status: "published" })).status, 201);
 });
 
