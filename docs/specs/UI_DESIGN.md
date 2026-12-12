@@ -4,6 +4,13 @@
 
 ## Visual direction
 
+12 December 2026 customer workspace correction: registered managed accounts
+display **Your workspace · signed-in email** in DEV, UAT and PROD. The shared
+server data adapter does not make an authenticated customer workspace a test
+workspace. Existing fictional/temporary review workspaces retain their review
+disclosures. This copy-only correction changes no account, session, ownership,
+storage or provider setting.
+
 12 December 2026 owner correction: all third-party sign-in choices use the
 shared provider-button component with local recognizable marks and readable
 labels, including configured managed Google/Apple and the existing review
