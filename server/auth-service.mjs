@@ -106,8 +106,8 @@ export class AuthService {
       expires_in: tokens.expires_in,
     };
   }
-  async finish(tokens, prior, recovery = false, passwordAuthenticated = false) {
-    tokens = this.validateTokens(tokens);
+  async finish(tokens, prior, recovery = false, passwordAuthenticated = false, method = "password") {
+    tokens = { ...this.validateTokens(tokens), authentication_method: method };
     const user = await this.provider.verifiedUser(tokens.access_token);
     return this.repo.transaction(() => {
       let link = this.repo.one(
@@ -238,12 +238,14 @@ export class AuthService {
     if (bridge) {
       if (bridge.recovery || bridge.issuer !== this.provider.origin)
         fail(401, "Sign in to your verified account again.", "invalid_credentials");
-      tokens = this.validateTokens(
+      if ((await this.authenticationMethod(session)) !== "password")
+        fail(403, "Confirm with the provider you used to sign in.");
+      tokens = { ...this.validateTokens(
         await this.provider.call("token?grant_type=password", {
           email: host.email,
           password,
         }),
-      );
+      ), authentication_method: "password" };
       const user = await this.provider.verifiedUser(tokens.access_token);
       if (user.id !== bridge.subject)
         fail(403, "Confirm the password for the account currently open.");
@@ -310,7 +312,7 @@ export class AuthService {
               "token?grant_type=refresh_token",
               { refresh_token: tokens.refresh_token },
             );
-            tokens = this.validateTokens(tokens);
+            tokens = { ...this.validateTokens(tokens), authentication_method: JSON.parse(this.repo.decrypt(bridge.tokens_ciphertext)).authentication_method };
             expires = new Date(
               this.repo.clock().getTime() + tokens.expires_in * 1000,
             ).toISOString();
@@ -346,10 +348,50 @@ export class AuthService {
     }
     return this.pending.get(key);
   }
-  async begin(input, prior) {
+  cancelVerification(input, session) {
+    keys(input, ["state"]);
+    if (typeof input.state !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(input.state))
+      fail(422, "Invalid verification.");
+    return this.repo.transaction(() => {
+      const flow = this.repo.one("SELECT * FROM auth_flows WHERE token_hash=?", hash(input.state));
+      if (flow) {
+        const stored = this.repo.decrypt(flow.verifier_ciphertext);
+        if (stored.startsWith("{") && JSON.parse(stored).session === session.token_hash)
+          this.repo.run("DELETE FROM auth_flows WHERE token_hash=?", hash(input.state));
+      }
+      return { cancelled: true };
+    });
+  }
+  async authenticationMethod(session) {
+    const bridge = this.repo.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
+    if (!bridge) return "password";
+    if (bridge.recovery || bridge.issuer !== this.provider.origin)
+      fail(401, "Sign in again before confirming your identity.", "sign_in_required");
+    const tokens = JSON.parse(this.repo.decrypt(bridge.tokens_ciphertext));
+    let method = tokens.authentication_method;
+    if (!method) {
+      // Compatibility with existing encrypted bridges. Only provider-owned
+      // app_metadata is used, never editable user_metadata or an email match.
+      const user = await this.provider.verifiedUser(tokens.access_token);
+      if (user.id !== bridge.subject) fail(403, "Your account changed. Sign in again.");
+      method = user.app_metadata?.provider;
+    }
+    if (["google", "apple"].includes(method)) return method;
+    if (!method || ["email", "password"].includes(method)) return "password";
+    fail(403, "Sign in again using your account provider.");
+  }
+  async begin(input, prior, reauthentication = false) {
     keys(input, ["provider", "returnTo"]);
     if (!["google", "apple"].includes(input.provider))
       fail(422, "Choose Google or Apple.");
+    let binding;
+    if (reauthentication) {
+      if (!prior || (await this.authenticationMethod(prior)) !== input.provider)
+        fail(403, "Use the provider for the account currently open.");
+      const bridge = this.repo.one("SELECT * FROM auth_sessions WHERE token_hash=?", prior.token_hash);
+      if (!bridge || bridge.recovery) fail(403, "Sign in again.");
+      binding = { session: prior.token_hash, subject: bridge.subject };
+    }
     const settings = await this.provider.settings();
     if (!settings[input.provider] || !this.origin)
       fail(
@@ -367,7 +409,7 @@ export class AuthService {
     this.repo.run(
       "INSERT INTO auth_flows VALUES(?,?,?,?,?,?)",
       hash(token),
-      this.repo.encrypt(verifier),
+      this.repo.encrypt(binding ? JSON.stringify({ verifier, ...binding }) : verifier),
       input.provider,
       next,
       prior?.host?.id || null,
@@ -377,16 +419,19 @@ export class AuthService {
     url.searchParams.set("provider", input.provider);
     url.searchParams.set(
       "redirect_to",
-      this.origin + "/auth/callback?state=" + token,
+      this.origin + "/auth/callback?state=" + token + (binding ? "&verification=1" : ""),
     );
     url.searchParams.set(
       "code_challenge",
       createHash("sha256").update(verifier).digest("base64url"),
     );
     url.searchParams.set("code_challenge_method", "s256");
+    // Google supports account selection, not prompt=login. Apple supplies its
+    // own interactive authorization. Neither is described as provider MFA.
+    if (binding && input.provider === "google") url.searchParams.set("prompt", "select_account");
     return { token, url: url.href };
   }
-  async callback(input, cookie, prior) {
+  async callback(input, cookie, prior, reauthentication = false) {
     keys(input, ["code", "state"]);
     if (
       typeof cookie !== "string" ||
@@ -413,7 +458,14 @@ export class AuthService {
           "This sign-in link expired or was already used. Start again.",
           "oauth_state_invalid",
         );
-      this.repo.run("DELETE FROM auth_flows WHERE token_hash=?", hash(cookie));
+      const stored = this.repo.decrypt(value.verifier_ciphertext);
+      const binding = stored.startsWith("{") ? JSON.parse(stored) : null;
+      if (Boolean(binding) !== reauthentication || (binding && binding.session !== prior?.token_hash))
+        fail(403, "This verification belongs to a different browser session. Start again.");
+      if (binding?.claimed) fail(400, "This verification was already used. Start again.", "oauth_state_invalid");
+      if (binding) this.repo.run("UPDATE auth_flows SET verifier_ciphertext=? WHERE token_hash=?",
+        this.repo.encrypt(JSON.stringify({ ...binding, claimed: true })), hash(cookie));
+      else this.repo.run("DELETE FROM auth_flows WHERE token_hash=?", hash(cookie));
       return value;
     });
     if ((flow.prior_host_id || null) !== (prior?.host?.id || null))
@@ -421,12 +473,35 @@ export class AuthService {
         403,
         "Your browser account changed during sign-in. Please start again.",
       );
+    const stored = this.repo.decrypt(flow.verifier_ciphertext);
+    const binding = stored.startsWith("{") ? JSON.parse(stored) : null;
     const tokens = await this.provider.call("token?grant_type=pkce", {
       auth_code: input.code,
-      code_verifier: this.repo.decrypt(flow.verifier_ciphertext),
+      code_verifier: binding ? binding.verifier : stored,
     });
+    if (binding) {
+      const checked = this.validateTokens(tokens);
+      const user = await this.provider.verifiedUser(checked.access_token);
+      if (user.id !== binding.subject || !user.identities?.some((identity) => identity.provider === flow.provider))
+        fail(403, "Choose the same account you used to sign in. Your pending action has not been completed.");
+      return this.repo.transaction(() => {
+        const liveFlow = this.repo.one("SELECT 1 FROM auth_flows WHERE token_hash=? AND expires_at>?", hash(cookie), this.repo.now());
+        const current = this.repo.hostSession(binding.session);
+        const bridge = this.repo.one("SELECT * FROM auth_sessions WHERE token_hash=?", binding.session);
+        if (!liveFlow || !current || current.host_id !== flow.prior_host_id || !bridge || bridge.recovery ||
+            bridge.subject !== binding.subject || bridge.issuer !== this.provider.origin)
+          fail(401, "Your session ended or changed. Sign in again.", "sign_in_required");
+        this.repo.run("UPDATE auth_sessions SET tokens_ciphertext=?,access_expires_at=?,checked_at=? WHERE token_hash=?",
+          this.repo.encrypt(JSON.stringify({ ...checked, authentication_method: flow.provider })),
+          new Date(this.repo.clock().getTime() + checked.expires_in * 1000).toISOString(), this.repo.now(), binding.session);
+        this.repo.run("UPDATE host_sessions SET authenticated_at=? WHERE token_hash=?", this.repo.now(), binding.session);
+        this.repo.run("DELETE FROM auth_flows WHERE token_hash=?", hash(cookie));
+        this.repo.audit(current.host_id, "Sensitive action authentication confirmed.");
+        return { authenticated: true };
+      });
+    }
     return {
-      ...(await this.finish(tokens, prior)),
+      ...(await this.finish(tokens, prior, false, false, flow.provider)),
       returnTo: flow.return_path,
     };
   }
