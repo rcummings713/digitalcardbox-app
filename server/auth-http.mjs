@@ -21,20 +21,33 @@ export async function authHttp({
     response.end(JSON.stringify(await auth.provider.settings()));
     return true;
   }
+  if (operation === "reauthenticate" && method === "GET") {
+    app.requireHost(session);
+    response.statusCode = 200;
+    response.end(JSON.stringify({ method: await auth.authenticationMethod(session) }));
+    return true;
+  }
   if (method !== "POST") fail(405, "Use POST for account actions.");
   throttle("auth:" + request.socket.remoteAddress, 12, 15 * 60000);
   const input = await readBody(request);
   let value;
   if (operation === "register") value = await auth.register(input);
   else if (operation === "login") value = await auth.login(input, session);
-  else if (operation === "reauthenticate") {
+  else if (["reauthenticate", "reauthenticate/oauth", "reauthenticate/callback", "reauthenticate/cancel"].includes(operation)) {
     app.requireHost(session);
     if (
       !request.headers["x-csrf-token"] ||
       request.headers["x-csrf-token"] !== session.csrf_token
     )
-      fail(403, "Refresh this page before confirming your password.", "csrf_failed");
-    value = await auth.reauthenticate(app, session, input);
+      fail(403, "Refresh this page before confirming your identity.", "csrf_failed");
+    if (operation === "reauthenticate") value = await auth.reauthenticate(app, session, input);
+    else if (operation === "reauthenticate/callback") value = await auth.callback(input, jar.dcb_auth_flow, session, true);
+    else if (operation === "reauthenticate/cancel") value = await auth.cancelVerification(input, session);
+    else {
+      const flow = await auth.begin(input, session, true);
+      response.setHeader("Set-Cookie", cookie("dcb_auth_flow", flow.token, "/api/auth", secureCookies, 600).replace("SameSite=Strict", "SameSite=Lax"));
+      value = { url: flow.url, state: flow.token };
+    }
   }
   else if (operation === "oauth") {
     const flow = await auth.begin(input, session);

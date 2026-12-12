@@ -206,3 +206,77 @@ test("stale destination edits preserve the form through password confirmation, c
   expect((await context.cookies()).find((cookie) => cookie.name === "dcb_host")!.value).toBe(originalCookie.value);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("Incorrect password");
 });
+
+for (const provider of ["google", "apple"] as const) {
+  test(`${provider} confirmation keeps the form and retries the protected action without a password`, async ({ page, context }) => {
+    const token = randomBytes(32).toString("base64url");
+    const db = new DatabaseSync(process.env.DCB_CONNECTED_DATABASE!);
+    try {
+      const host = db.prepare("SELECT id FROM hosts WHERE email=?").get("host@digitalcardbox.test") as { id: string };
+      db.prepare("INSERT INTO host_sessions(token_hash,host_id,csrf_token,expires_at,authenticated_at) VALUES(?,?,?,?,?)").run(
+        createHash("sha256").update(token).digest("hex"), host.id, randomBytes(32).toString("base64url"),
+        new Date(Date.now() + 8 * 3600000).toISOString(), "2000-01-01T00:00:00Z",
+      );
+    } finally { db.close(); }
+    await context.addCookies([{
+      name: "dcb_host", value: token, domain: "127.0.0.1", path: "/api", httpOnly: true, secure: false, sameSite: "Strict",
+    }]);
+    const state = randomBytes(32).toString("base64url");
+    let confirmations = 0;
+    let reject = true;
+    let cancelProvider = true;
+    await page.route("**/api/auth/reauthenticate", (route) => route.fulfill({ json: { method: provider } }));
+    await page.route("**/api/auth/reauthenticate/oauth", (route) => route.fulfill({ json: { state, url: "https://auth.fixture.invalid/auth/v1/authorize" } }));
+    await page.route("**/api/auth/reauthenticate/cancel", (route) => route.fulfill({ json: { cancelled: true } }));
+    await page.route("**/api/auth/reauthenticate/callback", async (route) => {
+      confirmations++;
+      expect(route.request().postDataJSON()).toEqual({ state, code: "browser-fixture-code" });
+      expect(route.request().headers()["x-csrf-token"]).toBeTruthy();
+      if (reject) return route.fulfill({ status: 403, json: { error: { message: "Choose the same account you used to sign in." } } });
+      const database = new DatabaseSync(process.env.DCB_CONNECTED_DATABASE!);
+      try {
+        database.prepare("UPDATE host_sessions SET authenticated_at=? WHERE token_hash=?").run(new Date().toISOString(), createHash("sha256").update(token).digest("hex"));
+      } finally { database.close(); }
+      await route.fulfill({ json: { authenticated: true } });
+    });
+    await context.route("https://auth.fixture.invalid/**", async (route) => {
+      // A different origin/COOP policy severs window.opener in real providers.
+      // The same-origin callback channel must still return to the retained form.
+      await route.fulfill({ status: 302, headers: {
+        location: `${new URL(page.url()).origin}/auth/callback?verification=1&state=${state}&${cancelProvider ? "error=access_denied" : "code=browser-fixture-code"}`,
+        "cross-origin-opener-policy": "same-origin",
+      } });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/workspace/events/test-baby-shower/settings");
+    const form = page.locator(".destination-form").filter({ has: page.getByRole("heading", { name: "PayPal", exact: true }) });
+    await form.getByLabel("Recipient shown in the service", { exact: true }).fill(`Synthetic ${provider} host`);
+    await form.getByLabel("PayPal.Me handle (letters and numbers only)", { exact: true }).fill(`Dcb${provider}Verify`);
+    await form.getByLabel("Enter it again", { exact: true }).fill(`Dcb${provider}Verify`);
+    await form.getByLabel(/I checked this exact recipient/).check();
+    const save = form.getByRole("button", { name: "Save & confirm service", exact: true });
+    await save.click();
+    const dialog = page.getByRole("dialog", { name: "Confirm it’s you." });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Current password", { exact: true })).toHaveCount(0);
+    await expect(dialog).not.toContainText("Forgot password");
+    const button = dialog.getByRole("button", { name: `Confirm with ${provider === "google" ? "Google" : "Apple"}`, exact: true });
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(dialog.getByRole("alert")).toContainText("Verification was cancelled");
+    expect(confirmations).toBe(0);
+    cancelProvider = false;
+    await button.click();
+    await expect(dialog.getByRole("alert")).toContainText("Choose the same account");
+    await expect(form.getByLabel("Recipient shown in the service", { exact: true })).toHaveValue(`Synthetic ${provider} host`);
+    expect(confirmations).toBe(1);
+    reject = false;
+    await button.click();
+    await expect(dialog).not.toBeVisible();
+    await expect(form).toContainText("Host confirmed");
+    expect(confirmations).toBe(2);
+    expect((await context.cookies()).find((cookie) => cookie.name === "dcb_host")!.value).toBe(token);
+    expect(page.url()).toContain("/workspace/events/test-baby-shower/settings");
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("browser-fixture-code");
+  });
+}
