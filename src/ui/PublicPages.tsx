@@ -7,6 +7,7 @@ import { ConnectedStart } from "./AuthPages";
 import { occasionChoices } from "../modules/events/occasions";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
+import { ProviderButton } from "./ProviderButton";
 
 export function Home() {
   const [occasion, setOccasion] = useState("");
@@ -103,19 +104,16 @@ export function Start() {
         <h2>Create your space</h2>
         <p>Start a card box for your {occasion.toLowerCase()}.</p>
         <div className="provider-list">
-          {["Apple", "Google", "Amazon"].map((provider, i) => (
-            <button
+          {(["apple", "google", "amazon"] as const).map((provider) => (
+            <ProviderButton
               key={provider}
-              className="provider-button"
+              provider={provider}
               onClick={() =>
                 notify(
-                  `${provider} sign-in is not connected. Choose “Continue without signing in” to review the experience.`,
+                  `${provider[0].toUpperCase() + provider.slice(1)} sign-in is not connected. Choose “Continue without signing in” to review the experience.`,
                 )
               }
-            >
-              <span aria-hidden="true">{["●", "G", "a"][i]}</span>Continue with{" "}
-              {provider}
-            </button>
+            />
           ))}
         </div>
         <div className="or-rule">

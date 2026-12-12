@@ -4,6 +4,15 @@
 
 ## Visual direction
 
+12 December 2026 owner correction: all third-party sign-in choices use the
+shared provider-button component with local recognizable marks and readable
+labels, including configured managed Google/Apple and the existing review
+choices. Provider availability and secure OAuth remain unchanged. Google uses
+its official gradient G and locally hosted Google Sans Medium; decorative
+icons do not duplicate accessible button names. Phone layouts keep full labels
+and 44px minimum touch targets. Google-hosted name/logo verification is a
+separate console task in [the branding guide](GOOGLE_SIGNIN_BRANDING.md).
+
 Retain the current branch's founder logo, `public/theme.css` palette and locally
 hosted Forum, Montserrat and Hanken Grotesk fonts. La Belle Aurore remains the
 documented decorative fallback until a licensed Miss Noteworthy webfont is
