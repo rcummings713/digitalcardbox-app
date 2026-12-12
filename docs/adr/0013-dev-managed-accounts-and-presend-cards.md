@@ -1,5 +1,11 @@
 # ADR 0013: managed DEV accounts and premium cards before delivery
 
+12 December 2026 presentation clarification: registered managed customers see
+**Your workspace** in every environment. The server adapter alone is not a
+test-account indicator; fictional review accounts retain explicit review
+wording. Google-hosted branding remains a separate verified/published provider
+setting under [the branding guide](../specs/GOOGLE_SIGNIN_BRANDING.md).
+
 9 December 2026: [ADR 0024](0024-social-signin-environments.md) records the
 owner-approved shared DEV/UAT test Auth exception under Supabase Free and the
 requested Facebook provider extension. PROD Auth remains separate; DEV/UAT app

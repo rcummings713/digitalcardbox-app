@@ -177,7 +177,7 @@ function Shell() {
               ? account
                 ? account.id.startsWith("visitor-") && !account.registered
                   ? "Private test workspace · Saved to this browser"
-                  : `Test workspace · ${account.email}`
+                  : `${account.registered ? "Your workspace" : "Test workspace"} · ${account.email}`
                 : "Private host workspace"
               : "Design workspace · Changes stay on this device"}
           </span>

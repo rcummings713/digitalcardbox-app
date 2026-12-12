@@ -7,6 +7,25 @@ Story [#8](https://github.com/rcummings713/digitalcardbox-app/issues/8), parent
 
 ## Current acceptance
 
+12 December 2026 follow-up: the owner completed real PROD Google login and
+reached the workspace. Configuration, distinct PROD client, exact production
+callback, PKCE/browser-flow cookie and Google handoff were verified separately.
+The owner published PROD Google branding. A fresh actual website OAuth flow
+at 20:39 UTC showed **TheDigitalCardBox** on Google's sign-in page, with no
+Supabase hostname visible and no OAuth configuration error. Registered accounts
+now receive **Your workspace** app wording;
+fictional review-account disclosures remain separate from customer accounts.
+Earlier pending-PROD-login observations below are historical.
+
+Before publication, the owner checked Google's PROD console: the app name was
+correct, but Audience was **Testing** and Verification Center exempted that
+status. The owner subsequently reported **Branding published**, and the fresh
+browser result above verifies the visible outcome. For public PROD setup, publish
+the Audience, then open **Branding → Verify Branding** and, after successful
+evaluation, **Publish branding**.
+Verification Center tracks status; a Testing exemption is not published brand
+approval. Keep the separate DEV/UAT Google project in Testing.
+
 The owner reports actual Google sign-in succeeded in UAT. The shared TEST OAuth
 client hands off correctly from both DEV and UAT; actual DEV Google browser
 acceptance remains pending. PROD Google activation, branding verification and
@@ -54,9 +73,11 @@ the OAuth client display name and the underlying callback domain.
    Google account that also owns/edits the Google Cloud project. Supply Google's
    exact TXT record for additive Cloudflare installation; preserve mail/DNS.
    Do not claim ownership of `supabase.co` or `workers.dev`.
-5. Open [Verification Center](https://console.cloud.google.com/auth/verification),
+5. Open [Branding](https://console.cloud.google.com/auth/branding),
    review branding requirements, and use **Verify Branding** when eligible.
    After approval, publish the verified branding using **Publish branding**.
+   [Verification Center](https://console.cloud.google.com/auth/verification)
+   can be used to review status.
    Google can complete automatic verification quickly or require manual review.
    Keep TEST in Testing while diagnosing its display; do not publish it merely
    to remove a label. Some verification options apply only to published apps.
