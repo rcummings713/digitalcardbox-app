@@ -2,6 +2,7 @@ import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
+import migration12 from "../server/migrations/012-facebook-auth.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
 import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.mjs";
 import { AuthService, authOptions } from "../server/auth-service.mjs";
@@ -88,6 +89,7 @@ export class ReviewStore extends DurableObject {
           { version: 9, sql: migration9 },
           { version: 10, sql: migration10 },
           { version: 11, sql: migration11 },
+          { version: 12, sql: migration12 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -399,6 +401,7 @@ export default {
                 email: false,
                 google: false,
                 apple: false,
+                facebook: false,
                 unavailable: true,
               },
               billing: {

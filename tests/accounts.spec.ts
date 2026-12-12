@@ -32,7 +32,7 @@ test("mobile account creation, confirmed login, provider cancellation and recove
           ...value.configuration,
           hosted: true,
           reviewSessions: false,
-          auth: { configured: true, email: true, google: true, apple: false },
+          auth: { configured: true, email: true, google: true, apple: false, facebook: true },
         },
       },
     });
@@ -76,7 +76,20 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await expect(
     page.getByRole("button", { name: "Continue with Apple", exact: true }),
   ).toBeDisabled();
-  for (const provider of ["Google", "Apple"]) {
+  await expect(page.getByRole("button", { name: "Continue with Facebook", exact: true })).toBeEnabled();
+  let requestedProvider = "";
+  const cancelledReturn = new URL("/auth/callback?error=access_denied", page.url()).href;
+  await page.route("**/api/auth/oauth", async (route) => {
+    requestedProvider = route.request().postDataJSON().provider;
+    await route.fulfill({ json: { url: "https://oauth.example.invalid/auth/v1/authorize?provider=facebook" } });
+  });
+  await page.route("https://oauth.example.invalid/**", route => route.fulfill({ status: 302, headers: { location: cancelledReturn }, body: "" }));
+  await page.getByRole("button", { name: "Continue with Facebook", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("cancelled");
+  expect(requestedProvider).toBe("facebook");
+  expect(new URL(page.url()).search).toBe("");
+  await page.goto("/auth/register");
+  for (const provider of ["Google", "Apple", "Facebook"]) {
     const button = page.getByRole("button", {
       name: `Continue with ${provider}`,
       exact: true,

@@ -5,7 +5,7 @@ export function authFixture() {
     refreshes = new Map(),
     calls = [];
   const configuration = {
-    external: { email: true, google: true, apple: true },
+    external: { email: true, google: true, apple: true, facebook: true },
   };
   let serial = 0;
   function add(email = "owner@example.invalid", verified = true) {
