@@ -242,10 +242,10 @@ for (const provider of ["google", "apple"] as const) {
     await context.route("https://auth.fixture.invalid/**", async (route) => {
       // A different origin/COOP policy severs window.opener in real providers.
       // The same-origin callback channel must still return to the retained form.
-      await route.fulfill({ status: 302, headers: {
-        location: `${new URL(page.url()).origin}/auth/callback?verification=1&state=${state}&${cancelProvider ? "error=access_denied" : "code=browser-fixture-code"}`,
+      const callback = `${new URL(page.url()).origin}/auth/callback?verification=1&state=${state}&${cancelProvider ? "error=access_denied" : "code=browser-fixture-code"}`;
+      await route.fulfill({ contentType: "text/html", headers: {
         "cross-origin-opener-policy": "same-origin",
-      } });
+      }, body: `<!doctype html><title>Synthetic provider</title><script>location.replace(${JSON.stringify(callback)})</script>` });
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/workspace/events/test-baby-shower/settings");
