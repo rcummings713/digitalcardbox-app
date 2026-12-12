@@ -234,10 +234,28 @@ export function AccountCallback({ kind }: { kind: string }) {
     [busy, setBusy] = useState(false),
     [password, setPassword] = useState("");
   const started = useRef(false);
+  const verification = kind === "callback" && params.get("verification") === "1";
   useEffect(() => {
     history.replaceState({}, "", location.pathname); // remove one-use codes, hashes and fragments from history
     if (kind !== "callback" || started.current) return;
     started.current = true;
+    if (verification) {
+      const state = params.get("state");
+      if (!state || !/^[A-Za-z0-9_-]{43}$/.test(state)) {
+        setError("This verification link is invalid. Return to your open form and try again.");
+        return;
+      }
+      const channel = new BroadcastChannel("dcb-verification-" + state);
+      channel.onmessage = (event) => {
+        if (event.data?.finished !== true) return;
+        channel.close();
+        window.close(); // Still works when the provider severs window.opener.
+      };
+      channel.postMessage(params.has("error") || !params.get("code")
+        ? { error: true, state } : { code: params.get("code"), state });
+      setStatus("Return to your open form to finish verification. You can close this window.");
+      return;
+    }
     if (params.has("error") || !params.get("code")) {
       setError(
         "Sign-in was cancelled or could not be completed. Please start again.",
