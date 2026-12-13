@@ -144,9 +144,9 @@ function Shell() {
             <Link to="/" className="occasion-wordmark" aria-label="TheDigitalCardBox home">TheDigitalCardBox</Link>
             <nav aria-label="Main navigation">
               {[
-                ["/start", "Event card box"],
+                ["/start", "Card boxes"],
                 ["/how-it-works", "How it works"],
-                ["/table-qr", "Table QR codes"],
+                ["/table-qr", "Table QR"],
                 ["/send", "Send a card"],
               ].map(([to, title]) => (
                 <Link

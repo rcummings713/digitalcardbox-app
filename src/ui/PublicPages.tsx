@@ -182,6 +182,7 @@ export function Start() {
   );
 }
 export function Informational({ page }: { page: string }) {
+  const [examplesOpen, setExamplesOpen] = useState(false);
   const { mode } = useStore();
 
   if (page === "pricing")
@@ -254,8 +255,8 @@ export function Informational({ page }: { page: string }) {
           <section className="panel"><h2>Leave a card</h2><p>Open the host’s invitation, write a note and choose who can see it. A cash gift is optional. If you give one, check the recipient and complete the transfer in the selected payment app.</p><Link to="/table-qr">How table QR codes work ↗</Link></section>
           <section className="panel"><h2>Send to one person</h2><p>Design a card, verify your mobile number and review the recipient. They open a private link to read your card in their browser.</p><Link to="/send">Design a personal card ↗</Link></section>
         </div>
-        <details className="keepsake-examples"><summary>Explore card examples</summary>
-          <div className="example-pair"><CardCarousel /><HomeComparison /></div>
+        <details className="keepsake-examples" onToggle={e => setExamplesOpen(e.currentTarget.open)}><summary>Explore card examples</summary>
+          {examplesOpen && <div className="example-pair"><CardCarousel /><HomeComparison /></div>}
         </details>
       </>
     );

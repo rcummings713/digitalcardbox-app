@@ -400,11 +400,12 @@ test("a failed server send keeps the draft and never claims delivery", async ({
   }
 });
 
-test("the home card opens once, pauses its GIF, and keeps manual controls available", async ({
+test("the example card opens once, pauses its GIF, and keeps manual controls available", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/how-it-works");
+  await page.getByText("Explore card examples", { exact: true }).click();
   const control = page.getByRole("button", {
     name: "Close the card",
     exact: true,
