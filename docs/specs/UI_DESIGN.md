@@ -2,7 +2,11 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
-## Visual direction
+## December redesign preview
+
+The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation uses a compact typographic wordmark. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
+
+## Earlier visual direction
 
 12 December 2026 customer workspace correction: registered managed accounts
 display **Your workspace · signed-in email** in DEV, UAT and PROD. The shared

@@ -1,3 +1,4 @@
+import { DesignFileTools } from "./DesignFileTools";
 import { PremiumCardChoices } from "./PremiumCardChoices";
 import { premiumEditions } from "../modules/cards/premium";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,6 @@ import { occasionChoices, eventTypes } from "../modules/events/occasions";
 import {
   createDesign,
   applyTemplate,
-  validateDesign,
   withDesignGif,
   templatePalette,
   invitationTemplates,
@@ -28,7 +28,7 @@ import {
   designArtworkUrl,
   readDesignDraft,
 } from "./DesignEditor";
-import { Heading, Link, go, download } from "./shared";
+import { Heading, Link, go } from "./shared";
 import { GifPicker } from "./GifPicker";
 import { useStore } from "./state";
 import { request } from "./api";
@@ -667,74 +667,7 @@ function DesignStudioEditor({
           {storageError}
         </p>
       )}
-      <details className="studio-file-tools panel">
-        <summary>Save or open an editable design file</summary>
-        <p className="small">
-          Keep a private copy of your text, layout and effects, or continue a
-          file exported by this editor. Artwork availability follows its
-          original library or private artwork access.
-        </p>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() =>
-            download(
-              "TheDigitalCardBox-" + (variant || kind) + ".dcb.json",
-              JSON.stringify(
-                {
-                  format: "TheDigitalCardBox-editable-design",
-                  version: 1,
-                  design: value,
-                },
-                null,
-                2,
-              ),
-              "application/json",
-            )
-          }
-        >
-          Export editable design
-        </button>
-        <label htmlFor="import-editable-design">
-          Import editable design (.dcb.json)
-        </label>
-        <input
-          id="import-editable-design"
-          type="file"
-          accept=".json,application/json"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              if (file.size > 120000)
-                throw new Error("Choose an editable design file below 120 KB.");
-              const parsed = JSON.parse(await file.text());
-              if (
-                parsed.format !== "TheDigitalCardBox-editable-design" ||
-                parsed.version !== 1
-              )
-                throw new Error(
-                  "Choose a file exported by this editor. A Canva image does not contain editable text layers.",
-                );
-              const next = validateDesign(parsed.design, kind);
-              if (next.variant !== variant)
-                throw new Error(
-                  "Open this file in its matching card, invitation or save-the-date studio.",
-                );
-              edit(next);
-              setStorageError("");
-              notify("Your editable design is ready.");
-            } catch (error) {
-              setStorageError(
-                error instanceof Error
-                  ? error.message
-                  : "This design could not be opened.",
-              );
-            }
-            e.target.value = "";
-          }}
-        />
-      </details>
+      <DesignFileTools value={value} onChange={edit} />
       <section className="studio-finish panel">
         <div>
           <p className="eyebrow">

@@ -1,3 +1,5 @@
+import { TemplateArt } from "./TemplateArt";
+import { DesignFileTools } from "./DesignFileTools";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
@@ -658,6 +660,9 @@ function SendReview({
                     }
                   >
                     Share this card from my own text app
+                  </a>{" · "}
+                  <a className="text-link" href={"mailto:?subject=" + encodeURIComponent("A card from " + card.sender.name) + "&body=" + encodeURIComponent("Open your private card: " + location.origin + card.cardPath)}>
+                    Share from my email app
                   </a>
                 </p>
               )}
@@ -855,11 +860,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
   return (
     <div className="direct-page">
       <Heading
-        eyebrow="Cards, without a card box"
+        eyebrow="1-on-1 texted cards"
         title={
           card
             ? "A personal card. A private delivery."
-            : "Send a little something."
+            : "Send a personal card."
         }
       />
       <p className="direct-intro">
@@ -867,6 +872,12 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
         care about. Add an optional gift through PayPal, Cash App, Venmo or Zelle. No
         account required.
       </p>
+      {session && !card && (!session.configuration.smsReady || !session.configuration.available) && (
+        <p role="status" className="delivery-availability">Text delivery is currently unavailable. You can design a card and save an editable copy below.</p>
+      )}
+      {session?.configuration.smsMode === "outbox" && !card && (
+        <p className="delivery-availability">Development preview · Card texts and verification codes appear in the test outbox. Use a US test number in the 202-555-0100 to 0199 range.</p>
+      )}
       {session && (
         <ol className="direct-stepper" aria-label="Send a card steps">
           <li aria-current={!card && step === "design" ? "step" : undefined}>
@@ -994,11 +1005,20 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       </select>
                     </div>
                   </div>
-                  <p>
-                    <Link to="/cards">
-                      Explore the full card studio and AI artwork
-                    </Link>
-                  </p>
+                  <div className="direct-template-strip" role="group" aria-label="Featured card designs">
+                    {cardTemplates.filter(t => ["studio-cherry-v1", "botanical", "midnight", "ribbon"].includes(t.id)).map(t => (
+                      <button type="button" key={t.id} aria-pressed={design.template === t.id}
+                        onClick={() => setDesign(applyTemplate(design, t.id))}>
+                        <span className="direct-template-art"><TemplateArt id={t.id} /></span>
+                        <span>{t.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <DesignEditor
+                    value={design}
+                    onChange={setDesign}
+                    artUrl={designArtworkUrl(design)}
+                  />
                   <PremiumCardChoices
                     value={design.premiumEdition}
                     onChange={(edition) => {
@@ -1008,11 +1028,6 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         premiumEdition: edition,
                       });
                     }}
-                  />
-                  <DesignEditor
-                    value={design}
-                    onChange={setDesign}
-                    artUrl={designArtworkUrl(design)}
                   />
                   <button
                     type="button"
@@ -1030,10 +1045,12 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       }}
                     />
                   )}
+                  <DesignFileTools value={design} onChange={setDesign} />
                   <p>
                     <button
                       type="button"
                       className="primary"
+                      disabled={!session.configuration.smsReady || !session.configuration.available}
                       onClick={() => {
                         setStep("details");
                         window.scrollTo({ top: 0, behavior: "instant" });
@@ -1286,7 +1303,6 @@ export function DirectRecipient({ token }: { token: string }) {
   };
   const [card, setCard] = useState<Received | null>(null),
     [error, setError] = useState(""),
-    [open, setOpen] = useState(false),
     [stopped, setStopped] = useState(false);
   useEffect(() => {
     let active = true;
@@ -1308,22 +1324,15 @@ export function DirectRecipient({ token }: { token: string }) {
         <p role="status">Opening your private card…</p>
       ) : (
         <>
-          <p className="eyebrow">A little something, just for you</p>
-          <h1>
-            {card.recipientName}, {card.senderName} sent you a card.
-          </h1>
-          {!open ? (
-            <button className="primary" onClick={() => setOpen(true)}>
-              Open my card
-            </button>
-          ) : (
-            <>
+          <h1>{card.recipientName}, {card.senderName} sent you a card.</h1>
+          <div className="recipient-stage">
               <DesignCanvas
                 value={card.design}
                 artUrl={card.artUrl}
                 animate
                 label="Your personal greeting card"
               />
+          </div>
               {card.gift && (
                 <div className="notice">
                   <h2>A gift arranged separately</h2>
@@ -1338,8 +1347,6 @@ export function DirectRecipient({ token }: { token: string }) {
                   </p>
                 </div>
               )}
-            </>
-          )}
           <p>
             <Link to="/send" className="secondary">
               Send a card back

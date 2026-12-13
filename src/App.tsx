@@ -5,7 +5,7 @@ import { DesignStudio } from "./ui/DesignStudio";
 import { FeedbackPage } from "./ui/FeedbackPages";
 import { useEffect, useRef, useState } from "react";
 import { Account, EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
-import { Contact, Home, Informational, Missing, Start } from "./ui/PublicPages";
+import { Contact, Home, Informational, Missing, Start, TableQr } from "./ui/PublicPages";
 import { GuestPage } from "./ui/GuestPages";
 import { Admin } from "./ui/AdminPages";
 import { InstagramLink, Link, Logo } from "./ui/shared";
@@ -53,7 +53,7 @@ function Shell() {
   }, [route, ready, account]);
   let content;
   if (parts[0] === "card" && parts.length === 2)
-    content = <DirectRecipient token={parts[1] || ""} />;
+    content = <DirectRecipient key={route} token={parts[1] || ""} />;
   else if (path === "/send") content = <DirectSendPage />;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
@@ -75,6 +75,7 @@ function Shell() {
     content = <AccountCallback key={route} kind={parts[1]} />;
   else if (path === "/checkout/return") content = <CheckoutReturn />;
   else if (path === "/") content = <Home />;
+  else if (path === "/table-qr") content = <TableQr />;
   else if (path === "/start") content = <Start />;
   else if (path === "/cards")
     content = <DesignStudio key="cards" kind="card" />;
@@ -137,18 +138,16 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="site-header">
+      {parts[0] !== "card" && <header className="site-header">
         {!guest && (
           <div className="navigation-bar">
+            <Link to="/" className="occasion-wordmark" aria-label="TheDigitalCardBox home">TheDigitalCardBox</Link>
             <nav aria-label="Main navigation">
               {[
-                ["/", "Home"],
+                ["/start", "Event card box"],
                 ["/how-it-works", "How it works"],
-                ["/cards", "Cards"],
-                ["/send", "Send card"],
-                ["/invitations", "Invitations"],
-                ["/pricing", "Pricing"],
-                ["/about", "About"],
+                ["/table-qr", "Table QR codes"],
+                ["/send", "Send a card"],
               ].map(([to, title]) => (
                 <Link
                   key={to}
@@ -164,12 +163,12 @@ function Shell() {
             </Link>
           </div>
         )}
-        <div className="masthead">
+        {guest && <div className="masthead">
           <Link to="/" className="wordmark">
             <Logo compact={workspace || admin || guest} />
           </Link>
-        </div>
-      </header>
+        </div>}
+      </header>}
       {(workspace || admin) && (
         <div className="workspace-reviewbar">
           <span>
@@ -232,12 +231,13 @@ function Shell() {
           </div>
         )}
       </div>
-      <footer className="site-footer">
+      {parts[0] !== "card" && <footer className="site-footer">
         <Link to="/" className="footer-wordmark">
           <Logo compact />
         </Link>
         <p>For the people. For the words. For the memories.</p>
         <nav aria-label="Footer navigation">
+          <Link to="/pricing">Pricing</Link>
           <Link to="/about">About</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/feedback">Feedback</Link>
@@ -249,7 +249,7 @@ function Shell() {
         <p className="copyright">
           © {new Date().getFullYear()} TheDigitalCardBox. All rights reserved.
         </p>
-      </footer>
+      </footer>}
     </div>
   );
 }

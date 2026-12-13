@@ -13,3 +13,4 @@ createRoot(document.getElementById("root")!).render(
 );
 
 import "./studio.css";
+import "./occasion.css";

@@ -1,0 +1,120 @@
+.occasion-home, .table-guide {
+  --forest: #344738;
+  --wine: #753d46;
+  color: #292f29;
+  max-width: 1220px;
+  margin: 0 auto;
+}
+.occasion-home .primary, .table-guide .primary, .direct-page .primary {
+  background: #344738;
+  color: white;
+  border-color: #344738;
+  border-radius: 30px;
+  padding: 12px 23px;
+}
+.occasion-hero {
+  display: grid;
+  grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr);
+  align-items: center;
+  background: #f6efe7;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.occasion-copy { padding: clamp(24px,4vw,68px); }
+.occasion-copy h1 {
+  font: 400 clamp(44px,5.3vw,80px)/.99 var(--font-heading);
+  letter-spacing: -.045em;
+  margin: 0;
+}
+.occasion-copy em { display: block; color: var(--wine); }
+.occasion-copy p, .table-guide p, .table-guide li, .occasion-paths p {
+  font: 400 17px/1.55 var(--font-body);
+}
+.occasion-copy p { margin: 20px 0; max-width: 38ch; }
+.occasion-film { position: relative; margin: 0; min-width: 0; background: #332d25; }
+.occasion-film video { display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover; }
+.occasion-film figcaption { color: #fff9f2; padding: 9px 14px; font: 400 14px/1.4 var(--font-body); }
+.occasion-paths { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; margin-top: 22px; }
+.occasion-paths article { padding: clamp(20px,2.6vw,36px); border-radius: 10px; background: #f1f4eb; display: flex; align-items: flex-start; flex-direction: column; }
+.occasion-paths article:nth-child(2) { background: #f7efe3; }
+.occasion-paths article:nth-child(3) { background: #f8e9e8; }
+.occasion-paths h2, .qr-events h2 { font: 400 clamp(25px,2.5vw,34px)/1.1 var(--font-heading); margin: 0; }
+.occasion-paths p { margin: 10px 0 18px; }
+.occasion-paths a, .qr-events a { margin-top: auto; font-weight: 650; text-underline-offset: 4px; }
+.table-guide { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: clamp(24px,5vw,70px); padding: 28px 0; }
+.table-guide > img { width: 100%; border-radius: 10px; }
+.table-guide h1 { font-size: clamp(36px,5vw,64px); margin: 0; }
+.table-guide ol { padding-left: 20px; }
+.table-guide li { padding: 0 0 9px 4px; }
+.table-guide .secondary { margin: 0 8px 9px 0; }
+.qr-events { display: grid; gap: 8px; margin: 18px 0; }
+.keepsake-examples { margin: 20px auto; }
+.keepsake-examples summary { cursor: pointer; font-weight: 600; }
+.example-pair { margin: 16px auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; max-width: 840px; }
+.public-shell .masthead { padding: 4px; }
+.public-shell .masthead .brand-logo { width: 146px; }
+.direct-page .direct-panel { border-radius: 12px; background: #fffcf8; }
+.direct-page .direct-stepper { flex-wrap: wrap; gap: 8px; }
+.direct-page .direct-stepper li { border: 0; border-radius: 30px; padding: 8px 14px; background: #f3ece6; }
+.direct-page .direct-stepper [aria-current="step"] { color: white; background: #344738; }
+.delivery-availability { max-width: 640px; margin: 12px auto; padding: 12px 16px; border-radius: 8px; background: #f2eee2; color: #493e31; font-size: 15px; }
+.guest-shell:has(.direct-received) { background: #f4ede4; }
+.guest-shell main:has(.direct-received) { width: 100%; max-width: none; margin: 0; padding: 0; }
+.direct-received { box-sizing: border-box; width: 100%; min-height: 100svh; max-width: 650px; padding: clamp(16px,3vw,36px); display: flex; flex-direction: column; justify-content: center; }
+.direct-received h1 { font: 400 clamp(22px,3vw,32px)/1.15 var(--font-heading); margin: 0 0 16px; overflow-wrap: anywhere; }
+.recipient-stage .design-canvas { width: min(100%,45svh); max-width: 440px; }
+.direct-received .design-presentation { width: 100%; }
+@media (max-width: 780px) {
+  .occasion-hero, .table-guide { grid-template-columns: 1fr; }
+  .occasion-copy { padding: 24px; }
+  .occasion-copy h1 { font-size: clamp(38px,8vw,56px); }
+  .occasion-copy em { display: inline; }
+  .occasion-copy p { margin: 12px 0 16px; }
+  .occasion-paths { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+  .occasion-paths p { margin: 6px 0 12px; }
+  .example-pair { grid-template-columns: 1fr; }
+  .public-shell .navigation-bar nav a, .public-shell .navigation-bar .workspace-link { font-size: 11px; letter-spacing: 0; min-height: 38px; text-transform: none; }
+  .public-shell .navigation-bar { gap: 6px; padding-inline: 10px; }
+  .public-shell .navigation-bar nav { gap: 10px; }
+  .public-shell .masthead .brand-logo { width: 98px; }
+}
+.site-header .navigation-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(14px,3vw,40px);
+  min-height: 64px;
+  border-bottom: 1px solid #e3dcd1;
+}
+.site-header .occasion-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: #344738;
+  text-decoration: none;
+  font: 400 clamp(22px,2.6vw,34px)/1 var(--font-heading);
+  letter-spacing: -.065em;
+}
+.site-header .navigation-bar nav { justify-content: center; }
+.site-header .navigation-bar .workspace-link { position: static; margin: 0; }
+@media (max-width: 780px) {
+  .site-header .navigation-bar {
+    grid-template-columns: 1fr auto;
+    gap: 0 10px;
+    padding: 5px 14px 0;
+    min-height: auto;
+  }
+  .site-header .navigation-bar nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .site-header .navigation-bar .workspace-link { grid-area: 1/2; min-height: 26px; }
+  .site-header .navigation-bar nav a { min-height: 33px; }
+}
+.direct-template-strip { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.direct-template-strip button { padding: 5px; border-radius: 6px; border: 1px solid #c8beb1; background: #fffdf8; color: #383932; font: 600 13px/1.2 var(--font-body); }
+.direct-template-strip button[aria-pressed="true"] { outline: 2px solid #344738; outline-offset: 1px; }
+.direct-template-art { display: block; overflow: hidden; position: relative; height: clamp(50px,9vw,100px); margin: 0 0 5px; }
+.direct-template-art .card-art { position: static; width: 100%; height: 100%; object-fit: cover; }

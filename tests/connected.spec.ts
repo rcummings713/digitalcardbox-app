@@ -237,7 +237,7 @@ test("host and operator access are distinct; gift controls never enable money mo
     await operatorContext.close();
   }
 });
-test("public pages reflow on phones, keep exact About copy and Instagram, and preserve keyboard and reduced motion", async ({
+test("public pages reflow on phones, explain external gifts and retain Instagram, and preserve keyboard and reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -294,9 +294,8 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
     }
   }
   await page.goto("/about");
-  const exact =
-    "The Digital Card box is a comprehensive digital event solutions platform that modernizes social celebrations by seamlessly integrating digital invitations, sentimental e-cards, and frictionless cash gifting into a unified web and mobile ecosystem. The platform empowers event hosts to design elegant e-invites and deploy venue-specific, custom QR codes that replace physical envelope boxes at weddings, baby showers, and milestone parties. Simultaneously, it provides guests with a secure, all-in-one portal to compose meaningful, permanently archived digital notes and directly execute secure monetary gifts. By bridging the emotional value of traditional greeting cards with the convenience of instant mobile payments, the company eliminates the logistical friction of ATMs, physical card shopping, and venue storage, offering a sustainable, highly secure, and digitally preserved gifting experience for the modern era.";
-  await expect(page.locator(".about-verbatim")).toHaveText(exact);
+  await expect(page.locator(".about-story")).toContainText("private Card Vault");
+  await expect(page.locator(".about-story")).toContainText("Any transfer takes place in the chosen payment service.");
   // Keep room for wider font metrics without clipping links or shrinking text.
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/contact");
@@ -320,6 +319,8 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
   await expect(
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
+  await page.goto("/how-it-works");
+  await page.getByText("Explore card examples", { exact: true }).click();
   await page
     .getByRole("button", { name: "Open the card", exact: true })
     .click();
@@ -542,12 +543,13 @@ test("all three seeded gift handoffs stay private previews and appear unconfirme
   }
 });
 
-test("all four home cards open with matching GIFs and support carousel keyboard navigation", async ({
+test("all four example cards open with matching GIFs and support carousel keyboard navigation", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/how-it-works");
+  await page.getByText("Explore card examples", { exact: true }).click();
   const gifs = ["cosmic", "rings", "sixteen", "graduate"];
   for (let index = 0; index < gifs.length; index++) {
     const slide = page.locator('.card-carousel-slide[aria-hidden="false"]');

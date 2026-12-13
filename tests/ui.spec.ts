@@ -27,9 +27,10 @@ test("public pages offer creation without exposing an event directory", async ({
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
   }
   await page.goto("/");
-  await page
-    .getByLabel("Every occasion", { exact: true })
-    .selectOption("Wedding");
+  for (const title of ["Event Card Box", "Table QR Codes", "1-on-1 Texted Cards"])
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Get an event QR code" }).click();
+  await expect(page.getByRole("heading", { name: "Table QR codes" })).toBeVisible();
   await page
     .getByRole("link", { name: "Create a card box", exact: true })
     .click();

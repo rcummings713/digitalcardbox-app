@@ -102,9 +102,11 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
       exact: true,
     }),
   ).toBeVisible();
-  await recipient
-    .getByRole("button", { name: "Open my card", exact: true })
-    .click();
+  await expect(recipient.locator(".site-header, .site-footer")).toHaveCount(0);
+  const email = page.getByRole("link", { name: "Share from my email app" });
+  await expect(email).toHaveAttribute("href", /^mailto:/);
+  expect(decodeURIComponent((await email.getAttribute("href"))!)).toContain(href);
+  expect(decodeURIComponent((await email.getAttribute("href"))!)).not.toContain("/sent/");
   await expect(
     recipient.getByRole("group", { name: "Your personal greeting card" }),
   ).toContainText("Happy birthday, Sam!");

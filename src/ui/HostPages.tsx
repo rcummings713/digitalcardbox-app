@@ -553,9 +553,6 @@ function Share({ event }: { event: Occasion }) {
               </button>
             </div>
             <div className="buttons">
-              <Link className="secondary" to={"/g/" + event.token}>
-                See what guests see ↗
-              </Link>
               <button
                 type="button"
                 className="secondary"

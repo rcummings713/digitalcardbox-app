@@ -2,76 +2,73 @@ import { designContinuation } from "../modules/design/contracts";
 import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Card, Heading, InstagramLink, Link, Notice, go, copy } from "./shared";
+import { Card, Heading, Link, Notice, go, copy } from "./shared";
 import { ConnectedStart } from "./AuthPages";
-import { occasionChoices } from "../modules/events/occasions";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
 import { ProviderButton } from "./ProviderButton";
 
 export function Home() {
-  const [occasion, setOccasion] = useState("");
   return (
-    <section
-      className="discovery-home"
-      aria-label="Digital cards and lasting memories"
-    >
-      <div className="discovery-intro">
-        <p className="eyebrow">Digital cards. Lasting memories.</p>
-        <h1>Smart Event Planning. Seamless Gifting.</h1>
-        <p>
-          Ditch the physical card box for a unified platform that connects
-          invitations, custom QR codes, and secure payments.
-        </p>
-      </div>
-      <div className="discovery-card">
-        <CardCarousel />
-        <p className="card-preview-caption">
-          A little look at what your host receives.
-        </p>
-      </div>
-      <div className="discovery-create">
-        <label className="eyebrow" htmlFor="home-occasion">
-          Every occasion
-        </label>
-        <div className="home-occasion-picker">
-          <select
-            id="home-occasion"
-            aria-label="Every occasion"
-            value={occasion}
-            onChange={(e) => setOccasion(e.target.value)}
-          >
-            <option value="">Every occasion</option>
-            {occasionChoices.map(([value, label]) => (
-              <option value={value} key={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <Link
-            className="primary"
-            to={
-              "/invitations?occasion=" +
-              encodeURIComponent(occasion || "Wedding")
-            }
-          >
-            Explore invitations ↗
-          </Link>
+    <section className="occasion-home" aria-label="Digital cards for events and individuals">
+      <div className="occasion-hero">
+        <div className="occasion-copy">
+          <h1>A card box for <em>your occasion.</em></h1>
+          <p>Give guests one place to leave a card at your wedding, graduation or birthday. Keep their words together in your private Card Vault.</p>
+          <Link className="primary" to="/start">Create a card box</Link>
         </div>
-        <Link
-          className="text-link"
-          to={"/start?occasion=" + encodeURIComponent(occasion || "Wedding")}
-        >
-          Create a card box
-        </Link>
+        <figure className="occasion-film">
+          <video controls playsInline preload="none" poster="/images/wedding-welcome.jpg" aria-label="Robert and Sasha’s wedding card box walkthrough">
+            <source src="/images/wedding-walkthrough.mp4" type="video/mp4" />
+          </video>
+          <figcaption>Scan the welcome sign, write a card and choose an optional gift.</figcaption>
+        </figure>
       </div>
-      <div className="discovery-value">
-        <HomeComparison />
+      <div className="occasion-paths">
+        <article>
+          <h2>Event Card Box</h2>
+          <p>Invite everyone with one private link. Read the cards from each milestone in your Card Vault.</p>
+          <Link to="/invitations">Design an invitation ↗</Link>
+        </article>
+        <article>
+          <h2>Table QR Codes</h2>
+          <p>Put your event’s code on a table, welcome sign or e-invite. Every scan opens the same card box.</p>
+          <Link to="/table-qr">Get an event QR code ↗</Link>
+        </article>
+        <article>
+          <h2>1-on-1 Texted Cards</h2>
+          <p>Pick a design, add your words and send one person a private card link. No event or account required.</p>
+          <Link to="/send">Design a personal card ↗</Link>
+        </article>
       </div>
     </section>
   );
 }
 
+export function TableQr() {
+  const { account, data } = useStore();
+  return (
+    <section className="table-guide">
+      <img src="/images/wedding-welcome.jpg" alt="A wedding guest scanning Robert and Sasha’s welcome sign" />
+      <div>
+        <h1>Table QR codes</h1>
+        <p>Give guests a way to reach your card box as they arrive or take their seats.</p>
+        <ol>
+          <li>Create your event and publish its guest link.</li>
+          <li>Open <strong>Invite &amp; share</strong> and download the QR image.</li>
+          <li>Print it on a table card or add it to an invitation. Guests scan it to write a card or choose an optional cash gift.</li>
+        </ol>
+        {account && data.events.length > 0 ? (
+          <div className="qr-events">
+            <h2>Choose your event</h2>
+            {data.events.map(event => <Link key={event.id} to={`/workspace/events/${event.id}/share`}>{event.title} ↗</Link>)}
+          </div>
+        ) : <Link className="secondary" to="/workspace">Open my card boxes</Link>}
+        <Link className="primary" to="/start">Create a card box</Link>
+      </div>
+    </section>
+  );
+}
 export function Start() {
   const { notify, mode } = useStore();
   const [manual, setManual] = useState(false);
@@ -206,8 +203,7 @@ export function Informational({ page }: { page: string }) {
             <div className="price">Free</div>
             <p>
               Guest cards, a private CardVault and basic export. No contribution
-              cap and no gift required. Optional Signature finish: $4.99 after
-              sending.
+              cap and no gift required. Optional Signature finish: $4.99 before sending.
             </p>
             <Link className="primary" to="/send">
               Send a card & gift
@@ -252,48 +248,15 @@ export function Informational({ page }: { page: string }) {
   if (page === "how-it-works")
     return (
       <>
-        <Heading
-          eyebrow="A thoughtful little process"
-          title="From a shared link to a lasting memory."
-        />
+        <Heading title="How Digital Card Box works" />
         <div className="steps-grid">
-          {[
-            [
-              "Set up your digital card box",
-              "Choose your occasion, customize your welcome page, and design an elegant digital box that perfectly matches the aesthetic of your event.",
-            ],
-            [
-              "Send your invites",
-              "Skip the physical invitations. Share a secure link or custom QR code directly with your guest list. Your celebration remains private, accessible only to the people you invite.",
-            ],
-            [
-              "Collect cards & gifts",
-              "Gather digital notes, photos, and frictionless monetary gifts all in one secure portal. Guests can easily compose meaningful cards without the last-minute ATM run.",
-            ],
-            [
-              "Preserve your memories",
-              "Access your lifetime CardVault, curate a beautifully bound physical event book, and relive your favorite milestone moments whenever you want. Enjoy storage that protects your sentimental notes and financial registries forever.",
-            ],
-          ].map(([title, description], i) => (
-            <section className="panel" key={title}>
-              <span className="tile-number">0{i + 1}</span>
-              <h2>{title}</h2>
-              <p>{description}</p>
-            </section>
-          ))}
+          <section className="panel"><h2>Host an event</h2><p>Create a card box, then share its private invitation link or print its QR code. Cards stay organized by occasion in your Card Vault.</p><Link to="/start">Create a card box ↗</Link></section>
+          <section className="panel"><h2>Leave a card</h2><p>Open the host’s invitation, write a note and choose who can see it. A cash gift is optional. If you give one, check the recipient and complete the transfer in the selected payment app.</p><Link to="/table-qr">How table QR codes work ↗</Link></section>
+          <section className="panel"><h2>Send to one person</h2><p>Design a card, verify your mobile number and review the recipient. They open a private link to read your card in their browser.</p><Link to="/send">Design a personal card ↗</Link></section>
         </div>
-        <p className="how-it-works-availability small">
-          DEV availability: invitations share by private link or QR. Gifts open
-          the host’s external payment service; this site never moves money.
-          Private photo uploads, physical book fulfillment and permanent
-          account-backed storage are planned services. Anonymous review access
-          lasts seven days.
-        </p>
-        <div className="center-section">
-          <Link to="/invitations" className="primary">
-            Let’s begin
-          </Link>
-        </div>
+        <details className="keepsake-examples"><summary>Explore card examples</summary>
+          <div className="example-pair"><CardCarousel /><HomeComparison /></div>
+        </details>
       </>
     );
   if (page === "about")
@@ -302,21 +265,14 @@ export function Informational({ page }: { page: string }) {
         <Heading eyebrow="Our story" title="About TheDigitalCardBox" />
         <article className="about-story">
           <p className="about-verbatim">
-            The Digital Card box is a comprehensive digital event solutions
-            platform that modernizes social celebrations by seamlessly
-            integrating digital invitations, sentimental e-cards, and
-            frictionless cash gifting into a unified web and mobile ecosystem.
-            The platform empowers event hosts to design elegant e-invites and
-            deploy venue-specific, custom QR codes that replace physical
-            envelope boxes at weddings, baby showers, and milestone parties.
-            Simultaneously, it provides guests with a secure, all-in-one portal
-            to compose meaningful, permanently archived digital notes and
-            directly execute secure monetary gifts. By bridging the emotional
-            value of traditional greeting cards with the convenience of instant
-            mobile payments, the company eliminates the logistical friction of
-            ATMs, physical card shopping, and venue storage, offering a
-            sustainable, highly secure, and digitally preserved gifting
-            experience for the modern era.
+            TheDigitalCardBox brings the tradition of a card box to your phone.
+            At a wedding, shower or graduation, guests can scan a table sign or
+            open an invitation to leave a personal card. Hosts can return to
+            those messages in their private Card Vault after the event.
+          </p>
+          <p>For a birthday or a holiday, start with a single card. You can add
+            a note about an optional cash gift. Any transfer takes place in the
+            chosen payment service.
           </p>
         </article>
       </>
@@ -517,7 +473,6 @@ export function Contact() {
               </a>
             </p>
           </div>
-          <InstagramLink />
           <details>
             <summary>Looking for an event or a gift?</summary>
             <p>
