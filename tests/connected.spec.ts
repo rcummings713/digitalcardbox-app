@@ -313,7 +313,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
       ),
     ).size,
   }));
-  expect(fallback).toEqual({ height: 667, width: 375, rows: 1 });
+  expect(fallback).toEqual({ height: 667, width: 375, rows: 2 });
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(

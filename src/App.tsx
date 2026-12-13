@@ -141,7 +141,9 @@ function Shell() {
       {parts[0] !== "card" && <header className="site-header">
         {!guest && (
           <div className="navigation-bar">
-            <Link to="/" className="occasion-wordmark" aria-label="TheDigitalCardBox home">TheDigitalCardBox</Link>
+            <Link to="/" className="navigation-logo" aria-label="TheDigitalCardBox home">
+              <Logo compact />
+            </Link>
             <nav aria-label="Main navigation">
               {[
                 ["/start", "Card boxes"],

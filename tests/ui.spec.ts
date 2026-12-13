@@ -21,6 +21,10 @@ test("public pages offer creation without exposing an event directory", async ({
   ]) {
     await page.goto(route);
     await expect(page.locator("h1")).toBeVisible();
+    const brand = page.getByRole("link", { name: "TheDigitalCardBox home", exact: true });
+    await expect(brand).toHaveAttribute("href", "/");
+    await expect(brand.locator("img")).toHaveAttribute("src", /^\/images\/company-logo\.png(?:\?|$)/);
+    await expect(brand.locator("img")).toBeVisible();
     await expect(page.locator("body")).not.toContainText(
       /\bsample\b|\bdemo\b|\bprototype\b/i,
     );

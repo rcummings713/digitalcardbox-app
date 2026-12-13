@@ -4,7 +4,7 @@
 
 ## December redesign preview
 
-The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation uses a compact typographic wordmark. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
+The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
 
 ## Earlier visual direction
 
