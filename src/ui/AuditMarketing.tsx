@@ -46,7 +46,7 @@ function ResponsiveCopy({ full, short }: { full: string; short: string }) {
 
 export function GiftFaq({ all = false }: { all?: boolean }) {
   return (
-    <section className="audit-faq" id="gift-faq">
+    <section className="audit-faq" id={all ? "gift-faq" : undefined}>
       <h2>Frequently asked questions</h2>
       {(all ? questions : questions.slice(0, 3)).map(([question, answer]) => (
         <details key={question}><summary>{question}</summary><p>{answer}</p></details>
@@ -59,9 +59,9 @@ export function PriceRows() {
   return (
     <dl className="audit-price-rows">
       <div><dt>Invitations and save-the-dates</dt><dd>Free to send</dd></div>
-      <div><dt>Guest and Personal Cards</dt><dd>$2.99 per card</dd></div>
-      <div><dt>Card box and private Card Vault</dt><dd>Free to open</dd></div>
-      <div><dt>Download cards and keepsake book</dt><dd>$15 / $30 / $79 per card box</dd></div>
+      <div><dt><ResponsiveCopy full="Guest and Personal Cards" short="Guest and Personal Cards" /></dt><dd>$2.99 each</dd></div>
+      <div><dt><ResponsiveCopy full="Card box and private Card Vault" short="Private card box" /></dt><dd>Free to open</dd></div>
+      <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>$15 / $30 / $79</dd></div>
     </dl>
   );
 }

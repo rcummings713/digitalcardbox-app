@@ -96,3 +96,37 @@ test("invalid invitation links do not disclose a host workspace", async ({
   ).toBeVisible();
   await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
 });
+
+test("phone home and pricing introduce the offer within 50 visible words", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/", "/pricing"]) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const words = await page.locator("main").evaluate(main => {
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let count = 0;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const parent = node.parentElement;
+        if (!parent || parent.closest('[aria-hidden="true"], [inert], .sr-only, script, style')) continue;
+        let hiddenByDetails = false;
+        for (let closed = parent.closest("details:not([open])"); closed; closed = closed.parentElement?.closest("details:not([open])") ?? null) {
+          if (!closed.querySelector(":scope > summary")?.contains(parent)) hiddenByDetails = true;
+        }
+        if (hiddenByDetails) continue;
+        for (const match of (node.textContent || "").matchAll(/\S+/g)) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          if ([...range.getClientRects()].some(rect =>
+            rect.width > 0 && rect.height > 0 && rect.top < innerHeight && rect.bottom > 0 &&
+            rect.left < innerWidth && rect.right > 0
+          )) count++;
+        }
+      }
+      return count;
+    });
+    expect(words, route).toBeLessThanOrEqual(50);
+  }
+});

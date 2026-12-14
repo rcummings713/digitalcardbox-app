@@ -156,7 +156,7 @@ export function Informational({ page }: { page: string }) {
     return (
       <div className="audit-reading audit-pricing">
         <Heading title="Simple pricing for every celebration.">
-          <p>Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
+          <p className="audit-desktop">Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
         </Heading>
         <PriceRows />
         <details className="audit-included">
@@ -164,8 +164,9 @@ export function Informational({ page }: { page: string }) {
           <p>Share a private link or print a QR sign. Read guests’ cards in your private Card Vault.</p>
           <p>Digital keepsake books cost $15 for 0–99 cards, $30 for 100–299, or $79 for 300 or more.</p>
         </details>
-        <GiftFaq />
-        <Link className="primary" to="/start">Create your card box</Link>
+        <div className="audit-desktop"><GiftFaq /></div>
+        <details className="audit-phone audit-included"><summary>Pricing questions</summary><GiftFaq /></details>
+        <div className="audit-bottom-action"><Link className="primary" to="/start">Create your card box</Link></div>
       </div>
     );
   if (page === "how-it-works")

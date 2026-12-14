@@ -28,7 +28,7 @@ function locationKey() {
 }
 function Shell() {
   const [route, setRoute] = useState(locationKey);
-  const { message, storageError, notify, mode, account, ready } = useStore();
+  const { message, storageError, notify, mode, account, ready, configuration } = useStore();
   const main = useRef<HTMLElement>(null);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const previousRoute = useRef(route);
@@ -98,7 +98,10 @@ function Shell() {
   else if (path === "/for-guests") content = <GuestEntry />;
   else if (occasionLinks.some(([, url]) => url === path)) content = <OccasionPage path={path} />;
   else if (path === "/table-qr") content = <TableQr />;
-  else if (path === "/start") content = <Start />;
+  else if (path === "/start")
+    content = configuration.billing.payToKeep && configuration.reviewSessions
+      ? <EventForm startWithoutAccount />
+      : <Start />;
   else if (path === "/cards")
     content = <DesignStudio key="cards" kind="card" />;
   else if (path === "/invitations")

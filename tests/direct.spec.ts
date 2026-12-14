@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-async function verify(page: import("@playwright/test").Page, phone: string) {
+async function verify(page: import("@playwright/test").Page, phone: string, next = "Review my card & delivery") {
   await page.getByLabel("Your mobile number", { exact: true }).fill(phone);
   await page
     .getByLabel(/Text me a verification code and transactional updates/)
@@ -20,12 +20,12 @@ async function verify(page: import("@playwright/test").Page, phone: string) {
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Review my card & delivery",
+      name: next,
       exact: true,
     }),
   ).toBeEnabled();
 }
-async function address(page: import("@playwright/test").Page, name = "Sam") {
+async function address(page: import("@playwright/test").Page, name = "Sam", paidCollection = false) {
   await page.getByLabel("Your full name", { exact: true }).fill("Alex Rivera");
   await page
     .getByLabel("Your email for customer support", { exact: true })
@@ -34,8 +34,12 @@ async function address(page: import("@playwright/test").Page, name = "Sam") {
   await page
     .getByLabel("Recipient’s US mobile number", { exact: true })
     .fill("+12025550122");
-  await page.getByLabel(/This is a one-time personal card/).check();
-  await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
+  if (paidCollection) {
+    await page.getByLabel(/I checked their number and have permission/).check();
+  } else {
+    await page.getByLabel(/This is a one-time personal card/).check();
+    await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
+  }
 }
 test("account-free phone flow texts a private card, keeps gifts unconfirmed and offers signup only after sending", async ({
   page,
@@ -146,11 +150,12 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   await page
     .getByRole("button", { name: "Continue to delivery details", exact: true })
     .click();
-  await verify(page, "+12025550131");
-  await address(page, "Jordan");
-  await page
-    .getByRole("button", { name: "Review my card & delivery", exact: true })
-    .click();
+  await expect(page.getByLabel("Your mobile number", { exact: true })).toHaveCount(0);
+  await address(page, "Jordan", true);
+  await page.getByRole("button", { name: "Review my card", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Review your card" })).toBeVisible();
+  await verify(page, "+12025550131", "Continue to checkout");
+  await page.getByRole("button", { name: "Continue to checkout" }).click();
   await expect(
     page.getByText("Card · $4.99", { exact: true }),
   ).toBeVisible();

@@ -192,7 +192,7 @@ function VerifySender({
     );
   return (
     <section className="direct-panel">
-      <h2>First, verify your mobile number.</h2>
+      <h2>Verify your mobile number</h2>
       <p>
         No account or password is needed. This protects your receipt and helps
         prevent unwanted texts.
@@ -872,7 +872,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     [amount, setAmount] = useState("25"),
     [privacy, setPrivacy] = useState(false),
     [personal, setPersonal] = useState(false);
-  const [step, setStep] = useState<"design" | "details">("design");
+  const [step, setStep] = useState<"design" | "details" | "verify">("design");
+  const paidCollection = !!session?.configuration.paidCollection;
   const requestKey = useRef(crypto.randomUUID());
   useEffect(() => {
     let active = true;
@@ -895,9 +896,16 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       active = false;
     };
   }, [receiptToken]);
-  async function prepare(e: FormEvent) {
+  function prepare(e: FormEvent) {
     e.preventDefault();
-    if (!session) return;
+    if (paidCollection) {
+      setError("");
+      setStep("verify");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } else void saveDraft();
+  }
+  async function saveDraft() {
+    if (!session?.verifiedPhone) return;
     setBusy(true);
     setError("");
     try {
@@ -967,7 +975,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
           <li aria-current={!card && step === "details" ? "step" : undefined}>
             2 · Details
           </li>
-          <li aria-current={card ? "step" : undefined}>3 · Review & send</li>
+          {paidCollection && <li aria-current={!card && step === "verify" ? "step" : undefined}>3 · Review & verify</li>}
+          <li aria-current={card ? "step" : undefined}>{paidCollection ? "4 · Pay & send" : "3 · Review & send"}</li>
         </ol>
       )}
       {error && (
@@ -978,7 +987,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       {!session && !error && <p role="status">Opening your card composer…</p>}
       {session && (
         <>
-          {(card || step === "details") &&
+          {(card || (!paidCollection && step === "details")) &&
             (!card || card.status === "draft") && (
               <VerifySender
                 session={session}
@@ -1037,6 +1046,25 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                 </button>
               </p>
             </>
+          ) : step === "verify" ? (
+            <section className="direct-panel">
+              <h2>Review your card</h2>
+              <div className="direct-stage-grid">
+                <div>
+                  <p>For <strong>{recipientName}</strong> at {recipientPhone}.</p>
+                  <p><strong>{money(session.configuration.premiumPriceMinor)}</strong> per card.</p>
+                  {addGift && <p>Optional gift via {service} stays separate.</p>}
+                  <button type="button" className="text-link" onClick={() => setStep("details")}>Edit delivery details</button>
+                </div>
+                <DesignCanvas value={design} artUrl={designArtworkUrl(design)} fitMessage />
+              </div>
+              <VerifySender session={session} onVerified={setSession} />
+              {session.verifiedPhone && (
+                <button type="button" className="primary" disabled={busy} onClick={() => void saveDraft()}>
+                  {busy ? "Saving your card…" : "Continue to checkout"}
+                </button>
+              )}
+            </section>
           ) : (
             <form onSubmit={prepare}>
               {step === "design" && (
@@ -1103,7 +1131,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     </button>
                   </p>
                   <section className="direct-panel">
-                    <h2>2. Address your card.</h2>
+                    <h2>Address your card</h2>
                     <div className="direct-form-row">
                       <div>
                         <label htmlFor="direct-sender-name">
@@ -1166,7 +1194,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     </div>
                   </section>
                   <section className="direct-panel">
-                    <h2>3. Add an optional gift.</h2>
+                    <h2>Add an optional gift</h2>
                     <label className="direct-check">
                       <input
                         type="checkbox"
@@ -1255,8 +1283,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                               {recipientPhone ||
                                 "Enter their mobile number above"}
                             </strong>
-                            . Confirm this number is enrolled in {service}{" "}
-                            before sending.
+                            . Check that this number belongs to the recipient in {service}
+                            before continuing.
                           </p>
                         )}
                         <p className="small">
@@ -1268,6 +1296,15 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     )}
                   </section>
                   <section className="direct-panel">
+                    {paidCollection ? (
+                      <label className="direct-check">
+                        <input type="checkbox" required checked={personal && privacy}
+                          onChange={e => { setPersonal(e.target.checked); setPrivacy(e.target.checked); }} />
+                        <span>I checked their number and have permission to send this personal card. I agree to the{" "}
+                          <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy notice</Link>.
+                        </span>
+                      </label>
+                    ) : <>
                     <label className="direct-check">
                       <input
                         type="checkbox"
@@ -1294,6 +1331,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         receipts and customer support.
                       </span>
                     </label>
+                    </>}
                     <p>
                       Card price:{" "}
                       <strong>
@@ -1310,19 +1348,17 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       className="primary"
                       disabled={
                         busy ||
-                        !session.verifiedPhone ||
+                        (!paidCollection && !session.verifiedPhone) ||
                         !session.configuration.available
                       }
                     >
                       {busy
                         ? "Saving your private card…"
-                        : "Review my card & delivery"}
+                        : paidCollection ? "Review my card" : "Review my card & delivery"}
                     </button>
-                    <p className="small">
-                      Your card is saved privately at this step. You will
-                      explicitly choose when to text it. Paid cards require
-                      confirmed checkout first.
-                    </p>
+                    {!paidCollection && <p className="small">
+                      Your card is saved privately. You choose when to text it.
+                    </p>}
                   </section>
                   {session.verifiedPhone && <DevTexts session={session} />}
                 </>

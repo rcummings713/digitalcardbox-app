@@ -522,6 +522,11 @@ export function DesignEditor({
   allowGif?: boolean;
 }) {
   const [selected, setSelected] = useState("");
+  const [recipientPreview, setRecipientPreview] = useState(false);
+  const recipientDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (recipientPreview) recipientDialog.current?.showModal();
+  }, [recipientPreview]);
   const preview = false;
   const [tool, setTool] = useState("Text");
   const seen = useRef(value);
@@ -565,6 +570,13 @@ export function DesignEditor({
   }
   return (
     <section className="design-editor" aria-label="Personalize your design">
+      {recipientPreview && (
+        <dialog className="recipient-preview-dialog" ref={recipientDialog}
+          aria-label="Recipient preview" onClose={() => setRecipientPreview(false)}>
+          <button type="button" className="secondary" autoFocus onClick={() => recipientDialog.current?.close()}>Close preview</button>
+          <DesignCanvas value={value} artUrl={artUrl} animate fitMessage />
+        </dialog>
+      )}
       <div className="editor-toolbar">
         <div>
           <button
@@ -626,6 +638,9 @@ export function DesignEditor({
           }}
         >
           Reset layout
+        </button>
+        <button type="button" className="secondary" onClick={() => setRecipientPreview(true)}>
+          Preview as recipient
         </button>
       </div>
       <div className="editor-layout">

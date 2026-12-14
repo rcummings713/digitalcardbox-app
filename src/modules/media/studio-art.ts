@@ -561,6 +561,29 @@ export function studioArtwork(
           .map(([x, y, scale]) => flower(x, y, scale, paper, 11))
           .join("");
       break;
+    case "quiet-olive":
+      art = line("M39 43V517", accent, 1) + branch(339, 511, -17, 1.05) + rule(112, 47, 310);
+      break;
+    case "soft-horizon":
+      art = circle(200, 98, 25, accent + "42") +
+        line("M26 476Q91 445 164 476T374 476M26 494Q101 467 188 495T374 495", accent, 1) +
+        line("M43 44H357M43 519H357", accent, 0.75);
+      break;
+    case "remembering-lily":
+      art = line("M200 118Q195 87 201 59M200 116Q225 101 227 82", accent, 1.25) +
+        flower(200, 64, .72, accent, 6) + leaf(199, 113, -67, .42) +
+        branch(48, 523, -22, .65) + branch(354, 523, 22, .65);
+      break;
+    case "evening-star":
+      art = arch(44, accent, .75) + arch(49, accent, .42) + star(200, 97, 16) +
+        star(170, 111, 3) + star(231, 110, 3);
+      break;
+    case "pressed-violets":
+      art = line("M31 34H369V526H31Z", accent, .8) +
+        flower(53, 60, .54, accent, 5) + flower(73, 88, .41, accent, 5) +
+        flower(340, 493, .60, accent, 5) + flower(322, 518, .39, accent, 5) +
+        leaf(73, 89, -30, .52) + leaf(339, 499, 145, .54);
+      break;
     default:
       throw new Error("Unknown Studio illustration.");
   }

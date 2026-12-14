@@ -83,8 +83,13 @@ export function Workspace() {
     </>
   );
 }
-export function EventForm({ event }: { event?: Occasion }) {
-  const { data, actions, notify, busy } = useStore();
+export function EventForm({ event, startWithoutAccount = false }: { event?: Occasion; startWithoutAccount?: boolean }) {
+  const { data, actions, notify, busy, account } = useStore();
+  const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const timezones = [...new Set([localTimezone, "America/New_York", "America/Chicago",
+    "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris",
+    "Asia/Tokyo", "Australia/Sydney", "UTC", ...(event ? [event.timezone] : [])])];
+
   const [type, setType] = useState(
     event?.type ||
       new URLSearchParams(location.search).get("occasion") ||
@@ -162,6 +167,7 @@ export function EventForm({ event }: { event?: Occasion }) {
             ),
           };
       }
+    if (startWithoutAccount && !account && !(await actions.startReview())) return;
     const saved = await actions.saveEvent(created);
     if (!saved) return;
     notify(
@@ -191,6 +197,15 @@ export function EventForm({ event }: { event?: Occasion }) {
         }
       />
       <form className="panel form-panel" onSubmit={submit}>
+        {startWithoutAccount && (
+          <div className="audit-filters" role="group" aria-label="Featured occasions">
+            {["Wedding", "Bridal shower", "Baby shower", "Graduation", "Birthday", "Sweet 16", "Retirement", "Wake / Celebration of Life"].map(occasion => (
+              <button key={occasion} type="button" aria-pressed={type === occasion} onClick={() => setType(occasion)}>
+                {occasion === "Wake / Celebration of Life" ? "Celebration of life" : occasion}
+              </button>
+            ))}
+          </div>
+        )}
         {!event && <p>Your guests pay $2.99 per card. Invitations are free to send.</p>}
         <div className="form-grid">
           <div>
@@ -249,19 +264,9 @@ export function EventForm({ event }: { event?: Occasion }) {
               id="event-timezone"
               name="timezone"
               disabled={locked}
-              defaultValue={event?.timezone || "America/New_York"}
+              defaultValue={event?.timezone || localTimezone}
             >
-              {[
-                "America/New_York",
-                "America/Chicago",
-                "America/Denver",
-                "America/Los_Angeles",
-                "Europe/London",
-                "Europe/Paris",
-                "Asia/Tokyo",
-                "Australia/Sydney",
-                "UTC",
-              ].map((zone) => (
+              {timezones.map((zone) => (
                 <option key={zone}>{zone}</option>
               ))}
             </select>
@@ -386,6 +391,11 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           </p>
         </div>
       </aside>
+      <nav className="audit-phone audit-workspace-tabs" aria-label="Card box tabs">
+        {([["overview", "Overview"], ["cards", "Cards"], ["share", "Share"], ["settings", "Settings"]] as const).map(([slug, label]) => (
+          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}>{label}</Link>
+        ))}
+      </nav>
       <div className="workspace-content">
         {tab === "overview" ? (
           <Overview event={event} />
