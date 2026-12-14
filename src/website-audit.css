@@ -545,3 +545,29 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   .account-screen .panel { padding: 20px; }
   .account-back { display: inline-flex; margin-bottom: 12px; min-height: 44px; }
 }
+.card-envelope-stage[data-liner="botanical"] .viewer-envelope-flap {
+  background: radial-gradient(ellipse at 35% 25%, #936c565c 0 14%, transparent 15%) 0 0 / 24px 18px,
+    radial-gradient(ellipse at 62% 70%, #936c5640 0 15%, transparent 16%) 8px 2px / 24px 18px, #d9b6a040;
+}
+@media (min-width: 1024px) {
+  .streamlined-studio .design-editor, .direct-page .design-editor {
+    display: grid; grid-template-columns: 126px minmax(0,1fr); align-items: start; gap: 16px;
+  }
+  .design-editor .editor-toolbar { grid-column: 1 / -1; }
+  :is(.streamlined-studio,.direct-page) .design-editor .editor-layout {
+    grid-column: 2; grid-row: 2; display: flex; flex-direction: row-reverse;
+    gap: 18px; min-width: 0; align-items: flex-start;
+  }
+  :is(.streamlined-studio,.direct-page) .design-editor .editor-stage { flex: 1 1 auto; min-width: 0; }
+  :is(.streamlined-studio,.direct-page) .design-editor .editor-inspector {
+    position: static; width: min(320px, 45%); flex-shrink: 0; max-height: 65dvh; border-radius: 12px;
+    box-shadow: var(--shadow-card); padding: 16px;
+  }
+  :is(.streamlined-studio,.direct-page) .design-editor .design-bottom-tools {
+    position: sticky; grid-column: 1; grid-row: 2; top: 1rem; display: grid; justify-content: stretch;
+    border: 1px solid var(--line); border-radius: 12px; gap: 6px; padding: 10px;
+  }
+  :is(.streamlined-studio,.direct-page) .design-dock-options { display: grid; gap: 4px; }
+  :is(.streamlined-studio,.direct-page) .design-dock-options > button { font-size: 14px; min-height: 44px; }
+  .shell:has(:is(.streamlined-studio,.direct-page) .design-bottom-tools) { padding-bottom: 0; }
+}

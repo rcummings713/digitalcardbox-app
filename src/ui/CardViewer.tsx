@@ -29,6 +29,7 @@ export function CardViewer({
   const closeButton = useRef<HTMLButtonElement>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const [active, setActive] = useState(false);
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
@@ -117,7 +118,10 @@ export function CardViewer({
     pointer.current = null;
     if (!start || zoom || event.pointerType === "mouse") return;
     const delta = event.clientX - start.x;
-    if (Math.abs(delta) > 45 && Math.abs(delta) > Math.abs(event.clientY - start.y)) step(delta < 0 ? 1 : -1);
+    if (Math.abs(delta) > 45 && Math.abs(delta) > Math.abs(event.clientY - start.y)) {
+      swiped.current = true;
+      step(delta < 0 ? 1 : -1);
+    }
   }
   function renderPanel(index: number) {
     const panel = panels[index]!;
@@ -159,7 +163,17 @@ export function CardViewer({
           <button type="button" className="secondary" onClick={() => setPhase("pages")}>Skip opening</button>
         </div> : <>
           <div ref={scrollArea} className="card-viewer-scroll" data-zoom={zoom} onDoubleClick={() => setZoom(!zoom)}
-            onPointerDown={event => { pointer.current = {x: event.clientX, y: event.clientY}; }} onPointerUp={swipe}>
+            onPointerDown={event => {
+              swiped.current = false;
+              pointer.current = {x: event.clientX, y: event.clientY};
+            }} onPointerUp={swipe}
+            onClick={event => {
+              if (zoom || swiped.current || event.detail !== 1 || window.getSelection()?.toString()) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const fraction = (event.clientX - bounds.left) / bounds.width;
+              if (fraction < 1 / 3) step(-1);
+              else if (fraction > 2 / 3) step(1);
+            }}>
             <div className="card-viewer-pages" data-spread={insideSpread} key={insideSpread ? "inside" : page}>
               {insideSpread ? [renderPanel(1), renderPanel(2)] : renderPanel(page)}
             </div>
