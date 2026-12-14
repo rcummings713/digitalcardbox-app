@@ -145,3 +145,10 @@ that it restores the composition while excluding photos and checkout details.
 Check the phone header signed in and signed out. Verify that the deployed
 homepage transfers under 1.5 MB on its first load and that public marketing
 routes deliver readable page content with JavaScript disabled.
+
+For folded cards, verify the review preview is at least 280px wide at 390px and
+1440px. Open a legacy card and a version 2 card. Check live inside text, both
+halves of a 600-character message, keyboard and touch navigation, dialog focus,
+reduced motion, and immutable sent artwork. Check rejected panel fields and
+photo dimensions in the shared server validation. Hardware acceptance on
+iPhone Safari and Android includes page transitions, rendering and timing.

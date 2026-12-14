@@ -1,4 +1,4 @@
-import { maxStudioImageBytes } from "../src/modules/design/contracts.ts";
+import { maxStudioImageBytes, maxStudioImageSide } from "../src/modules/design/contracts.ts";
 import { fail } from "./domain/events.mjs";
 
 export const maxStudioUploadRequest = Math.ceil(maxStudioImageBytes / 3) * 4 + 1024;
@@ -56,7 +56,7 @@ export function studioImageBytes(encoded) {
     } else return invalid();
     offset = end;
   }
-  if (!frame || frame.some(size => size < 1 || size > 1600) ||
+  if (!frame || frame.some(size => size < 1 || size > maxStudioImageSide) ||
     alpha !== hasAlphaFlag || profileSeen !== hasProfile ||
     (canvas && canvas.some((size, index) => size !== frame[index])))
     return invalid();

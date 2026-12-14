@@ -211,15 +211,16 @@ export function Informational({ page }: { page: string }) {
       <>
         <Heading title="About TheDigitalCardBox" />
         <article className="about-story">
-          <p>
+          <p className="audit-phone">Guests scan a sign or open an invitation to leave a card. Hosts read their messages in a private Card Vault.</p>
+          <p className="audit-desktop">
             TheDigitalCardBox brings the tradition of a card box to your phone.
             At a wedding, shower or graduation, guests can scan a table sign or
             open an invitation to leave a personal card. Hosts can return to
             those messages in their private Card Vault after the event.
           </p>
-          <h2>Why we built it</h2>
-          <p>At a celebration, a card box gives people a place to leave words they’ve taken time to write. We wanted people who couldn’t be there to have the same chance, and hosts to have one place to find those messages afterward.</p>
-          <p>Guests can add a note about an optional gift. Any transfer takes place in the chosen payment service.</p>
+          <h2 className="audit-desktop">Why we built it</h2>
+          <p><span className="audit-desktop">We built it so friends and family can send cards from the celebration or from afar, and hosts can find those memories in one place.</span></p>
+          <p className="audit-desktop">Guests can add a note about an optional gift. Any transfer takes place in the chosen payment service.</p>
           <Link to="/sample-card-box">See what guests and hosts see</Link>
         </article>
       </>

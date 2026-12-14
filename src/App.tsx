@@ -1,3 +1,4 @@
+import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { ProfileMenu } from "./ui/ProfileMenu";
@@ -6,7 +7,7 @@ import { CheckoutReturn } from "./ui/Billing";
 import { DesignStudio } from "./ui/DesignStudio";
 import { FeedbackPage } from "./ui/FeedbackPages";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Account, EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
+import { EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
 import {
   Contact,
   Home,

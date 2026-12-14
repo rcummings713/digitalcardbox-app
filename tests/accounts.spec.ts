@@ -314,20 +314,15 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await trigger.click();
   await menu.getByRole("link", { name: "Account & settings" }).click();
   await expect(menu).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Payment methods", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Transaction history", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("No purchases yet", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Secure payment management is unavailable right now.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  const account = page.getByRole("navigation", { name: "Account settings" });
+  await expect(account.getByRole("link", { name: "Profile", exact: true })).toBeVisible();
+  await account.getByRole("link", { name: "Payment methods", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Payment methods", exact: true })).toBeVisible();
+  await expect(page.getByText("No saved payment methods.", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "All account settings", exact: true }).click();
+  await account.getByRole("link", { name: "Purchases", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Purchases", exact: true })).toBeVisible();
+  await expect(page.getByText("No purchases yet", { exact: true })).toBeVisible();
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await trigger.click();
@@ -372,6 +367,7 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   );
   await page.reload();
   await expect(page.getByText("Refunded", { exact: true })).toBeVisible();
+  await account.getByRole("link", { name: "Payment methods", exact: true }).click();
   await page
     .getByRole("button", { name: "View saved cards", exact: true })
     .click();

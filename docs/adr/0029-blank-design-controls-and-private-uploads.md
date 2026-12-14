@@ -38,3 +38,16 @@ artwork authorization determines who can read a claimed picture.
 
 `DCB_STUDIO_UPLOADS=true` on the DEV preview enables the binary upload route.
 Production intake and private-media readiness are separate release gates.
+
+## Folded-card preview extension
+
+Version 2 adds four bounded design panels and an envelope. Existing version 1
+cards open in the folded viewer. The note remains authoritative, and the stored
+layout clears both transient copies of it before persistence. Existing
+stationery and artwork scopes continue to apply.
+
+Users may select still images up to 15 MB. The browser re-encodes them to
+2400px WebP before sending. The server checks size, dimensions and still-image
+container structure and limits the received WebP to 1.5 MB. Keeping the original
+off the server avoids adding a public image proxy, server-side decoder, or
+second image store.

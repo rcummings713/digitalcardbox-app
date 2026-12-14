@@ -609,11 +609,13 @@ export class ReviewApplication {
   saveProfile(session, input) {
     const host = this.requireHost(session);
     keys(input, ["name", "reducedMotion"]);
-    if (typeof input.reducedMotion !== "boolean")
+    if (input.name === undefined && input.reducedMotion === undefined)
+      fail(422, "Choose a profile setting to save.");
+    if (input.reducedMotion !== undefined && typeof input.reducedMotion !== "boolean")
       fail(422, "Choose a motion preference.");
     return publicHost(
       this.repo.saveProfile(host.id, {
-        name: text(input.name, "name", 80),
+        name: input.name === undefined ? undefined : text(input.name, "name", 80),
         reducedMotion: input.reducedMotion,
       }),
     );

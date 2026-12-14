@@ -29,7 +29,7 @@ const statuses: Record<string, string> = {
   refunded: "Refunded",
   disputed: "Disputed",
 };
-export function AccountBilling() {
+export function AccountBilling({ section }: { section: "payments" | "purchases" }) {
   const { mode, account } = useStore();
   const [history, setHistory] = useState<History | null>(null);
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -144,28 +144,11 @@ export function AccountBilling() {
   }
   return (
     <div className="account-billing">
-      <section
+      {section === "payments" && <section
         className="panel account-payments"
         aria-labelledby="account-payments-heading"
       >
-        <div className="account-section-heading">
-          <span className="account-section-icon" aria-hidden="true">
-            ▤
-          </span>
-          <div>
-            <p className="eyebrow">Secure &amp; simple</p>
-            <h2 id="account-payments-heading">Payment methods</h2>
-          </div>
-        </div>
-        <p>
-          Add a credit or debit card, then select it on Stripe’s secure checkout
-          for your next card or keepsake book.
-        </p>
-        {history?.testMode && (
-          <p className="purchase-test-label">
-            Sandbox test mode · No real money is charged.
-          </p>
-        )}
+        <h2 id="account-payments-heading">Payment methods</h2>
         {mode !== "server" ? (
           <p className="small">Sign in to manage your payment methods.</p>
         ) : history?.paymentMethodsAvailable ? (
@@ -210,9 +193,7 @@ export function AccountBilling() {
           </>
         ) : (
           <p className="account-empty">
-            {history
-              ? "Secure payment management is unavailable right now."
-              : "Payment methods will appear here when secure billing is available."}
+            No saved payment methods.
           </p>
         )}
         {new URLSearchParams(location.search).get("payment_method") ===
@@ -223,27 +204,14 @@ export function AccountBilling() {
         )}
         {cardError && <p role="alert">{cardError}</p>}
         <p className="small account-security-note">
-          Stripe securely stores your card details. Your full card number and
-          security code are never stored here.
+          Stripe stores your payment details securely.
         </p>
-      </section>
-      <section
+      </section>}
+      {section === "purchases" && <section
         className="panel account-transactions"
         aria-labelledby="account-history-heading"
       >
-        <div className="account-section-heading">
-          <span className="account-section-icon" aria-hidden="true">
-            ↗
-          </span>
-          <div>
-            <p className="eyebrow">Your purchases</p>
-            <h2 id="account-history-heading">Transaction history</h2>
-          </div>
-        </div>
-        <p>
-          Cards and keepsake books purchased with this account. Gifts sent
-          through payment apps are separate.
-        </p>
+        <h2 id="account-history-heading">Purchases</h2>
         {mode !== "server" ? (
           <p className="account-empty">Sign in to see your purchase history.</p>
         ) : !history && !error ? (
@@ -304,7 +272,7 @@ export function AccountBilling() {
           Sent a card without signing in? Use the private receipt link from that
           purchase.
         </p>
-      </section>
+      </section>}
     </div>
   );
 }

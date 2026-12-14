@@ -1,3 +1,5 @@
+import { foldCard } from "../modules/design/folded-card";
+import { CardViewer } from "./CardViewer";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -474,6 +476,8 @@ function SendReview({
     <>
       <section className="direct-review-grid">
         <div className="direct-preview">
+          <CardViewer design={card.design} artUrl={card.design.artId ? `/api/direct/cards/${card.id}/art` : undefined}
+            sender={card.sender.name} recipient={card.recipient.name} sealed label="Preview as recipient" />
           <DesignCanvas
             value={card.design}
             artUrl={
@@ -1076,13 +1080,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     <TemplateGallery
                       value={design}
                       onChoose={(next) => {
-                        setDesign({
+                        setDesign(foldCard({
                           ...next,
                           gif: undefined,
-                          premiumEdition: session.configuration.paidCollection
-                            ? "gilded"
-                            : undefined,
-                        });
+                          premiumEdition: session.configuration.paidCollection ? "gilded" : undefined,
+                        }));
                         setEditing(true);
                       }}
                     />
@@ -1122,7 +1124,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         window.scrollTo({ top: 0, behavior: "instant" });
                       }}
                     >
-                      Continue to delivery details
+                      {paidCollection ? "Continue · " + money(session.configuration.premiumPriceMinor) : "Continue to delivery details"}
                     </button>
                   </p>
                 </section>
@@ -1375,8 +1377,7 @@ export function DirectRecipient({ token }: { token: string }) {
   };
   const [card, setCard] = useState<Received | null>(null),
     [error, setError] = useState(""),
-    [stopped, setStopped] = useState(false),
-    [opened, setOpened] = useState(false);
+    [stopped, setStopped] = useState(false);
   useEffect(() => {
     let active = true;
     void directRequest<Received>("/received/" + encodeURIComponent(token))
@@ -1400,26 +1401,10 @@ export function DirectRecipient({ token }: { token: string }) {
           <h1>
             {card.recipientName}, {card.senderName} sent you a card.
           </h1>
-          {!opened ? (
-            <button
-              type="button"
-              className="card-envelope"
-              onClick={() => setOpened(true)}
-            >
-              <span className="envelope-flap" aria-hidden="true" />
-              <span>For {card.recipientName}</span>
-              <strong>Open your card</strong>
-            </button>
-          ) : (
-            <div className="recipient-stage">
-              <DesignCanvas
-                value={card.design}
-                artUrl={card.artUrl}
-                animate
-                label="Your personal greeting card"
-              />
-            </div>
-          )}
+          <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
+            sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
+            <Link to="/send" className="text-link">Reply with a card</Link>
+          </CardViewer>
           {card.gift && (
             <div className="notice">
               <h2>A gift arranged separately</h2>

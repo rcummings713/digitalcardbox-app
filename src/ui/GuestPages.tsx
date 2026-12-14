@@ -1,3 +1,5 @@
+import { CardViewer } from "./CardViewer";
+import { foldCard } from "../modules/design/folded-card";
 import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
 import { premiumEditions } from "../modules/cards/premium";
@@ -222,7 +224,6 @@ function GuestJourney({
   const [aiOpen, setAiOpen] = useState(false);
   const [designCategory, setDesignCategory] = useState("All designs");
   const [showDesignTools, setShowDesignTools] = useState(false);
-  const cardPreview = useRef<HTMLDialogElement>(null);
   const base = "/g/" + event.token;
   const state = authoritativeWindow || eventWindow(event);
   const canContribute = state === "open";
@@ -317,6 +318,7 @@ function GuestJourney({
                 : block,
           ),
         };
+        if (next.design.version === 2) next.design = foldCard(next.design);
       }
       return next;
     });
@@ -970,7 +972,7 @@ function GuestJourney({
             />
           </div>
           <section className="panel review-panel">
-            <h2>{cardPrice} per card</h2>
+            <h2>{paidCollection ? "Send your card" : cardPrice + " per card"}</h2>
             {draft.premiumEdition && draft.premiumDraftId && (
               <PurchasePanel
                 product="premium-card"
@@ -1035,11 +1037,11 @@ function GuestJourney({
                 : /birthday|sweet 16|quince/i.test(event.type) ? "Birthday"
                 : /graduation/i.test(event.type) ? "Graduation"
                 : /wake|remembrance|celebration of life/i.test(event.type) ? "Remembrance" : ""}
-              priceLabel={cardPrice}
+
               onChoose={(design) => {
                 const premiumEdition = paidCollection ? "gilded" : undefined;
                 update({
-                  design: { ...design, premiumEdition },
+                  design: foldCard({ ...design, premiumEdition }),
                   premiumEdition,
                   style: design.template,
                   note: "",
@@ -1052,13 +1054,12 @@ function GuestJourney({
         ) : (
           <>
             <Heading title="Write your card" />
-            <p>{cardPrice} per card</p>
             <div className="audit-guest-message">
               <label htmlFor="guest-message">Your message</label>
               <textarea id="guest-message" aria-describedby="guest-message-count" required
                 maxLength={1000} value={draft.note}
                 onChange={(e) => update({ note: e.target.value })} />
-              <p id="guest-message-count">{draft.note.length} of 1,000 characters. Longer messages appear inside the card.</p>
+              <p id="guest-message-count">{draft.note.length} of 1,000 characters. Your message goes inside the card.</p>
               {!draft.note && (
                 <button type="button" className="secondary" onClick={() => {
                   const sample = createDesign("card", draft.design!.occasion, draft.design!.template);
@@ -1085,22 +1086,10 @@ function GuestJourney({
                 fallbackArtUrl={designArtworkUrl(draft.design)} />
             </div>
             </div>
-            <div className="audit-phone guest-phone-preview">
-              <button type="button" className="secondary" onClick={() => cardPreview.current?.showModal()}>
-                <span className="guest-preview-thumb" aria-hidden="true" inert><DesignCanvas
-                  value={{ ...draft.design, blocks: draft.design.blocks.filter(block => block.id !== "message") }}
-                  artUrl={designArtworkUrl(draft.design, event.token)}
-                  fallbackArtUrl={designArtworkUrl(draft.design)} /></span>
-                Preview your card
-              </button>
-              <dialog ref={cardPreview} aria-label="Card preview" className="guest-preview-dialog">
-                <button type="button" className="secondary" autoFocus onClick={() => cardPreview.current?.close()}>Close preview</button>
-            <div className="audit-guest-preview">
-              <DesignCanvas value={draft.design} fitMessage
-                artUrl={designArtworkUrl(draft.design, event.token)}
+            <div className="guest-phone-preview">
+              <CardViewer design={draft.design} note={draft.note} sender={draft.name}
+                recipient={event.hosts} artUrl={designArtworkUrl(draft.design, event.token)}
                 fallbackArtUrl={designArtworkUrl(draft.design)} />
-            </div>
-              </dialog>
             </div>
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}
@@ -1124,7 +1113,7 @@ function GuestJourney({
             {!draft.note.trim() && <p>Add a message to continue.</p>}
             <div className="audit-bottom-action">
               <button className="primary" disabled={busy || preparing || !draft.note.trim() || !draft.name.trim()}>
-                Review my card
+                {paidCollection ? "Continue · " + cardPrice : "Review my card"}
               </button>
             </div>
           </>

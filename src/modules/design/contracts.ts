@@ -1,3 +1,5 @@
+import { foldCard, validatePanels } from "./folded-card.ts";
+import type { CardPanels, Envelope } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
 import { studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
@@ -71,7 +73,9 @@ export const designPhotos = {
   tea: { label: "A quiet moment", url: "/images/tea.jpg" },
 } as const;
 export const maxDesignImages = 4;
-export const maxStudioImageBytes = 300_000;
+export const maxStudioImageBytes = 1_500_000;
+export const maxStudioImageSide = 2400;
+export const photoFrames = ["rectangle", "arch", "circle", "oval", "rounded", "polaroid", "torn edge", "scalloped"] as const;
 export type DesignImage = {
   id: string;
   source: "upload" | keyof typeof designPhotos;
@@ -81,6 +85,9 @@ export type DesignImage = {
   width: number;
   height: number;
   fit: "cover" | "contain";
+  frame?: (typeof photoFrames)[number];
+  focusX?: number;
+  focusY?: number;
 };
 
 export interface DesignBlock {
@@ -101,7 +108,9 @@ export interface DesignBlock {
   motion?: DesignMotion;
 }
 export interface DesignDocument {
-  version: 1;
+  version: 1 | 2;
+  pages?: CardPanels;
+  envelope?: Envelope;
   kind: DesignKind;
   occasion: string;
   template: TemplateId;
@@ -138,6 +147,8 @@ export function validateDesign(
     !plain(value) ||
     !only(value, [
       "version",
+      "pages",
+      "envelope",
       "kind",
       "occasion",
       "template",
@@ -157,7 +168,9 @@ export function validateDesign(
   )
     return invalid();
   if (
-    value.version !== 1 ||
+    (value.version !== 1 && value.version !== 2) ||
+    (value.version === 2 && value.kind !== "card") ||
+    (value.version === 1 && (value.pages !== undefined || value.envelope !== undefined)) ||
     !["card", "invitation"].includes(String(value.kind)) ||
     (kind && value.kind !== kind) ||
     !eventTypes.includes(String(value.occasion)) ||
@@ -277,13 +290,15 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY"]) ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
       (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
       (image.fit !== "cover" && image.fit !== "contain"))
       return invalid();
-    const { id, source, alt, x, y, width, height, fit } = image;
+    const { id, source, alt, x, y, width, height, fit, frame, focusX, focusY } = image;
+    if ((frame !== undefined && !photoFrames.includes(frame as DesignImage["frame"] & string)) ||
+        [focusX, focusY].some(focus => focus !== undefined && (typeof focus !== "number" || !Number.isFinite(focus) || focus < 0 || focus > 100))) return invalid();
     if (typeof x !== "number" || typeof y !== "number" || typeof width !== "number" || typeof height !== "number" ||
       ![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 ||
       width < 10 || height < 10 || x + width > 100 || y + height > 100)
@@ -293,10 +308,13 @@ export function validateDesign(
       hasUpload = true;
     }
     ids.add(id);
-    return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit };
+    return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit,
+      ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
+      ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}) };
   });
-  return {
-    version: 1,
+  const design: DesignDocument = {
+    version: value.version,
+    ...(value.version === 2 ? validatePanels(value.pages, value.envelope) : {}),
     kind: value.kind as DesignKind,
     occasion: String(value.occasion),
     template: value.template as TemplateId,
@@ -319,6 +337,7 @@ export function validateDesign(
       ? { artworkMotion: value.artworkMotion as DesignMotion }
       : {}),
   };
+  return design.version === 2 ? foldCard(design) : design;
 }
 export function templatePalette(id: TemplateId): DesignDocument["palette"] {
   const item = templates.find((template) => template.id === id)!;
@@ -781,25 +800,19 @@ export function withDesignGif(
 export function storedCardDesign(
   value?: DesignDocument | null,
 ): DesignDocument | null {
-  return value
-    ? {
-        ...value,
-        blocks: value.blocks.map((block) =>
-          block.id === "message" ? { ...block, text: "" } : block,
-        ),
-      }
-    : null;
+  return value ? cardDesignWithNote(value, "") : null;
 }
 export function cardDesignWithNote(
   value: DesignDocument,
   note: string,
 ): DesignDocument {
-  return {
+  const design = {
     ...value,
     blocks: value.blocks.map((block) =>
       block.id === "message" ? { ...block, text: note } : block,
     ),
   };
+  return design.version === 2 ? foldCard(design) : design;
 }
 
 export function designContinuation(search: string): string {

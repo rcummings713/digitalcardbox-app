@@ -110,7 +110,9 @@ export function DesignStudio({
   }
   return (
     <div className="studio-page streamlined-studio">
-      <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"} />
+      <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"}>
+        {!editing && <p>{kind === "card" ? "Cards are $2.99 to send." : "Free to send."}</p>}
+      </Heading>
       {!editing ? (
         <>
           {privateDrafts && (
@@ -251,7 +253,7 @@ export function DesignStudio({
             </div>
           ) : kind === "card" ? (
             <Link className="primary" to="/send?from=studio">
-              Continue to delivery
+              Continue · $2.99
             </Link>
           ) : (
             <Link

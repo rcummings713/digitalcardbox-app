@@ -152,3 +152,23 @@ test("blank editor adds colored text and privately imports a Canva-style export 
   await expect(page.locator(".studio-image-layer")).toHaveCount(2);
   await expect(page.locator(".design-canvas")).toContainText("Editable heading");
 });
+
+test("a phone blank card can combine a photo frame, paper, border and an inside message", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Elements", exact: true }).click();
+  await page.getByRole("button", { name: "Arch photo", exact: true }).click();
+  await page.getByRole("button", { name: "Border", exact: true }).click();
+  await page.getByLabel("Paper texture").selectOption("linen");
+  await expect(page.locator('.studio-image-layer[data-frame="arch"]')).toBeVisible();
+  await expect(page.locator('[data-decoration="border"]')).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await page.getByLabel("Your inside message", { exact: true }).fill("For every wonderful tomorrow.");
+  await page.getByRole("button", { name: "Preview as recipient", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
+  await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("For every wonderful tomorrow.");
+});

@@ -750,9 +750,9 @@ export class ReviewRepository {
   }
   saveProfile(hostId, value) {
     this.run(
-      "UPDATE hosts SET name=?,reduced_motion=? WHERE id=?",
-      value.name,
-      value.reducedMotion ? 1 : 0,
+      "UPDATE hosts SET name=COALESCE(?,name),reduced_motion=COALESCE(?,reduced_motion) WHERE id=?",
+      value.name ?? null,
+      value.reducedMotion === undefined ? null : value.reducedMotion ? 1 : 0,
       hostId,
     );
     return this.host(hostId);

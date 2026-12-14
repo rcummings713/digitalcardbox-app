@@ -14,20 +14,17 @@ export function TemplateGallery({
   heading = "Templates",
   defaultOccasion = "",
   eventDetails,
-  priceLabel = "$2.99",
 }: {
   value: DesignDocument;
   onChoose: (design: DesignDocument) => void;
   heading?: string;
   defaultOccasion?: string;
-  priceLabel?: string;
   eventDetails?: { hosts: string; date: string; location?: string };
   onVariant?: (variant?: DesignVariant) => void;
 }) {
   const [query, setQuery] = useState("");
   const [occasion, setOccasion] = useState(defaultOccasion);
   const [limit, setLimit] = useState(24);
-  const price = value.kind === "card" ? priceLabel : "Free to send";
   const available = templates.filter(t =>
     ("collection" in t || "artwork" in t) &&
     (!("kinds" in t) || !t.kinds || (t.kinds as readonly string[]).includes(value.kind)),
@@ -93,18 +90,16 @@ export function TemplateGallery({
           type="button"
           className="blank-template"
           aria-label="Create blank"
-          aria-description={price}
           onClick={() => onChoose(designFor("blank", value.occasion))}
         >
-          <span aria-hidden="true" className="blank-template-icon">＋</span>Create blank <span className="audit-price-badge">{price}</span>
+          <span aria-hidden="true" className="blank-template-icon">＋</span>Create blank
         </button>
         {choices.slice(0, limit).map((t) => (
-          <button type="button" key={t.id} aria-label={t.name} aria-description={price} onClick={() => onChoose(designFor(t.id, eventDetails ? value.occasion : t.category))}>
+          <button type="button" key={t.id} aria-label={t.name} onClick={() => onChoose(designFor(t.id, eventDetails ? value.occasion : t.category))}>
             <span className="template-thumbnail" aria-hidden="true" inert>
               <DesignCanvas value={designFor(t.id, eventDetails ? value.occasion : t.category)} />
             </span>
-            <span>{t.name}</span>
-            <span className="audit-price-badge">{price}</span>
+            <span className="design-tile-tooltip" aria-hidden="true">{t.name}</span>
           </button>
         ))}
       </div>

@@ -59,7 +59,7 @@ interface Actions {
     id: string,
     action: "hide" | "restore" | "remove",
   ) => Promise<boolean>;
-  saveProfile: (profile: Store["profile"]) => Promise<boolean>;
+  saveProfile: (profile: Partial<Store["profile"]>) => Promise<boolean>;
   setFlag: (key: Feature, enabled: boolean) => Promise<boolean>;
   loadInvitation: (token: string) => Promise<InvitationResponse>;
   submitCard: (
@@ -439,7 +439,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     async saveProfile(profile) {
       if (dataMode === "review") {
-        setData((d) => ({ ...d, profile }));
+        setData((d) => ({ ...d, profile: { ...d.profile, ...profile } }));
         return true;
       }
       return !!(await perform(async () => {

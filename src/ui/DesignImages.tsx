@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { designPhotos, maxDesignImages, maxStudioImageBytes } from "../modules/design/contracts";
+import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide, photoFrames } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import { request } from "./api";
 
 async function normalizePhoto(file: File) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12 * 1024 * 1024)
-    throw new Error("Choose a JPG, PNG or WebP image up to 12 MB.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
+    throw new Error("Choose a JPG, PNG or WebP image up to 15 MB.");
   const image = await createImageBitmap(file).catch(() => {
     throw new Error("This image could not be opened.");
   });
@@ -13,7 +13,7 @@ async function normalizePhoto(file: File) {
     if (image.width > 8_000 || image.height > 8_000)
       throw new Error("Choose an image no larger than 8,000 pixels on either side.");
     const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const scale = Math.min(1, maxStudioImageSide / Math.max(image.width, image.height));
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext("2d");
@@ -196,6 +196,17 @@ export function DesignImages({
                 onChange={e => changeImage({ y: Number(e.target.value) })} />
             </label>
           </div>
+          <label>Photo frame
+            <select value={selected.frame || "rectangle"} onChange={e => changeImage({ frame: e.target.value as DesignImage["frame"] })}>
+              {photoFrames.map(frame => <option key={frame} value={frame}>{frame[0].toUpperCase() + frame.slice(1)}</option>)}
+            </select>
+          </label>
+          <label>Photo crop horizontally
+            <input type="range" min="0" max="100" value={selected.focusX ?? 50} onChange={e => changeImage({ focusX: +e.target.value })} />
+          </label>
+          <label>Photo crop vertically
+            <input type="range" min="0" max="100" value={selected.focusY ?? 50} onChange={e => changeImage({ focusY: +e.target.value })} />
+          </label>
           <label>Image fit
             <select value={selected.fit} onChange={e => changeImage({ fit: e.target.value as DesignImage["fit"] })}>
               <option value="cover">Fill frame</option>

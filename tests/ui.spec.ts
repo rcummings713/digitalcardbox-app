@@ -151,15 +151,22 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
     for (const length of [300, 600]) {
       const note = repeated.repeat(12).slice(0, length);
       await message.fill(note);
-      const preview = width === 390
-        ? page.getByRole("dialog", { name: "Card preview" })
-        : page.locator(".audit-desktop .audit-guest-preview");
-      if (width === 390) await page.getByRole("button", { name: "Preview your card" }).click();
-      const notePage = preview.locator(".card-inside-message p");
-      await expect(notePage).toBeVisible();
-      expect(await notePage.textContent()).toBe(note);
-      expect(await notePage.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
-      if (width === 390) await preview.getByRole("button", { name: "Close preview" }).click();
+      await page.getByRole("button", { name: "Preview your card" }).click();
+      const preview = page.getByRole("dialog", { name: "Preview your card" });
+      await expect(preview).toBeVisible();
+      const received = [];
+      for (const panel of length === 300 ? ["Inside right"] : ["Inside left", "Inside right"]) {
+        await preview.getByRole("button", { name: new RegExp("^" + panel + ", page") }).click();
+        const art = preview.getByRole("article", { name: panel, exact: true });
+        const notePage = art.locator(".card-viewer-note");
+        await expect(notePage).toBeVisible();
+        received.push(await notePage.textContent());
+        expect(await notePage.evaluate(element =>
+          element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+        expect(await art.evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true);
+      }
+      expect(received.join("")).toBe(note);
+      await preview.getByRole("button", { name: "Close", exact: true }).click();
       const secondTab = await context.newPage();
       await secondTab.goto(route);
       await expect(secondTab.getByLabel("Your message", { exact: true })).toHaveValue(note);
@@ -181,3 +188,17 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   await expect(page.getByText("$79", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+for (const width of [390, 1440]) {
+  test(`guest review card fills its column at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
+    await page.getByRole("button", { name: "Create blank", exact: true }).click();
+    await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
+    await page.getByLabel("Your name", { exact: true }).fill("Jordan");
+    await page.getByRole("button", { name: "Review my card", exact: true }).click();
+    const preview = page.locator(".guest-layout .live-card .design-canvas");
+    await expect(preview).toBeVisible();
+    expect((await preview.boundingBox())?.width).toBeGreaterThanOrEqual(280);
+  });
+}

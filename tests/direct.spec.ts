@@ -114,9 +114,11 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await expect(email).toHaveAttribute("href", /^mailto:/);
   expect(decodeURIComponent((await email.getAttribute("href"))!)).toContain(href);
   expect(decodeURIComponent((await email.getAttribute("href"))!)).not.toContain("/sent/");
-  await expect(
-    recipient.getByRole("group", { name: "Your personal greeting card" }),
-  ).toContainText("Happy birthday, Sam!");
+  const viewer = recipient.getByRole("dialog", { name: "Open your card" });
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
+  await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toContainText("Happy birthday, Sam!");
+  await viewer.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     recipient.getByText(/has not confirmed a transfer/),
   ).toBeVisible();
@@ -148,7 +150,7 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   await page.locator(".design-inline-input").press("Control+Enter");
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .getByRole("button", { name: /^Continue · \$/ })
     .click();
   await expect(page.getByLabel("Your mobile number", { exact: true })).toHaveCount(0);
   await address(page, "Jordan", true);

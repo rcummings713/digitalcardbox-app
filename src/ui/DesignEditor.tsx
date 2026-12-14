@@ -1,8 +1,14 @@
+import { DesignElements } from "./DesignElements";
+import { foldCard, panelLabels, panelNames } from "../modules/design/folded-card";
+import type { PanelName } from "../modules/design/folded-card";
+import { CardViewer } from "./CardViewer";
+import { PanelDecor } from "./PanelDecor";
 import { DesignImages } from "./DesignImages";
 import { useStore } from "./state";
 import { TemplateCredit } from "./TemplateCredit";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
+import { cardDesignWithNote } from "../modules/design/contracts";
 import {
   createDesign,
   fontChoices,
@@ -270,15 +276,16 @@ export function DesignCanvas({
             width: `${image.width}%`, height: `${image.height}%`,
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
-            style={{ objectFit: image.fit }} onError={() => failArtwork(src)} />;
+            style={{ objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
           return onImageSelect ? (
             <button type="button" key={image.id} className="studio-image-layer"
               aria-label={`Select image: ${image.alt || "uploaded picture"}`}
-              aria-pressed={selectedImage === image.id} style={style} onClick={() => onImageSelect(image.id)}>
+              aria-pressed={selectedImage === image.id} data-frame={image.frame} style={style} onClick={() => onImageSelect(image.id)}>
               {photo}
             </button>
-          ) : <div key={image.id} className="studio-image-layer" style={style}>{photo}</div>;
+          ) : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
         })}
+        <PanelDecor panel={value.pages?.front} />
         {value.blocks.map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
           const fonts = {
@@ -564,6 +571,9 @@ export function DesignEditor({
   const latest = useRef(value);
   latest.current = value;
   const [imageSelection, setImageSelection] = useState("");
+  const [page, setPage] = useState<PanelName>("front");
+  const folded = value.kind === "card" ? foldCard(value) : null;
+  const panel = folded?.pages[page];
   const enhanced = value.template === "blank" || !!value.images?.length;
   const studioArtUrl = designArtworkUrl(value);
   const canvasArtUrl = artUrl || studioArtUrl;
@@ -572,7 +582,7 @@ export function DesignEditor({
   const [recipientPreview, setRecipientPreview] = useState(false);
   const recipientDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (recipientPreview) recipientDialog.current?.showModal();
+    if (recipientPreview && recipientDialog.current) recipientDialog.current.showModal();
   }, [recipientPreview]);
   const preview = false;
   const [tool, setTool] = useState("Text");
@@ -618,7 +628,7 @@ export function DesignEditor({
   }
   return (
     <section className="design-editor" aria-label="Personalize your design">
-      {recipientPreview && (
+      {recipientPreview && value.kind === "invitation" && (
         <dialog className="recipient-preview-dialog" ref={recipientDialog}
           aria-label="Recipient preview" onClose={() => setRecipientPreview(false)}>
           <button type="button" className="secondary" autoFocus onClick={() => recipientDialog.current?.close()}>Close preview</button>
@@ -626,6 +636,7 @@ export function DesignEditor({
         </dialog>
       )}
       <div className="editor-toolbar">
+        <strong>{templates.find(template => template.id === value.template)?.name}</strong>
         <div>
           <button
             type="button"
@@ -688,13 +699,30 @@ export function DesignEditor({
         >
           Reset layout
         </button>
-        <button type="button" className="secondary" onClick={() => setRecipientPreview(true)}>
+        {value.kind === "card"
+          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" sealed />
+          : <button type="button" className="secondary" onClick={() => setRecipientPreview(true)}>
           Preview as recipient
-        </button>
+        </button>}
+
       </div>
       <div className="editor-layout">
         <div className="editor-stage">
-          <DesignCanvas
+          {page !== "front" && folded && panel ? (
+            <div className="studio-inside-page" style={{backgroundColor: palettes[value.palette].paper, color: palettes[value.palette].ink}}>
+              <PanelDecor panel={panel} />
+              <label>{page === "insideRight" ? "Your inside message" : panelLabels[page] + " text"}
+                <textarea maxLength={page === "insideRight" ? 5000 : 1000}
+                  value={page === "insideRight" ? value.blocks.find(block => block.id === "message")?.text || "" : panel.text}
+                  onChange={e => {
+                    const text = e.currentTarget.value;
+                    commit(page === "insideRight" ? cardDesignWithNote(folded, text)
+                      : { ...folded, pages: { ...folded.pages, [page]: { ...panel, text } } });
+                  }} />
+              </label>
+              {page === "back" && <span>TheDigitalCardBox</span>}
+            </div>
+          ) : <DesignCanvas
             value={value}
             selected={selected}
             onSelect={
@@ -732,7 +760,12 @@ export function DesignEditor({
               setToolsOpen(true);
             } : undefined}
             animate={playing}
-          />
+          />}
+          {folded && <nav className="studio-page-strip" aria-label="Card panels">
+            {panelNames.map(name => <button key={name} type="button" className="secondary"
+              aria-pressed={page === name} onClick={() => { setPage(name); setToolsOpen(false); }}>
+              {panelLabels[name]}</button>)}
+          </nav>}
           {value.gif && (
             <button
               type="button"
@@ -748,7 +781,21 @@ export function DesignEditor({
           id={`editor-tools-${value.kind}`}
           hidden={!toolsOpen || preview}
         >
-          {enhanced && (
+          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} />}
+          {folded && tool === "Envelope" && <fieldset>
+            <legend>Envelope</legend>
+            <label>Envelope color <input type="color" value={folded.envelope.color || palettes[value.palette].paper}
+              onChange={e => commit({ ...folded, envelope: { ...folded.envelope, color: e.target.value } })} /></label>
+            <label>Liner <select value={folded.envelope.liner} onChange={e => commit({ ...folded,
+              envelope: { ...folded.envelope, liner: e.target.value as typeof folded.envelope.liner } })}>
+              <option value="plain">Plain</option><option value="stripes">Stripes</option><option value="botanical">Botanical</option>
+            </select></label>
+            <label>Seal <select value={folded.envelope.seal} onChange={e => commit({ ...folded,
+              envelope: { ...folded.envelope, seal: e.target.value as typeof folded.envelope.seal } })}>
+              <option value="wax">Wax seal</option><option value="stamp">Stamp</option><option value="ribbon">Ribbon</option>
+            </select></label>
+          </fieldset>}
+          {enhanced && page === "front" && (
             <div hidden={tool !== "Images"}>
               <DesignImages
                 value={value}
@@ -887,6 +934,16 @@ export function DesignEditor({
             </select>
           </div>
           <div hidden={tool !== "Text"}>
+            {enhanced && page === "front" && <details><summary>Type pairings</summary>
+              {["Script and serif", "Serif and sans"].map((name, index) =>
+                <button className="secondary" type="button" key={name} onClick={() => {
+                  const blocks = value.blocks.filter(block => !["lockup-title", "lockup-subtitle"].includes(block.id)).slice(0, 4);
+                  commit({ ...value, blocks: [...blocks,
+                    {id:"lockup-title",label:"Headline",text:"A day to remember",x:10,y:21,width:80,height:15,size:32,align:"center",font:index ? "serif" : "script"},
+                    {id:"lockup-subtitle",label:"Subheading",text:"WITH LOVE",x:10,y:37,width:80,height:10,size:15,align:"center",font:index ? "sans" : "serif"},
+                  ]});
+                }}>{name}</button>)}
+            </details>}
             <button
               type="button"
               className="secondary full"
@@ -1189,10 +1246,9 @@ export function DesignEditor({
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options">
           {[
-            {name:"Text",symbol:"Aa"},
-            {name:"Styles",symbol:"◒"},
-            ...(enhanced ? [{name:"Images",symbol:"▧"}] : []),
-            {name:"Animate",symbol:"✦"},
+            ...(page === "front" ? [{name:"Text",symbol:"Aa"},{name:"Styles",symbol:"◒"},
+              ...(enhanced ? [{name:"Images",symbol:"▧"}] : []), {name:"Animate",symbol:"✦"}] : []),
+            ...(folded ? [{name:"Elements",symbol:"◇"},{name:"Envelope",symbol:"✉"}] : []),
           ].map(({name,symbol}) => (
             <button
               type="button"

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
-import { CardCarousel } from "./CardCarousel";
+import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
 import { HomeComparison } from "./HomeComparison";
 import { useReducedMotion } from "./KeepsakeCard";
@@ -188,7 +188,10 @@ export function AuditHome() {
       </Section>
       <Section>
         <h2>Open a card</h2>
-        <CardCarousel onDemandAnimation />
+        <div className="audit-product-split">
+          <DesignCanvas value={{...sampleDesign(0), blocks: sampleDesign(0).blocks.filter(block => block.id !== "message")}} />
+          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed label="Open the sample card" />
+        </div>
       </Section>
       <Section className="audit-desktop">
         <h2>Find your occasion</h2>
@@ -253,9 +256,11 @@ function sampleDesign(index: number) {
   return { ...design, images, blocks: design.blocks.map(block => block.id === "signature" ? { ...block, text: name } : block) };
 }
 
-function SampleCards({ count = 3 }: { count?: number }) {
+function SampleCards({ count = 3, canOpen = false }: { count?: number; canOpen?: boolean }) {
   return <div className="audit-sample-grid">{sampleMessages.slice(0, count).map(([name], index) =>
-    <article key={name}><DesignCanvas value={sampleDesign(index)} /><h3>From {name}</h3></article>
+    <article key={name}><DesignCanvas value={sampleDesign(index)} /><h3>From {name}</h3>
+      {canOpen && <CardViewer design={sampleDesign(index)} sender={name} recipient="Maya & Alex" label={`Open card from ${name}`} sealed />}
+    </article>
   )}</div>;
 }
 
@@ -281,7 +286,7 @@ export function SampleCardBox() {
       </div>
       {view === "Card Vault" ? <>
         <h2>12 cards</h2>
-        <SampleCards count={12} />
+        <SampleCards count={12} canOpen />
       </> : view === "Keepsake book" ? <>
         <h2>Maya &amp; Alex’s keepsake book</h2>
         <div className="audit-filters" role="group" aria-label="Book layout">
@@ -291,7 +296,6 @@ export function SampleCardBox() {
         </div>
         {layout === "Editorial" ? <div className="audit-book-editorial">
           <DesignCanvas value={sampleDesign(0)} />
-          <div><h3>A note from {sampleMessages[0]![0]}</h3><blockquote>{sampleMessages[0]![1]}</blockquote></div>
         </div> : <SampleCards count={4} />}
         <h3>One-time keepsake price</h3>
         <KeepsakeTiers />
@@ -325,8 +329,7 @@ export function OccasionPage({ path }: { path: string }) {
       </section>
       <Section><h2>{title} designs</h2>
         <div className="audit-sample-grid">{designs.map(card => (
-          <article key={card.id}><DesignCanvas value={createDesign("card", eventType, card.id)} />
-            <h3>{card.name}</h3></article>
+          <article key={card.id} aria-label={card.name}><DesignCanvas value={createDesign("card", eventType, card.id)} /></article>
         ))}</div>
         <Link to={`/cards?category=${encodeURIComponent(category)}`}>Browse more card designs</Link>
       </Section>

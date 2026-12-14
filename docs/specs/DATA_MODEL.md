@@ -268,3 +268,13 @@ store image layout and allowlisted sources, with one private artwork ID per
 design. No schema migration or parallel media store is introduced. Uploaded
 bytes are bounded, and claims into existing event, guest and direct-card
 records retain those records' access checks.
+
+### Folded card document
+
+Card design JSON accepts versions 1 and 2 through the shared validator. The
+folded viewer derives four panels for legacy documents on read. Version 2 adds
+bounded panel decoration and envelope settings to the existing JSON document.
+The inside-right message mirrors the existing message layer in the rendered
+document. Both text copies are cleared from stored layout JSON. The canonical
+note field restores them on read. Existing media authorization and storage
+references apply. The fold adds no table or migration.

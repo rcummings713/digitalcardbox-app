@@ -1,6 +1,7 @@
+import { CardViewer } from "./CardViewer";
+import { createDesign } from "../modules/design/contracts";
 import { TableSign } from "./TableSign";
 import { EventStationery } from "./EventStationery";
-import { AccountBilling } from "./AccountBilling";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
 import { readDesignDraft } from "./DesignEditor";
@@ -12,7 +13,6 @@ import {
   eventTypes,
   eventWindow,
   formatDate,
-  initialStore,
   uid,
 } from "./model";
 import type { Destination, Entry, Occasion, Service } from "./model";
@@ -901,6 +901,11 @@ function CardsInbox({ event }: { event: Occasion }) {
                       : "The sender chose host-only visibility. This card is excluded from the event book."}
                   </p>
                   <div className="buttons">
+                    <CardViewer design={entry.design || createDesign("card", event.type, entry.style === "ai-art" ? "blank" : entry.style)}
+                      sender={entry.name} recipient={event.hosts} sentAt={entry.createdAt} note={entry.note}
+                      artUrl={entry.artId && entry.style === "ai-art" ? `/api/host/art/${entry.artId}`
+                        : entry.design?.artId ? `/api/host/studio-art/${entry.design.artId}` : undefined}
+                      sealed label="Open full screen" />
                     <button
                       className="secondary"
                       disabled={busy}
@@ -1089,8 +1094,8 @@ function Gifts({ event }: { event: Occasion }) {
           </Empty>
         )}
       </div>
-      <section className="panel">
-        <h2>When two guests share a name.</h2>
+      <details className="panel">
+        <summary>When two guests share a name</summary>
         <p>
           Compare the guest’s full name, their payment-app name, the intended
           amount and the DCB reference in the payment memo. Open their linked
@@ -1100,7 +1105,7 @@ function Gifts({ event }: { event: Occasion }) {
           Provider transaction imports are not connected. No transaction is
           automatically matched or marked received.
         </p>
-      </section>
+      </details>
     </>
   );
 }
@@ -1347,142 +1352,6 @@ function EventSettings({ event }: { event: Occasion }) {
           }
         />
       ))}
-    </>
-  );
-}
-export function Account() {
-  const { data, setData, actions, notify, mode, busy, account } = useStore();
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const name = String(f.get("name")).trim();
-    if (!name) {
-      notify("Please add a name.");
-      return;
-    }
-    if (
-      await actions.saveProfile({
-        ...data.profile,
-        name,
-        email: String(f.get("email")).trim(),
-      })
-    )
-      notify("Your preferences are saved.");
-  }
-  return (
-    <>
-      <Heading eyebrow="Account & preferences" title="Make yourself at home." />
-      <div className="two-column">
-        <form className="panel" onSubmit={save}>
-          <h2>Your details</h2>
-          <label htmlFor="profile-name">Name</label>
-          <input
-            id="profile-name"
-            name="name"
-            defaultValue={data.profile.name}
-            maxLength={80}
-            required
-          />
-          <label htmlFor="profile-email">Email</label>
-          <input
-            id="profile-email"
-            name="email"
-            defaultValue={data.profile.email}
-            type="email"
-            readOnly={mode === "server"}
-            required
-          />
-          <p className="small">
-            {mode === "server"
-              ? "Your name and motion preference are saved to your account. Your sign-in provider manages your email."
-              : "Saved on this device. This does not create or update a connected account."}
-          </p>
-          <button className="primary" disabled={busy}>
-            Save preferences
-          </button>
-        </form>
-        <section className="panel">
-          <h2>A comfortable experience</h2>
-          <label className="check">
-            <input
-              type="checkbox"
-              disabled={busy}
-              checked={data.profile.reducedMotion}
-              onChange={(e) =>
-                actions.saveProfile({
-                  ...data.profile,
-                  reducedMotion: e.target.checked,
-                })
-              }
-            />
-            <span>Reduce motion and keep GIFs still</span>
-          </label>
-          <p>
-            Cards can always be read as text. Animations respect your motion
-            preference.
-          </p>
-          <Link className="text-link" to="/accessibility">
-            Accessibility statement ↗
-          </Link>
-          <hr />
-          {mode === "server" ? (
-            <>
-              <h3>Your test account</h3>
-              <p className="small">
-                Your events and accepted cards remain on this test server when
-                you sign out.
-              </p>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={async () => {
-                  await actions.logout();
-                  go("/start");
-                }}
-              >
-                Sign out
-              </button>
-              {account?.role === "operator" && (
-                <p>
-                  <Link to="/admin" className="text-link">
-                    Open administrator workspace ↗
-                  </Link>
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <h3>Design workspace</h3>
-              <p className="small">
-                All records are fictional and editable without signing in.
-                Resetting restores the original fictional events and removes
-                your local changes.
-              </p>
-              <button
-                className="secondary danger"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Reset all workspace changes on this device?",
-                    )
-                  ) {
-                    setData(initialStore());
-                    notify("The design workspace was reset.");
-                  }
-                }}
-              >
-                Reset workspace
-              </button>
-              <div className="buttons">
-                <Link to="/admin" className="text-link">
-                  Open administrator workspace ↗
-                </Link>
-              </div>
-            </>
-          )}
-        </section>
-      </div>
-      <AccountBilling />
     </>
   );
 }
