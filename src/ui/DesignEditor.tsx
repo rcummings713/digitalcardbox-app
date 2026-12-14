@@ -65,14 +65,18 @@ export function DesignCanvas({
 }) {
   const frame = useRef<HTMLDivElement>(null),
     reduced = useReducedMotion();
+  const note = value.kind === "card" ? value.blocks.find(block => block.id === "message")?.text || "" : "";
+  const [needsInside, setNeedsInside] = useState(false);
+  const longNote = note.length > 180;
+  const inside = value.kind === "card" && fitMessage && (longNote || needsInside);
   useEffect(() => {
-    if (!fitMessage || !frame.current) return;
     const canvas = frame.current;
+    if (!fitMessage || !canvas || longNote) return;
     const message = canvas.querySelector<HTMLElement>('p[data-layer-id="message"]');
     if (!message) return;
     let active = true;
     const resize = () => {
-      if (!active) return;
+      if (!active || !canvas.clientWidth) return;
       message.style.removeProperty("font-size");
       let size = Math.max(14, Number.parseFloat(getComputedStyle(message).fontSize));
       message.style.fontSize = `${size}px`;
@@ -80,14 +84,14 @@ export function DesignCanvas({
         size = Math.max(14, size - 1);
         message.style.fontSize = `${size}px`;
       }
-      message.tabIndex = message.scrollHeight > message.clientHeight ? 0 : -1;
+      setNeedsInside(!!note && (message.scrollHeight > message.clientHeight || message.scrollWidth > message.clientWidth));
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     void document.fonts.ready.then(resize);
     return () => { active = false; observer.disconnect(); };
-  }, [fitMessage, value.blocks]);
+  }, [fitMessage, value.blocks, note, longNote]);
   const drag = useRef<{
     block: DesignBlock;
     x: number;
@@ -401,8 +405,9 @@ export function DesignCanvas({
               className="design-text-layer"
               key={block.id}
               data-layer-id={block.id}
-              style={style}
-              tabIndex={block.text.length > 180 ? 0 : undefined}
+              style={inside && block.id === "message" ? { ...style, visibility: "hidden" } : style}
+              aria-hidden={inside && block.id === "message" ? true : undefined}
+              tabIndex={!fitMessage && block.text.length > 180 ? 0 : undefined}
             >
               {block.text}
             </p>
@@ -526,6 +531,11 @@ export function DesignCanvas({
                 ? "Show still design"
                 : "Replay animation"}
           </button>
+        </div>
+      )}
+      {inside && (
+        <div className="card-inside-message" aria-label="Inside the card">
+          <p>{note}</p>
         </div>
       )}
       <TemplateCredit id={value.template} />

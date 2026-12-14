@@ -485,18 +485,27 @@ export const invitationTemplates = [
 export const draftKey = (kind: DesignKind, variant?: DesignVariant) =>
   "dcb-design-studio-" + (variant || kind) + "-v1";
 
+export const templateSampleOccasions: Record<string, string> = {
+  Baby: "Baby shower",
+  Remembrance: "Wake / Celebration of Life",
+  Everyday: "Everyday",
+  Thanks: "Thanks",
+  Celebration: "Celebration",
+};
 export function createDesign(
   kind: DesignKind,
   occasion = "Wedding",
   template: TemplateId = "botanical",
   variant?: DesignVariant,
 ): DesignDocument {
-  let value = createBaseDesign(kind, occasion, template);
+  const sampleOccasion = templateSampleOccasions[occasion] || occasion;
+  const validOccasion = eventTypes.includes(sampleOccasion) ? sampleOccasion : sampleOccasion === occasion ? "Wedding" : "Other dated event";
+  let value = createBaseDesign(kind, validOccasion, template);
   value = applyTemplate(value, template);
   const item = templates.find((item) => item.id === template)!;
   const recipe =
     "collection" in item
-      ? createBaseDesign(kind, occasion, template).blocks
+      ? studioTextBlocks(kind, sampleOccasion, item.composition, item.key)
       : "textLayouts" in item
         ? item.textLayouts?.[kind]
         : undefined;

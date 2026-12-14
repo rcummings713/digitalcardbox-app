@@ -262,6 +262,9 @@ export function EventStationery({ event }: { event: Occasion }) {
     <section className="panel stationery-delivery">
       <h2>Send invitations</h2>
       <div className="stationery-selection">
+        <Link to={designPath} className="secondary">Choose an invitation design</Link>
+        <details>
+          <summary>Use a saved design</summary>
         <label>
           Stationery
           <select
@@ -304,9 +307,7 @@ export function EventStationery({ event }: { event: Occasion }) {
         >
           Use this design
         </button>
-        <Link to={designPath} className="text-link">
-          Browse or edit designs ↗
-        </Link>
+        </details>
       </div>
       {selected ? (
         <p>

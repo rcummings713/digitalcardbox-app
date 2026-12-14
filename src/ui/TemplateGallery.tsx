@@ -96,7 +96,7 @@ export function TemplateGallery({
           aria-description={price}
           onClick={() => onChoose(designFor("blank", value.occasion))}
         >
-          <span aria-hidden="true">＋</span>Create blank <span className="audit-price-badge">{price}</span>
+          <span aria-hidden="true" className="blank-template-icon">＋</span>Create blank <span className="audit-price-badge">{price}</span>
         </button>
         {choices.slice(0, limit).map((t) => (
           <button type="button" key={t.id} aria-label={t.name} aria-description={price} onClick={() => onChoose(designFor(t.id, eventDetails ? value.occasion : t.category))}>

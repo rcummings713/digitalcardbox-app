@@ -111,6 +111,8 @@ export function clearDesignDrafts() {
     removeStored(anonymousDraftKey(kind, variant));
   }
   try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("dcb-guest-composition-")) localStorage.removeItem(key);
     for (const key of Object.keys(sessionStorage))
       if (key.startsWith("dcb-draft-") || key.startsWith("dcb-purchase-"))
         sessionStorage.removeItem(key);

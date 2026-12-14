@@ -10,7 +10,7 @@ import type {
   DirectServiceName,
 } from "../modules/direct/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
-import { createDesign } from "../modules/design/contracts";
+import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import {
   DesignCanvas,
   DesignEditor,
@@ -967,8 +967,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
             save an editable copy below.
           </p>
         )}
+      {session && paidCollection && (
+        <p className="audit-phone direct-phone-step">Step {card ? 4 : step === "verify" ? 3 : step === "details" ? 2 : 1} of 4 · {card ? "Pay & send" : step === "verify" ? "Review & verify" : step === "details" ? "Details" : "Design"}</p>
+      )}
       {session && (
-        <ol className="direct-stepper" aria-label="Send a card steps">
+        <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a card steps">
           <li aria-current={!card && step === "design" ? "step" : undefined}>
             1 · Design
           </li>
@@ -1092,6 +1095,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       >
                         ← Templates
                       </button>
+                      <label className="direct-plain-message">Your message
+                        <textarea rows={3} maxLength={5000}
+                          value={design.blocks.find(block => block.id === "message")?.text || ""}
+                          onChange={e => setDesign(cardDesignWithNote(design, e.target.value))} />
+                      </label>
                       <DesignEditor
                         value={design}
                         onChange={setDesign}
@@ -1120,7 +1128,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                 </section>
               )}
               {step === "details" && (
-                <>
+                <div className="direct-details"><div>
                   <p>
                     <button
                       type="button"
@@ -1239,25 +1247,14 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                             />
                           </div>
                         </div>
-                        <label className="direct-check">
-                          <input
-                            type="checkbox"
-                            checked={manual}
-                            disabled={service === "PayPal"}
-                            onChange={(e) => setManual(e.target.checked)}
-                          />
-                          <span>
-                            {service === "PayPal"
-                              ? "Use their exact PayPal.Me handle"
-                              : service === "Zelle"
-                                ? "Use an enrolled Zelle email instead of their mobile number"
-                                : "Enter their " +
-                                  (service === "Cash App"
-                                    ? "$Cashtag"
-                                    : "Venmo username") +
-                                  " instead of their mobile number"}
-                          </span>
-                        </label>
+                        {service !== "PayPal" && (
+                          <label>Find the gift recipient by
+                            <select value={manual ? "other" : "mobile"} onChange={e => setManual(e.target.value === "other")}>
+                              <option value="mobile">Their mobile number</option>
+                              <option value="other">{service === "Cash App" ? "$Cashtag" : service === "Venmo" ? "Venmo username" : "Enrolled email"}</option>
+                            </select>
+                          </label>
+                        )}
                         {manual ? (
                           <>
                             <label htmlFor="direct-gift-identifier">
@@ -1277,15 +1274,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                             />
                           </>
                         ) : (
-                          <p>
-                            Payment recipient:{" "}
-                            <strong>
-                              {recipientPhone ||
-                                "Enter their mobile number above"}
-                            </strong>
-                            . Check that this number belongs to the recipient in {service}
-                            before continuing.
-                          </p>
+                          <p>Check the recipient’s mobile number in {service} before continuing.</p>
                         )}
                         <p className="small">
                           Complete the transfer in the payment or banking app.
@@ -1361,7 +1350,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     </p>}
                   </section>
                   {session.verifiedPhone && <DevTexts session={session} />}
-                </>
+                </div>
+                <aside className="audit-desktop direct-details-preview" aria-label="Card preview and total">
+                  <DesignCanvas value={design} />
+                  <p>Card total <strong>{money(paidCollection || design.premiumEdition ? session.configuration.premiumPriceMinor : 0)}</strong></p>
+                </aside></div>
               )}
             </form>
           )}

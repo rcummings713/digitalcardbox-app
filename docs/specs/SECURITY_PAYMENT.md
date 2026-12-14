@@ -46,6 +46,8 @@ The October MVP handles **gift directions**, not gift money. Cash App, Venmo, Ze
 
 ## Data and operations
 
+Unsent guest composition can be reopened from another tab on the same browser for up to seven days. The event-scoped backup stores the name, note, consent and the basic card layout. It excludes photos, gift details, payment state, receipts and guest session identifiers. Sign-out, submission and a closed card window clear the applicable backup.
+
 [DATA_MODEL.md](DATA_MODEL.md) defines storage/access/deletion. Keep one provider-linked customer identity and event-scoped guests; no guest email or financial credentials required to identify a contribution. Expiring token hashes are separate from accepted content. Server scope and composite FKs prevent cross-event guest/media/route references.
 
 Application-encrypt destinations and recoverable share secrets with external keys. Separate migration/runtime roles and test policies with actual runtime credentials and transaction-scoped actor context. Atomically revalidate event, guest/link revocation, route/version, acknowledgment and switches at handoff; cached reads are insufficient. Handoff issuance is unconfirmed activity, never a settled transaction. Audit/outbox/idempotency contain minimal IDs/revisions, no raw secrets or private text. Retention, object deletion and restoration of deletion tombstones are MVP recovery requirements.

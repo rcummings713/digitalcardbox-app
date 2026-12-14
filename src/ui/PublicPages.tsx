@@ -2,7 +2,7 @@ import { designContinuation } from "../modules/design/contracts";
 import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Card, Heading, Link, Notice, go, copy } from "./shared";
+import { Card, Heading, Link, Notice, go, copy, QR } from "./shared";
 import { ConnectedStart } from "./AuthPages";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
@@ -15,19 +15,19 @@ export function TableQr() {
   const { account, data } = useStore();
   return (
     <section className="table-guide">
-      <img src="/images/wedding-welcome.jpg" alt="A wedding guest scanning Robert and Sasha’s welcome sign" />
+      <article className="table-sign table-sign-botanical"><p>June 12, 2027</p><h2>Maya &amp; Alex</h2><QR url={location.origin + "/sample-card-box"} label="QR code for the sample card box" /><p>Scan to open the sample</p></article>
       <div>
-        <h1>Table QR codes</h1>
+        <h1>Table QR signs</h1>
         <p>Give guests a way to reach your card box as they arrive or take their seats.</p>
         <ol>
           <li>Create your event and publish its guest link.</li>
-          <li>Open <strong>Invite &amp; share</strong> and download the QR image.</li>
+          <li>Open <strong>Invite &amp; share</strong> and choose Print a table sign.</li>
           <li>Print it on a table card or add it to an invitation. Guests scan it to write a card or choose an optional cash gift.</li>
         </ol>
         {account && data.events.length > 0 ? (
           <div className="qr-events">
             <h2>Choose your event</h2>
-            {data.events.map(event => <Link key={event.id} to={`/workspace/events/${event.id}/share`}>{event.title} ↗</Link>)}
+            {data.events.map(event => <Link key={event.id} to={`/workspace/events/${event.id}/share`}>{event.title}</Link>)}
           </div>
         ) : <Link className="secondary" to="/workspace">Open my card boxes</Link>}
         <Link className="primary" to="/start">Create a card box</Link>
@@ -160,7 +160,7 @@ export function Informational({ page }: { page: string }) {
         </Heading>
         <PriceRows />
         <details className="audit-included">
-          <summary>What’s included?</summary>
+          <summary>What’s included and what keepsakes cost</summary>
           <p>Share a private link or print a QR sign. Read guests’ cards in your private Card Vault.</p>
           <p>Digital keepsake books cost $15 for 0–99 cards, $30 for 100–299, or $79 for 300 or more.</p>
         </details>
@@ -196,26 +196,28 @@ export function Informational({ page }: { page: string }) {
           <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
           <section className="panel"><h2>Send to one person</h2><p>Design a Personal Card and send a private card link by text for $2.99.</p><Link to="/send">Send a personal card</Link></section>
         </div>
-        <details className="keepsake-examples" onToggle={e => setExamplesOpen(e.currentTarget.open)}><summary>Explore card examples</summary>
+        <section className="keepsake-examples">
+          <button type="button" className="secondary" aria-expanded={examplesOpen}
+            onClick={() => setExamplesOpen(!examplesOpen)}>Explore card examples</button>
           {examplesOpen && <div className="example-pair"><CardCarousel /><HomeComparison /></div>}
-        </details>
+        </section>
       </>
     );
   if (page === "about")
     return (
       <>
-        <Heading eyebrow="Our story" title="About TheDigitalCardBox" />
+        <Heading title="About TheDigitalCardBox" />
         <article className="about-story">
-          <p className="about-verbatim">
+          <p>
             TheDigitalCardBox brings the tradition of a card box to your phone.
             At a wedding, shower or graduation, guests can scan a table sign or
             open an invitation to leave a personal card. Hosts can return to
             those messages in their private Card Vault after the event.
           </p>
-          <p>For a birthday or a holiday, start with a single card. You can add
-            a note about an optional cash gift. Any transfer takes place in the
-            chosen payment service.
-          </p>
+          <h2>Why we built it</h2>
+          <p>At a celebration, a card box gives people a place to leave words they’ve taken time to write. We wanted people who couldn’t be there to have the same chance, and hosts to have one place to find those messages afterward.</p>
+          <p>Guests can add a note about an optional gift. Any transfer takes place in the chosen payment service.</p>
+          <Link to="/sample-card-box">See what guests and hosts see</Link>
         </article>
       </>
     );
@@ -228,7 +230,7 @@ export function Informational({ page }: { page: string }) {
           ? "We use separate session cookies for hosts and guests. We store card box details and sent cards to provide the service. A checkout provider handles card purchases. Gift transfers take place in the selected payment service."
           : "This design workspace stores fictional records and the changes you make in your browser’s local storage. It does not create an account, upload a photo, send a note to a server, or connect a payment service. Use fictional information while reviewing it.",
         mode === "server"
-          ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Guest card drafts stay in this tab, and premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain stored with the card box; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion to ask about stored records. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
+          ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Unsent guest names, messages and basic design choices can stay in this browser for up to seven days. Photos and checkout details stay out of that backup. Premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain stored with the card box; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion to ask about stored records. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
         "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",

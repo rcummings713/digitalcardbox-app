@@ -130,7 +130,7 @@ export function SignIn({
           }}
         >
           {configuration.reviewSessions
-            ? "Continue without signing in ↗"
+            ? "Continue without signing in"
             : "Continue with test host ↗"}
         </button>
         <p className="small">

@@ -200,7 +200,7 @@ export function MotionSticker({
     />
   );
 }
-export function Card(props: Parameters<typeof CardContent>[0]) {
+export function Card({ showEdition = true, ...props }: Parameters<typeof CardContent>[0] & { showEdition?: boolean }) {
   return props.entry.premium ? (
     <div
       className={
@@ -208,7 +208,7 @@ export function Card(props: Parameters<typeof CardContent>[0]) {
         (props.entry.premiumEdition || "gilded")
       }
     >
-      <span className="premium-card-seal">Signature Edition</span>
+      {showEdition && <span className="premium-card-seal">Signature Edition</span>}
       <CardContent {...props} />
     </div>
   ) : (
@@ -257,6 +257,7 @@ function CardContent({
         <DesignCanvas
           value={{ ...entry.design, gif: entry.gif }}
           animate={motion}
+          fitMessage
           fallbackArtUrl={previewDraft ? designArtworkUrl(entry.design) : undefined}
           artUrl={
             entry.style === "ai-art" && entry.artId

@@ -7,7 +7,8 @@ export function ProfileMenu({ route }: { route: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const name = account?.name || data.profile.name || "Your account";
+  const displayName = (account?.name || data.profile.name || "").trim();
+  const name = displayName && displayName !== "My workspace" ? displayName : "Account";
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -53,7 +54,7 @@ export function ProfileMenu({ route }: { route: string }) {
         <span className="profile-avatar" aria-hidden="true">
           {initials}
         </span>
-        <span className="profile-name">{name}</span>
+        <span className="profile-name">{name.split(/\s+/)[0]}</span>
         <span aria-hidden="true">⌄</span>
       </button>
       {open && (
@@ -67,10 +68,10 @@ export function ProfileMenu({ route }: { route: string }) {
             <span>{account?.email || "Design workspace"}</span>
           </div>
           <Link to="/workspace">
-            My card boxes <span aria-hidden="true">↗</span>
+            My card boxes
           </Link>
           <Link to="/workspace/account">
-            Account &amp; settings <span aria-hidden="true">↗</span>
+            Account &amp; settings
           </Link>
           <div className="profile-menu-divider" />
           <Link to="/contact">Help</Link>

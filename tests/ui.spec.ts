@@ -138,3 +138,46 @@ test("Personal Cards shows its name and price before editing on phones", async (
   await expect(page.locator(".direct-intro")).toBeVisible();
   await expect(page.locator(".direct-intro")).toContainText("$2.99");
 });
+
+test("300- and 600-character guest messages stay readable and reopen in a new tab", async ({ page, context }) => {
+  const route = "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card";
+  const repeated = "We loved being there with you and celebrating this beautiful day. ";
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(route);
+    const message = page.getByLabel("Your message", { exact: true });
+    if (!(await message.isVisible())) await page.getByRole("button", { name: "Create blank", exact: true }).click();
+    expect((await message.boundingBox())?.y).toBeLessThan(height);
+    for (const length of [300, 600]) {
+      const note = repeated.repeat(12).slice(0, length);
+      await message.fill(note);
+      const preview = width === 390
+        ? page.getByRole("dialog", { name: "Card preview" })
+        : page.locator(".audit-desktop .audit-guest-preview");
+      if (width === 390) await page.getByRole("button", { name: "Preview your card" }).click();
+      const notePage = preview.locator(".card-inside-message p");
+      await expect(notePage).toBeVisible();
+      expect(await notePage.textContent()).toBe(note);
+      expect(await notePage.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+      if (width === 390) await preview.getByRole("button", { name: "Close preview" }).click();
+      const secondTab = await context.newPage();
+      await secondTab.goto(route);
+      await expect(secondTab.getByLabel("Your message", { exact: true })).toHaveValue(note);
+      await secondTab.close();
+    }
+  }
+});
+
+test("the signed-out phone header and sample book fit on one screen width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/sample-card-box");
+  expect((await page.locator("header.site-header").boundingBox())?.height).toBeLessThanOrEqual(64);
+  await page.getByRole("button", { name: "Card Vault", exact: true }).click();
+  await expect(page.locator(".audit-sample-grid article")).toHaveCount(12);
+  await page.getByRole("button", { name: "Keepsake book", exact: true }).click();
+  await expect(page.locator(".audit-book-editorial")).toBeVisible();
+  await page.getByRole("button", { name: "Collage", exact: true }).click();
+  await expect(page.locator(".audit-sample-grid article")).toHaveCount(4);
+  await expect(page.getByText("$79", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

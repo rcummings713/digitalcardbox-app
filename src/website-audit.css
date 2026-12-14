@@ -300,3 +300,114 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .guest-design-customization > summary { min-height: 44px; align-content: center; cursor: pointer; }
 .guest-design-customization:not([open]) .design-bottom-tools { display: none; }
 .shell:has(.guest-design-customization[open]) .audit-bottom-action { position: static; }
+.card-inside-message {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: clamp(16px, 4vw, 32px);
+  margin-top: 12px;
+  font: 400 1rem/1.6 var(--font-body);
+}
+.card-inside-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.audit-guest-preview .design-text-layer[data-layer-id="message"] { overflow: hidden; }
+.guest-preview-dialog {
+  width: min(calc(100% - 24px), 500px);
+  max-height: 90dvh;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sheet);
+}
+.guest-preview-dialog::backdrop { background: #2228; }
+.audit-design-nav { position: relative; }
+.audit-design-nav summary { cursor: pointer; min-height: 44px; align-content: center; font-size: 14px; }
+.audit-design-dropdown {
+  position: absolute;
+  z-index: 80;
+  top: 100%;
+  left: 0;
+  min-width: 165px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.site-header .navigation-bar .audit-design-dropdown a { display: flex; white-space: nowrap; }
+.audit-design-links { display: grid; gap: 8px; }
+.audit-design-links a { min-height: 44px; align-content: center; }
+.template-filters .audit-filters { flex-wrap: nowrap; overflow-x: auto; padding: 4px; max-width: 100%; }
+.template-filters .audit-filters > button { flex: 0 0 auto; }
+.template-browser .template-gallery button { font-size: 14px; }
+.template-browser .blank-template .audit-price-badge { font-size: .875rem; }
+@media (max-width: 767px) {
+  .site-header:has(.profile-menu) .navigation-bar > .audit-main-nav,
+  .site-header .navigation-bar .audit-main-nav { display: none; }
+  .site-header .navigation-bar, .site-header:has(.profile-menu) .navigation-bar {
+    min-height: 60px;
+    padding-block: 4px;
+  }
+  .site-header .profile-trigger { min-width: 44px; min-height: 44px; padding: 4px; }
+  .site-header .profile-trigger .profile-name,
+  .site-header .profile-trigger > span:last-child { display: none; }
+  .workspace-layout .workspace-sidebar { display: none; }
+  .workspace-layout .workspace-content { min-width: 0; }
+  .workspace-content :is(a, button, summary, select, input) { font-size: max(14px, .875rem); }
+  .workspace-content :is(button, .text-link, summary, select, input:not([type="checkbox"])) { min-height: 44px; }
+}
+.audit-mood-swatches { display: flex; gap: 12px; border: 0; padding: 0; margin: 12px 0; }
+.audit-mood-swatches label { width: min(30%, 150px); display: grid; gap: 4px; cursor: pointer; }
+.audit-mood-swatches img { width: 100%; height: 55px; object-fit: cover; border-radius: 6px; }
+.audit-create-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: 20px; align-items: start; }
+.audit-create-layout .form-panel { margin: 0; }
+.audit-create-preview img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+.direct-plain-message { display: block; }
+.direct-plain-message textarea { width: 100%; font-size: 16px; }
+.audit-host-tools nav { display: grid; }
+.audit-host-tools :is(summary, a) { min-height: 44px; align-content: center; font-size: 14px; }
+@media (max-width: 767px) {
+  .audit-create-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-layout { display: block; }
+}
+
+.audit-sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.audit-sample-grid article { min-width: 0; }
+.audit-sample-grid h3 { margin: .5rem 0 0; font-size: 1rem; }
+.audit-occasion-page { max-width: 1080px; }
+.audit-occasion-page .audit-hero > img { width: 100%; height: auto; max-height: 370px; object-fit: cover; border-radius: 1rem; }
+.audit-occasions img { aspect-ratio: 16 / 9; object-fit: cover; }
+.audit-book-editorial, .audit-product-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: center; }
+.audit-book-editorial { padding: clamp(1rem, 3vw, 2.5rem); background: var(--paper, #fffaf4); }
+.audit-book-editorial blockquote { margin-inline: 0; }
+.audit-sample-gift { padding: 1rem; border: 1px solid #cfbdab; border-radius: .75rem; }
+.audit-step-example { width: min(100%, 280px); margin: auto; }
+.audit-home .keepsake-controls button, .audit-home .carousel-arrow,
+.audit-home .comparison-switch button, .audit-home .audit-video-toggle { min-height: 44px; min-width: 44px; font-size: .875rem; }
+.direct-details-preview { position: sticky; top: 6rem; }
+.direct-details-preview > p { display: flex; justify-content: space-between; }
+.table-price-option { display: flex; gap: .5rem; align-items: center; }
+.table-guide .table-sign img { width: 100%; height: auto; max-width: 220px; margin: auto; }
+.table-guide .table-sign .text-link { display: none; }
+@media (min-width: 768px) {
+  .direct-details { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 1.5rem; }
+}
+@media (max-width: 767px) {
+  .audit-book-editorial, .audit-product-split { grid-template-columns: 1fr; }
+}
+.guest-phone-preview > button { display: inline-flex; gap: .75rem; align-items: center; }
+.guest-preview-thumb { display: inline-block; width: 47px; }
+.guest-preview-thumb .design-canvas { margin: 0; box-shadow: none; }
+.comparison-feature { display: grid; justify-items: center; gap: .75rem; }
+.comparison-feature > img, .audit-comparison-dialog .audit-product-split > img { width: min(100%, 330px); height: auto; border-radius: 1rem; }
+.comparison-digital-preview { display: grid; width: min(100%, 330px); gap: .5rem; border: 1px solid #cfbdab; border-radius: 1rem; padding: 1rem; text-align: left; }
+.audit-comparison-dialog { max-width: min(92vw, 760px); }
+.table-sign { position: relative; isolation: isolate; overflow: hidden; }
+.table-sign-art { position: absolute; inset: 0; z-index: -1; opacity: .16; pointer-events: none; }
+.table-sign .table-sign-art :is(img, svg) { width: 100%; height: 100%; object-fit: cover; }
+.table-sign img[alt^="QR code"] { background: white; }
+.book-page blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }

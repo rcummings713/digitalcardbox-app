@@ -65,9 +65,16 @@ function freshDraft(): Draft {
 }
 function loadDraft(token: string): Draft {
   try {
-    const draft = JSON.parse(
-      sessionStorage.getItem("dcb-draft-" + token) || "null",
-    );
+    let draft = JSON.parse(sessionStorage.getItem("dcb-draft-" + token) || "null");
+    if (!draft) {
+      const saved = JSON.parse(localStorage.getItem("dcb-guest-composition-" + token) || "null");
+      if (saved?.expiresAt > Date.now() && saved.expiresAt <= Date.now() + 7 * 86400000) {
+        const { name, note, style, consent, design } = saved.composition ?? {};
+        draft = { ...freshDraft(), name, note, style, consent: consent === true, design };
+      } else if (saved) {
+        localStorage.removeItem("dcb-guest-composition-" + token);
+      }
+    }
     if (
       draft?.id &&
       typeof draft.name === "string" &&
@@ -146,7 +153,7 @@ function ConnectedGuestPage({ token, step }: { token: string; step: string }) {
   if (failure)
     return (
       <Empty title="Your invitation is not available.">
-        <p>{failure}</p>
+        {failure !== "Your invitation is not available." && <p>{failure}</p>}
         <p>
           Check the complete link with your host. Events cannot be found by
           searching.
@@ -215,6 +222,7 @@ function GuestJourney({
   const [aiOpen, setAiOpen] = useState(false);
   const [designCategory, setDesignCategory] = useState("All designs");
   const [showDesignTools, setShowDesignTools] = useState(false);
+  const cardPreview = useRef<HTMLDialogElement>(null);
   const base = "/g/" + event.token;
   const state = authoritativeWindow || eventWindow(event);
   const canContribute = state === "open";
@@ -245,6 +253,29 @@ function GuestJourney({
       setDraftStorageError(true);
     }
   }, [draft, event.token]);
+  useEffect(() => {
+    const key = "dcb-guest-composition-" + event.token;
+    try {
+      if (!canContribute || draft.submitted || draft.premiumDraftId) {
+        localStorage.removeItem(key);
+        return;
+      }
+      if (!draft.design && !draft.note) return;
+      const { name, note, design, style, consent } = draft;
+      const safeDesign = design && {
+        ...design,
+        artId: undefined,
+        images: design.images?.filter(image => image.source !== "upload"),
+      };
+      if (style !== "ai-art")
+        localStorage.setItem(key, JSON.stringify({
+          expiresAt: Date.now() + 7 * 86400000,
+          composition: { name, note, design: safeDesign, style, consent },
+        }));
+    } catch {
+      // The current tab still has its private draft.
+    }
+  }, [draft, event.token, canContribute]);
   useEffect(() => {
     const key = selected ? selected.service + ":" + selected.version : "";
     if (previousVersion.current !== key) {
@@ -929,6 +960,7 @@ function GuestJourney({
           <div className="live-card">
             <Card
               guestToken={event.token}
+              showEdition={!paidCollection}
               previewDraft={!draft.premiumDraftId && !draft.submitted}
               entry={{
                 ...draft,
@@ -1021,10 +1053,18 @@ function GuestJourney({
           <>
             <Heading title="Write your card" />
             <p>{cardPrice} per card</p>
-            <div className="audit-guest-preview">
-              <DesignCanvas value={draft.design} fitMessage
-                artUrl={designArtworkUrl(draft.design, event.token)}
-                fallbackArtUrl={designArtworkUrl(draft.design)} />
+            <div className="audit-guest-message">
+              <label htmlFor="guest-message">Your message</label>
+              <textarea id="guest-message" aria-describedby="guest-message-count" required
+                maxLength={1000} value={draft.note}
+                onChange={(e) => update({ note: e.target.value })} />
+              <p id="guest-message-count">{draft.note.length} of 1,000 characters. Longer messages appear inside the card.</p>
+              {!draft.note && (
+                <button type="button" className="secondary" onClick={() => {
+                  const sample = createDesign("card", draft.design!.occasion, draft.design!.template);
+                  update({ note: sample.blocks.find(b => b.id === "message")?.text || "Thinking of you and sending all my love." });
+                }}>Use a suggestion</button>
+              )}
             </div>
             {draft.design.template === "blank" && (
               <details className="guest-design-customization"
@@ -1038,18 +1078,29 @@ function GuestJourney({
                   })} />}
               </details>
             )}
-            <div className="audit-guest-message">
-              <label htmlFor="guest-message">Your message</label>
-              <textarea id="guest-message" aria-describedby="guest-message-count" required
-                maxLength={1000} value={draft.note}
-                onChange={(e) => update({ note: e.target.value })} />
-              <p id="guest-message-count">{draft.note.length} characters · Aim for 300 or fewer</p>
-              {!draft.note && (
-                <button type="button" className="secondary" onClick={() => {
-                  const sample = createDesign("card", draft.design!.occasion, draft.design!.template);
-                  update({ note: sample.blocks.find(b => b.id === "message")?.text || "Thinking of you and sending all my love." });
-                }}>Use a suggestion</button>
-              )}
+            <div className="audit-desktop">
+            <div className="audit-guest-preview">
+              <DesignCanvas value={draft.design} fitMessage
+                artUrl={designArtworkUrl(draft.design, event.token)}
+                fallbackArtUrl={designArtworkUrl(draft.design)} />
+            </div>
+            </div>
+            <div className="audit-phone guest-phone-preview">
+              <button type="button" className="secondary" onClick={() => cardPreview.current?.showModal()}>
+                <span className="guest-preview-thumb" aria-hidden="true" inert><DesignCanvas
+                  value={{ ...draft.design, blocks: draft.design.blocks.filter(block => block.id !== "message") }}
+                  artUrl={designArtworkUrl(draft.design, event.token)}
+                  fallbackArtUrl={designArtworkUrl(draft.design)} /></span>
+                Preview your card
+              </button>
+              <dialog ref={cardPreview} aria-label="Card preview" className="guest-preview-dialog">
+                <button type="button" className="secondary" autoFocus onClick={() => cardPreview.current?.close()}>Close preview</button>
+            <div className="audit-guest-preview">
+              <DesignCanvas value={draft.design} fitMessage
+                artUrl={designArtworkUrl(draft.design, event.token)}
+                fallbackArtUrl={designArtworkUrl(draft.design)} />
+            </div>
+              </dialog>
             </div>
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}

@@ -107,6 +107,7 @@ test("hosts can choose one saved version and review individual and CSV recipient
     await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
   }
   await page.getByRole("link",{name:"Invite & share ↗",exact:true}).click();
+  await page.getByText("Use a saved design", { exact: true }).click();
   await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
   await page.getByRole("button",{name:"Use this design",exact:true}).click();
   const section=page.locator(".stationery-delivery");

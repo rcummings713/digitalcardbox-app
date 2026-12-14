@@ -104,7 +104,7 @@ export function ManagedAccounts({
       {!auth?.email && (
         <p role="status">
           {configuration.reviewSessions
-            ? "Email sign-in is temporarily unavailable. You can continue without signing in."
+            ? "You can explore the preview without an account."
             : "Account setup is temporarily unavailable. You can still explore the cards and invitations."}
         </p>
       )}
@@ -207,7 +207,7 @@ export function ManagedAccounts({
               if (account || (await actions.startReview())) go(returnTo);
             }}
           >
-            Continue without signing in ↗
+            Continue without signing in
           </button>
         </div>
       )}

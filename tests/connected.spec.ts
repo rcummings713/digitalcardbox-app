@@ -50,6 +50,10 @@ test("host creates and publishes, separate guests send real cards, and the host 
   browser,
 }) => {
   await login(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await page.locator("header.site-header").boundingBox())?.height).toBeLessThanOrEqual(64);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const longNote = "The little moments will become your biggest memories. ".repeat(12).slice(0, 600);
   await page
     .getByRole("link", { name: "Create a card box +", exact: true })
     .click();
@@ -111,7 +115,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
       guest,
       decoded!,
       "Guest Across Browsers",
-      "The little moments will become your biggest memories.",
+      longNote,
       true,
     );
     expect((await guest.request.get("/api/host/workspace")).status()).toBe(401);
@@ -132,7 +136,24 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(
       page.getByRole("heading", { name: "Guest Across Browsers", exact: true }),
     ).toBeVisible();
+    const vaultNote = page.locator(".card-inside-message p");
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect(vaultNote).toBeVisible();
+      expect(await vaultNote.textContent()).toBe(longNote);
+      expect(await vaultNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
     await page.goto(eventBase + "/book");
+    await page.getByRole("button", { name: /Next/ }).click();
+    await expect(page.locator(".book-spread blockquote")).toContainText(longNote.trim());
+    await page.getByRole("button", { name: "The Collage", exact: true }).click();
+    for (const [width, height] of [[390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      const bookNote = page.locator(".book-spread .card-inside-message p");
+      await expect(bookNote).toBeVisible();
+      expect(await bookNote.textContent()).toBe(longNote);
+      expect(await bookNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
     await page.getByRole("button", { name: "Read as text" }).click();
     await expect(page.locator(".book-transcript")).toContainText(
       "Guest Across Browsers",
@@ -547,12 +568,8 @@ test("all four example cards open with matching GIFs and support carousel keyboa
     .getByRole("button", { name: "View the card-box comparison at full size" })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  const image = page.getByRole("dialog").locator("img");
-  expect(
-    await image.evaluate(
-      (element) => (element as HTMLImageElement).naturalWidth,
-    ),
-  ).toBe(1080);
+  await expect(page.getByRole("dialog").getByRole("img", { name: "A box full of greeting card envelopes" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Card Vault")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });

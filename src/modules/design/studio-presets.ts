@@ -237,7 +237,9 @@ export function studioTextBlocks(
   const title = remembrance
     ? "A life\nwell lived"
     : wedding
-      ? "Olivia\n& James"
+      ? ["Maya\n& Alex", "Olivia\n& James", "Jordan\n& Avery", "Sam\n& Riley", "Emma\n& Noah", "Amara\n& Leo"][
+          [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 6
+        ]!
       : baby
         ? "A little\nwonder"
         : occasion === "Sweet 16"

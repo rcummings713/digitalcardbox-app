@@ -1,12 +1,11 @@
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { ProfileMenu } from "./ui/ProfileMenu";
-import { DirectSendPage, DirectRecipient } from "./ui/DirectCards";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
 import { DesignStudio } from "./ui/DesignStudio";
 import { FeedbackPage } from "./ui/FeedbackPages";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Account, EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
 import {
   Contact,
@@ -17,11 +16,14 @@ import {
   TableQr,
 } from "./ui/PublicPages";
 import { GuestPage } from "./ui/GuestPages";
-import { Admin } from "./ui/AdminPages";
 import { InstagramLink, Link, Logo } from "./ui/shared";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
 import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
+
+const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
+const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
+const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: module.Admin })));
 
 function locationKey() {
   return location.pathname + location.search;
@@ -54,17 +56,23 @@ function Shell() {
     }
   }, [path]);
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const updateTitle = () => {
       const h1 = main.current?.querySelector("h1");
-      document.title =
-        (h1?.textContent || "Cards, gifts & memories") + " · TheDigitalCardBox";
+      if (!h1?.textContent) return;
+      document.title = h1.textContent + " · TheDigitalCardBox";
+      observer.disconnect();
+    };
+    const observer = new MutationObserver(updateTitle);
+    if (main.current) observer.observe(main.current, { childList: true, subtree: true });
+    const timer = setTimeout(() => {
+      updateTitle();
       if (previousRoute.current !== route) {
         previousRoute.current = route;
         main.current?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "instant" });
       }
     }, 0);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); observer.disconnect(); };
   }, [route, ready, account]);
   let content;
   if (parts[0] === "card" && parts.length === 2)
@@ -102,6 +110,14 @@ function Shell() {
     content = configuration.billing.payToKeep && configuration.reviewSessions
       ? <EventForm startWithoutAccount />
       : <Start />;
+  else if (path === "/designs")
+    content = <section className="audit-section"><h1>Designs</h1>
+      <nav className="audit-design-links" aria-label="Design collections">
+        <Link to="/cards">Cards for every occasion</Link>
+        <Link to="/invitations">Invitations</Link>
+        <Link to="/save-the-dates">Save-the-dates</Link>
+      </nav>
+    </section>;
   else if (path === "/cards")
     content = <DesignStudio key="cards" kind="card" />;
   else if (path === "/invitations")
@@ -178,13 +194,20 @@ function Shell() {
                 {[
                   ["/how-it-works", "How it works"],
                   ["/send", "Send a card"],
-                  ["/invitations", "Designs"],
                   ["/pricing", "Pricing"],
                   ["/for-guests", "For guests"],
                   ...(account ? [["/workspace", "Card boxes"]] : []),
                 ].map(([to, title]) => (
                   <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
                 ))}
+                <details className="audit-design-nav" key={route}>
+                  <summary>Designs</summary>
+                  <div className="audit-design-dropdown">
+                    <Link to="/cards" >Card designs</Link>
+                    <Link to="/invitations">Invitations</Link>
+                    <Link to="/save-the-dates">Save-the-dates</Link>
+                  </div>
+                </details>
               </nav>
               <button type="button" className="secondary audit-phone audit-menu-toggle"
                 onClick={() => mobileMenu.current?.showModal()}>Menu</button>
@@ -193,7 +216,10 @@ function Shell() {
                 <div>
                   <Link to="/how-it-works">How it works</Link>
                   <Link to="/send">Send a card</Link>
-                  <Link to="/invitations">Designs</Link>
+                  <Link to="/designs">Designs</Link>
+                  <Link to="/cards">Card designs</Link>
+                  <Link to="/invitations">Invitations</Link>
+                  <Link to="/save-the-dates">Save-the-dates</Link>
                   <Link to="/pricing">Pricing</Link>
                   <Link to="/for-guests">For guests</Link>
                   <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "My card boxes" : "Sign in"}</Link>
@@ -224,7 +250,7 @@ function Shell() {
             {storageError}
           </p>
         )}
-        {content}
+        <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
       </main>
       <div
         className="toast-region"

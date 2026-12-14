@@ -95,6 +95,9 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       new URLSearchParams(location.search).get("occasion") ||
       "Wedding",
   );
+  const [hostNames, setHostNames] = useState(event?.hosts || "");
+  const [previewDate, setPreviewDate] = useState(event?.date || "");
+  const [mood, setMood] = useState(event?.cover || "celebration");
   const [error, setError] = useState("");
   const locked =
     !!event &&
@@ -196,6 +199,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           event ? "The details, thoughtfully." : "What are we celebrating?"
         }
       />
+      <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
       <form className="panel form-panel" onSubmit={submit}>
         {startWithoutAccount && (
           <div className="audit-filters" role="group" aria-label="Featured occasions">
@@ -208,7 +212,8 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         )}
         {!event && <p>Your guests pay $2.99 per card. Invitations are free to send.</p>}
         <div className="form-grid">
-          <div>
+          <details open={!startWithoutAccount}>
+            <summary>{startWithoutAccount ? "More occasions" : "Occasion options"}</summary>
             <label htmlFor="event-type">Occasion</label>
             <select
               id="event-type"
@@ -221,7 +226,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
                 <option key={t}>{t}</option>
               ))}
             </select>
-          </div>
+          </details>
           <div>
             <label htmlFor="event-title">Card box title</label>
             <input
@@ -240,7 +245,8 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               name="hosts"
               required
               maxLength={100}
-              defaultValue={event?.hosts}
+              value={hostNames}
+              onChange={e => setHostNames(e.target.value)}
               placeholder="How guests know you"
             />
           </div>
@@ -254,11 +260,13 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               type="date"
               required
               disabled={locked}
-              defaultValue={event?.date}
+              value={previewDate}
+              onChange={e => setPreviewDate(e.target.value)}
               aria-describedby={locked ? "locked-date" : undefined}
             />
           </div>
-          <div>
+          <details open={!startWithoutAccount}>
+            <summary>Event time zone</summary>
             <label htmlFor="event-timezone">Event time zone</label>
             <select
               id="event-timezone"
@@ -270,7 +278,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
                 <option key={zone}>{zone}</option>
               ))}
             </select>
-          </div>
+          </details>
           <div>
             <label htmlFor="event-location">
               Location <span className="optional">optional</span>
@@ -300,6 +308,15 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
             "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead."
           }
         />
+        {startWithoutAccount ? (
+          <fieldset className="audit-mood-swatches">
+            <legend>Set the mood</legend>
+            {([["celebration", "Candlelit"], ["flowers", "Soft blooms"], ["tea", "Quiet"]] as const).map(([value, name]) => (
+              <label key={value}><input type="radio" name="cover" value={value} checked={mood === value}
+                onChange={() => setMood(value)} /><img src={`/images/${value}.jpg`} alt="" />{name}</label>
+            ))}
+          </fieldset>
+        ) : <>
         <label htmlFor="event-cover">Set the mood</label>
         <select
           name="cover"
@@ -310,6 +327,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           <option value="flowers">Soft blooms</option>
           <option value="tea">Quiet moments</option>
         </select>
+        </>}
         <p className="small">
           {type === "One-off occasion"
             ? "Your page accepts contributions until the closing date, within 90 days of publishing."
@@ -340,6 +358,16 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           </Link>
         </div>
       </form>
+      {startWithoutAccount && (
+        <aside className="panel audit-create-preview" aria-label="Guest landing preview">
+          <img src={`/images/${mood}.jpg`} alt="" width="450" height="240" />
+          <p className="eyebrow">Leave a card for</p>
+          <h2>{hostNames || "Your host names"}</h2>
+          {previewDate && <p>{formatDate(previewDate)}</p>}
+          <p>Cards are $2.99 each.</p>
+        </aside>
+      )}
+      </div>
     </>
   );
 }
@@ -397,6 +425,15 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
         ))}
       </nav>
       <div className="workspace-content">
+        <details className="audit-phone audit-host-tools">
+          <summary>Card box tools</summary>
+          <nav aria-label="More card box tools">
+            <Link to="/workspace">All card boxes</Link>
+            {tabs.filter(([slug]) => !["overview", "cards", "share", "settings"].includes(slug)).map(([slug, title]) => (
+              <Link key={slug} to={`${base}/${slug}`}>{title}</Link>
+            ))}
+          </nav>
+        </details>
         {tab === "overview" ? (
           <Overview event={event} />
         ) : tab === "edit" ? (
@@ -485,7 +522,7 @@ function Overview({ event }: { event: Occasion }) {
                 <strong>Perfect the details</strong>
                 <p>Add your welcome and set the mood.</p>
               </div>
-              <span>↗</span>
+
             </Link>
             <Link to={base + "/share"}>
               <span>02</span>
@@ -493,7 +530,7 @@ function Overview({ event }: { event: Occasion }) {
                 <strong>Invite your people</strong>
                 <p>One event link. One beautiful gathering.</p>
               </div>
-              <span>↗</span>
+
             </Link>
             <Link to={base + "/book"}>
               <span>03</span>
@@ -501,7 +538,7 @@ function Overview({ event }: { event: Occasion }) {
                 <strong>Open your event book</strong>
                 <p>Watch your memories find their place.</p>
               </div>
-              <span>↗</span>
+
             </Link>
           </div>
         </section>
@@ -553,7 +590,7 @@ function Share({ event }: { event: Occasion }) {
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
         >
-          Design template ↗
+          Browse all invitation designs
         </Link>
         <p>
           Share your link directly with the people you want to hear from. Your
@@ -931,8 +968,7 @@ function Gifts({ event }: { event: Occasion }) {
         title="A name. A note. A clearer connection."
       />
       <Notice>
-        Check your own payment account before marking receipt. Guest details and
-        reference codes help you match a gift; they do not verify a transfer.
+        Check your payment app before marking a gift received.
       </Notice>
       <div className="filter-bar">
         <div>
@@ -1258,13 +1294,12 @@ function EventSettings({ event }: { event: Occasion }) {
     <>
       <Heading
         eyebrow="Event settings"
-        title="Thoughtful control, in your hands."
+        title="Card box settings"
       />
       <section className="panel">
         <h2>Guest access</h2>
         <p>
-          Pause your invitation when you need a moment. Rotating the guest link
-          invalidates the previous link and QR.
+          Pausing closes guest access. A new link replaces the current link and QR.
         </p>
         <div className="buttons">
           <button

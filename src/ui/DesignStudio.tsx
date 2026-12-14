@@ -14,7 +14,7 @@ import { readDesignDraft, writeDesignDraft } from "../modules/design/drafts";
 import { DesignEditor, designArtworkUrl } from "./DesignEditor";
 import { TemplateGallery } from "./TemplateGallery";
 import { useStore } from "./state";
-import { go, Link } from "./shared";
+import { go, Heading, Link } from "./shared";
 import { formatDate, type Occasion } from "./model";
 
 export function DesignStudio({
@@ -110,6 +110,7 @@ export function DesignStudio({
   }
   return (
     <div className="studio-page streamlined-studio">
+      <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"} />
       {!editing ? (
         <>
           {privateDrafts && (
@@ -183,6 +184,7 @@ export function DesignStudio({
           <TemplateGallery
             eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
             value={value}
+            defaultOccasion={new URLSearchParams(location.search).get("category") || ""}
             onChoose={(next) => {
               setDraft(undefined);
               setName("");
