@@ -23,7 +23,7 @@ export const publicPages = {
   "/birthday-cards": ["Birthday cards", "Design a Personal Card or create a card box for a birthday."],
   "/milestone-birthday-cards": ["Sweet 16 and quinceañera cards", "Collect cards from friends and family at a milestone birthday."],
   "/retirement-cards": ["Retirement cards", "Collect good wishes in a private retirement card box."],
-  "/sympathy-cards": ["Sympathy and remembrance cards", "Share words of care in a private remembrance card box."],
+  "/sympathy-cards": ["Sympathy cards and memorial card boxes", "Share words of care in a private remembrance card box."],
 };
 export function sitemap() {
   const urls = Object.keys(publicPages).map(path => `<url><loc>${canonicalOrigin}${path}</loc></url>`).join("");

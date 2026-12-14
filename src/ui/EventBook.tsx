@@ -35,14 +35,13 @@ export function EventBook({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Your event book"
-        title="Some feelings deserve a whole book."
+        title="Event book"
       >
-        <p>Only cards whose senders agreed to book inclusion appear here.</p>
+        <p className="audit-desktop">Includes cards guests agreed to share.</p>
       </Heading>
       <div className="book-toolbar">
         <fieldset className="book-style-choices">
-          <legend>Choose your book style</legend>
+          <legend>Book layout</legend>
           <div className="book-style-options">
             {(
               [
@@ -72,7 +71,7 @@ export function EventBook({ event }: { event: Occasion }) {
                 }
               >
                 <strong>{style.name}</strong>
-                <span id={`book-style-${style.value}`}>
+                <span className="audit-desktop" id={`book-style-${style.value}`}>
                   {style.description}
                 </span>
               </button>
@@ -90,7 +89,7 @@ export function EventBook({ event }: { event: Occasion }) {
       {!entries.length ? (
         <Empty title="Your story is still gathering">
           <p>
-            Consented cards will find their place here as guests contribute.
+            Cards appear here when guests opt in.
           </p>
         </Empty>
       ) : reading ? (
@@ -116,13 +115,13 @@ export function EventBook({ event }: { event: Occasion }) {
               <>
                 <div className="book-cover">
                   <Botanical />
-                  <p className="eyebrow">A collection of love</p>
+                  <p className="eyebrow audit-desktop">A collection of love</p>
                   <h2>{event.title}</h2>
                   <div className="cover-rule" />
                   <p>{formatDate(event.date)}</p>
-                  <span className="script-accent">the words we’ll keep</span>
+                  <span className="script-accent audit-desktop">the words we’ll keep</span>
                 </div>
-                <div className="book-opening">
+                <div className="book-opening audit-desktop">
                   <p className="eyebrow">Our people. Our beginning.</p>
                   <h3>
                     Some days become
@@ -196,7 +195,7 @@ export function EventBook({ event }: { event: Occasion }) {
               disabled={safeSpread === 0}
               onClick={() => setSpread(safeSpread - 1)}
             >
-              ← Previous
+              Previous
             </button>
             <span>
               Spread {safeSpread + 1} of {pages}
@@ -206,17 +205,17 @@ export function EventBook({ event }: { event: Occasion }) {
               disabled={safeSpread === pages - 1}
               onClick={() => setSpread(safeSpread + 1)}
             >
-              Next →
+              Next
             </button>
           </div>
         </section>
       )}
       <div className="book-summary">
         <section>
-          <h2>A keepsake, on your terms.</h2>
+          <h2>Keep your cards</h2>
           <p>
             {payToKeep
-              ? `${count} cards · ${closed ? "Keepsake price" : "Estimated keepsake price"} $${price}. Unlock downloads, exports and both digital book styles when cards close.`
+              ? `${count} cards · ${closed ? "Keepsake price" : "Estimated keepsake price"} $${price}. Download your cards and book after cards close.`
               : `${entries.length} included entries · estimated book price $${price}.`}
           </p>
           {saveError && <p role="alert">{saveError}</p>}

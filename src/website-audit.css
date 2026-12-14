@@ -411,3 +411,15 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .table-sign .table-sign-art :is(img, svg) { width: 100%; height: 100%; object-fit: cover; }
 .table-sign img[alt^="QR code"] { background: white; }
 .book-page blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-guide .audit-included { margin-bottom: 1rem; }
+.table-guide .table-sign { min-width: 0; }
+@media (max-width: 767px) {
+  .workspace-content .book-style-option { min-height: 44px; }
+  .workspace-content .book-style-option > strong { font: inherit; }
+  .workspace-content .book-spread:has(.book-cover) { grid-template-columns: 1fr; }
+  .workspace-content .book-spread > .book-cover { min-height: 180px; }
+  .workspace-content .book-cover > p:not(.eyebrow) { font-size: 14px; }
+}
+@media (max-width: 767px) {
+  .workspace-content label:has(input[type="checkbox"]) { min-height: 44px; align-content: center; }
+}

@@ -296,7 +296,7 @@ export function SampleCardBox() {
         <h3>One-time keepsake price</h3>
         <KeepsakeTiers />
       </> : <>
-        <p>We’re so glad you’re here. Leave a few words for us to read after the wedding.</p>
+        <p>Leave us a few words to read after the wedding.</p>
         <p>Cards are $2.99 each. No account needed.</p>
         <SampleCards />
         <p className="audit-sample-gift"><strong>Optional gift.</strong> Maya and Alex have enabled Venmo. Guests would complete any transfer in Venmo. This sample accepts no payments.</p>

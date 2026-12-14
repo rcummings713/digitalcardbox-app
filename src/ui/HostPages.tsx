@@ -66,7 +66,7 @@ export function Workspace() {
                     {data.entries.filter((x) => x.eventId === event.id).length}{" "}
                     cards
                   </span>
-                  <span>Open card box ↗</span>
+                  <span>Open card box</span>
                 </div>
               </div>
             </Link>
@@ -478,7 +478,7 @@ function Overview({ event }: { event: Occasion }) {
         title={event.title}
         action={<Status>{eventWindow(event)}</Status>}
       >
-        <p>A place for all the love coming your way.</p>
+        <p className="audit-desktop">A place for all the love coming your way.</p>
       </Heading>
       <div className="stat-grid">
         <div>
@@ -513,36 +513,36 @@ function Overview({ event }: { event: Occasion }) {
       )}
       <div className="dashboard-split">
         <section className="panel">
-          <p className="eyebrow">Your next little steps</p>
-          <h2>Make it feel like you.</h2>
+          
+          <h2>Manage your card box</h2>
           <div className="action-list">
             <Link to={base + "/edit"}>
-              <span>01</span>
+              
               <div>
                 <strong>Perfect the details</strong>
-                <p>Add your welcome and set the mood.</p>
+                <p className="audit-desktop">Edit event details</p>
               </div>
 
             </Link>
             <Link to={base + "/share"}>
-              <span>02</span>
+              
               <div>
                 <strong>Invite your people</strong>
-                <p>One event link. One beautiful gathering.</p>
+                <p className="audit-desktop">Share your link</p>
               </div>
 
             </Link>
             <Link to={base + "/book"}>
-              <span>03</span>
+              
               <div>
                 <strong>Open your event book</strong>
-                <p>Watch your memories find their place.</p>
+                <p className="audit-desktop">View both layouts</p>
               </div>
 
             </Link>
           </div>
         </section>
-        <section className="panel">
+        <section className="panel audit-desktop">
           <p className="eyebrow">The latest kind words</p>
           {entries.length ? (
             <>
@@ -551,7 +551,7 @@ function Overview({ event }: { event: Occasion }) {
               </blockquote>
               <p className="small">— {entries[0].name}</p>
               <Link to={base + "/cards"} className="text-link">
-                Open your Card Vault ↗
+                Open your Card Vault
               </Link>
             </>
           ) : (
@@ -579,23 +579,19 @@ function Share({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Invite & share"
-        title="A little invitation. A lot of love."
+        title="Invite & share"
       />
       <EventStationery key={event.id} event={event} />
       <section className="panel">
-        <h2>Your guests start here.</h2>
+        <h2>Guest link and QR</h2>
         <p>Your guests pay $2.99 per card. Invitations are free to send.</p>
         <Link
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
         >
-          Browse all invitation designs
+          Preview guest design
         </Link>
-        <p>
-          Share your link directly with the people you want to hear from. Your
-          event isn’t in a public directory.
-        </p>
+        <p className="audit-desktop">Share this private link directly with your guests.</p>
         {event.status === "draft" ? (
           <>
             <Notice>
@@ -836,8 +832,7 @@ function CardsInbox({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Your Card Vault"
-        title="Every word, kept close."
+        title="Card Vault"
         action={payToKeep && !canExport ? (
           <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Explore keepsake options</Link>
         ) : (
@@ -1293,14 +1288,11 @@ function EventSettings({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Event settings"
         title="Card box settings"
       />
       <section className="panel">
         <h2>Guest access</h2>
-        <p>
-          Pausing closes guest access. A new link replaces the current link and QR.
-        </p>
+        <p className="audit-desktop">Pause access or replace the link and QR.</p>
         <div className="buttons">
           <button
             className="secondary"
@@ -1336,8 +1328,7 @@ function EventSettings({ event }: { event: Occasion }) {
       </section>
       <h2>Optional external gifts</h2>
       <p>
-        Choose the services you use. Keep fictional recipients in preview mode.
-        TheDigitalCardBox does not process or independently verify transfers.
+        Enable the services you use. Check transfers in your payment app.
       </p>
       {services.map((service) => (
         <DestinationForm

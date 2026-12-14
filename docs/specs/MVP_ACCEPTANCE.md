@@ -137,3 +137,11 @@ For [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md), verify
 blank text and image controls on a phone, upload MIME/dimension/size rejection,
 wrong-session and wrong-CSRF rejection, private draft reload, and the retained
 image through owned stationery save and guest or recipient rendering.
+
+For the next website audit pass, verify 300- and 600-character guest notes
+without an inner scrollbar at 390px and 1440px. Check the guest preview, Card
+Vault and both keepsake layouts. Open a draft in a second browser tab and check
+that it restores the composition while excluding photos and checkout details.
+Check the phone header signed in and signed out. Verify that the deployed
+homepage transfers under 1.5 MB on its first load and that public marketing
+routes deliver readable page content with JavaScript disabled.
