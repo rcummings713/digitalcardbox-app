@@ -97,8 +97,9 @@ test("invalid invitation links do not disclose a host workspace", async ({
   await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
 });
 
-test("phone home and pricing introduce the offer within 50 visible words", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("phone home and pricing introduce the offer within 50 visible words", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  const page = await context.newPage();
   for (const route of ["/", "/pricing"]) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -129,6 +130,7 @@ test("phone home and pricing introduce the offer within 50 visible words", async
     });
     expect(words, route).toBeLessThanOrEqual(50);
   }
+  await context.close();
 });
 
 test("Personal Cards shows its name and price before editing on phones", async ({ page }) => {

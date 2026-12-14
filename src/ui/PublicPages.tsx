@@ -158,7 +158,7 @@ export function Informational({ page }: { page: string }) {
   if (page === "pricing")
     return (
       <div className="audit-reading audit-pricing">
-        <Heading title="Simple pricing for every celebration.">
+        <Heading title="Pricing">
           <p className="audit-desktop">Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
         </Heading>
         <PriceRows />
