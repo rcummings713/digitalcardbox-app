@@ -346,8 +346,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
   const tabs = [
     ["overview", "Overview"],
     ["edit", "Event details"],
-    ["invitation", "Design invitation"],
-    ["save-the-date", "Save the date"],
+    ["invitation", "Design template"],
     ["share", "Invite & share"],
     ["cards", "Cards & notes"],
     ["gifts", "Gift matching"],
@@ -528,7 +527,7 @@ function Share({ event }: { event: Occasion }) {
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
         >
-          Design or edit your invitation ↗
+          Design template ↗
         </Link>
         <p>
           Share your link directly with the people you want to hear from. Your

@@ -95,7 +95,7 @@ test("complete migrated database and private binary/Unicode data survive encrypt
     assert.equal(
       target.db.prepare("SELECT count(*) n FROM review_schema_versions").get()
         .n,
-      11,
+      12,
     );
     assert.throws(() => restoreSnapshot(target, snapshot), /not_empty/);
     assert.throws(() =>

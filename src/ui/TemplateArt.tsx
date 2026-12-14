@@ -17,6 +17,7 @@ export function TemplateArt({
 }) {
   const gradient = useId();
   const design = templates.find((item) => item.id === id)!;
+  if (id === "blank") return null;
   if ("collection" in design && design.medium === "vector")
     return (
       <img

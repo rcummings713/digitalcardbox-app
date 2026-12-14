@@ -152,3 +152,7 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 
 9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.
+
+## 14 December template-first DEV revision
+
+Owner review replaces the previous free/Signature selection with one $2.99 greeting-card collection in the redesign preview. Invitations and save-the-dates share the template grid and a fixed bottom editing toolbar. New creation hides GIFs, AI artwork and editable design file controls. Received cards start with a named envelope. The existing logo remains incorporated. See ADR 0025 for price, promotion, migration and external-setup boundaries.

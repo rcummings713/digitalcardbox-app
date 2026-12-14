@@ -50,6 +50,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await expect(
     page.getByRole("link", { name: "Create an account", exact: true }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
   const message = page.locator('.editor-stage [data-layer-id="message"]');
   await message.dblclick();
   const edit = page.locator(".editor-stage .design-inline-input");
@@ -58,6 +59,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   );
   await edit.press("Control+Enter");
   await expect(edit).toHaveCount(0);
+  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
     .getByRole("button", { name: "Continue to delivery details", exact: true })
     .click();
@@ -103,6 +105,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
     }),
   ).toBeVisible();
   await expect(recipient.locator(".site-header, .site-footer")).toHaveCount(0);
+  await recipient.getByRole("button", { name: /Open your card/ }).click();
   const email = page.getByRole("link", { name: "Share from my email app" });
   await expect(email).toHaveAttribute("href", /^mailto:/);
   expect(decodeURIComponent((await email.getAttribute("href"))!)).toContain(href);
@@ -128,10 +131,18 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
 test("a premium standalone draft shows its price before delivery and cannot be sent without confirmed checkout", async ({
   page,
 }) => {
+  await page.route("**/api/direct/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.configuration.paidCollection = true;
+    await route.fulfill({ response, json: data });
+  });
   await page.goto("/send");
-  await page
-    .getByRole("button", { name: "Signature collection · $4.99", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.locator('[data-layer-id="message"]').dblclick();
+  await page.locator(".design-inline-input").fill("A paid private card.");
+  await page.locator(".design-inline-input").press("Control+Enter");
+  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
     .getByRole("button", { name: "Continue to delivery details", exact: true })
     .click();
@@ -141,7 +152,7 @@ test("a premium standalone draft shows its price before delivery and cannot be s
     .getByRole("button", { name: "Review my card & delivery", exact: true })
     .click();
   await expect(
-    page.getByText("Signature card · $4.99", { exact: true }),
+    page.getByText("Card · $4.99", { exact: true }),
   ).toBeVisible();
   await page.getByLabel(/I have reviewed this card and the recipient/).check();
   await expect(

@@ -5,7 +5,14 @@ import { DesignStudio } from "./ui/DesignStudio";
 import { FeedbackPage } from "./ui/FeedbackPages";
 import { useEffect, useRef, useState } from "react";
 import { Account, EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
-import { Contact, Home, Informational, Missing, Start, TableQr } from "./ui/PublicPages";
+import {
+  Contact,
+  Home,
+  Informational,
+  Missing,
+  Start,
+  TableQr,
+} from "./ui/PublicPages";
 import { GuestPage } from "./ui/GuestPages";
 import { Admin } from "./ui/AdminPages";
 import { InstagramLink, Link, Logo } from "./ui/shared";
@@ -138,53 +145,54 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {parts[0] !== "card" && <header className="site-header">
-        {!guest && (
-          <div className="navigation-bar">
-            <Link to="/" className="navigation-logo" aria-label="TheDigitalCardBox home">
-              <Logo compact />
-            </Link>
-            <nav aria-label="Main navigation">
-              {[
-                ["/start", "Card boxes"],
-                ["/how-it-works", "How it works"],
-                ["/table-qr", "Table QR"],
-                ["/send", "Send a card"],
-              ].map(([to, title]) => (
-                <Link
-                  key={to}
-                  to={to}
-                  aria-current={path === to ? "page" : undefined}
-                >
-                  {title}
-                </Link>
-              ))}
-            </nav>
-            <Link to="/workspace" className="workspace-link">
-              My card boxes <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-        )}
-        {guest && <div className="masthead">
-          <Link to="/" className="wordmark">
-            <Logo compact={workspace || admin || guest} />
-          </Link>
-        </div>}
-      </header>}
+      {parts[0] !== "card" && (
+        <header className="site-header">
+          {!guest && (
+            <div className="navigation-bar">
+              <Link
+                to="/"
+                className="navigation-logo"
+                aria-label="TheDigitalCardBox home"
+              >
+                <Logo compact />
+              </Link>
+              <nav aria-label="Main navigation">
+                {[
+                  [account ? "/workspace" : "/start", "Card boxes"],
+                  ["/how-it-works", "How it works"],
+                  ["/table-qr", "Table QR"],
+                  ["/send", "Send a card"],
+                ].map(([to, title]) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    aria-current={path === to ? "page" : undefined}
+                  >
+                    {title}
+                  </Link>
+                ))}
+              </nav>
+              <Link to="/workspace" className="workspace-link">
+                My card boxes <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+          )}
+          {guest && (
+            <div className="masthead">
+              <Link to="/" className="wordmark">
+                <Logo compact={workspace || admin || guest} />
+              </Link>
+            </div>
+          )}
+        </header>
+      )}
       {(workspace || admin) && (
         <div className="workspace-reviewbar">
-          <span>
-            {mode === "server"
-              ? account
-                ? account.id.startsWith("visitor-") && !account.registered
-                  ? "Private test workspace · Saved to this browser"
-                  : `${account.registered ? "Your workspace" : "Test workspace"} · ${account.email}`
-                : "Private host workspace"
-              : "Design workspace · Changes stay on this device"}
-          </span>
           <div>
             <Link to="/workspace">My card boxes</Link>
-            <Link to="/workspace/account">Preferences</Link>
+            <Link to="/workspace/account">Account &amp; settings</Link>
+            <Link to="/contact">Help</Link>
+            <Link to="/feedback">Feedback</Link>
             {admin && <Link to="/workspace/account">Return to host tools</Link>}
             {mode === "server" && account && (
               <>
@@ -233,25 +241,27 @@ function Shell() {
           </div>
         )}
       </div>
-      {parts[0] !== "card" && <footer className="site-footer">
-        <Link to="/" className="footer-wordmark">
-          <Logo compact />
-        </Link>
-        <p>For the people. For the words. For the memories.</p>
-        <nav aria-label="Footer navigation">
-          <Link to="/pricing">Pricing</Link>
-          <Link to="/about">About</Link>
-          <Link to="/contact">Contact</Link>
-          <Link to="/feedback">Feedback</Link>
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/accessibility">Accessibility</Link>
-          <InstagramLink />
-        </nav>
-        <p className="copyright">
-          © {new Date().getFullYear()} TheDigitalCardBox. All rights reserved.
-        </p>
-      </footer>}
+      {parts[0] !== "card" && (
+        <footer className="site-footer">
+          <Link to="/" className="footer-wordmark">
+            <Logo compact />
+          </Link>
+          <p>For the people. For the words. For the memories.</p>
+          <nav aria-label="Footer navigation">
+            <Link to="/pricing">Pricing</Link>
+            <Link to="/about">About</Link>
+            <Link to="/contact">Contact</Link>
+            <Link to="/feedback">Feedback</Link>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
+            <Link to="/accessibility">Accessibility</Link>
+            <InstagramLink />
+          </nav>
+          <p className="copyright">
+            © {new Date().getFullYear()} TheDigitalCardBox. All rights reserved.
+          </p>
+        </footer>
+      )}
     </div>
   );
 }

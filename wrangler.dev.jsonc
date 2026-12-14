@@ -29,6 +29,7 @@
   "previews": {
     "vars": {
       "DCB_ENV": "dev",
+      "DCB_CARD_PRICE_MINOR": "299",
       "AI_CARDS_ENABLED": "true",
       "BILLING_ENABLED": "true",
       "STRIPE_AMAZON_PAY_ENABLED": "false",

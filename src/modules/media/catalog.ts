@@ -6,6 +6,7 @@ import { notoAnimations } from "./noto-catalog.ts";
 
 // Versioned card artwork and retained animations. IDs are shared by the UI and API.
 const originalTemplates = [
+  { id: "blank", name: "Blank", description: "An empty canvas", motif: "none", paper: "#fffaf3", ink: "#302e2b", accent: "#b78864", category: "Everyday" },
   {
     id: "little-star",
     name: "A Little Star",

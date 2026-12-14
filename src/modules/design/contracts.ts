@@ -468,6 +468,7 @@ export function createDesign(
             : b,
       ),
     };
+  if (template === "blank") value = { ...value, blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
   return recipe && variant ? fitAnnouncement(value) : value;
 }
 function fitAnnouncement(value: DesignDocument): DesignDocument {

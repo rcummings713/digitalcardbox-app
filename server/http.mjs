@@ -73,6 +73,7 @@ export function createApiHandler(
   direct.billing = new DirectBillingService(
     repository,
     {
+      cardPriceMinor: billing.cardPriceMinor,
       enabled: billing.enabled,
       liveMode: billing.provider.liveMode,
       priceIds: billing.priceIds,
@@ -94,6 +95,7 @@ export function createApiHandler(
     repository,
     identity ?? new LocalTestIdentity(repository),
     {
+      paidCards: billing.cardPriceMinor <= 299,
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },

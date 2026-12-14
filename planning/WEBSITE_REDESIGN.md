@@ -37,3 +37,9 @@ The 11-second silent film combines an original AI-generated photograph with illu
 > Photorealistic editorial wedding photograph for a digital stationery site, landscape 3:2 composition. Over-the-shoulder view of a warmly dressed woman arriving at an outdoor dinner, using her phone to scan a beautiful cream linen welcome sign on a stand directly in front of her. The sign legibly reads 'Robert & Sasha' with a discreet square QR graphic below. Lush peach garden roses, dusty rose linen, dark green foliage and brass candleholders, real golden-hour light. Crop frames her hands and the sign. Intimate candid magazine photography with tactile detail, no watermarks, no other lettering.
 
 The illustration on the marketing sign is illustrative. Each published event generates its own working QR in Invite & share.
+
+## 14 December owner revision
+
+ADR 0025 supersedes the earlier editor/GIF/import-export direction for new creation. The shared template grid includes a blank canvas, category/occasion filters and retained approved collection art. The fixed toolbar contains Text, Styles and Animate. Account/settings/help/feedback and sign-out are available in the host bottom bar. Sender delivery details follow design selection, and recipient links open a named envelope.
+
+New DEV card pricing is $2.99 with optional bounded, dated server-side promotions. Existing orders retain their price. Configure STRIPE_PRICE_CARD_299 before claiming actual sandbox checkout. Private photo delivery and production PostgreSQL price migration still require implementation. The service inventory workbook contains source-reported costs and editable account/password-manager references.

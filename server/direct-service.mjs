@@ -61,7 +61,8 @@ export class DirectService {
       premiumReady: !!this.billing?.configuration().premiumCards,
       paymentProviders: this.billing?.configuration().productProviders["premium-card"] || {stripe: false, paypal: false},
       paymentMethods: this.billing?.configuration().methods || [],
-      premiumPriceMinor: 499,
+      premiumPriceMinor: this.billing?.cardPriceMinor || 499,
+      paidCollection: (this.billing?.cardPriceMinor || 499) <= 299,
       testMode: this.billing?.configuration().testMode !== false,
     };
   }
@@ -326,6 +327,7 @@ export class DirectService {
         "In the DEV text preview, use a reserved 555-0100 to 555-0199 recipient number.",
       );
     const design = validateDesign(input.design);
+    if ((this.billing?.cardPriceMinor || 499) <= 299) design.premiumEdition = "gilded";
     if (design.kind !== "card") fail(422, "Choose a greeting card.");
     if (design.gif && !this.repo.flags().gifs)
       fail(409, "GIFs are temporarily paused.");

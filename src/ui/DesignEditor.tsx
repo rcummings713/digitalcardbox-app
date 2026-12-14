@@ -497,14 +497,13 @@ export function DesignEditor({
   allowGif?: boolean;
 }) {
   const [selected, setSelected] = useState("");
-  const [preview, setPreview] = useState(false);
+  const preview = false;
+  const [tool, setTool] = useState("Text");
   const seen = useRef(value);
   const [history, setHistory] = useState<DesignDocument[]>([]);
   const [future, setFuture] = useState<DesignDocument[]>([]);
   const [playing, setPlaying] = useState(false);
-  const [toolsOpen, setToolsOpen] = useState(
-    () => matchMedia("(min-width: 901px)").matches,
-  );
+  const [toolsOpen, setToolsOpen] = useState(false);
   const block = value.blocks.find((b) => b.id === selected) || value.blocks[0];
   useEffect(() => {
     if (JSON.stringify(seen.current) === JSON.stringify(value)) return;
@@ -614,7 +613,6 @@ export function DesignEditor({
                 ? undefined
                 : (id) => {
                     setSelected(id);
-                    setToolsOpen(true);
                   }
             }
             onText={(id, text) =>
@@ -639,26 +637,6 @@ export function DesignEditor({
             artUrl={artUrl}
             animate={playing}
           />
-          <p className="editor-hint">
-            Tap text to select. Double-tap or press Enter to type directly. Drag
-            to move; use the corner handle to resize.
-          </p>
-          <button
-            type="button"
-            className="secondary editor-tools-toggle"
-            onClick={() => setPreview(!preview)}
-          >
-            {preview ? "Back to editing" : "Preview design"}
-          </button>
-          <button
-            type="button"
-            className="secondary editor-tools-toggle"
-            aria-expanded={toolsOpen}
-            aria-controls={`editor-tools-${value.kind}`}
-            onClick={() => setToolsOpen(!toolsOpen)}
-          >
-            {toolsOpen ? "Hide editing tools" : "Edit text & layout"}
-          </button>
           {value.gif && (
             <button
               type="button"
@@ -670,207 +648,369 @@ export function DesignEditor({
           )}
         </div>
         <div
-          className="editor-inspector"
+          className={"editor-inspector tool-" + tool}
           id={`editor-tools-${value.kind}`}
           hidden={!toolsOpen || preview}
         >
-          <div className="editor-field-row">
-            <div>
-              <label htmlFor={`palette-${value.kind}`}>Colors</label>
-              <select
-                id={`palette-${value.kind}`}
-                value={value.palette}
-                onChange={(e) =>
-                  commit({
-                    ...value,
-                    palette: e.target.value as DesignDocument["palette"],
-                  })
-                }
-              >
-                {Object.entries(palettes)
-                  .filter(([id]) => {
-                    const item = templates.find(
-                      (t) => t.id === value.template,
-                    )!;
-                    return (
-                      !("collection" in item) ||
-                      item.medium !== "painted" ||
-                      (item.palette === "midnight"
-                        ? id === "midnight"
-                        : id !== "midnight")
-                    );
-                  })
-                  .map(([id, p]) => (
+          <div hidden={tool !== "Styles"}>
+            <div className="editor-field-row">
+              <div>
+                <label htmlFor={`palette-${value.kind}`}>Colors</label>
+                <select
+                  id={`palette-${value.kind}`}
+                  value={value.palette}
+                  onChange={(e) =>
+                    commit({
+                      ...value,
+                      palette: e.target.value as DesignDocument["palette"],
+                    })
+                  }
+                >
+                  {Object.entries(palettes)
+                    .filter(([id]) => {
+                      const item = templates.find(
+                        (t) => t.id === value.template,
+                      )!;
+                      return (
+                        !("collection" in item) ||
+                        item.medium !== "painted" ||
+                        (item.palette === "midnight"
+                          ? id === "midnight"
+                          : id !== "midnight")
+                      );
+                    })
+                    .map(([id, p]) => (
+                      <option value={id} key={id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`font-${value.kind}`}>Typography</label>
+                <select
+                  id={`font-${value.kind}`}
+                  value={value.font}
+                  onChange={(e) =>
+                    commit({
+                      ...value,
+                      font: e.target.value as DesignDocument["font"],
+                      blocks: value.blocks.map((b) => ({
+                        ...b,
+                        font: undefined,
+                      })),
+                    })
+                  }
+                >
+                  {Object.entries(fontChoices).map(([id, name]) => (
                     <option value={id} key={id}>
-                      {p.name}
+                      {name}
                     </option>
                   ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor={`font-${value.kind}`}>Typography</label>
-              <select
-                id={`font-${value.kind}`}
-                value={value.font}
-                onChange={(e) =>
-                  commit({
-                    ...value,
-                    font: e.target.value as DesignDocument["font"],
-                    blocks: value.blocks.map((b) => ({
-                      ...b,
-                      font: undefined,
-                    })),
-                  })
-                }
-              >
-                {Object.entries(fontChoices).map(([id, name]) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                </select>
+              </div>
             </div>
           </div>
-          <div className="editor-field-row">
-            <div>
-              <label htmlFor={`page-motion-${value.kind}`}>
-                Page animation
-              </label>
-              <select
-                id={`page-motion-${value.kind}`}
-                value={value.motion || "none"}
-                onChange={(e) =>
-                  commit({ ...value, motion: e.target.value as DesignMotion })
-                }
-              >
-                {Object.entries(motionChoices).map(([id, name]) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+          <div hidden={tool !== "Animate"}>
+            <div className="editor-field-row">
+              <div>
+                <label htmlFor={`page-motion-${value.kind}`}>
+                  Page animation
+                </label>
+                <select
+                  id={`page-motion-${value.kind}`}
+                  value={value.motion || "none"}
+                  onChange={(e) =>
+                    commit({ ...value, motion: e.target.value as DesignMotion })
+                  }
+                >
+                  {Object.entries(motionChoices).map(([id, name]) => (
+                    <option value={id} key={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`art-motion-${value.kind}`}>
+                  Artwork animation
+                </label>
+                <select
+                  id={`art-motion-${value.kind}`}
+                  value={value.artworkMotion || ""}
+                  onChange={(e) =>
+                    commit({
+                      ...value,
+                      artworkMotion: (e.target.value || undefined) as
+                        DesignMotion | undefined,
+                    })
+                  }
+                >
+                  <option value="">Use page animation</option>
+                  {Object.entries(motionChoices).map(([id, name]) => (
+                    <option value={id} key={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div>
-              <label htmlFor={`art-motion-${value.kind}`}>
-                Artwork animation
-              </label>
-              <select
-                id={`art-motion-${value.kind}`}
-                value={value.artworkMotion || ""}
-                onChange={(e) =>
-                  commit({
-                    ...value,
-                    artworkMotion: (e.target.value || undefined) as
-                      DesignMotion | undefined,
-                  })
-                }
-              >
-                <option value="">Use page animation</option>
-                {Object.entries(motionChoices).map(([id, name]) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <label htmlFor={`motion-speed-${value.kind}`}>
+              Animation speed
+            </label>
+            <select
+              id={`motion-speed-${value.kind}`}
+              value={value.motionSpeed || "slow"}
+              onChange={(e) =>
+                commit({ ...value, motionSpeed: e.target.value as MotionSpeed })
+              }
+            >
+              {Object.entries(motionSpeeds).map(([id, item]) => (
+                <option key={id} value={id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <label htmlFor={`motion-speed-${value.kind}`}>Animation speed</label>
-          <select
-            id={`motion-speed-${value.kind}`}
-            value={value.motionSpeed || "slow"}
-            onChange={(e) =>
-              commit({ ...value, motionSpeed: e.target.value as MotionSpeed })
-            }
-          >
-            {Object.entries(motionSpeeds).map(([id, item]) => (
-              <option key={id} value={id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <label htmlFor={`layer-${value.kind}`}>Text layer</label>
-          <select
-            id={`layer-${value.kind}`}
-            value={block.id}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            {value.blocks.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
-          <div className="editor-field-row">
-            <div>
-              <label htmlFor={`layer-font-${value.kind}`}>
-                Layer typography
-              </label>
-              <select
-                id={`layer-font-${value.kind}`}
-                value={block.font || ""}
-                onChange={(e) =>
-                  changeBlock({
-                    font: (e.target.value || undefined) as DesignBlock["font"],
-                  })
-                }
-              >
-                <option value="">Use design typography</option>
-                {Object.entries(fontChoices).map(([id, name]) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+          <div hidden={tool !== "Text"}>
+            <label htmlFor={`layer-${value.kind}`}>Text layer</label>
+            <select
+              id={`layer-${value.kind}`}
+              value={block.id}
+              onChange={(e) => setSelected(e.target.value)}
+            >
+              {value.blocks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+            <div className="editor-field-row">
+              <div>
+                <label htmlFor={`layer-font-${value.kind}`}>
+                  Layer typography
+                </label>
+                <select
+                  id={`layer-font-${value.kind}`}
+                  value={block.font || ""}
+                  onChange={(e) =>
+                    changeBlock({
+                      font: (e.target.value ||
+                        undefined) as DesignBlock["font"],
+                    })
+                  }
+                >
+                  <option value="">Use design typography</option>
+                  {Object.entries(fontChoices).map(([id, name]) => (
+                    <option value={id} key={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`layer-motion-${value.kind}`}>
+                  Text animation
+                </label>
+                <select
+                  id={`layer-motion-${value.kind}`}
+                  value={block.motion || ""}
+                  onChange={(e) =>
+                    changeBlock({
+                      motion: (e.target.value || undefined) as
+                        DesignMotion | undefined,
+                    })
+                  }
+                >
+                  <option value="">Use page animation</option>
+                  {Object.entries(motionChoices).map(([id, name]) => (
+                    <option value={id} key={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div>
-              <label htmlFor={`layer-motion-${value.kind}`}>
-                Text animation
-              </label>
-              <select
-                id={`layer-motion-${value.kind}`}
-                value={block.motion || ""}
-                onChange={(e) =>
-                  changeBlock({
-                    motion: (e.target.value || undefined) as
-                      DesignMotion | undefined,
-                  })
-                }
-              >
-                <option value="">Use page animation</option>
-                {Object.entries(motionChoices).map(([id, name]) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div
-            className="editor-text-style"
-            role="group"
-            aria-label="Text formatting"
-          >
-            {(
-              [
-                ["bold", "B", "Bold text"],
-                ["italic", "I", "Italic text"],
-                ["underline", "U", "Underline text"],
-              ] as const
-            ).map(([key, text, label]) => (
+            <div
+              className="editor-text-style"
+              role="group"
+              aria-label="Text formatting"
+            >
+              {(
+                [
+                  ["bold", "B", "Bold text"],
+                  ["italic", "I", "Italic text"],
+                  ["underline", "U", "Underline text"],
+                ] as const
+              ).map(([key, text, label]) => (
+                <button
+                  type="button"
+                  className="secondary"
+                  key={key}
+                  aria-label={label}
+                  aria-pressed={!!block[key]}
+                  onClick={() => changeBlock({ [key]: !block[key] })}
+                >
+                  {text}
+                </button>
+              ))}
               <button
                 type="button"
                 className="secondary"
-                key={key}
-                aria-label={label}
-                aria-pressed={!!block[key]}
-                onClick={() => changeBlock({ [key]: !block[key] })}
+                disabled={value.blocks.length >= 6}
+                onClick={() => {
+                  const id = "text-" + crypto.randomUUID().slice(0, 8);
+                  commit({
+                    ...value,
+                    blocks: [
+                      ...value.blocks,
+                      {
+                        ...block,
+                        id,
+                        label: "Copied text",
+                        x: Math.min(97 - block.width, block.x + 2),
+                        y: Math.min(97 - block.height, block.y + 2),
+                      },
+                    ],
+                  });
+                  setSelected(id);
+                }}
               >
-                {text}
+                Duplicate
               </button>
-            ))}
+            </div>
+            <label htmlFor={`layer-text-${value.kind}`}>{block.label}</label>
+            <textarea
+              id={`layer-text-${value.kind}`}
+              rows={4}
+              maxLength={block.id === "message" ? 5000 : 200}
+              value={block.text}
+              onChange={(e) => changeBlock({ text: e.target.value })}
+            />
+            <div className="editor-field-row">
+              <div>
+                <label htmlFor={`text-size-${value.kind}`}>Text size</label>
+                <input
+                  id={`text-size-${value.kind}`}
+                  type="range"
+                  min="12"
+                  max="40"
+                  value={block.size}
+                  onChange={(e) =>
+                    changeBlock({ size: Number(e.target.value) })
+                  }
+                />
+              </div>
+              <div>
+                <label htmlFor={`text-align-${value.kind}`}>Alignment</label>
+                <select
+                  id={`text-align-${value.kind}`}
+                  value={block.align}
+                  onChange={(e) =>
+                    changeBlock({
+                      align: e.target.value as DesignBlock["align"],
+                    })
+                  }
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            </div>
+            <details className="editor-position">
+              <summary>Position, size & layers</summary>
+              <div
+                className="editor-nudges"
+                role="group"
+                aria-label="Move selected text"
+              >
+                {[
+                  ["←", -1, 0, "Move text left"],
+                  ["↑", 0, -1, "Move text up"],
+                  ["↓", 0, 1, "Move text down"],
+                  ["→", 1, 0, "Move text right"],
+                ].map(([label, x, y, title]) => (
+                  <button
+                    type="button"
+                    className="secondary"
+                    key={String(title)}
+                    aria-label={String(title)}
+                    onClick={() =>
+                      changeBlock({
+                        x: Math.max(
+                          3,
+                          Math.min(97 - block.width, block.x + Number(x)),
+                        ),
+                        y: Math.max(
+                          3,
+                          Math.min(97 - block.height, block.y + Number(y)),
+                        ),
+                      })
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label htmlFor={`layer-width-${value.kind}`}>Text width</label>
+              <input
+                id={`layer-width-${value.kind}`}
+                type="range"
+                min="30"
+                max={97 - block.x}
+                value={block.width}
+                onChange={(e) => changeBlock({ width: Number(e.target.value) })}
+              />
+              <label htmlFor={`layer-height-${value.kind}`}>
+                Text area height
+              </label>
+              <input
+                id={`layer-height-${value.kind}`}
+                type="range"
+                min="8"
+                max={Math.min(70, 97 - block.y)}
+                value={block.height}
+                onChange={(e) =>
+                  changeBlock({ height: Number(e.target.value) })
+                }
+              />
+              <div className="buttons">
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => reorder(-1)}
+                >
+                  Send backward
+                </button>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => reorder(1)}
+                >
+                  Bring forward
+                </button>
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={value.blocks.length <= 1 || block.id === "message"}
+                  onClick={() => {
+                    commit({
+                      ...value,
+                      blocks: value.blocks.filter((b) => b.id !== block.id),
+                    });
+                    setSelected(
+                      value.blocks.find((b) => b.id !== block.id)!.id,
+                    );
+                  }}
+                >
+                  Remove text
+                </button>
+              </div>
+            </details>
             <button
               type="button"
-              className="secondary"
+              className="secondary full"
               disabled={value.blocks.length >= 6}
               onClick={() => {
                 const id = "text-" + crypto.randomUUID().slice(0, 8);
@@ -879,169 +1019,24 @@ export function DesignEditor({
                   blocks: [
                     ...value.blocks,
                     {
-                      ...block,
                       id,
-                      label: "Copied text",
-                      x: Math.min(97 - block.width, block.x + 2),
-                      y: Math.min(97 - block.height, block.y + 2),
+                      label: "Extra text",
+                      text: "Your words here",
+                      x: 15,
+                      y: 42,
+                      width: 70,
+                      height: 12,
+                      size: 18,
+                      align: "center",
                     },
                   ],
                 });
                 setSelected(id);
               }}
             >
-              Duplicate
+              + Add text
             </button>
           </div>
-          <label htmlFor={`layer-text-${value.kind}`}>{block.label}</label>
-          <textarea
-            id={`layer-text-${value.kind}`}
-            rows={4}
-            maxLength={block.id === "message" ? 5000 : 200}
-            value={block.text}
-            onChange={(e) => changeBlock({ text: e.target.value })}
-          />
-          <div className="editor-field-row">
-            <div>
-              <label htmlFor={`text-size-${value.kind}`}>Text size</label>
-              <input
-                id={`text-size-${value.kind}`}
-                type="range"
-                min="12"
-                max="40"
-                value={block.size}
-                onChange={(e) => changeBlock({ size: Number(e.target.value) })}
-              />
-            </div>
-            <div>
-              <label htmlFor={`text-align-${value.kind}`}>Alignment</label>
-              <select
-                id={`text-align-${value.kind}`}
-                value={block.align}
-                onChange={(e) =>
-                  changeBlock({ align: e.target.value as DesignBlock["align"] })
-                }
-              >
-                <option value="left">Left</option>
-                <option value="center">Center</option>
-                <option value="right">Right</option>
-              </select>
-            </div>
-          </div>
-          <details className="editor-position">
-            <summary>Position, size & layers</summary>
-            <div
-              className="editor-nudges"
-              role="group"
-              aria-label="Move selected text"
-            >
-              {[
-                ["←", -1, 0, "Move text left"],
-                ["↑", 0, -1, "Move text up"],
-                ["↓", 0, 1, "Move text down"],
-                ["→", 1, 0, "Move text right"],
-              ].map(([label, x, y, title]) => (
-                <button
-                  type="button"
-                  className="secondary"
-                  key={String(title)}
-                  aria-label={String(title)}
-                  onClick={() =>
-                    changeBlock({
-                      x: Math.max(
-                        3,
-                        Math.min(97 - block.width, block.x + Number(x)),
-                      ),
-                      y: Math.max(
-                        3,
-                        Math.min(97 - block.height, block.y + Number(y)),
-                      ),
-                    })
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <label htmlFor={`layer-width-${value.kind}`}>Text width</label>
-            <input
-              id={`layer-width-${value.kind}`}
-              type="range"
-              min="30"
-              max={97 - block.x}
-              value={block.width}
-              onChange={(e) => changeBlock({ width: Number(e.target.value) })}
-            />
-            <label htmlFor={`layer-height-${value.kind}`}>
-              Text area height
-            </label>
-            <input
-              id={`layer-height-${value.kind}`}
-              type="range"
-              min="8"
-              max={Math.min(70, 97 - block.y)}
-              value={block.height}
-              onChange={(e) => changeBlock({ height: Number(e.target.value) })}
-            />
-            <div className="buttons">
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => reorder(-1)}
-              >
-                Send backward
-              </button>
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => reorder(1)}
-              >
-                Bring forward
-              </button>
-              <button
-                type="button"
-                className="text-link"
-                disabled={value.blocks.length <= 1 || block.id === "message"}
-                onClick={() => {
-                  commit({
-                    ...value,
-                    blocks: value.blocks.filter((b) => b.id !== block.id),
-                  });
-                  setSelected(value.blocks.find((b) => b.id !== block.id)!.id);
-                }}
-              >
-                Remove text
-              </button>
-            </div>
-          </details>
-          <button
-            type="button"
-            className="secondary full"
-            disabled={value.blocks.length >= 6}
-            onClick={() => {
-              const id = "text-" + crypto.randomUUID().slice(0, 8);
-              commit({
-                ...value,
-                blocks: [
-                  ...value.blocks,
-                  {
-                    id,
-                    label: "Extra text",
-                    text: "Your words here",
-                    x: 15,
-                    y: 42,
-                    width: 70,
-                    height: 12,
-                    size: 18,
-                    align: "center",
-                  },
-                ],
-              });
-              setSelected(id);
-            }}
-          >
-            + Add text
-          </button>
           {allowGif && value.gif && (
             <p className="small">
               The animation has its own space below the message. Move or resize
@@ -1050,6 +1045,26 @@ export function DesignEditor({
           )}
         </div>
       </div>
+      <nav className="design-bottom-tools" aria-label="Design tools">
+        {["Text", "Styles", "Animate"].map((name) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={toolsOpen && tool === name}
+            onClick={() => {
+              setTool(name);
+              setToolsOpen(!(toolsOpen && tool === name));
+            }}
+          >
+            {name}
+          </button>
+        ))}
+        {toolsOpen && (
+          <button type="button" onClick={() => setToolsOpen(false)}>
+            Done
+          </button>
+        )}
+      </nav>
     </section>
   );
 }

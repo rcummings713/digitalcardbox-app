@@ -1,3 +1,4 @@
+import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
 import { premiumEditions } from "../modules/cards/premium";
 import type { PremiumEdition } from "../modules/cards/premium";
@@ -179,7 +180,8 @@ function GuestJourney({
   step: string;
   authoritativeWindow?: string;
 }) {
-  const { data, setData, actions, notify, mode, busy } = useStore();
+  const { data, setData, actions, notify, mode, busy, configuration } =
+    useStore();
   const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
   const [error, setError] = useState("");
   const [premium, setPremium] = useState(false);
@@ -989,6 +991,75 @@ function GuestJourney({
           </section>
         </div>
       </>
+    );
+  if (step === "card")
+    return (
+      <form onSubmit={review} className="streamlined-guest">
+        {!draft.design ? (
+          <TemplateGallery
+            value={createDesign("card", event.type)}
+            onChoose={(design) =>
+              update({
+                design: {
+                  ...design,
+                  premiumEdition:
+                    configuration.billing.prices["premium-card"] <= 299
+                      ? "gilded"
+                      : undefined,
+                },
+                premiumEdition:
+                  configuration.billing.prices["premium-card"] <= 299
+                    ? "gilded"
+                    : undefined,
+                style: design.template,
+                note: design.blocks.find((b) => b.id === "message")?.text || "",
+                gif: undefined,
+              })
+            }
+          />
+        ) : (
+          <>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => update({ design: undefined })}
+            >
+              ← Templates
+            </button>
+            <DesignEditor
+              value={draft.design}
+              onChange={(design) =>
+                update({
+                  design,
+                  note:
+                    design.blocks.find((b) => b.id === "message")?.text || "",
+                })
+              }
+              artUrl={designArtworkUrl(draft.design, event.token)}
+              allowGif={false}
+            />
+            <label htmlFor="guest-name">Your name</label>
+            <input
+              id="guest-name"
+              required
+              value={draft.name}
+              onChange={(e) => update({ name: e.target.value })}
+            />
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={draft.consent}
+                onChange={(e) => update({ consent: e.target.checked })}
+              />
+              Include my card in the host’s event book.
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button className="primary" disabled={busy || preparing}>
+              Review my card
+            </button>
+          </>
+        )}
+      </form>
     );
   return (
     <>

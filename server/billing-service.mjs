@@ -31,7 +31,8 @@ export class BillingService {
     {
       enabled = false,
       priceIds = {},
-      allowEarlyBooks = false,
+      cardPriceMinor = 499,
+    allowEarlyBooks = false,
       paypal = {},
       ...providerOptions
     } = {},
@@ -46,6 +47,7 @@ export class BillingService {
     this.paypal = new PayPalProvider(paypal);
     this.enabled = enabled;
     this.priceIds = priceIds;
+    this.cardPriceMinor = cardPriceMinor;
     this.allowEarlyBooks = allowEarlyBooks;
   }
   premiumCardStatus(id) {
@@ -87,7 +89,7 @@ export class BillingService {
         { id: "paypal", label: "PayPal", processor: "paypal", configured: this.paypal.configured },
       ],
       earlyBookPreview: this.allowEarlyBooks,
-      prices,
+      prices: { ...prices, "premium-card": this.cardPriceMinor },
     };
   }
   assertAvailable(product) {
@@ -238,7 +240,7 @@ export class BillingService {
           product: input.product,
           cardId,
           snapshotId,
-          amount: prices[key],
+          amount: key === "premium-card" ? this.cardPriceMinor : prices[key],
           priceId: this.priceIds[key] || "",
         },
         input.requestKey,

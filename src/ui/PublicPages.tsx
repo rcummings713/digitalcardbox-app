@@ -21,7 +21,7 @@ export function Home() {
           <video controls playsInline preload="none" poster="/images/wedding-welcome.jpg" aria-label="Robert and Sasha’s wedding card box walkthrough">
             <source src="/images/wedding-walkthrough.mp4" type="video/mp4" />
           </video>
-          <figcaption>Scan the welcome sign, write a card and choose an optional gift.</figcaption>
+          <figcaption>Scan for the digital card box</figcaption>
         </figure>
       </div>
       <div className="occasion-paths">
@@ -203,8 +203,7 @@ export function Informational({ page }: { page: string }) {
             <h2>Keep the kind words.</h2>
             <div className="price">Free</div>
             <p>
-              Guest cards, a private CardVault and basic export. No contribution
-              cap and no gift required. Optional Signature finish: $4.99 before sending.
+              Your private CardVault and event QR code. Cards cost $2.99 each. Cash gifts are optional.
             </p>
             <Link className="primary" to="/send">
               Send a card & gift

@@ -129,7 +129,7 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.locator("main")).toContainText("Alex");
   await expect(page.locator(".workspace-reviewbar")).toContainText(
-    "Your workspace · alex@example.invalid",
+    "Account & settings",
   );
   await page.goto("/auth/callback?error=access_denied");
   await expect(page.getByRole("alert")).toContainText("cancelled");

@@ -23,11 +23,13 @@ export class ReviewApplication {
     repository,
     identity,
     {
+      paidCards = false,
       claimArtwork = (design) => {
         if (design?.artId) fail(422, "Choose artwork from the design studio.");
       },
     } = {},
   ) {
+    this.paidCards = paidCards;
     this.claimArtwork = claimArtwork;
     this.repo = repository;
     this.identity = identity;
@@ -329,7 +331,7 @@ export class ReviewApplication {
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
       const value = validateCard(input, flags);
-      if (value.design?.premiumEdition && !draftEdition)
+      if ((value.design?.premiumEdition || (this.paidCards && value.design)) && !draftEdition)
         fail(
           402,
           "Review the premium card checkout before sending, or choose the free collection.",

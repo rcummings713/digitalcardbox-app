@@ -220,8 +220,8 @@ export function PurchasePanel({
       <p>
         {card
           ? beforeSend
-            ? "Your selected edition is $4.99. Complete checkout, then return here and choose Send. Your card stays private until you send it. Free cards are always available."
-            : "Your Signature purchase is $4.99. Your original words remain available with your card."
+            ? "Complete checkout, then return here and choose Send. Your card stays private until you send it."
+            : "Your purchase stays with this card."
           : "Download a self-contained digital album with complete notes, retained artwork and animations, in editorial or collage style. Your basic CardVault and exports stay free. Physical printing and shipping are separate."}
       </p>
       <p className="purchase-test-label">
@@ -331,7 +331,7 @@ export function PurchasePanel({
               {busy
                 ? "Preparing your quote…"
                 : card
-                  ? "Review $4.99 premium card"
+                  ? "Review card purchase"
                   : "Review book purchase"}
             </button>
           )}
