@@ -216,7 +216,7 @@ export function EventBook({ event }: { event: Occasion }) {
           <p>
             {payToKeep
               ? `${count} cards · ${closed ? "Keepsake price" : "Estimated keepsake price"} $${price}. Download your cards and book after cards close.`
-              : `${entries.length} included entries · estimated book price $${price}.`}
+              : `${entries.length} cards · estimated $${price}.`}
           </p>
           {saveError && <p role="alert">{saveError}</p>}
           {!payToKeep && <div className="buttons">

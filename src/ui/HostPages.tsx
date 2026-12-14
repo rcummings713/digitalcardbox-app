@@ -513,11 +513,11 @@ function Overview({ event }: { event: Occasion }) {
       )}
       <div className="dashboard-split">
         <section className="panel">
-          
+
           <h2>Manage your card box</h2>
           <div className="action-list">
             <Link to={base + "/edit"}>
-              
+
               <div>
                 <strong>Perfect the details</strong>
                 <p className="audit-desktop">Edit event details</p>
@@ -525,7 +525,7 @@ function Overview({ event }: { event: Occasion }) {
 
             </Link>
             <Link to={base + "/share"}>
-              
+
               <div>
                 <strong>Invite your people</strong>
                 <p className="audit-desktop">Share your link</p>
@@ -533,7 +533,7 @@ function Overview({ event }: { event: Occasion }) {
 
             </Link>
             <Link to={base + "/book"}>
-              
+
               <div>
                 <strong>Open your event book</strong>
                 <p className="audit-desktop">View both layouts</p>
@@ -1237,7 +1237,7 @@ function DestinationForm({
           }}
         />
         <span>
-          Preview only: keep this fictional recipient inside the website.
+          Preview only for fictional recipients.
         </span>
       </label>
       <p className="small">
@@ -1328,7 +1328,7 @@ function EventSettings({ event }: { event: Occasion }) {
       </section>
       <h2>Optional external gifts</h2>
       <p>
-        Enable the services you use. Check transfers in your payment app.
+        Verify received gifts in your payment app.
       </p>
       {services.map((service) => (
         <DestinationForm
