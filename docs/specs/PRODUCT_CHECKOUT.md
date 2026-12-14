@@ -217,7 +217,7 @@ permissions on the sandbox key.
 
 ## Website audit preview pricing
 
-[ADR 0027](../adr/0027-dev-website-audit-and-keepsake-pricing.md) adds the
+[ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md) adds the
 preview-only `DCB_PAY_TO_KEEP` configuration. The existing event-book checkout
 and verified entitlement unlock Card Vault export and the keepsake book after
 cards close. The existing $15 / $30 / $79 tiers count visible, delivered cards.

@@ -168,7 +168,7 @@ standalone receipts remain separate. See [ADR 0026](../adr/0026-account-billing-
 
 ## Website audit DEV preview
 
-[ADR 0027](../adr/0027-dev-website-audit-and-keepsake-pricing.md) records the
+[ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md) records the
 owner’s approved preview policy. Each guest card and Personal Card costs $2.99
 before any configured promotion. Invitations and save-the-dates are free to send.
 Hosts open, publish and read their card box for free. Once cards close, they pay

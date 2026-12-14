@@ -129,7 +129,7 @@ for operator reconciliation rather than resetting their idempotency identity.
 
 ## Website audit preview checkout
 
-[ADR 0027](../adr/0027-dev-website-audit-and-keepsake-pricing.md) requires a
+[ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md) requires a
 verified active keepsake entitlement for every page of private export under
 `DCB_PAY_TO_KEEP`, in addition to host ownership, recent authentication, feature
 switches and the event cutoff. Host-only cards remain excluded from the book.

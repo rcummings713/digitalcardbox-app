@@ -1,4 +1,4 @@
-# ADR 0027 DEV website audit and keepsake pricing
+# ADR 0028 DEV website audit and keepsake pricing
 
 14 December 2026. Approved by the owner for the isolated website-audit DEV preview.
 

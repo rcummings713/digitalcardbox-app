@@ -499,10 +499,6 @@
   .streamlined-studio {
     padding-top: 0;
   }
-  .direct-page > .page-heading,
-  .direct-intro {
-    display: none;
-  }
 }
 @media (max-width: 359px) {
   .template-gallery {

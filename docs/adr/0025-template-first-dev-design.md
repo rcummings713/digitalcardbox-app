@@ -26,6 +26,6 @@ Actual Stripe checkout at the new price requires its sandbox price binding. Pers
 
 ## Website audit follow-up
 
-[ADR 0027](0027-dev-website-audit-and-keepsake-pricing.md) extends the $2.99
+[ADR 0028](0028-dev-website-audit-and-keepsake-pricing.md) extends the $2.99
 collection guard to legacy-shaped note submissions, updates the customer brand
 presentation and adds the separately enabled DEV keepsake export policy.

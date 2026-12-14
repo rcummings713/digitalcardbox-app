@@ -130,3 +130,11 @@ test("phone home and pricing introduce the offer within 50 visible words", async
     expect(words, route).toBeLessThanOrEqual(50);
   }
 });
+
+test("Personal Cards shows its name and price before editing on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/send");
+  await expect(page.getByRole("heading", { level: 1, name: "Send a personal card." })).toBeVisible();
+  await expect(page.locator(".direct-intro")).toBeVisible();
+  await expect(page.locator(".direct-intro")).toContainText("$2.99");
+});
