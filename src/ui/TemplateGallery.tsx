@@ -5,7 +5,7 @@ import type {
   DesignDocument,
   DesignVariant,
 } from "../modules/design/contracts";
-import { TemplateArt } from "./TemplateArt";
+import { DesignCanvas } from "./DesignEditor";
 
 export function TemplateGallery({
   value,
@@ -90,7 +90,7 @@ export function TemplateGallery({
         {choices.map((t) => (
           <button type="button" key={t.id} onClick={() => choose(t.id)}>
             <span className="template-thumbnail">
-              <TemplateArt id={t.id} />
+              <DesignCanvas value={createDesign(value.kind, value.occasion, t.id, value.variant)} />
             </span>
             <span>{t.name}</span>
           </button>
