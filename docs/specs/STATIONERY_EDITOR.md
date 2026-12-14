@@ -104,3 +104,26 @@ designs join the Studio collection (45 current designs). New arrivals filters
 them; earlier designs remain available. Photo, newspaper and split-panel text
 regions, editable monograms/milestones and GIF placement use the existing native
 document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provenance.
+
+## Event drafts and delivery
+
+Under **Design template**, save or duplicate named drafts for an invitation or
+save-the-date. Under **Invite & share**, choose the stationery type and select
+one saved design. Existing event stationery can be brought into the saved
+design list from the same selector. Select the updated revision when you edit
+a saved design you want to send. The guest's sent link preserves the design
+captured on that send.
+
+Add guests individually or upload a CSV with `name,email,phone`. Give phone
+numbers their international country code. Review the recipient list, choose
+email or text for each contact, and confirm that guests agreed to receive the
+message. Status shows test outbox, queued, accepted, delivered when confirmed,
+failed, cancelled or unknown. Each batch accepts up to 100 guests.
+
+DEV defaults to preview outboxes. Real email requires a verified Resend sender,
+`RESEND_API_KEY`, `DCB_INVITATION_EMAIL_FROM` and
+`DCB_INVITATION_EMAIL_MODE=resend`. Real SMS uses the approved Twilio Messaging
+Service, the existing inbound opt-out callback and `DCB_INVITATION_SMS_ENABLED=true`.
+Register the same public origin that the service signs and keep SMS enablement
+scoped to approved invitation traffic. Sent designs open in the browser using
+the private event link. See [ADR 0027](../adr/0027-event-stationery-delivery-and-saved-cards.md).

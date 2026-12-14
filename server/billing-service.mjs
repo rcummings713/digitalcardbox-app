@@ -240,7 +240,7 @@ export class BillingService {
         : [],
     };
   }
-  async accountPortal(app, session, actor) {
+  async ensureAccountCustomer(app, session, actor) {
     app.requireRecentAuthentication(session);
     if (!actor.hostId) fail(403, "Sign in to manage payment methods.");
     if (!this.enabled || !this.provider.configured)
@@ -284,7 +284,16 @@ export class BillingService {
     }
     // Recheck authentication after provider work, before issuing a private session.
     app.requireRecentAuthentication(session);
-    return { url: await this.provider.accountPortal(record.customer_id) };
+    return record.customer_id;
+  }
+  async accountPortal(app, session, actor) {
+    const customer = await this.ensureAccountCustomer(app, session, actor);
+    return {url: await this.provider.accountPortal(customer)};
+  }
+  async accountSetup(app, session, actor, requestKey) {
+    if (!/^[a-f0-9-]{36}$/.test(requestKey || "")) fail(422, "Refresh the payment method form before continuing.");
+    const customer = await this.ensureAccountCustomer(app, session, actor);
+    return {url: await this.provider.accountSetup(customer, requestKey)};
   }
   owned(actor, id) {
     const order = this.records.order(id);
@@ -497,7 +506,11 @@ export class BillingService {
             429,
             "Please contact the site owner before another checkout attempt.",
           );
-        attempt = this.records.newAttempt(id, provider);
+        const mappedCustomer = provider === "stripe" && actor.hostId
+          ? this.accountCustomer(actor)?.customer_id : null;
+        const customer = order.customer_id && order.customer_id !== mappedCustomer
+          ? null : mappedCustomer;
+        attempt = this.records.newAttempt(id, provider, customer ?? null);
       }
       if (
         attempt.state === "creating" &&
@@ -516,10 +529,7 @@ export class BillingService {
         order: this.view(order),
         url: this.repo.decrypt(attempt.checkout_ciphertext),
       };
-    const customer =
-      provider === "stripe" && actor.hostId
-        ? this.accountCustomer(actor)?.customer_id
-        : null;
+    const customer = attempt.host_customer_id;
     const result = await processor.create(
       customer ? { ...order, hostCustomerId: customer } : order,
       attempt,
@@ -547,6 +557,7 @@ export class BillingService {
       (attempt.provider || "stripe") !== "stripe" ||
       value.livemode !== this.provider.liveMode ||
       value.mode !== "payment" ||
+      (attempt.host_customer_id && value.customer !== attempt.host_customer_id) ||
       value.client_reference_id !== order.id ||
       value.metadata?.dcb_order_id !== order.id ||
       value.metadata?.dcb_attempt_id !== attempt.id ||
@@ -664,6 +675,8 @@ export class BillingService {
     )
       return { received: true, repeated: true };
     const object = event.data.object;
+    if (event.type.startsWith("checkout.session.") && object.mode === "setup" &&
+        object.metadata?.dcb_account_payment_setup === "1") return {received:true,setup:true};
     let attempt,
       order,
       value,

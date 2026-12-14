@@ -1046,24 +1046,29 @@ export function DesignEditor({
         </div>
       </div>
       <nav className="design-bottom-tools" aria-label="Design tools">
-        {["Text", "Styles", "Animate"].map((name) => (
-          <button
-            type="button"
-            key={name}
-            aria-pressed={toolsOpen && tool === name}
-            onClick={() => {
-              setTool(name);
-              setToolsOpen(!(toolsOpen && tool === name));
-            }}
-          >
-            {name}
-          </button>
-        ))}
-        {toolsOpen && (
-          <button type="button" onClick={() => setToolsOpen(false)}>
-            Done
-          </button>
-        )}
+        <span className="design-dock-label">Design tools</span>
+        <div className="design-dock-options">
+          {[
+            {name:"Text",symbol:"Aa"},
+            {name:"Styles",symbol:"◒"},
+            {name:"Animate",symbol:"✦"},
+          ].map(({name,symbol}) => (
+            <button
+              type="button"
+              key={name}
+              aria-pressed={toolsOpen && tool === name}
+              aria-controls={`editor-tools-${value.kind}`}
+              onClick={() => {
+                setTool(name);
+                setToolsOpen(!(toolsOpen && tool === name));
+              }}
+            >
+              <span className="design-tool-symbol" aria-hidden="true">{symbol}</span>
+              <span>{name}</span>
+            </button>
+          ))}
+          {toolsOpen && <button type="button" className="design-tool-done" onClick={() => setToolsOpen(false)}>Done <span aria-hidden="true">✓</span></button>}
+        </div>
       </nav>
     </section>
   );

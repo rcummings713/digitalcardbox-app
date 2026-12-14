@@ -216,7 +216,7 @@ export class StripeProvider {
         "price_mismatch",
       );
     let customer = order.hostCustomerId;
-    if (order.directContact) {
+    if (order.directContact && !customer) {
       const value = await this.api(
         "customers",
         {
@@ -323,6 +323,24 @@ export class StripeProvider {
         expYear: card.exp_year,
       };
     });
+  }
+  async accountSetup(customer, requestKey) {
+    const value = await this.api("checkout/sessions", {
+      mode: "setup", customer, currency:"usd",
+      billing_address_collection: "required",
+      "payment_method_data[allow_redisplay]": "always",
+      "metadata[dcb_account_payment_setup]": "1",
+      "managed_payments[enabled]": "false",
+      "allowed_payment_method_types[0]": "card",
+      "setup_intent_data[metadata][dcb_account_setup]": requestKey,
+      success_url: this.origin + "/workspace/account?payment_method=return",
+      cancel_url: this.origin + "/workspace/account?payment_method=canceled",
+    }, "dcb-save-card-" + customer + "-" + requestKey);
+    if (value.customer !== customer || value.mode !== "setup" || value.livemode !== this.liveMode || !this.validSessionId(value.id))
+      fail(502, "Stripe did not confirm the secure payment method form.");
+    checkoutUrl(value.url, this.liveMode);
+    if(new URL(value.url).pathname.split("/").pop() !== value.id) fail(502,"Stripe returned a mismatched setup link.");
+    return value.url;
   }
   async accountPortal(customer) {
     const value = await this.api(

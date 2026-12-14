@@ -116,3 +116,10 @@ matching, minimal masked responses, stable interrupted-creation retries and
 stale reservation refusal. Run retained-data migrations on both adapters. Actual
 Stripe portal configuration and hosted add/update acceptance remain separate
 from fixtures. See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).
+
+Verify event stationery on DEV by saving two designs in an owned card box,
+selecting one, and sending through the labeled outbox to one manual guest and
+one CSV guest. Exercise both channels, retry deduplication, private draft and
+history access, and the sent snapshot after the template is edited. Check
+closed, paused and revoked link handling. Verify saved-card setup in the Stripe
+sandbox separately, including choosing that card on an unpaid hosted checkout.

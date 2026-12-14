@@ -1,3 +1,8 @@
+import {
+  getStationery,
+  postStationery,
+  type SavedDesign,
+} from "./EventStationery";
 import { useEffect, useState } from "react";
 import { createDesign } from "../modules/design/contracts";
 import type {
@@ -21,10 +26,29 @@ export function DesignStudio({
   event?: Occasion;
   variant?: DesignVariant;
 }) {
-  const { actions, busy, account, notify } = useStore();
+  const { actions, busy, account, notify, mode } = useStore();
   const [selectedVariant, setVariant] = useState(variant);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState<SavedDesign[]>([]);
+  const [draft, setDraft] = useState<SavedDesign>();
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const privateDrafts = !!event && mode === "server";
+  useEffect(() => {
+    if (!event || !privateDrafts) return;
+    let active = true;
+    getStationery(event.id)
+      .then((data) => {
+        if (active) setSaved(data.designs);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [event?.id, privateDrafts]);
   const [value, setValue] = useState<DesignDocument>(
     () =>
       (variant ? event?.saveTheDate : event?.invitation) ||
@@ -46,6 +70,32 @@ export function DesignStudio({
   }, [value, event]);
   async function save() {
     if (!event) return;
+    if (privateDrafts) {
+      setSaving(true);
+      setError("");
+      try {
+        await postStationery(event.id, "", {
+          ...(draft ? { id: draft.id, revision: draft.revision } : {}),
+          kind: selectedVariant || "invitation",
+          name:
+            name.trim() ||
+            (selectedVariant ? "Save the date" : "Invitation") +
+              " " +
+              (saved.length + 1),
+          design: value,
+        });
+        setSaved((await getStationery(event.id)).designs);
+        setEditing(false);
+        setDraft(undefined);
+        setName("");
+        notify("Design saved. Select it in Invite & share when you’re ready.");
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     if (
       await actions.updateEvent(
         event.id,
@@ -59,30 +109,91 @@ export function DesignStudio({
   return (
     <div className="studio-page streamlined-studio">
       {!editing ? (
-        <TemplateGallery
-          value={value}
-          onChoose={(next) => {
-            setValue(next);
-            setEditing(true);
-          }}
-          onVariant={
-            kind === "invitation"
-              ? (next) => {
-                  setVariant(next);
-                  setValue(
-                    (next ? event?.saveTheDate : event?.invitation) ||
-                      readDesignDraft(kind, next) ||
-                      createDesign(
-                        kind,
-                        event?.type || "Wedding",
-                        "studio-rosewater-v1",
-                        next,
-                      ),
-                  );
-                }
-              : undefined
-          }
-        />
+        <>
+          {privateDrafts && (
+            <section className="stationery-saved">
+              <div className="section-heading">
+                <h2>Saved designs</h2>
+                <Link
+                  className="text-link"
+                  to={`/workspace/events/${event.id}/share`}
+                >
+                  Invite &amp; share ↗
+                </Link>
+              </div>
+              {saved.filter(
+                (item) => item.kind === (selectedVariant || "invitation"),
+              ).length ? (
+                <ul>
+                  {saved
+                    .filter(
+                      (item) => item.kind === (selectedVariant || "invitation"),
+                    )
+                    .map((item) => (
+                      <li key={item.id}>
+                        <strong>{item.name}</strong>
+                        <div>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              setDraft(item);
+                              setName(item.name);
+                              setValue(item.design);
+                              setEditing(true);
+                            }}
+                          >
+                            Edit <span className="sr-only">{item.name}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="text-link"
+                            onClick={() => {
+                              setDraft(undefined);
+                              setName(item.name + " copy");
+                              setValue(item.design);
+                              setEditing(true);
+                            }}
+                          >
+                            Duplicate{" "}
+                            <span className="sr-only">{item.name}</span>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p>Choose a template below to save your first design.</p>
+              )}
+            </section>
+          )}
+          <TemplateGallery
+            value={value}
+            onChoose={(next) => {
+              setDraft(undefined);
+              setName("");
+              setValue(next);
+              setEditing(true);
+            }}
+            onVariant={
+              kind === "invitation"
+                ? (next) => {
+                    setVariant(next);
+                    setValue(
+                      (next ? event?.saveTheDate : event?.invitation) ||
+                        readDesignDraft(kind, next) ||
+                        createDesign(
+                          kind,
+                          event?.type || "Wedding",
+                          "studio-rosewater-v1",
+                          next,
+                        ),
+                    );
+                  }
+                : undefined
+            }
+          />
+        </>
       ) : (
         <>
           <button
@@ -99,13 +210,28 @@ export function DesignStudio({
             allowGif={false}
           />
           {event ? (
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => void save()}
-            >
-              Save design
-            </button>
+            <div className="stationery-save">
+              {privateDrafts && (
+                <label>
+                  Design name
+                  <input
+                    value={name}
+                    maxLength={80}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={
+                      selectedVariant ? "Save the date" : "Invitation"
+                    }
+                  />
+                </label>
+              )}
+              <button
+                className="primary"
+                disabled={busy || saving}
+                onClick={() => void save()}
+              >
+                {saving ? "Saving…" : "Save design"}
+              </button>
+            </div>
           ) : kind === "card" ? (
             <Link className="primary" to="/send?from=studio">
               Continue to delivery

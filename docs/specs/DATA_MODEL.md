@@ -250,3 +250,12 @@ not a second identity or financial-credential store. History uses existing
 orders/items plus `(buyer_host_id, created_at, id)` index; no duplicated ledger.
 See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md). Existing account
 retention/access policy applies; production erasure/recovery gates remain open.
+
+## Event stationery delivery
+
+SQLite 014 and PostgreSQL 007 store saved designs by event and type, a selected
+design revision per event/type, an immutable design snapshot per batch, and one
+encrypted contact/payload per destination and channel. Composite foreign keys
+prevent cross-event references. Batch request keys and destination hashes
+deduplicate retries. The same migrations retain the host Stripe customer used
+for each new checkout attempt. See [ADR 0027](../adr/0027-event-stationery-delivery-and-saved-cards.md).

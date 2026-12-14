@@ -37,6 +37,7 @@ export class SqliteReviewRepository extends ReviewRepository {
       "011-direct-payment-methods.sql",
       "012-card-collection-pricing.sql",
       "013-account-billing.sql",
+      "014-invitation-delivery.sql",
     ].map((name) => ({
       version: Number(name.slice(0, 3)),
       sql: readFileSync(

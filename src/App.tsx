@@ -1,3 +1,4 @@
+import { ReceivedStationery } from "./ui/EventStationery";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { DirectSendPage, DirectRecipient } from "./ui/DirectCards";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
@@ -64,6 +65,10 @@ function Shell() {
   else if (path === "/send") content = <DirectSendPage />;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
+  else if (parts[0] === "g" && parts[2] === "stationery" && parts[3])
+    content = (
+      <ReceivedStationery key={route} token={parts[1]} delivery={parts[3]} />
+    );
   else if (guest)
     content = <GuestPage token={parts[1] || ""} step={parts[2] || "landing"} />;
   else if (path === "/auth/sign-in")
@@ -217,23 +222,38 @@ function Shell() {
         )}
       </div>
       {parts[0] !== "card" && (
-        <footer className="site-footer">
-          <Link to="/" className="footer-wordmark">
-            <Logo compact />
-          </Link>
-          <p>For the people. For the words. For the memories.</p>
-          <nav aria-label="Footer navigation">
-            <Link to="/pricing">Pricing</Link>
-            <Link to="/about">About</Link>
-            <Link to="/contact">Contact</Link>
-            <Link to="/feedback">Feedback</Link>
-            <Link to="/privacy">Privacy</Link>
-            <Link to="/terms">Terms</Link>
-            <Link to="/accessibility">Accessibility</Link>
-            <InstagramLink />
-          </nav>
+        <footer className="site-footer footer-redesign">
+          <div className="footer-layout">
+            <Link
+              to="/"
+              className="footer-wordmark"
+              aria-label="TheDigitalCardBox home"
+            >
+              <Logo compact />
+            </Link>
+            <nav aria-label="Footer navigation">
+              <div>
+                <strong>Explore</strong>
+                <Link to="/how-it-works">How it works</Link>
+                <Link to="/pricing">Pricing</Link>
+                <Link to="/about">About</Link>
+              </div>
+              <div>
+                <strong>Support</strong>
+                <Link to="/contact">Contact</Link>
+                <Link to="/feedback">Feedback</Link>
+                <Link to="/accessibility">Accessibility</Link>
+              </div>
+              <div>
+                <strong>Information</strong>
+                <Link to="/privacy">Privacy</Link>
+                <Link to="/terms">Terms</Link>
+                <InstagramLink />
+              </div>
+            </nav>
+          </div>
           <p className="copyright">
-            © {new Date().getFullYear()} TheDigitalCardBox. All rights reserved.
+            © {new Date().getFullYear()} TheDigitalCardBox
           </p>
         </footer>
       )}

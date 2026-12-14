@@ -1,3 +1,4 @@
+import { EventStationery } from "./EventStationery";
 import { AccountBilling } from "./AccountBilling";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
@@ -522,6 +523,7 @@ function Share({ event }: { event: Occasion }) {
         eyebrow="Invite & share"
         title="A little invitation. A lot of love."
       />
+      <EventStationery key={event.id} event={event} />
       <section className="panel">
         <h2>Your guests start here.</h2>
         <Link

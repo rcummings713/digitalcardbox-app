@@ -26,15 +26,16 @@ class DirectBillingRecords {
       id,
     );
   }
-  newAttempt(id, provider = "stripe") {
+  newAttempt(id, provider = "stripe", customer = null) {
     const now = this.repo.now();
     this.repo.run(
-      "INSERT INTO billing_direct_attempts(id,order_id,state,created_at,updated_at,provider) VALUES(?,?,'creating',?,?,?)",
+      "INSERT INTO billing_direct_attempts(id,order_id,state,created_at,updated_at,provider,host_customer_id) VALUES(?,?,'creating',?,?,?,?)",
       randomUUID(),
       id,
       now,
       now,
       provider,
+      customer,
     );
     return this.attempt(id);
   }

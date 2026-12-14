@@ -204,3 +204,13 @@ repair that reference through the reviewed database operations process. Do not
 reset the reservation or create a new customer blindly. Provider session URLs
 are private temporary capabilities; do not log or persist them as history.
 See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).
+
+## Adding a payment method
+
+In Account & preferences, **Add payment method** opens Stripe Checkout in setup
+mode. It saves the card on the account's Stripe customer for selection the next
+time that customer checks out. A signed-in standalone card sender can use their
+saved card after the existing sender verification. Anonymous checkout still
+uses its private purchase session. The Stripe preview needs its own sandbox
+runtime bindings. Card setup requires customer creation and Checkout Session
+permissions on the sandbox key.

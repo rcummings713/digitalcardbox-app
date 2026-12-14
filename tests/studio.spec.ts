@@ -82,7 +82,46 @@ test("invitation category filter stays inside the host event", async ({
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible())
     await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Save design", exact: true }).click();
-  await expect(page).toHaveURL(/test-baby-shower\/share$/);
+  await expect(page.getByRole("heading",{name:"Saved designs"})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Edit Save the date/})).toBeVisible();
   await page.getByRole("link", { name: "Card boxes", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
+});
+
+test("hosts can choose one saved version and review individual and CSV recipients", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/workspace");
+  await page.getByLabel("Email address",{exact:true}).fill("host@digitalcardbox.test");
+  await page.getByLabel("Password",{exact:true}).fill("CardBoxReview!2026");
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await expect(page.getByRole("heading",{level:1})).toContainText("A little hello");
+  await page.goto("/workspace/events/test-baby-shower/invitation");
+  for(const title of ["Garden version","Modern version"]) {
+    await page.getByRole("button",{name:"Create blank",exact:true}).click();
+    await page.getByLabel("Design name",{exact:true}).fill(title);
+    const tools=page.getByRole("navigation",{name:"Design tools"});
+    await tools.getByRole("button",{name:"Styles",exact:true}).click();
+    await expect(tools.getByRole("button",{name:"Styles",exact:true})).toHaveAttribute("aria-pressed","true");
+    await tools.getByRole("button",{name:"Done",exact:true}).click();
+    await page.getByRole("button",{name:"Save design",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
+  }
+  await page.getByRole("link",{name:"Invite & share ↗",exact:true}).click();
+  await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
+  await page.getByRole("button",{name:"Use this design",exact:true}).click();
+  const section=page.locator(".stationery-delivery");
+  await section.getByLabel("Name (optional)",{exact:true}).fill("Alex");
+  await section.getByLabel("Phone",{exact:true}).fill("+14155550123");
+  await section.getByRole("button",{name:"Add guest",exact:true}).click();
+  await section.getByLabel("Upload guest CSV",{exact:true}).setInputFiles({
+    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\n'),
+  });
+  await section.getByRole("button",{name:"Review recipients",exact:true}).click();
+  await expect(section.getByText("Review 2 guests for",{exact:false})).toBeVisible();
+  await section.getByRole("checkbox",{name:"These guests agreed to receive this event message."}).check();
+  await section.getByRole("button",{name:"Send invitations",exact:true}).click();
+  await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(3);
+  await section.getByRole("link",{name:"Open the sent design ↗",exact:true}).click();
+  await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

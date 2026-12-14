@@ -1,3 +1,4 @@
+import { invitationOptions } from "./invitation-service.mjs";
 import { smsOptions } from "./sms-provider.mjs";
 import { AuthService, authOptions } from "./auth-service.mjs";
 import { BillingService } from "./billing-service.mjs";
@@ -24,6 +25,11 @@ const server = createApiServer(repo, {
       ...smsOptions(process.env),
       publicOrigin:
         process.env.DCB_SMS_PUBLIC_ORIGIN || "http://localhost:5173",
+    },
+    invitationOptions: invitationOptions(process.env),
+    registerInvitations: (flush) => {
+      const timer = setInterval(() => { void flush().catch(() => {}); }, 2000);
+      timer.unref();
     },
     auth: new AuthService(repo, {
       ...authOptions(process.env),

@@ -253,3 +253,33 @@ test("host Checkout reuses a mapped customer and offers explicit opt-in card sav
   );
   assert.equal(params.get("payment_intent_data[setup_future_usage]"), null);
 });
+
+test("add payment method uses account-owned Stripe setup checkout without an order or charge", async t => {
+  const stripe = stripeFixture();
+  let params, key, owner;
+  const fetcher=async (url,init)=>{
+    const path=new URL(url).pathname;
+    if(path.endsWith("/customers")) return Response.json({id:"cus_setupfixture",livemode:false});
+    if(path.endsWith("/checkout/sessions")) {
+      params=new URLSearchParams(init.body);
+      key=init.headers["Idempotency-Key"];
+      return Response.json({id:"cs_test_setupfixture",customer:owner||params.get("customer"),livemode:false,mode:"setup",url:"https://checkout.stripe.com/c/pay/cs_test_setupfixture"});
+    }
+    return stripe.fetcher(url,init);
+  };
+  const f=await setup(t,{billingOptions:{...stripe.options,fetcher}});
+  await f.host.login();
+  const url="/api/billing/account/setup", requestKey=randomUUID();
+  assert.equal((await f.other.call(url,"POST",{requestKey})).status,401);
+  assert.equal((await f.host.call(url,"POST",{requestKey,customer:"cus_other"})).status,422);
+  const result=await f.host.call(url,"POST",{requestKey});
+  assert.equal(result.status,200,JSON.stringify(result.data));
+  assert.equal(params.get("mode"),"setup");
+  assert.equal(params.get("customer"),"cus_setupfixture");
+  assert.equal(params.get("payment_method_data[allow_redisplay]"),"always");
+  assert.equal(params.get("line_items[0][price]"),null);
+  assert.match(key,/^dcb-save-card-/);
+  assert.equal(f.repo.one("SELECT count(*) n FROM billing_orders").n,0);
+  owner="cus_wrongcustomer";
+  assert.equal((await f.host.call(url,"POST",{requestKey:randomUUID()})).status,502);
+});

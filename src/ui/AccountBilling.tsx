@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { request, type SessionResponse } from "./api";
 import { useStore } from "./state";
 import { Link } from "./shared";
@@ -70,6 +70,35 @@ export function AccountBilling() {
       setBusy(false);
     }
   }
+  const setupRequest = useRef(crypto.randomUUID());
+  async function addPaymentMethod() {
+    setBusy(true);
+    setCardError("");
+    try {
+      const session = await request<SessionResponse>("/api/session");
+      const value = await request<{ url: string }>(
+        "/api/billing/account/setup",
+        {
+          method: "POST",
+          body: JSON.stringify({ requestKey: setupRequest.current }),
+        },
+        session.csrfToken,
+      );
+      const url = new URL(value.url);
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !== "checkout.stripe.com" ||
+        url.username ||
+        url.password ||
+        url.port
+      )
+        throw new Error("A secure payment form could not be opened.");
+      location.assign(url.href);
+    } catch (e) {
+      setCardError((e as Error).message);
+      setBusy(false);
+    }
+  }
   async function manage() {
     setBusy(true);
     setCardError("");
@@ -129,7 +158,8 @@ export function AccountBilling() {
           </div>
         </div>
         <p>
-          Keep a credit or debit card ready for your next card or keepsake book.
+          Add a credit or debit card, then select it on Stripe’s secure checkout
+          for your next card or keepsake book.
         </p>
         {history?.testMode && (
           <p className="purchase-test-label">
@@ -163,7 +193,14 @@ export function AccountBilling() {
               <p className="account-empty">No saved payment methods yet.</p>
             )}
             <div className="buttons">
-              <button className="primary" disabled={busy} onClick={manage}>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={addPaymentMethod}
+              >
+                Add payment method ↗
+              </button>
+              <button className="secondary" disabled={busy} onClick={manage}>
                 {busy ? "Please wait…" : "Manage payment methods ↗"}
               </button>
               <button className="secondary" disabled={busy} onClick={showCards}>
@@ -176,6 +213,12 @@ export function AccountBilling() {
             {history
               ? "Secure payment management is unavailable right now."
               : "Payment methods will appear here when secure billing is available."}
+          </p>
+        )}
+        {new URLSearchParams(location.search).get("payment_method") ===
+          "return" && (
+          <p role="status">
+            Select View saved cards to check your payment methods.
           </p>
         )}
         {cardError && <p role="alert">{cardError}</p>}

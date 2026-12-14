@@ -255,6 +255,12 @@ export class StudioService {
     if (!row) fail(404, "Design artwork not found.");
     return row;
   }
+  stationeryArtwork(eventId,id) {
+    if (!id) fail(404,"Artwork is unavailable.");
+    const row = this.repo.one("SELECT * FROM studio_jobs WHERE id=? AND event_id=? AND kind='invitation' AND guest_id IS NULL AND state='approved'", id,eventId);
+    if (!row) fail(404,"Artwork is unavailable.");
+    return row;
+  }
   guestImage(app, token, guestCookie, id) {
     const { event, session } = app.guestSession(token, guestCookie);
     const row = this.repo.one(

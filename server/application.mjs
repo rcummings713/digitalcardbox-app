@@ -161,46 +161,47 @@ export class ReviewApplication {
     });
   }
   updateEvent(session, id, input, expected, studioToken) {
-    return this.repo.transaction(() => {
-      const row = this.ownedEvent(session, id);
-      this.revision(row, expected);
-      const current = {
-        ...row,
-        bookLayout: row.book_layout,
-        invitation: row.invitation_json
-          ? JSON.parse(row.invitation_json)
-          : null,
-        saveTheDate: row.save_the_date_json
-          ? JSON.parse(row.save_the_date_json)
-          : null,
-      };
-      const value = validateEvent(input, current, this.repo.clock());
-      if (value.status === "published" && row.status !== "published")
-        this.requireRecentAuthentication(session);
-      if (
-        value.invitation?.gif &&
-        value.invitation.gif !== current.invitation?.gif &&
-        !this.repo.flags().gifs
-      )
-        fail(
-          409,
-          "GIF selection is paused. Remove the animation before saving.",
-        );
-      if (
-        value.saveTheDate?.gif &&
-        value.saveTheDate.gif !== current.saveTheDate?.gif &&
-        !this.repo.flags().gifs
-      )
-        fail(
-          409,
-          "GIF selection is paused. Remove the animation before saving.",
-        );
-      this.claimArtwork(value.invitation, { eventId: id }, studioToken);
-      this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);
-      this.repo.updateEvent(id, value);
-      this.repo.audit(session.host.id, "Card box settings updated.", id);
-      return this.repo.event(this.repo.ownedEvent(session.host.id, id));
-    });
+    return this.repo.transaction(() => this.updateEventInTransaction(session, id, input, expected, studioToken));
+  }
+  updateEventInTransaction(session, id, input, expected, studioToken) {
+    const row = this.ownedEvent(session, id);
+    this.revision(row, expected);
+    const current = {
+      ...row,
+      bookLayout: row.book_layout,
+      invitation: row.invitation_json
+        ? JSON.parse(row.invitation_json)
+        : null,
+      saveTheDate: row.save_the_date_json
+        ? JSON.parse(row.save_the_date_json)
+        : null,
+    };
+    const value = validateEvent(input, current, this.repo.clock());
+    if (value.status === "published" && row.status !== "published")
+      this.requireRecentAuthentication(session);
+    if (
+      value.invitation?.gif &&
+      value.invitation.gif !== current.invitation?.gif &&
+      !this.repo.flags().gifs
+    )
+      fail(
+        409,
+        "GIF selection is paused. Remove the animation before saving.",
+      );
+    if (
+      value.saveTheDate?.gif &&
+      value.saveTheDate.gif !== current.saveTheDate?.gif &&
+      !this.repo.flags().gifs
+    )
+      fail(
+        409,
+        "GIF selection is paused. Remove the animation before saving.",
+      );
+    this.claimArtwork(value.invitation, { eventId: id }, studioToken);
+    this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);
+    this.repo.updateEvent(id, value);
+    this.repo.audit(session.host.id, "Card box settings updated.", id);
+    return this.repo.event(this.repo.ownedEvent(session.host.id, id));
   }
   rotateLink(session, id, expected) {
     return this.repo.transaction(() => {

@@ -1,7 +1,8 @@
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
-import { directHttp } from "./direct-http.mjs";
+import { directHttp, providerForm } from "./direct-http.mjs";
 import { CardDraftService } from "./card-drafts.mjs";
+import { InvitationService } from "./invitation-service.mjs";
 import { VaultService } from "./vault-service.mjs";
 import { AuthService } from "./auth-service.mjs";
 import { authHttp } from "./auth-http.mjs";
@@ -26,7 +27,7 @@ function cookies(request) {
 function cookie(name, value, path, secure, maxAge = 28800) {
   return `${name}=${value}; Path=${path}; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
 }
-async function body(request) {
+async function body(request, maxBytes = 32768) {
   if (
     !/^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")
   )
@@ -35,7 +36,7 @@ async function body(request) {
   let length = 0;
   for await (const chunk of request) {
     length += chunk.length;
-    if (length > 32768) fail(413, "This request is too large.");
+    if (length > maxBytes) fail(413, "This request is too large.");
     chunks.push(chunk);
   }
   try {
@@ -107,6 +108,13 @@ export function createApiHandler(
     billing.premiumCardStatus(id),
   );
   const vault = new VaultService(repository);
+  const invitations = new InvitationService(repository, {
+    emailMode: production ? "off" : "outbox",
+    ...services.invitationOptions,
+    sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
+    wake: services.invitationWake,
+  });
+  services.registerInvitations?.(() => invitations.flush(direct));
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
@@ -161,7 +169,7 @@ export function createApiHandler(
           "/api/direct/sms/status",
           "/api/direct/sms/inbound",
         ].includes(path) &&
-        !/^\/api\/direct\/sms\/status\/[a-f0-9-]{36}$/.test(path)
+        !/^\/api\/(?:direct|stationery)\/sms\/status\/[a-f0-9-]{36}$/.test(path)
       ) {
         const origin = request.headers.origin;
         const selfOrigin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
@@ -180,7 +188,7 @@ export function createApiHandler(
       const session =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/")
+          : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       const requireCsrf = () => {
@@ -241,6 +249,27 @@ export function createApiHandler(
         })
       )
         return;
+      if (/^\/api\/stationery\/sms\/status\/[a-f0-9-]{36}$/.test(path)) {
+        if (method !== "POST") fail(405, "Use POST for delivery status.");
+        return send(200,invitations.smsStatus(path, await providerForm(request), request.headers["x-twilio-signature"]));
+      }
+      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);
+      if (stationery) {
+        const [, eventId, operation] = stationery;
+        if (read && !operation) return send(200, invitations.list(app, session, eventId));
+        if (method !== "POST") fail(405, "Use POST to update stationery.");
+        requireCsrf();
+        const input = await body(request, operation === "send" ? 65536 : 32768);
+        if (operation === "select") return send(200, invitations.select(app, session, eventId, input, jar.dcb_studio));
+        if (operation === "send") {
+          throttle("stationery:" + session.host.id, 10);
+          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin);
+          if (services.invitationWake) await invitations.wake(1000);
+          else await invitations.flush(direct);
+          return send(result.repeated ? 200 : 202, result);
+        }
+        return send(200, invitations.save(app, session, eventId, input, jar.dcb_studio));
+      }
       const purchase = await billingHttp({
         billing,
         directBilling: direct.billing,
@@ -264,6 +293,13 @@ export function createApiHandler(
         );
         response.end(bytes);
       };
+      const delivered = path.match(/^\/api\/invitations\/([a-zA-Z0-9_-]{20,100})\/stationery\/([a-f0-9-]{36})(\/artwork)?$/);
+      if (delivered && read) {
+        const result = invitations.delivered(delivered[1], delivered[2]);
+        if(delivered[3]) return await sendImage(studio.stationeryArtwork(result.eventId,result.design.artId));
+        return send(200,{design:result.design,title:result.title});
+      }
+
       if (path === "/api/studio/session" && read) {
         throttle(`studio:${request.socket.remoteAddress}`, 20);
         const value = studio.session(

@@ -173,14 +173,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "007-failing.sql"),
+    join(directory, "008-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -203,7 +203,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "6",
+    "7",
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -268,7 +268,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "6",
+    "7",
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
@@ -623,4 +623,20 @@ test("PostgreSQL account billing persists one customer reference and scopes hist
     [],
   );
   assert.equal((await f.other.call("/api/billing/account")).status, 401);
+});
+
+test("PostgreSQL stores and serves the selected stationery send snapshot", async (t) => {
+  const f = await ready(t);
+  const path = "/api/host/events/" + f.event.id + "/stationery";
+  const design = createDesign("invitation", f.event.type);
+  const saved = await f.host.call(path, "POST", {name:"Garden invitation",kind:"invitation",design});
+  assert.equal(saved.status,200,JSON.stringify(saved.data));
+  const chosen = await f.host.call(path+"/select","POST",{designId:saved.data.id,designRevision:1,eventRevision:f.event.revision});
+  assert.equal(chosen.status,200,JSON.stringify(chosen.data));
+  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
+  assert.equal(queued.status,202,JSON.stringify(queued.data));
+  assert.equal((await f.host.call(path)).data.messages[0].state,"test-queued");
+  const delivery = await f.guest.call(f.path+"/stationery/"+queued.data.batchId);
+  assert.equal(delivery.status,200,JSON.stringify(delivery.data));
+  assert.equal(delivery.data.design.template,design.template);
 });

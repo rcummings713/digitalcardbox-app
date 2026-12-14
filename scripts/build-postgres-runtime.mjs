@@ -26,6 +26,7 @@ const models = {
   direct: ["DirectService"],
   media: ["MediaService"],
   studio: ["StudioService"],
+  invitations: ["InvitationService"],
   auth: ["AuthService"],
   vault: ["VaultService"],
   cardDrafts: ["CardDraftService"],
