@@ -128,9 +128,9 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.locator("main")).toContainText("Alex");
-  await expect(page.locator(".workspace-reviewbar")).toContainText(
-    "Account & settings",
-  );
+  await page.getByRole("button", { name: "Account menu for Alex" }).click();
+  await expect(page.getByRole("navigation", { name: "Your account" }).getByRole("link", { name: "Account & settings" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/auth/callback?error=access_denied");
   await expect(page.getByRole("alert")).toContainText("cancelled");
   expect(new URL(page.url()).search).toBe("");
@@ -285,3 +285,98 @@ for (const provider of ["google", "apple"] as const) {
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("browser-fixture-code");
   });
 }
+
+test("profile menu replaces the bottom toolbar and account billing fits mobile and desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+  await page
+    .getByLabel("Email address", { exact: true })
+    .fill("host@digitalcardbox.test");
+  await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const trigger = page.getByRole("button", { name: /Account menu for/ });
+  await expect(trigger).toBeVisible();
+  await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
+  await trigger.click();
+  const menu = page.getByRole("navigation", { name: "Your account" });
+  for (const name of [
+    "My card boxes",
+    "Account & settings",
+    "Help",
+    "Feedback",
+  ])
+    await expect(menu.getByRole("link", { name })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(menu).toHaveCount(0);
+  await trigger.click();
+  await menu.getByRole("link", { name: "Account & settings" }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Payment methods", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Transaction history", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("No purchases yet", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Secure payment management is unavailable right now.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await trigger.click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    if (width !== 320)
+      await page.screenshot({
+        path: test.info().outputPath(`account-${width}.png`),
+        fullPage: true,
+      });
+  }
+  await page.route("**/api/billing/account", (route) =>
+    route.fulfill({
+      json: {
+        transactions: [
+          {
+            id: "12345678-1234-1234-1234-123456789012",
+            product: "event-book",
+            amount: 1500,
+            currency: "usd",
+            status: "refunded",
+            createdAt: "2026-12-14T12:00:00Z",
+          },
+        ],
+        nextCursor: null,
+        paymentMethodsAvailable: true,
+        testMode: true,
+      },
+    }),
+  );
+  await page.route("**/api/billing/account/payment-methods", (route) =>
+    route.fulfill({
+      json: {
+        cards: [{ brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 }],
+      },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText("Refunded", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "View saved cards", exact: true })
+    .click();
+  await expect(page.getByText("•••• 4242", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Manage payment methods ↗", exact: true }),
+  ).toBeVisible();
+});

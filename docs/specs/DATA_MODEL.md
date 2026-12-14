@@ -237,3 +237,16 @@ The new PROD project `zkvccrybafxvnyxuocja` has application migrations 1–4 wit
 12 December 2026 provider verification (ADR 0025): the encrypted auth-session token envelope now retains the server-selected authentication method across refresh. Existing bridges infer their method from the verified provider-owned app metadata. The existing encrypted PKCE verifier column may contain a version-compatible JSON envelope binding verification to the current session hash and provider subject; raw legacy verifiers remain readable. No table/column, migration digest, accepted content, key or recovery-manifest change is required. Only the explicit same-account provider-confirmation callback renews freshness; ordinary OAuth and refresh do not.
 
 14 December DEV migration 012 preserves existing billing records and widens card-order amount constraints to positive cent amounts through 499 for the $2.99 collection and bounded promotions. Quotes retain authoritative amount and price IDs. Existing entitlements, ciphertext, refund references and keys are copied unchanged. Production PostgreSQL requires its corresponding migration before this feature is promoted.
+
+
+## 14 December 2026 Billing account references
+
+SQLite 013 / PostgreSQL 006 add `billing_customers` / `billing.customers`:
+`host_id` references the existing Identity customer, `mode` is test/live,
+`operation_key` is unique, `customer_id` is nullable/unique during creation,
+`created_at` bounds provider retries. Primary key `(host_id, mode)` prevents a
+second provider mapping per environment mode. These are Billing references,
+not a second identity or financial-credential store. History uses existing
+orders/items plus `(buyer_host_id, created_at, id)` index; no duplicated ledger.
+See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md). Existing account
+retention/access policy applies; production erasure/recovery gates remain open.

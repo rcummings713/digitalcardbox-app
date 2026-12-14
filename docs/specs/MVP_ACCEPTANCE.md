@@ -103,3 +103,16 @@ The owner deferred PayPal product checkout and requested real customer purchases
 9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.
 
 14 December redesign acceptance adds blank-first template search/filter, direct text editing and undo, fixed tool access on phones, event-bound invitation/save-the-date save, signed-in Card boxes navigation, and envelope-before-card presentation. Verify new $2.99 and scheduled promotion quotes on the server, missing/mismatched provider prices, unpaid-send rejection, and preservation of old order amounts/refunds through migration 012. Production photo uploads and actual new-price provider checkout remain separate evidence.
+
+
+## 14 December 2026 account billing acceptance
+
+Verify the named header menu at 320px/mobile/desktop, route/outside/Escape closure,
+keyboard focus and the original logo. Verify account history cannot expose another
+host/guest's orders, including via cursor; retain recorded paid/refund/pending
+states and existing receipt authorization. Verify portal POST CSRF, recent-auth
+on portal and saved-card reads, fixed provider/return origins, mode and customer
+matching, minimal masked responses, stable interrupted-creation retries and
+stale reservation refusal. Run retained-data migrations on both adapters. Actual
+Stripe portal configuration and hosted add/update acceptance remain separate
+from fixtures. See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).

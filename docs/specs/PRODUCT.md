@@ -156,3 +156,12 @@ The owner deferred PayPal product checkout and requested real customer purchases
 ## 14 December template-first DEV revision
 
 Owner review replaces the previous free/Signature selection with one $2.99 greeting-card collection in the redesign preview. Invitations and save-the-dates share the template grid and a fixed bottom editing toolbar. New creation hides GIFs, AI artwork and editable design file controls. Received cards start with a named envelope. The existing logo remains incorporated. See ADR 0025 for price, promotion, migration and external-setup boundaries.
+
+
+## 14 December 2026 account billing extension
+
+The owner requests a header profile menu and Account & settings payment methods
+and purchase history. Billing lists only purchases owned by the verified account.
+Saved cards are summarized by brand, last four and expiry; additions/updates use
+Stripe's hosted portal with recent authentication. External gifts and anonymous
+standalone receipts remain separate. See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).

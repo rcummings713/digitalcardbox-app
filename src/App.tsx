@@ -1,3 +1,4 @@
+import { ProfileMenu } from "./ui/ProfileMenu";
 import { DirectSendPage, DirectRecipient } from "./ui/DirectCards";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
@@ -25,8 +26,7 @@ function locationKey() {
 }
 function Shell() {
   const [route, setRoute] = useState(locationKey);
-  const { message, storageError, notify, mode, account, ready, actions, busy } =
-    useStore();
+  const { message, storageError, notify, mode, account, ready } = useStore();
   const main = useRef<HTMLElement>(null);
   const previousRoute = useRef(route);
   useEffect(() => {
@@ -172,9 +172,13 @@ function Shell() {
                   </Link>
                 ))}
               </nav>
-              <Link to="/workspace" className="workspace-link">
-                My card boxes <span aria-hidden="true">↗</span>
-              </Link>
+              {account || (mode === "review" && (workspace || admin)) ? (
+                <ProfileMenu route={route} />
+              ) : (
+                <Link to="/workspace" className="workspace-link">
+                  My card boxes <span aria-hidden="true">↗</span>
+                </Link>
+              )}
             </div>
           )}
           {guest && (
@@ -185,35 +189,6 @@ function Shell() {
             </div>
           )}
         </header>
-      )}
-      {(workspace || admin) && (
-        <div className="workspace-reviewbar">
-          <div>
-            <Link to="/workspace">My card boxes</Link>
-            <Link to="/workspace/account">Account &amp; settings</Link>
-            <Link to="/contact">Help</Link>
-            <Link to="/feedback">Feedback</Link>
-            {admin && <Link to="/workspace/account">Return to host tools</Link>}
-            {mode === "server" && account && (
-              <>
-                <button
-                  className="text-link"
-                  disabled={busy}
-                  onClick={() => actions.refresh()}
-                >
-                  Refresh
-                </button>
-                <button
-                  className="text-link"
-                  disabled={busy}
-                  onClick={() => actions.logout()}
-                >
-                  Sign out
-                </button>
-              </>
-            )}
-          </div>
-        </div>
       )}
       <main id="main-content" ref={main} tabIndex={-1}>
         {storageError && (

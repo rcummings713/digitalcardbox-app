@@ -115,7 +115,7 @@ export class ReviewApplication {
     if (!Number.isFinite(authenticated) || age < 0 || age >= 15 * 60000)
       fail(
         401,
-        "Confirm your password before publishing, changing gift destinations or exporting private cards.",
+        "Confirm your account before continuing with this sensitive action.",
         "reauthentication_required",
       );
     return session.host;

@@ -1,3 +1,4 @@
+import { AccountBilling } from "./AccountBilling";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
 import { readDesignDraft } from "./DesignEditor";
@@ -1329,7 +1330,7 @@ export function Account() {
           />
           <p className="small">
             {mode === "server"
-              ? "Your name and motion preference are saved on the test server. This test account email cannot be changed."
+              ? "Your name and motion preference are saved to your account. Your sign-in provider manages your email."
               : "Saved on this device. This does not create or update a connected account."}
           </p>
           <button className="primary" disabled={busy}>
@@ -1417,6 +1418,7 @@ export function Account() {
           )}
         </section>
       </div>
+      <AccountBilling />
     </>
   );
 }

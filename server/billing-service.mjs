@@ -182,6 +182,110 @@ export class BillingService {
       fail(403, "Refresh your workspace before continuing.", "csrf_failed");
     return { hostId: host.id };
   }
+  accountHistory(actor, cursor) {
+    if (!actor.hostId) fail(403, "Sign in to view account purchases.");
+    let boundary;
+    if (cursor) {
+      if (!/^[a-f0-9-]{36}$/.test(cursor))
+        fail(422, "Invalid purchase history page.");
+      boundary = this.repo.one(
+        "SELECT created_at,id FROM billing_orders WHERE buyer_host_id=? AND id=?",
+        actor.hostId,
+        cursor,
+      );
+      if (!boundary) fail(404, "Purchase history page not found.");
+    }
+    const rows = this.repo.all(
+      `SELECT o.id,o.status,o.created_at,i.product,i.amount_minor,i.currency
+      FROM billing_orders o JOIN billing_order_items i ON i.order_id=o.id
+      WHERE o.buyer_host_id=? ${boundary ? "AND (o.created_at<? OR (o.created_at=? AND o.id<?))" : ""}
+      ORDER BY o.created_at DESC,o.id DESC LIMIT 26`,
+      actor.hostId,
+      ...(boundary
+        ? [boundary.created_at, boundary.created_at, boundary.id]
+        : []),
+    );
+    return {
+      transactions: rows
+        .slice(0, 25)
+        .map((row) => ({
+          id: row.id,
+          status: row.status,
+          createdAt: row.created_at,
+          product: row.product,
+          amount: row.amount_minor,
+          currency: row.currency,
+        })),
+      nextCursor: rows.length > 25 ? rows[24].id : null,
+      paymentMethodsAvailable: this.enabled && this.provider.configured,
+      testMode: !this.provider.liveMode,
+    };
+  }
+  accountCustomer(actor) {
+    if (!actor.hostId) fail(403, "Sign in to manage payment methods.");
+    return this.repo.one(
+      "SELECT * FROM billing_customers WHERE host_id=? AND mode=?",
+      actor.hostId,
+      this.provider.liveMode ? "live" : "test",
+    );
+  }
+  async accountPaymentMethods(app, session, actor) {
+    app.requireRecentAuthentication(session);
+    const customer = this.accountCustomer(actor);
+    if (!this.enabled || !this.provider.configured)
+      fail(503, "Secure payment management is unavailable right now.");
+    return {
+      cards: customer?.customer_id
+        ? await this.provider.accountCards(customer.customer_id)
+        : [],
+    };
+  }
+  async accountPortal(app, session, actor) {
+    app.requireRecentAuthentication(session);
+    if (!actor.hostId) fail(403, "Sign in to manage payment methods.");
+    if (!this.enabled || !this.provider.configured)
+      fail(503, "Secure payment management is unavailable right now.");
+    const mode = this.provider.liveMode ? "live" : "test";
+    let record = this.repo.transaction(() => {
+      this.repo.run(
+        "INSERT INTO billing_customers(host_id,mode,operation_key,created_at) VALUES(?,?,?,?) ON CONFLICT(host_id,mode) DO NOTHING",
+        actor.hostId,
+        mode,
+        randomUUID(),
+        this.repo.now(),
+      );
+      return this.accountCustomer(actor);
+    });
+    if (!record.customer_id) {
+      // Stripe's retry guarantee expires after 24h. Preserve an ambiguous
+      // reservation for operator reconciliation rather than creating duplicates.
+      if (
+        this.repo.clock().getTime() - Date.parse(record.created_at) >=
+        23 * 3600000
+      )
+        fail(
+          409,
+          "Payment setup needs support review before retrying.",
+          "billing_customer_reconciliation_required",
+        );
+      const id = await this.provider.accountCustomer(record.operation_key);
+      record = this.repo.transaction(() => {
+        this.repo.run(
+          "UPDATE billing_customers SET customer_id=coalesce(customer_id,?) WHERE host_id=? AND mode=?",
+          id,
+          actor.hostId,
+          mode,
+        );
+        const saved = this.accountCustomer(actor);
+        if (saved.customer_id !== id)
+          fail(409, "Payment setup needs support review.");
+        return saved;
+      });
+    }
+    // Recheck authentication after provider work, before issuing a private session.
+    app.requireRecentAuthentication(session);
+    return { url: await this.provider.accountPortal(record.customer_id) };
+  }
   owned(actor, id) {
     const order = this.records.order(id);
     if (
@@ -412,7 +516,14 @@ export class BillingService {
         order: this.view(order),
         url: this.repo.decrypt(attempt.checkout_ciphertext),
       };
-    const result = await processor.create(order, attempt);
+    const customer =
+      provider === "stripe" && actor.hostId
+        ? this.accountCustomer(actor)?.customer_id
+        : null;
+    const result = await processor.create(
+      customer ? { ...order, hostCustomerId: customer } : order,
+      attempt,
+    );
     if (provider === "paypal")
       validatePayPalSession(this, order, attempt, result);
     return this.repo.transaction(() => {

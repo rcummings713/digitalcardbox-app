@@ -173,14 +173,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "006-failing.sql"),
+    join(directory, "007-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -203,7 +203,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "5",
+    "6",
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -268,7 +268,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "5",
+    "6",
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
@@ -581,4 +581,46 @@ test("PostgreSQL standalone PayPal uses its own buyer/order/refund records and p
  assert.equal((await paypal.webhook(f.base,"PAYMENT.CAPTURE.COMPLETED",resource)).status,200);
  assert.equal((await f.host.call(path)).data.card.order.entitled,false);
  assert.equal((await f.repo.one("SELECT count(*) n FROM billing_direct_refunds")).n,1);
+});
+
+test("PostgreSQL account billing persists one customer reference and scopes history to its host", async (t) => {
+  const stripe = stripeFixture();
+  const customers = new Map();
+  const fetcher = async (url, init = {}) => {
+    const path = new URL(url).pathname,
+      params = new URLSearchParams(init.body);
+    if (path === "/v1/customers") {
+      const key = init.headers["Idempotency-Key"];
+      if (!customers.has(key))
+        customers.set(key, "cus_pgaccount" + customers.size);
+      return Response.json({ id: customers.get(key), livemode: false });
+    }
+    if (path === "/v1/billing_portal/sessions")
+      return Response.json({
+        customer: params.get("customer"),
+        livemode: false,
+        url: "https://billing.stripe.com/p/session/test_private",
+      });
+    if (path === "/v1/payment_methods")
+      return Response.json({ data: [], has_more: false });
+    return stripe.fetcher(url, init);
+  };
+  const f = await ready(t, { billingOptions: { ...stripe.options, fetcher } });
+  const history = await f.host.call("/api/billing/account");
+  assert.equal(history.status, 200, JSON.stringify(history.data));
+  assert.deepEqual(history.data.transactions, []);
+  for (let n = 0; n < 2; n++) {
+    const result = await f.host.call("/api/billing/account/portal", "POST", {});
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+  }
+  assert.equal(customers.size, 1);
+  assert.equal(
+    (await f.repo.one("SELECT count(*) n FROM billing_customers")).n,
+    1,
+  );
+  assert.deepEqual(
+    (await f.host.call("/api/billing/account/payment-methods")).data.cards,
+    [],
+  );
+  assert.equal((await f.other.call("/api/billing/account")).status, 401);
 });

@@ -113,3 +113,16 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 
 9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.
+
+
+## 14 December 2026 account payment management
+
+[ADR 0026](../adr/0026-account-billing-and-profile-menu.md) adds session-owned,
+CSRF-protected, rate-limited Stripe portal access with recent authentication.
+The server fixes the return URL and allowlists the provider address. Explicit
+saved-card reads require fresh authentication and expose only brand/last4/expiry.
+Persist only host/mode/provider references and durable setup retry identity.
+Do not match accounts by email or import anonymous receipts implicitly. No raw
+card credentials, off-session charges or externally verified gift transactions
+are introduced. Preserve unresolved setup reservations beyond the retry window
+for operator reconciliation rather than resetting their idempotency identity.

@@ -31,6 +31,7 @@ export const tables = {
   direct_sms_suppressions: "platform.sms_suppressions",
   book_snapshots: "book.snapshots",
   book_snapshot_entries: "book.snapshot_entries",
+  billing_customers: "billing.customers",
   billing_orders: "billing.orders",
   billing_order_items: "billing.order_items",
   billing_payment_attempts: "billing.payment_attempts",

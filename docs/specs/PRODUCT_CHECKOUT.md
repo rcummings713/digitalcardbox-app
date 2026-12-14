@@ -177,3 +177,30 @@ Card purchases now offer credit cards, Apple Pay, Google Pay, Amazon Pay and Pay
 
 
 8 December: ADR 0021 completes standalone PayPal approval/capture, original-method operator refunds and PayPal.Me gifts, and carries the Amazon Pay flag into standalone Stripe sessions. Separate purchase scopes, frozen prices, private contact snapshots, explicit Send and environment/launch gates remain. SQLite 011 and PostgreSQL 005 preserve retained purchase history and existing keys. See the environment setup guides for observed deployed readiness versus prepared code.
+
+
+## Account payment management — 14 December 2026
+
+Account & settings lists account-owned purchase history and opens Stripe's hosted
+payment-method update flow. In the same Stripe sandbox used by this DEV preview,
+configure the default Customer Portal with payment method updates enabled and
+the site's branding/business details. The restricted runtime key needs Customer
+create/read, PaymentMethod read and Customer Portal Session create access in
+addition to existing checkout permissions. Never paste credentials into the UI.
+The server sets `/workspace/account` on its configured return origin; the browser
+cannot choose a customer or return URL. No card-number fields are added here.
+
+On a fresh signed-in account choose Manage payment methods, add/update a sandbox
+card on Stripe, return, then choose View saved cards. A mapped host's next Stripe
+Checkout offers an explicit save choice. Verify last-four/expiry, account isolation
+and changes after return. Purchase history uses existing order state, including
+refunds; a portal return never marks an order paid. Anonymous standalone cards
+retain their private receipt links. Missing configuration/permissions fails closed.
+
+If setup reports `billing_customer_reconciliation_required`, reconcile the stored
+operation key against Stripe customer metadata `dcb_account_setup` in the correct
+mode. After verifying exactly one matching provider customer, an operator may
+repair that reference through the reviewed database operations process. Do not
+reset the reservation or create a new customer blindly. Provider session URLs
+are private temporary capabilities; do not log or persist them as history.
+See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).

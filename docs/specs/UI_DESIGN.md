@@ -287,3 +287,14 @@ designs join the Studio collection (45 current designs). New arrivals filters
 them; earlier designs remain available. Photo, newspaper and split-panel text
 regions, editable monograms/milestones and GIF placement use the existing native
 document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provenance.
+
+
+## 14 December 2026 profile and billing correction
+
+The owner replaces the fixed host action toolbar with a compact avatar/name
+menu in the header. Account & settings contains profile/preferences, secure
+payment management and paginated purchase history. Responsive panels retain
+the original logo and current colors/type. Card numbers are entered at Stripe;
+only masked summaries appear here after explicit verification. Unconfigured
+billing shows an honest unavailable state. Gift activity remains separate.
+See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).

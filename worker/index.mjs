@@ -1,3 +1,4 @@
+import migration13 from "../server/migrations/013-account-billing.sql";
 import migration12 from "../server/migrations/012-card-collection-pricing.sql";
 import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
@@ -90,6 +91,7 @@ export class ReviewStore extends DurableObject {
           { version: 10, sql: migration10 },
           { version: 11, sql: migration11 },
           { version: 12, sql: migration12 },
+          { version: 13, sql: migration13 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
