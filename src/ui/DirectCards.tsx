@@ -860,7 +860,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
           readDesignDraft("card")) ||
         createDesign("card", "Birthday", "studio-cherry-v1"),
     ),
-    [editing, setEditing] = useState(false),
+    [editing, setEditing] = useState(() => new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card")),
     [senderName, setSenderName] = useState(""),
     [senderEmail, setSenderEmail] = useState(""),
     [recipientName, setRecipientName] = useState(""),

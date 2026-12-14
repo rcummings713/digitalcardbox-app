@@ -220,6 +220,7 @@ function CardContent({
   small = false,
   animate,
   guestToken,
+  previewDraft = false,
 }: {
   entry: Pick<
     Entry,
@@ -236,6 +237,7 @@ function CardContent({
   small?: boolean;
   animate?: boolean;
   guestToken?: string;
+  previewDraft?: boolean;
 }) {
   const reduced = useReducedMotion();
   const [autoPlaying, setAutoPlaying] = useState(false);
@@ -255,6 +257,7 @@ function CardContent({
         <DesignCanvas
           value={{ ...entry.design, gif: entry.gif }}
           animate={motion}
+          fallbackArtUrl={previewDraft ? designArtworkUrl(entry.design) : undefined}
           artUrl={
             entry.style === "ai-art" && entry.artId
               ? guestToken

@@ -29,3 +29,7 @@ Actual Stripe checkout at the new price requires its sandbox price binding. Pers
 [ADR 0028](0028-dev-website-audit-and-keepsake-pricing.md) extends the $2.99
 collection guard to legacy-shaped note submissions, updates the customer brand
 presentation and adds the separately enabled DEV keepsake export policy.
+
+[ADR 0029](0029-blank-design-controls-and-private-uploads.md) expands Create
+blank with custom styling, image layers and private photo uploads in the audit
+DEV preview, including flattened Canva image imports.

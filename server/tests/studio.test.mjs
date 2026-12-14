@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setup, Agent, invitation, card } from "./helpers.mjs";
@@ -498,4 +500,46 @@ test("migrations 004–010 upgrade an existing version-3 database and rerun with
     }
   }
   assert.deepEqual(await readFile(join(directory, "review-link.key")), key);
+});
+
+test("blank designs keep uploaded pictures private and carry layout into owned invitations", async (t) => {
+  const f = await setup(t, { studioUploads: true });
+  await f.guest.call("/api/studio/session");
+  await f.other.call("/api/studio/session");
+  const bytes = readFileSync(new URL("../../public/images/wedding-welcome-small.webp", import.meta.url));
+  const input = { kind: "invitation", image: bytes.toString("base64"), requestKey: randomUUID() };
+  assert.equal((await f.guest.call("/api/studio/photos", "POST", input, { "x-csrf-token": "wrong" })).status, 403);
+  assert.equal((await f.guest.call("/api/studio/photos", "POST", { ...input, image: "PGh0bWw+" })).status, 422);
+  const upload = await f.guest.call("/api/studio/photos", "POST", input);
+  assert.equal(upload.status, 201, JSON.stringify(upload.data));
+  const artId = upload.data.artId;
+  assert.equal((await f.guest.call("/api/studio/photos", "POST", input)).data.artId, artId);
+  assert.equal((await f.other.call("/api/studio/art/" + artId)).status, 404);
+  await f.guest.login();
+  const event = (await f.guest.call("/api/host/workspace")).data.events[0];
+  const doc = {
+    ...createDesign("invitation", event.type, "blank"),
+    artId,
+    background: "#cacaee",
+    images: [{ id: "image-upload", source: "upload", alt: "A welcome sign", x: 0, y: 0, width: 100, height: 100, fit: "contain" }],
+  };
+  doc.blocks[0].color = "#123456";
+  const save = await f.guest.call("/api/host/events/" + event.id, "PATCH",
+    { invitation: doc }, { "if-match": String(event.revision) });
+  assert.equal(save.status, 200, JSON.stringify(save.data));
+  assert.deepEqual(save.data.event.invitation, doc);
+  const owner = await fetch(f.base + "/api/host/studio-art/" + artId, { headers: { cookie: cookies(f.guest) } });
+  assert.equal(owner.status, 200);
+  assert.equal(owner.headers.get("cache-control"), "no-store");
+  assert.deepEqual(Buffer.from(await owner.arrayBuffer()), bytes);
+  const path = "/api/invitations/" + event.token;
+  const visitor = new Agent(f.base);
+  await visitor.call(path);
+  const received = await fetch(f.base + path + "/studio-art/" + artId, { headers: { cookie: cookies(visitor) } });
+  assert.equal(received.status, 200);
+  assert.deepEqual(Buffer.from(await received.arrayBuffer()), bytes);
+
+  assert.throws(() => validateDesign({ ...doc, background: "url(https://example.invalid)" }));
+  assert.throws(() => validateDesign({ ...doc, images: [{ ...doc.images[0], x: 10 }] }));
+  assert.throws(() => validateDesign({ ...doc, artId: undefined }));
 });

@@ -1,9 +1,12 @@
+import { DesignImages } from "./DesignImages";
+import { useStore } from "./state";
 import { TemplateCredit } from "./TemplateCredit";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import {
   createDesign,
   fontChoices,
+  designPhotos,
   palettes,
   motionChoices,
   motionSpeeds,
@@ -43,6 +46,9 @@ export function DesignCanvas({
   artUrl,
   label,
   fitMessage = false,
+  onImageSelect,
+  selectedImage,
+  fallbackArtUrl,
 }: {
   value: DesignDocument;
   selected?: string;
@@ -53,6 +59,9 @@ export function DesignCanvas({
   artUrl?: string;
   label?: string;
   fitMessage?: boolean;
+  onImageSelect?: (id: string) => void;
+  selectedImage?: string;
+  fallbackArtUrl?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null),
     reduced = useReducedMotion();
@@ -92,7 +101,7 @@ export function DesignCanvas({
     cancelEdit = useRef(false);
   const [moving, setMoving] = useState<DesignBlock | null>(null),
     [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
-  const [badArt, setBadArt] = useState<string>(),
+  const [failedArtwork, setFailedArtwork] = useState<string[]>([]),
     [motionPlaying, setMotionPlaying] = useState(false),
     [replay, setReplay] = useState(0);
   const [speed, setSpeed] = useState<MotionSpeed>(value.motionSpeed || "slow");
@@ -207,6 +216,8 @@ export function DesignCanvas({
     cancelEdit.current = false;
     setEditing(null);
   }
+  const privateArtUrl = [artUrl, fallbackArtUrl].find(url => url && !failedArtwork.includes(url));
+  const failArtwork = (url: string) => setFailedArtwork(failed => [...failed, url]);
   const selectedBlock = moving || value.blocks.find((b) => b.id === selected);
   return (
     <div className="design-presentation">
@@ -222,7 +233,7 @@ export function DesignCanvas({
         }
         style={
           {
-            "--design-paper": palette.paper,
+            "--design-paper": value.background || palette.paper,
             "--design-ink": palette.ink,
             "--design-accent": palette.accent,
           } as CSSProperties
@@ -238,15 +249,32 @@ export function DesignCanvas({
             paper={palette.paper}
             ink={palette.ink}
           />
-          {artUrl && badArt !== artUrl && (
+          {privateArtUrl && !value.images?.some(image => image.source === "upload") && (
             <img
               className="design-ai-art"
-              src={artUrl}
+              src={privateArtUrl}
               alt="Personalized stationery artwork"
-              onError={() => setBadArt(artUrl)}
+              onError={() => failArtwork(privateArtUrl)}
             />
           )}
         </div>
+        {value.images?.map(image => {
+          const src = image.source === "upload" ? privateArtUrl : designPhotos[image.source].url;
+          if (!src || failedArtwork.includes(src)) return null;
+          const style = {
+            left: `${image.x}%`, top: `${image.y}%`,
+            width: `${image.width}%`, height: `${image.height}%`,
+          };
+          const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
+            style={{ objectFit: image.fit }} onError={() => failArtwork(src)} />;
+          return onImageSelect ? (
+            <button type="button" key={image.id} className="studio-image-layer"
+              aria-label={`Select image: ${image.alt || "uploaded picture"}`}
+              aria-pressed={selectedImage === image.id} style={style} onClick={() => onImageSelect(image.id)}>
+              {photo}
+            </button>
+          ) : <div key={image.id} className="studio-image-layer" style={style}>{photo}</div>;
+        })}
         {value.blocks.map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
           const fonts = {
@@ -261,6 +289,7 @@ export function DesignCanvas({
             height: `${block.height}%`,
             fontSize: `${block.size / 4}cqw`,
             textAlign: block.align,
+            color: block.color,
             ...(block.font
               ? {
                   fontFamily:
@@ -501,7 +530,7 @@ export function DesignCanvas({
       )}
       <TemplateCredit id={value.template} />
       <GifCredit id={value.gif} />
-      {artUrl && badArt === artUrl && (
+      {artUrl && !privateArtUrl && (
         <p className="small" role="status">
           Your artwork could not load. Your text and template are still here.
         </p>
@@ -521,6 +550,14 @@ export function DesignEditor({
   artUrl?: string;
   allowGif?: boolean;
 }) {
+  const { configuration } = useStore();
+  const latest = useRef(value);
+  latest.current = value;
+  const [imageSelection, setImageSelection] = useState("");
+  const enhanced = value.template === "blank" || !!value.images?.length;
+  const studioArtUrl = designArtworkUrl(value);
+  const canvasArtUrl = artUrl || studioArtUrl;
+  const fallbackArtUrl = canvasArtUrl === studioArtUrl ? undefined : studioArtUrl;
   const [selected, setSelected] = useState("");
   const [recipientPreview, setRecipientPreview] = useState(false);
   const recipientDialog = useRef<HTMLDialogElement>(null);
@@ -547,8 +584,9 @@ export function DesignEditor({
     onChange(next);
   }
   function commit(next: DesignDocument) {
-    if (JSON.stringify(next) === JSON.stringify(value)) return;
-    setHistory((h) => [...h.slice(-29), value]);
+    const previous = latest.current;
+    if (JSON.stringify(next) === JSON.stringify(previous)) return;
+    setHistory((h) => [...h.slice(-29), previous]);
     setFuture([]);
     emit(next);
   }
@@ -574,7 +612,7 @@ export function DesignEditor({
         <dialog className="recipient-preview-dialog" ref={recipientDialog}
           aria-label="Recipient preview" onClose={() => setRecipientPreview(false)}>
           <button type="button" className="secondary" autoFocus onClick={() => recipientDialog.current?.close()}>Close preview</button>
-          <DesignCanvas value={value} artUrl={artUrl} animate fitMessage />
+          <DesignCanvas value={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate />
         </dialog>
       )}
       <div className="editor-toolbar">
@@ -623,6 +661,7 @@ export function DesignEditor({
               const reset = {
                 ...value,
                 palette: base.palette,
+                background: undefined,
                 font: base.font,
                 blocks: value.blocks.map((block) => {
                   const seed = base.blocks.find((b) => b.id === block.id);
@@ -674,7 +713,14 @@ export function DesignEditor({
                       ),
                     })
             }
-            artUrl={artUrl}
+            artUrl={canvasArtUrl}
+            fallbackArtUrl={fallbackArtUrl}
+            selectedImage={imageSelection}
+            onImageSelect={enhanced ? id => {
+              setImageSelection(id);
+              setTool("Images");
+              setToolsOpen(true);
+            } : undefined}
             animate={playing}
           />
           {value.gif && (
@@ -692,7 +738,24 @@ export function DesignEditor({
           id={`editor-tools-${value.kind}`}
           hidden={!toolsOpen || preview}
         >
+          {enhanced && (
+            <div hidden={tool !== "Images"}>
+              <DesignImages
+                value={value}
+                allowUpload={!!configuration.studioUploads}
+                selectedId={imageSelection}
+                onSelect={setImageSelection}
+                onChange={update => commit(update(latest.current))}
+              />
+            </div>
+          )}
           <div hidden={tool !== "Styles"}>
+            {enhanced && (
+              <label className="studio-color">Background color
+                <input type="color" value={value.background || palettes[value.palette].paper}
+                  onChange={e => commit({ ...value, background: e.target.value })} />
+              </label>
+            )}
             <div className="editor-field-row">
               <div>
                 <label htmlFor={`palette-${value.kind}`}>Colors</label>
@@ -703,6 +766,7 @@ export function DesignEditor({
                     commit({
                       ...value,
                       palette: e.target.value as DesignDocument["palette"],
+                      background: undefined,
                     })
                   }
                 >
@@ -813,6 +877,34 @@ export function DesignEditor({
             </select>
           </div>
           <div hidden={tool !== "Text"}>
+            <button
+              type="button"
+              className="secondary full"
+              disabled={value.blocks.length >= 6}
+              onClick={() => {
+                const id = "text-" + crypto.randomUUID().slice(0, 8);
+                commit({
+                  ...value,
+                  blocks: [
+                    ...value.blocks,
+                    {
+                      id,
+                      label: "Extra text",
+                      text: "Your words here",
+                      x: 15,
+                      y: 42,
+                      width: 70,
+                      height: 12,
+                      size: 18,
+                      align: "center",
+                    },
+                  ],
+                });
+                setSelected(id);
+              }}
+            >
+              + Add text
+            </button>
             <label htmlFor={`layer-${value.kind}`}>Text layer</label>
             <select
               id={`layer-${value.kind}`}
@@ -919,6 +1011,32 @@ export function DesignEditor({
                 Duplicate
               </button>
             </div>
+            {enhanced && (
+              <label>Text style preset
+                <select value="" onChange={event => {
+                  const presets = {
+                    heading: { size: 36, font: "serif", bold: true },
+                    body: { size: 21, font: "sans", bold: false },
+                    caption: { size: 15, font: "sans", bold: false },
+                    signature: { size: 28, font: "script", bold: false },
+                  } as const;
+                  const preset = presets[event.target.value as keyof typeof presets];
+                  if (preset) changeBlock(preset);
+                }}>
+                  <option value="">Choose a style</option>
+                  <option value="heading">Heading</option>
+                  <option value="body">Body</option>
+                  <option value="caption">Caption</option>
+                  <option value="signature">Signature</option>
+                </select>
+              </label>
+            )}
+            {enhanced && (
+              <label className="studio-color">Text color
+                <input type="color" value={block.color || palettes[value.palette].ink}
+                  onChange={e => changeBlock({ color: e.target.value })} />
+              </label>
+            )}
             <label htmlFor={`layer-text-${value.kind}`}>{block.label}</label>
             <textarea
               id={`layer-text-${value.kind}`}
@@ -929,7 +1047,7 @@ export function DesignEditor({
             />
             <div className="editor-field-row">
               <div>
-                <label htmlFor={`text-size-${value.kind}`}>Text size</label>
+                <label htmlFor={`text-size-${value.kind}`}>Text size <output>{block.size}</output></label>
                 <input
                   id={`text-size-${value.kind}`}
                   type="range"
@@ -1048,34 +1166,6 @@ export function DesignEditor({
                 </button>
               </div>
             </details>
-            <button
-              type="button"
-              className="secondary full"
-              disabled={value.blocks.length >= 6}
-              onClick={() => {
-                const id = "text-" + crypto.randomUUID().slice(0, 8);
-                commit({
-                  ...value,
-                  blocks: [
-                    ...value.blocks,
-                    {
-                      id,
-                      label: "Extra text",
-                      text: "Your words here",
-                      x: 15,
-                      y: 42,
-                      width: 70,
-                      height: 12,
-                      size: 18,
-                      align: "center",
-                    },
-                  ],
-                });
-                setSelected(id);
-              }}
-            >
-              + Add text
-            </button>
           </div>
           {allowGif && value.gif && (
             <p className="small">
@@ -1091,6 +1181,7 @@ export function DesignEditor({
           {[
             {name:"Text",symbol:"Aa"},
             {name:"Styles",symbol:"◒"},
+            ...(enhanced ? [{name:"Images",symbol:"▧"}] : []),
             {name:"Animate",symbol:"✦"},
           ].map(({name,symbol}) => (
             <button

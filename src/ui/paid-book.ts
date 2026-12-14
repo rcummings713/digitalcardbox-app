@@ -1,3 +1,4 @@
+import { designPhotos } from "../modules/design/contracts";
 import { request } from "./api";
 import type { SessionResponse } from "./api";
 import type { Entry } from "./model";
@@ -37,6 +38,7 @@ export async function savePaidBook(
   async function embed(path: string) {
     if (assets.has(path)) return bounded(assets.get(path)!);
     if (
+      !Object.values(designPhotos).some(photo => photo.url === path) &&
       !/^\/(?:gifs\/[a-zA-Z0-9_/-]+\.(?:gif|webp|png)|templates\/(?:imported\/[a-z0-9-]+\.png|studio\/[a-z0-9-]+\.(?:svg|webp))|api\/host\/(?:art|studio-art)\/[a-f0-9-]{36})$/.test(
         path,
       )
@@ -102,13 +104,18 @@ export async function savePaidBook(
         : template && "artwork" in template
           ? template.artwork
           : undefined;
+    const photos = [];
+    for (const layer of entry.design?.images || []) {
+      if (layer.source === "upload") continue;
+      photos.push(`<img class="art" src="${await embed(designPhotos[layer.source].url)}" alt="${escape(layer.alt)}">`);
+    }
     const gif = findGif(entry.gif);
     const credit =
       template && "credit" in template
         ? template.credit
         : "Original TheDigitalCardBox stationery";
     pages.push(
-      `<article><span class="folio">${String(index + 1).padStart(2, "0")}</span>${artwork ? `<img class="art" src="${await embed(artwork)}" alt="Card artwork">` : '<div class="ornament" aria-hidden="true">✧</div>'}<h2>A note from ${escape(entry.name)}</h2><p class="note">${escape(entry.note)}</p>${entry.premium ? '<p class="signature">Signature Edition</p>' : ""}${gif ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${await embed(gif.poster)}"><img class="gif" src="${await embed(gif.url)}" alt="${escape(gif.name)}"></picture>` : ""}<p class="credit">${escape(credit)}${gif ? "<br>" + escape(gifCreditText(gif.id)) : ""}</p></article>`,
+      `<article><span class="folio">${String(index + 1).padStart(2, "0")}</span>${artwork ? `<img class="art" src="${await embed(artwork)}" alt="Card artwork">` : '<div class="ornament" aria-hidden="true">✧</div>'}${photos.join("")}<h2>A note from ${escape(entry.name)}</h2><p class="note">${escape(entry.note)}</p>${entry.premium ? '<p class="signature">Signature Edition</p>' : ""}${gif ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${await embed(gif.poster)}"><img class="gif" src="${await embed(gif.url)}" alt="${escape(gif.name)}"></picture>` : ""}<p class="credit">${escape(credit)}${gif ? "<br>" + escape(gifCreditText(gif.id)) : ""}</p></article>`,
     );
   }
   // The portable artifact contains escaped personal text and retained images only.

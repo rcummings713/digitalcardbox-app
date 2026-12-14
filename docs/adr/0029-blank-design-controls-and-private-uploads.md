@@ -1,0 +1,40 @@
+# ADR 0029 Blank design controls and private uploads
+
+14 December 2026. Owner-requested extension for the isolated website-audit DEV preview.
+
+## Editor behavior
+
+Create blank keeps the main message layer and exposes separate Text, Styles,
+Images and Animate tools. Text adds editable layers, heading/body/caption/signature
+presets, font, size, alignment, formatting and individual custom colors. Styles
+sets a custom page background. Images offers the site library and one uploaded
+picture, with up to four image layers in total. Each image can be resized, moved,
+reordered beneath text, cropped to fill or shown whole. Users can undo these
+changes and preview the result as a recipient.
+
+Canva’s [text editor](https://www.canva.com/features/add-text-to-photo/) and
+Adobe Express’s [layer controls](https://helpx.adobe.com/express/web/arrange-layers-and-pages/layers.html)
+are the reference for these editing tasks. Canva’s [documented exports](https://www.canva.dev/docs/apps/rest-apis/reference/exports/)
+are rendered files. A user can import a one-page Canva PNG or JPG as a background
+and add native editable layers. The editor does not request Canva credentials
+or attempt to recover the original Canva layer tree. Users must have permission
+to use the uploaded export.
+
+## Storage and access
+
+Version 1 adds optional validated hex colors and image layout fields. Designs
+store one opaque studio artwork ID and allowlisted library identifiers.
+No external URLs, arbitrary CSS, HTML, scripts or image data are stored in
+design documents. Existing designs open without conversion or migration.
+
+The browser converts JPG, PNG and WebP into a bounded still WebP. The DEV upload
+route validates the allowed container chunks and frame dimensions, removes
+the optional browser-generated color profile, rejects other metadata and
+animation, and enforces a 300 KB image limit and a 1,600 pixel canvas edge. The route requires the existing studio session,
+same-origin request and studio CSRF token. It shares the private studio artwork
+record, with rate and storage caps specific to uploads. It prunes only expired,
+unclaimed uploaded pictures. Existing event, guest and standalone recipient
+artwork authorization determines who can read a claimed picture.
+
+`DCB_STUDIO_UPLOADS=true` on the DEV preview enables the binary upload route.
+Production intake and private-media readiness are separate release gates.

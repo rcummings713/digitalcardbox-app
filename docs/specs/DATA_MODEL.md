@@ -259,3 +259,12 @@ encrypted contact/payload per destination and channel. Composite foreign keys
 prevent cross-event references. Batch request keys and destination hashes
 deduplicate retries. The same migrations retain the host Stripe customer used
 for each new checkout attempt. See [ADR 0027](../adr/0027-event-stationery-delivery-and-saved-cards.md).
+
+## DEV blank-design photo storage
+
+The preview upload in [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md)
+reuses existing `studio_jobs` ownership and image storage. Optional design fields
+store image layout and allowlisted sources, with one private artwork ID per
+design. No schema migration or parallel media store is introduced. Uploaded
+bytes are bounded, and claims into existing event, guest and direct-card
+records retain those records' access checks.

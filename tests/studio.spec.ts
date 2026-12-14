@@ -125,3 +125,29 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test("blank editor adds colored text and privately imports a Canva-style export on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/invitations");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Styles", exact: true }).click();
+  await page.getByLabel("Background color", { exact: true }).fill("#f4e8ff");
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await page.getByRole("button", { name: "Add text" }).click();
+  await page.getByLabel("Text style preset").selectOption("heading");
+  await page.getByLabel("Text color", { exact: true }).fill("#443366");
+  await page.getByLabel("Extra text", { exact: true }).fill("Editable heading");
+  await page.getByRole("button", { name: "Images", exact: true }).click();
+  await page.getByRole("button", { name: "Pink flowers", exact: true }).click();
+  await page.getByText("Import from Canva", { exact: true }).click();
+  await page.getByLabel("Choose Canva export").setInputFiles("public/images/flowers.jpg");
+  await expect(page.locator('.studio-image-layer img[src^="/api/studio/art/"]')).toHaveJSProperty("complete", true);
+  await expect(page.locator('.studio-image-layer img[src^="/api/studio/art/"]')).not.toHaveJSProperty("naturalWidth", 0);
+  await expect(page.locator(".studio-image-layer")).toHaveCount(2);
+  await expect(page.locator(".design-canvas")).toContainText("Editable heading");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Resume saved design", exact: true }).click();
+  await expect(page.locator(".studio-image-layer")).toHaveCount(2);
+  await expect(page.locator(".design-canvas")).toContainText("Editable heading");
+});

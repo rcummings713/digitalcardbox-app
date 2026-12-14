@@ -1,3 +1,4 @@
+import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
 import { directHttp, providerForm } from "./direct-http.mjs";
@@ -56,6 +57,7 @@ export function createApiHandler(
     hosted = false,
     reviewSessions = hosted,
     production = false,
+    studioUploads = false,
     publicSiteUrl = "",
   } = {},
 ) {
@@ -206,6 +208,7 @@ export function createApiHandler(
         hosted,
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
+        studioUploads: studioUploads && !production,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -318,6 +321,16 @@ export function createApiHandler(
             ),
           );
         return send(200, { csrfToken: value.csrfToken });
+      }
+      if (path === "/api/studio/photos" && method === "POST") {
+        if (!studioUploads || production) fail(404, "Photo uploads are unavailable.");
+        const value = studio.upload(
+          jar.dcb_studio,
+          request.headers["x-csrf-token"] || "",
+          await body(request, maxStudioUploadRequest),
+          request.socket.remoteAddress,
+        );
+        return send(value.repeated ? 200 : 201, value);
       }
       if (path === "/api/studio/art" && method === "POST") {
         const value = await studio.generate(

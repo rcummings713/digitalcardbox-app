@@ -65,6 +65,24 @@ export const motionSpeeds = {
 } as const;
 export type MotionSpeed = keyof typeof motionSpeeds;
 export type DesignVariant = "save-the-date";
+export const designPhotos = {
+  flowers: { label: "Pink flowers", url: "/images/flowers.jpg" },
+  celebration: { label: "Candlelit celebration", url: "/images/celebration.jpg" },
+  tea: { label: "A quiet moment", url: "/images/tea.jpg" },
+} as const;
+export const maxDesignImages = 4;
+export const maxStudioImageBytes = 300_000;
+export type DesignImage = {
+  id: string;
+  source: "upload" | keyof typeof designPhotos;
+  alt: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fit: "cover" | "contain";
+};
+
 export interface DesignBlock {
   id: string;
   label: string;
@@ -79,6 +97,7 @@ export interface DesignBlock {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  color?: string;
   motion?: DesignMotion;
 }
 export interface DesignDocument {
@@ -89,6 +108,8 @@ export interface DesignDocument {
   palette: keyof typeof palettes;
   font: keyof typeof fontChoices;
   blocks: DesignBlock[];
+  background?: string;
+  images?: DesignImage[];
   gif?: string;
   artId?: string;
   variant?: DesignVariant;
@@ -101,6 +122,9 @@ const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const only = (v: Record<string, unknown>, keys: string[]) =>
   Object.keys(v).every((key) => keys.includes(key));
+const hexColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+
 export function validateDesign(
   value: unknown,
   kind?: DesignKind,
@@ -120,6 +144,8 @@ export function validateDesign(
       "palette",
       "font",
       "blocks",
+      "background",
+      "images",
       "gif",
       "artId",
       "variant",
@@ -162,6 +188,7 @@ export function validateDesign(
         "bold",
         "italic",
         "underline",
+        "color",
         "motion",
       ]) ||
       typeof block.id !== "string" ||
@@ -175,6 +202,7 @@ export function validateDesign(
     )
       return invalid();
     if (
+      (block.color !== undefined && !hexColor(block.color)) ||
       (block.font !== undefined &&
         (typeof block.font !== "string" ||
           !Object.hasOwn(fontChoices, block.font))) ||
@@ -219,6 +247,7 @@ export function validateDesign(
       ...(b.bold ? { bold: true } : {}),
       ...(b.italic ? { italic: true } : {}),
       ...(b.underline ? { underline: true } : {}),
+      ...(b.color ? { color: b.color } : {}),
       ...(b.motion ? { motion: b.motion } : {}),
     };
   });
@@ -243,6 +272,29 @@ export function validateDesign(
       (typeof value.artId !== "string" || !/^[a-f0-9-]{36}$/.test(value.artId)))
   )
     return invalid();
+  if (value.background !== undefined && !hexColor(value.background)) return invalid();
+  if (value.images !== undefined && (!Array.isArray(value.images) || value.images.length > maxDesignImages))
+    return invalid();
+  let hasUpload = false;
+  const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit"]) ||
+      typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
+      typeof image.alt !== "string" || image.alt.length > 160 ||
+      (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
+      (image.fit !== "cover" && image.fit !== "contain"))
+      return invalid();
+    const { id, source, alt, x, y, width, height, fit } = image;
+    if (typeof x !== "number" || typeof y !== "number" || typeof width !== "number" || typeof height !== "number" ||
+      ![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 ||
+      width < 10 || height < 10 || x + width > 100 || y + height > 100)
+      return invalid();
+    if (source === "upload") {
+      if (hasUpload || !value.artId) return invalid();
+      hasUpload = true;
+    }
+    ids.add(id);
+    return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit };
+  });
   return {
     version: 1,
     kind: value.kind as DesignKind,
@@ -251,6 +303,8 @@ export function validateDesign(
     palette: value.palette as DesignDocument["palette"],
     font: value.font as DesignDocument["font"],
     blocks,
+    ...(value.background ? { background: value.background as string } : {}),
+    ...(images?.length ? { images } : {}),
     ...(value.gif ? { gif: String(value.gif) } : {}),
     ...(value.artId ? { artId: String(value.artId) } : {}),
     ...(value.variant ? { variant: "save-the-date" as const } : {}),
@@ -568,7 +622,7 @@ export function applyTemplate(
     ...value,
     template,
     palette: templatePalette(template),
-    artId: undefined,
+    artId: value.images?.some(image => image.source === "upload") ? value.artId : undefined,
     blocks: value.blocks
       .filter((block) => {
         const original = previousRecipe?.find((seed) => seed.id === block.id);

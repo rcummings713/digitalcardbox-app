@@ -44,6 +44,7 @@ export default defineConfig({
       DCB_API_PORT: directApiPort,
       DCB_DATABASE_PATH: database,
       DCB_SMS_MODE: "outbox",
+      DCB_STUDIO_UPLOADS: "true",
       DCB_SMS_PUBLIC_ORIGIN: `http://127.0.0.1:${directUiPort}`,
     },
   },

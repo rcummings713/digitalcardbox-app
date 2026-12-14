@@ -29,6 +29,7 @@ export function DesignStudio({
   const { actions, busy, account, notify, mode } = useStore();
   const [selectedVariant, setVariant] = useState(variant);
   const [editing, setEditing] = useState(false);
+  const [hasSavedDesign, setHasSavedDesign] = useState(() => !!readDesignDraft(kind, variant));
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<SavedDesign[]>([]);
   const [draft, setDraft] = useState<SavedDesign>();
@@ -61,13 +62,14 @@ export function DesignStudio({
       ),
   );
   useEffect(() => {
-    if (event) return;
+    if (event || !editing) return;
     try {
       writeDesignDraft(value);
+      setHasSavedDesign(true);
     } catch {
       setError("Keep this tab open to keep editing.");
     }
-  }, [value, event]);
+  }, [value, event, editing]);
   async function save() {
     if (!event) return;
     if (privateDrafts) {
@@ -167,6 +169,17 @@ export function DesignStudio({
               )}
             </section>
           )}
+          {!event && hasSavedDesign && (
+            <button type="button" className="secondary" onClick={() => {
+              const savedDraft = readDesignDraft(kind, selectedVariant);
+              if (savedDraft) {
+                setValue(savedDraft);
+                setEditing(true);
+              }
+            }}>
+              Resume saved design
+            </button>
+          )}
           <TemplateGallery
             eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
             value={value}
@@ -180,6 +193,7 @@ export function DesignStudio({
               kind === "invitation"
                 ? (next) => {
                     setVariant(next);
+                    setHasSavedDesign(!!readDesignDraft(kind, next));
                     setValue(
                       (next ? event?.saveTheDate : event?.invitation) ||
                         readDesignDraft(kind, next) ||

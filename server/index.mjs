@@ -20,6 +20,7 @@ const repo = new SqliteReviewRepository(
 );
 const server = createApiServer(repo, {
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
+  studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
     smsOptions: {
       ...smsOptions(process.env),

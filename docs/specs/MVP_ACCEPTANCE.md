@@ -132,3 +132,8 @@ still chooses Send. Verify host export rejection before close, before checkout
 settlement, after revocation and across host accounts. Verify that a private
 export includes visible host-only cards while the book still excludes them.
 Check 99/100/299/300 tier boundaries and disabled book and gift controls.
+
+For [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md), verify
+blank text and image controls on a phone, upload MIME/dimension/size rejection,
+wrong-session and wrong-CSRF rejection, private draft reload, and the retained
+image through owned stationery save and guest or recipient rendering.

@@ -214,6 +214,7 @@ function GuestJourney({
   const [suggestions, setSuggestions] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [designCategory, setDesignCategory] = useState("All designs");
+  const [showDesignTools, setShowDesignTools] = useState(false);
   const base = "/g/" + event.token;
   const state = authoritativeWindow || eventWindow(event);
   const canContribute = state === "open";
@@ -928,6 +929,7 @@ function GuestJourney({
           <div className="live-card">
             <Card
               guestToken={event.token}
+              previewDraft={!draft.premiumDraftId && !draft.submitted}
               entry={{
                 ...draft,
                 premium: !!draft.premiumEdition,
@@ -1020,8 +1022,22 @@ function GuestJourney({
             <Heading title="Write your card" />
             <p>{cardPrice} per card</p>
             <div className="audit-guest-preview">
-              <DesignCanvas value={draft.design} fitMessage artUrl={designArtworkUrl(draft.design, event.token)} />
+              <DesignCanvas value={draft.design} fitMessage
+                artUrl={designArtworkUrl(draft.design, event.token)}
+                fallbackArtUrl={designArtworkUrl(draft.design)} />
             </div>
+            {draft.design.template === "blank" && (
+              <details className="guest-design-customization"
+                onToggle={event => setShowDesignTools(event.currentTarget.open)}>
+                <summary>Customize your blank design</summary>
+                {showDesignTools && <DesignEditor value={draft.design} allowGif={false}
+                  artUrl={designArtworkUrl(draft.design, event.token)}
+                  onChange={design => update({
+                    design,
+                    note: design.blocks.find(block => block.id === "message")?.text || "",
+                  })} />}
+              </details>
+            )}
             <div className="audit-guest-message">
               <label htmlFor="guest-message">Your message</label>
               <textarea id="guest-message" aria-describedby="guest-message-count" required

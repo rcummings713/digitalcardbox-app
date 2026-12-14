@@ -125,6 +125,7 @@ export class ReviewStore extends DurableObject {
         hosted: true,
         reviewSessions: env.DCB_ENV !== "prod",
         production: env.DCB_ENV === "prod",
+        studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
           smsOptions: smsOptions(env, true),

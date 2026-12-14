@@ -1,3 +1,4 @@
+import { studioImageBytes } from "./studio-upload.mjs";
 import { randomUUID } from "node:crypto";
 import { hash, secret } from "./domain/identity.mjs";
 import { fail, keys, dayInZone, windowFor } from "./domain/events.mjs";
@@ -96,6 +97,44 @@ export class StudioService {
         "csrf_failed",
       );
     return session;
+  }
+  upload(cookieToken, csrf, input, ip) {
+    keys(input, ["kind", "image", "requestKey"]);
+    if (!["card", "invitation"].includes(input.kind) ||
+      typeof input.requestKey !== "string" || !/^[a-f0-9-]{36}$/.test(input.requestKey))
+      fail(422, "Choose a card or invitation and a valid upload.");
+    const bytes = studioImageBytes(input.image);
+    const source = "photo:" + hash(bytes);
+    return this.repo.transaction(() => {
+      const session = this.requireSession(cookieToken, csrf);
+      const previous = this.repo.one(
+        "SELECT id,kind,choices FROM studio_jobs WHERE session_hash=? AND request_key=?",
+        session.token_hash, input.requestKey,
+      );
+      if (previous) {
+        if (previous.kind !== input.kind || previous.choices !== source)
+          fail(409, "That upload reference belongs to a different image.");
+        return { artId: previous.id, repeated: true };
+      }
+      this.repo.run(
+        "DELETE FROM studio_jobs WHERE choices LIKE 'photo:%' AND event_id IS NULL AND direct_card_id IS NULL AND session_hash IN (SELECT token_hash FROM studio_sessions WHERE expires_at<=?)",
+        this.repo.now(),
+      );
+      const size = this.repo.one(
+        "SELECT coalesce(sum(length(image)),0) AS n FROM studio_jobs WHERE choices LIKE 'photo:%'",
+      ).n;
+      if (size + bytes.length > 8 * 1024 * 1024)
+        fail(429, "The preview has reached its photo storage limit. Use a library image for now.");
+      const period = dayInZone(this.repo.clock(), "America/New_York");
+      consume(this.repo, "studio:upload-session:" + session.token_hash, period, 15);
+      consume(this.repo, "studio:upload-ip:" + hash(this.repo.key.toString("hex") + ip), period, 40);
+      const id = randomUUID();
+      this.repo.run(
+        "INSERT INTO studio_jobs(id,session_hash,request_key,kind,choices,state,image,created_at) VALUES(?,?,?,?,?,'approved',?,?)",
+        id, session.token_hash, input.requestKey, input.kind, source, bytes, this.repo.now(),
+      );
+      return { artId: id, repeated: false };
+    });
   }
   async generate(cookieToken, csrf, input, ip) {
     keys(input, [
