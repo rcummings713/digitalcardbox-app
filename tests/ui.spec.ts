@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-13T16:00:00Z"));
 });
 
-test("public pages retain the original logo and private event navigation", async ({
+test("public pages show the current wordmark and private event navigation", async ({
   page,
 }) => {
   for (const route of [
@@ -21,13 +21,13 @@ test("public pages retain the original logo and private event navigation", async
   ]) {
     await page.goto(route);
     await expect(page.locator("h1")).toBeVisible();
-    const logo = page.getByRole("link", {
+    const logo = page.locator("header").getByRole("link", {
       name: "TheDigitalCardBox home",
       exact: true,
     });
     await expect(logo.locator("img")).toHaveAttribute(
       "src",
-      /^\/images\/company-logo\.png/,
+      /^\/images\/wordmark\.svg/,
     );
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
   }
@@ -73,15 +73,10 @@ test("guest edits a card directly and reviews consent before sending", async ({
 }) => {
   await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.locator('[data-layer-id="message"]').dblclick();
-  await page
-    .locator(".design-inline-input")
-    .fill("For every wonderful tomorrow.");
-  await page.locator(".design-inline-input").press("Control+Enter");
-  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible())
-    await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByLabel("Your name", { exact: true }).fill("Riley");
-  await page.getByRole("checkbox", { name: /event book/ }).check();
+  await page.getByText("Card options", { exact: true }).click();
+  await page.getByRole("checkbox", { name: /keepsake book/ }).check();
   await page
     .getByRole("button", { name: "Review my card", exact: true })
     .click();

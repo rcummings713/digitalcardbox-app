@@ -126,3 +126,11 @@ Do not match accounts by email or import anonymous receipts implicitly. No raw
 card credentials, off-session charges or externally verified gift transactions
 are introduced. Preserve unresolved setup reservations beyond the retry window
 for operator reconciliation rather than resetting their idempotency identity.
+
+## Website audit preview checkout
+
+[ADR 0027](../adr/0027-dev-website-audit-and-keepsake-pricing.md) requires a
+verified active keepsake entitlement for every page of private export under
+`DCB_PAY_TO_KEEP`, in addition to host ownership, recent authentication, feature
+switches and the event cutoff. Host-only cards remain excluded from the book.
+Guest checkout and external gift handoff are independent.

@@ -42,6 +42,7 @@ export class BillingService {
       baseCardPriceId = priceIds["premium-card"],
       cardPromotion = null,
       allowEarlyBooks = false,
+      payToKeep = false,
       paypal = {},
       ...providerOptions
     } = {},
@@ -60,7 +61,8 @@ export class BillingService {
     this.baseCardPriceMinor = baseCardPriceMinor;
     this.baseCardPriceId = baseCardPriceId;
     this.cardPromotion = cardPromotion;
-    this.allowEarlyBooks = allowEarlyBooks;
+    this.payToKeep = payToKeep;
+    this.allowEarlyBooks = allowEarlyBooks && !payToKeep;
   }
   premiumCardStatus(id) {
     return !!this.records.entitlement("premium-card", id);
@@ -150,6 +152,7 @@ export class BillingService {
         },
       ],
       earlyBookPreview: this.allowEarlyBooks,
+      payToKeep: this.payToKeep,
       prices: { ...prices, "premium-card": this.cardPriceMinor },
     };
   }
@@ -161,7 +164,7 @@ export class BillingService {
     )
       fail(
         503,
-        "Checkout is not available yet. Your free cards and CardVault still work.",
+        "Checkout is unavailable right now.",
         "billing_unavailable",
       );
   }
@@ -406,7 +409,8 @@ export class BillingService {
         const entries = app.book(session, eventId).entries;
         const snapshot = this.records.snapshot(eventId, entries, bookPreview);
         snapshotId = snapshot.id;
-        key = priceKey(snapshot.included_count);
+        const count = this.payToKeep ? this.repo.exportableCardCount(eventId) : snapshot.included_count;
+        key = priceKey(count);
       }
       const order = this.records.create(
         actor,
@@ -847,6 +851,18 @@ export class BillingService {
         : null,
     };
   }
+  requireKeepsakeExport(event) {
+    if (!this.payToKeep) return;
+    if (!this.repo.flags().books)
+      fail(409, "Keepsake exports are paused.");
+    const closed = event.status !== "draft" && ["closed", "gift-only"].includes(
+      windowFor({ ...event, status: "published" }, this.repo.clock()),
+    );
+    if (!closed)
+      fail(409, "You can unlock downloads when cards close.", "book_not_final");
+    if (!this.records.entitlement("event-book", event.id))
+      fail(402, "Unlock your keepsake before downloading cards.", "keepsake_required");
+  }
   book(app, session, actor, id) {
     const order = this.owned(actor, id);
     if (
@@ -856,6 +872,8 @@ export class BillingService {
     )
       fail(403, "This digital edition needs a confirmed product purchase.");
     app.requireRecentAuthentication(session);
+    const event = app.ownedEvent(session, order.event_id);
+    this.requireKeepsakeExport(event);
     const current = app.book(session, order.event_id);
     const ids = this.repo.all(
       "SELECT card_id FROM book_snapshot_entries WHERE snapshot_id=? ORDER BY position",

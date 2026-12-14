@@ -1,3 +1,4 @@
+import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { DirectSendPage, DirectRecipient } from "./ui/DirectCards";
@@ -29,9 +30,15 @@ function Shell() {
   const [route, setRoute] = useState(locationKey);
   const { message, storageError, notify, mode, account, ready } = useStore();
   const main = useRef<HTMLElement>(null);
+  const mobileMenu = useRef<HTMLDialogElement>(null);
   const previousRoute = useRef(route);
   useEffect(() => {
-    const change = () => setRoute(locationKey());
+    if (!message) return;
+    const timer = window.setTimeout(() => notify(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [message, notify]);
+  useEffect(() => {
+    const change = () => { mobileMenu.current?.close(); setRoute(locationKey()); };
     window.addEventListener("popstate", change);
     return () => window.removeEventListener("popstate", change);
   }, []);
@@ -87,6 +94,9 @@ function Shell() {
     content = <AccountCallback key={route} kind={parts[1]} />;
   else if (path === "/checkout/return") content = <CheckoutReturn />;
   else if (path === "/") content = <Home />;
+  else if (path === "/sample-card-box") content = <SampleCardBox />;
+  else if (path === "/for-guests") content = <GuestEntry />;
+  else if (occasionLinks.some(([, url]) => url === path)) content = <OccasionPage path={path} />;
   else if (path === "/table-qr") content = <TableQr />;
   else if (path === "/start") content = <Start />;
   else if (path === "/cards")
@@ -161,28 +171,38 @@ function Shell() {
               >
                 <Logo compact />
               </Link>
-              <nav aria-label="Main navigation">
+              <nav className="audit-main-nav" aria-label="Main navigation">
                 {[
-                  [account ? "/workspace" : "/start", "Card boxes"],
                   ["/how-it-works", "How it works"],
-                  ["/table-qr", "Table QR"],
                   ["/send", "Send a card"],
+                  ["/invitations", "Designs"],
+                  ["/pricing", "Pricing"],
+                  ["/for-guests", "For guests"],
+                  ...(account ? [["/workspace", "Card boxes"]] : []),
                 ].map(([to, title]) => (
-                  <Link
-                    key={to}
-                    to={to}
-                    aria-current={path === to ? "page" : undefined}
-                  >
-                    {title}
-                  </Link>
+                  <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
                 ))}
               </nav>
+              <button type="button" className="secondary audit-phone audit-menu-toggle"
+                onClick={() => mobileMenu.current?.showModal()}>Menu</button>
+              <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
+                <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
+                <div>
+                  <Link to="/how-it-works">How it works</Link>
+                  <Link to="/send">Send a card</Link>
+                  <Link to="/invitations">Designs</Link>
+                  <Link to="/pricing">Pricing</Link>
+                  <Link to="/for-guests">For guests</Link>
+                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "My card boxes" : "Sign in"}</Link>
+                </div>
+              </dialog>
               {account || (mode === "review" && (workspace || admin)) ? (
                 <ProfileMenu route={route} />
               ) : (
-                <Link to="/workspace" className="workspace-link">
-                  My card boxes <span aria-hidden="true">↗</span>
-                </Link>
+                <div className="audit-header-actions">
+                  <Link to="/auth/sign-in" className="audit-desktop">Sign in</Link>
+                  <Link to="/start" className="primary">Create a card box</Link>
+                </div>
               )}
             </div>
           )}

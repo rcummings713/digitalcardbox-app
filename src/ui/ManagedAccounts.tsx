@@ -87,23 +87,18 @@ export function ManagedAccounts({
       {mode !== "recover" && (
         <>
           <div className="provider-list">
-            {(["google", "apple"] as const).map((provider) => (
+            {(["google", "apple"] as const).filter(provider => auth?.[provider]).map((provider) => (
               <ProviderButton
                 key={provider}
                 provider={provider}
-                disabled={busy || !auth?.[provider]}
+                disabled={busy}
                 onClick={() => social(provider)}
               />
             ))}
           </div>
-          {(!auth?.google || !auth?.apple) && (
-            <p className="small">
-              Unavailable sign-in options will appear when they’re ready.
-            </p>
+          {(auth?.google || auth?.apple) && (
+            <div className="or-rule"><span>or use email</span></div>
           )}
-          <div className="or-rule">
-            <span>or use email</span>
-          </div>
         </>
       )}
       {!auth?.email && (

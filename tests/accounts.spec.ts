@@ -75,8 +75,8 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await page.goto("/auth/register");
   await expect(
     page.getByRole("button", { name: "Continue with Apple", exact: true }),
-  ).toBeDisabled();
-  for (const provider of ["Google", "Apple"]) {
+  ).toHaveCount(0);
+  for (const provider of ["Google"]) {
     const button = page.getByRole("button", {
       name: `Continue with ${provider}`,
       exact: true,

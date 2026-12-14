@@ -939,7 +939,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
   return (
     <div className="direct-page">
       <Heading
-        eyebrow="1-on-1 texted cards"
+        eyebrow="Personal Cards"
         title={
           card
             ? "A personal card. A private delivery."
@@ -947,9 +947,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
         }
       />
       <p className="direct-intro">
-        Choose a card, add your words, and text a private link to someone you
-        care about. Add an optional gift through PayPal, Cash App, Venmo or
-        Zelle. No account required.
+        One card, for one person, delivered by text. $2.99, no account needed.
+        US mobile numbers only.
       </p>
       {session &&
         !card &&

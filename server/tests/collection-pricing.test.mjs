@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BillingService } from "../billing-service.mjs";
 import { billingOptions } from "../billing-options.mjs";
-import { setup } from "./helpers.mjs";
+import { card, invitation, setup } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
 import { verifiedSender, directPayload } from "./direct-payment-fixture.mjs";
 
@@ -92,4 +92,12 @@ test("a running service ends a promotion at its exclusive end time", (t) => {
   now = Date.parse("2026-12-15T00:00:00Z");
   assert.equal(service.configuration().prices["premium-card"], 299);
   assert.equal(service.priceIds["premium-card"], "price_collection");
+});
+
+test("299 guest collection rejects direct delivery of a note without a design", async (t) => {
+  const fixture = await setup(t, { billingOptions: { cardPriceMinor: 299 } });
+  const { path } = await invitation(fixture);
+  const result = await fixture.guest.call(path + "/cards", "POST", card());
+  assert.equal(result.status, 402);
+  assert.equal(result.data.error.code, "premium_payment_required");
 });

@@ -23,3 +23,9 @@ Additive SQLite migration 012 rebuilds price constraints, copying order and atte
 ## Remaining external setup
 
 Actual Stripe checkout at the new price requires its sandbox price binding. Personal-photo uploads need a private-media implementation before delivery. The inventory workbook records owner-reported costs and empty account fields awaiting invoices and password-manager references. No account credentials are read from the transcript.
+
+## Website audit follow-up
+
+[ADR 0027](0027-dev-website-audit-and-keepsake-pricing.md) extends the $2.99
+collection guard to legacy-shaped note submissions, updates the customer brand
+presentation and adds the separately enabled DEV keepsake export policy.

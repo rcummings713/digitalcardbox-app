@@ -214,3 +214,14 @@ saved card after the existing sender verification. Anonymous checkout still
 uses its private purchase session. The Stripe preview needs its own sandbox
 runtime bindings. Card setup requires customer creation and Checkout Session
 permissions on the sandbox key.
+
+## Website audit preview pricing
+
+[ADR 0027](../adr/0027-dev-website-audit-and-keepsake-pricing.md) adds the
+preview-only `DCB_PAY_TO_KEEP` configuration. The existing event-book checkout
+and verified entitlement unlock Card Vault export and the keepsake book after
+cards close. The existing $15 / $30 / $79 tiers count visible, delivered cards.
+The digital book itself includes only currently eligible, consented cards from
+the purchased snapshot. The host keeps private reading access without a purchase.
+Guest cards in the $2.99 collection require verified payment even if a legacy
+client omits its native design.

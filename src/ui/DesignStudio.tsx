@@ -15,7 +15,7 @@ import { DesignEditor, designArtworkUrl } from "./DesignEditor";
 import { TemplateGallery } from "./TemplateGallery";
 import { useStore } from "./state";
 import { go, Link } from "./shared";
-import type { Occasion } from "./model";
+import { formatDate, type Occasion } from "./model";
 
 export function DesignStudio({
   kind,
@@ -168,6 +168,7 @@ export function DesignStudio({
             </section>
           )}
           <TemplateGallery
+            eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
             value={value}
             onChoose={(next) => {
               setDraft(undefined);

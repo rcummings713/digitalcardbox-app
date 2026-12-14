@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { useReducedMotion } from "./KeepsakeCard";
 import { GifCredit } from "./GifCredit";
 import { templates } from "../modules/media/catalog";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import QRCode from "qrcode";
 import type { CardStyle, Entry } from "./model";
@@ -41,34 +41,9 @@ export function Link({
   );
 }
 export function Logo({ compact = false }: { compact?: boolean }) {
-  const toneId = `brand-logo-tone-${useId()}`;
   return (
     <span className={`brand-logo${compact ? " brand-logo-compact" : ""}`}>
-      <svg
-        className="brand-logo-treatment"
-        width="0"
-        height="0"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <defs>
-          {/* Lift the baked-in cream to white before CSS blends it into the page. */}
-          <filter id={toneId} colorInterpolationFilters="sRGB">
-            <feComponentTransfer>
-              <feFuncR type="linear" slope="1.07" />
-              <feFuncG type="linear" slope="1.16" />
-              <feFuncB type="linear" slope="1.27" />
-            </feComponentTransfer>
-          </filter>
-        </defs>
-      </svg>
-      <img
-        src="/images/company-logo.png?brand=thedigitalcardbox"
-        alt="TheDigitalCardBox — Elevating events & memories"
-        width="1742"
-        height="903"
-        style={{ filter: `url("#${toneId}")` }}
-      />
+      <img src="/images/wordmark.svg" alt="TheDigitalCardBox" width="252" height="42" />
     </span>
   );
 }

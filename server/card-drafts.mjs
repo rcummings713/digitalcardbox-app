@@ -50,7 +50,7 @@ export class CardDraftService {
       if (!this.canDeliver(id))
         fail(
           402,
-          "Complete the premium card checkout before sending, or choose a free card.",
+          "Complete checkout before sending your card.",
           "premium_payment_required",
         );
       if (card.gif && !this.repo.flags().gifs)

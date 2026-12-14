@@ -220,7 +220,7 @@ test("portable books retain original Studio SVG and painted artwork as offline b
   expect(saved).not.toContain('src="/templates/studio/');
 });
 
-test("purchase methods describe all five options and prevent unconfigured checkout providers", async ({ page }) => {
+test("purchase methods list available options and prevent unconfigured checkout providers", async ({ page }) => {
   let paypalReady = false;
   // This presentation fixture must not consume the shared sign-in abuse quota;
   // real buyer authorization is covered by the API and connected journey tests.
@@ -262,9 +262,9 @@ test("purchase methods describe all five options and prevent unconfigured checko
   await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
   await page.goto("/workspace/events/test-baby-shower/book");
   const purchase = page.getByRole("region", { name: "Digital keepsake purchase" });
-  for (const label of ["Credit card", "Apple Pay", "Google Pay", "Amazon Pay", "PayPal"])
+  for (const label of ["Credit card", "Apple Pay", "Google Pay"])
     await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
-  await expect(purchase.getByText("Amazon Pay · available after setup", { exact: true })).toBeVisible();
+  await expect(purchase.locator(".purchase-methods li").filter({ hasText: "Amazon Pay" })).toHaveCount(0);
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
   await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();

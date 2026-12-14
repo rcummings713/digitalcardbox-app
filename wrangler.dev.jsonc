@@ -30,6 +30,7 @@
     "vars": {
       "DCB_ENV": "dev",
       "DCB_CARD_PRICE_MINOR": "299",
+      "DCB_PAY_TO_KEEP": "true",
       "AI_CARDS_ENABLED": "true",
       "BILLING_ENABLED": "true",
       "STRIPE_AMAZON_PAY_ENABLED": "false",

@@ -39,7 +39,8 @@ export function HomeComparison() {
       >
         <span className="comparison-artwork">
           <img
-            src="/images/card-box-before-after.png"
+            src="/images/card-box-before-after.jpg"
+            loading="lazy"
             width="1080"
             height="593"
             alt="Before: boxes of physical greeting cards. After: meaningful cards and notes organized on your phone."
@@ -81,8 +82,9 @@ export function HomeComparison() {
         >
           <span className="comparison-artwork">
             <img
-              src="/images/card-box-before-after.png"
-              width="1080"
+              src="/images/card-box-before-after.jpg"
+              loading="lazy"
+            width="1080"
               height="593"
               alt="Full-size comparison of physical card storage and an organized digital card box."
             />

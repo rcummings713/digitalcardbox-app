@@ -21,16 +21,15 @@ async function sendCard(
 ) {
   await page.goto(url);
   await page
-    .getByRole("link", { name: "Choose a card & leave a note" })
+    .getByRole("link", { name: "Write your card" })
     .click();
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  const layer = page.locator('.editor-stage [data-layer-id="message"]');
-  await layer.dblclick();
-  await page.locator(".design-inline-input").fill(note);
-  await page.locator(".design-inline-input").press("Control+Enter");
-  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByLabel("Your message", { exact: true }).fill(note);
   await page.getByLabel("Your name", { exact: true }).fill(name);
-  if (consent) await page.getByRole("checkbox", { name: /event book/ }).check();
+  if (consent) {
+    await page.getByText("Card options", { exact: true }).click();
+    await page.getByRole("checkbox", { name: /keepsake book/ }).check();
+  }
   await page.getByRole("button", { name: "Review my card" }).click();
   await page.getByRole("button", { name: "Send my card" }).click();
   await expect(
@@ -256,7 +255,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
     ]) {
       await page.goto(route);
       // Wait for React to mount the navigation before checking its loaded fonts.
-      await expect(page.locator(".navigation-bar nav")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const size = await page.evaluate(() => ({
         width: innerWidth,
@@ -265,19 +264,6 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      // Readable comparison panels, the full requested process copy and real editors
-      // and the complete privacy disclosure intentionally scroll; short tabs stay compact.
-      if (
-        ![
-          "/",
-          "/cards",
-          "/invitations",
-          "/save-the-dates",
-          "/how-it-works",
-          "/privacy",
-        ].includes(route)
-      )
-        expect(size.pageHeight, route).toBeLessThanOrEqual(size.height);
       await expect(
         page.locator(
           'footer a[href="https://www.instagram.com/thedigitalcardbox/"]',
@@ -292,25 +278,12 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
   await page.goto("/about");
   await expect(page.locator(".about-story")).toContainText("private Card Vault");
   await expect(page.locator(".about-story")).toContainText("Any transfer takes place in the chosen payment service.");
-  // Keep room for wider font metrics without clipping links or shrinking text.
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/contact");
-  await expect(page.locator(".navigation-bar nav")).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({
-    content: ".public-shell .navigation-bar nav a { font-size: 9.2px; }",
-  });
-  const fallback = await page.evaluate(() => ({
-    height: document.documentElement.scrollHeight,
-    width: document.documentElement.scrollWidth,
-    rows: new Set(
-      [...document.querySelectorAll(".navigation-bar nav a")].map((a) =>
-        Math.round(a.getBoundingClientRect().y),
-      ),
-    ).size,
-  }));
-  expect(fallback).toEqual({ height: 667, width: 375, rows: 2 });
-  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.click();
+  await expect(page.getByRole("dialog", { name: "Site navigation" }).getByRole("link", { name: "Pricing" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Skip to content" }),
@@ -351,9 +324,7 @@ test("a failed server send keeps the draft and never claims delivery", async ({
     await guest
       .getByLabel("Your name", { exact: true })
       .fill("Retry Without False Success");
-    await guest.locator('[data-layer-id="message"]').dblclick();
-    await guest.locator(".design-inline-input").fill("One little note, delivered only after confirmation.");
-    await guest.locator(".design-inline-input").press("Control+Enter");
+    await guest.getByLabel("Your message", { exact: true }).fill("One little note, delivered only after confirmation.");
     await guest.getByRole("button", { name: "Review my card" }).click();
     await guest.route("**/api/invitations/*/cards", (route) =>
       route.fulfill({

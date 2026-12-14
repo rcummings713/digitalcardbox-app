@@ -1,3 +1,4 @@
+import { renderPageMetadata, sitemap } from "./site-metadata.mjs";
 import migration14 from "../server/migrations/014-invitation-delivery.sql";
 import { invitationOptions } from "../server/invitation-service.mjs";
 import migration13 from "../server/migrations/013-account-billing.sql";
@@ -456,6 +457,7 @@ export default {
         );
       }
     }
+    if (path === "/sitemap.xml" && env.DCB_ENV === "prod") return sitemap();
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");
@@ -473,6 +475,8 @@ export default {
       "Content-Security-Policy",
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
     );
-    return response;
+    return response.headers.get("Content-Type")?.includes("text/html")
+      ? renderPageMetadata(response, new URL(request.url), env.DCB_ENV === "prod")
+      : response;
   },
 };

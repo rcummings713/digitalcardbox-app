@@ -99,7 +99,7 @@ export function createApiHandler(
     repository,
     identity ?? new LocalTestIdentity(repository),
     {
-      paidCards: billing.cardPriceMinor <= 299,
+      paidCards: billing.baseCardPriceMinor <= 299,
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },
@@ -554,7 +554,7 @@ export function createApiHandler(
         throttle(`export:${session.host.id}`, 120);
         return send(
           200,
-          vault.exportPage(app, session, match[1], await body(request)),
+          vault.exportPage(app, session, match[1], await body(request), billing),
         );
       }
       match = path.match(/^\/api\/host\/events\/([^/]+)\/destinations$/);

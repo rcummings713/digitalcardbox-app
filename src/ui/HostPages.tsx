@@ -1,3 +1,4 @@
+import { TableSign } from "./TableSign";
 import { EventStationery } from "./EventStationery";
 import { AccountBilling } from "./AccountBilling";
 import { paymentServices } from "../modules/gifts/public";
@@ -34,11 +35,12 @@ import { EventBook } from "./EventBook";
 
 export function Workspace() {
   const { data } = useStore();
+  const name = data.profile.name.trim().split(/\s+/)[0];
   return (
     <>
       <Heading
-        eyebrow="Your CardVault"
-        title={`A little hello, ${data.profile.name}.`}
+        eyebrow="Your Card Vault"
+        title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
         action={
           <Link to="/workspace/new" className="primary">
             Create a card box +
@@ -189,6 +191,7 @@ export function EventForm({ event }: { event?: Occasion }) {
         }
       />
       <form className="panel form-panel" onSubmit={submit}>
+        {!event && <p>Your guests pay $2.99 per card. Invitations are free to send.</p>}
         <div className="form-grid">
           <div>
             <label htmlFor="event-type">Occasion</label>
@@ -309,7 +312,7 @@ export function EventForm({ event }: { event?: Occasion }) {
               (type === "Wedding"
                 ? "Wedding gifts can stay open for 12 months."
                 : "Gifts close with contributions.")}{" "}
-          Your CardVault remains available to you.
+          Your Card Vault remains available to you.
         </p>
         {error && (
           <p role="alert" className="field-error">
@@ -417,7 +420,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
   );
 }
 function Overview({ event }: { event: Occasion }) {
-  const { data } = useStore();
+  const { data, actions, busy } = useStore();
   const entries = data.entries.filter((x) => x.eventId === event.id);
   const gifts = data.gifts.filter((x) => x.eventId === event.id);
   const base = `/workspace/events/${event.id}`;
@@ -447,10 +450,19 @@ function Overview({ event }: { event: Occasion }) {
         </div>
       </div>
       {event.status === "draft" && (
-        <Notice>
-          Your card box is a draft. Review your details, then publish from
-          Invite & share.
-        </Notice>
+        <section className="panel">
+          <h2>Before you publish</h2>
+          <ul>
+            <li>{event.welcome ? "Welcome note added" : "Add a welcome note"}</li>
+            <li>{event.invitation ? "Invitation design saved" : "Choose an invitation design (optional)"}</li>
+            <li>{event.destinations.some(destination => destination.enabled && destination.confirmed)
+              ? "Gift service enabled" : "Gift setup is optional"}</li>
+            <li><Link to="/sample-card-box">See a sample guest card</Link></li>
+          </ul>
+          <button type="button" className="primary" disabled={busy} onClick={async () => {
+            if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
+          }}>Publish card box</button>
+        </section>
       )}
       <div className="dashboard-split">
         <section className="panel">
@@ -492,7 +504,7 @@ function Overview({ event }: { event: Occasion }) {
               </blockquote>
               <p className="small">— {entries[0].name}</p>
               <Link to={base + "/cards"} className="text-link">
-                Open your CardVault ↗
+                Open your Card Vault ↗
               </Link>
             </>
           ) : (
@@ -526,6 +538,7 @@ function Share({ event }: { event: Occasion }) {
       <EventStationery key={event.id} event={event} />
       <section className="panel">
         <h2>Your guests start here.</h2>
+        <p>Your guests pay $2.99 per card. Invitations are free to send.</p>
         <Link
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
@@ -599,6 +612,7 @@ function Share({ event }: { event: Occasion }) {
               <QR url={url} />
               <div>
                 <h3>At the table. On the invitation.</h3>
+                <TableSign event={event} url={url} />
                 <p>
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
@@ -692,7 +706,17 @@ function Share({ event }: { event: Occasion }) {
   );
 }
 function CardsInbox({ event }: { event: Occasion }) {
-  const { data, actions, notify, busy, mode } = useStore();
+  const { data, actions, notify, busy, mode, configuration } = useStore();
+  const payToKeep = configuration.billing.payToKeep;
+  const [canExport, setCanExport] = useState(false);
+  useEffect(() => {
+    if (!payToKeep) return;
+    let active = true;
+    request<{ active: boolean }>(`/api/billing/access/${event.id}`)
+      .then(result => { if (active) setCanExport(result.active); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [payToKeep, event.id]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [opened, setOpened] = useState("");
@@ -745,7 +769,7 @@ function CardsInbox({ event }: { event: Occasion }) {
       }
       const saved = await cardArchive(event.title, cards);
       download(
-        "TheDigitalCardBox-CardVault.json",
+        "TheDigitalCardBox-Card Vault.json",
         JSON.stringify(saved, null, 2),
         "application/json",
       );
@@ -765,9 +789,11 @@ function CardsInbox({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Your CardVault"
+        eyebrow="Your Card Vault"
         title="Every word, kept close."
-        action={
+        action={payToKeep && !canExport ? (
+          <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Explore keepsake options</Link>
+        ) : (
           <button
             className="secondary"
             disabled={exporting}
@@ -775,7 +801,7 @@ function CardsInbox({ event }: { event: Occasion }) {
           >
             {exporting ? "Saving animations…" : "Export cards ↓"}
           </button>
-        }
+        )}
       />
       {exportError && <p role="alert">{exportError}</p>}
       <div className="filter-bar">

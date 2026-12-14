@@ -165,3 +165,13 @@ and purchase history. Billing lists only purchases owned by the verified account
 Saved cards are summarized by brand, last four and expiry; additions/updates use
 Stripe's hosted portal with recent authentication. External gifts and anonymous
 standalone receipts remain separate. See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).
+
+## Website audit DEV preview
+
+[ADR 0027](../adr/0027-dev-website-audit-and-keepsake-pricing.md) records the
+owner’s approved preview policy. Each guest card and Personal Card costs $2.99
+before any configured promotion. Invitations and save-the-dates are free to send.
+Hosts open, publish and read their card box for free. Once cards close, they pay
+$15, $30 or $79 based on the visible delivered card count to unlock private
+exports and both keepsake book layouts. Gift setup is optional. Guests see gift
+actions only for enabled, host-confirmed services during the applicable window.

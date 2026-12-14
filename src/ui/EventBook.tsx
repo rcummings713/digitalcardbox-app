@@ -3,13 +3,13 @@ import { cardArchive } from "../modules/media/archive";
 import { GifCredit } from "./GifCredit";
 import { findGif, gifCreditText } from "../modules/media/catalog";
 import { useState } from "react";
-import { bookEntries, formatDate } from "./model";
+import { bookEntries, eventWindow, formatDate } from "./model";
 import type { Occasion } from "./model";
 import { Botanical, Card, Empty, Heading, download } from "./shared";
 import { useStore } from "./state";
 
 export function EventBook({ event }: { event: Occasion }) {
-  const { data, actions, notify, busy } = useStore();
+  const { data, actions, notify, busy, configuration } = useStore();
   const layout = event.bookLayout || "editorial";
   const [spread, setSpread] = useState(0);
   const [reading, setReading] = useState(false);
@@ -19,11 +19,17 @@ export function EventBook({ event }: { event: Occasion }) {
   const pages = Math.ceil(entries.length / 2) + 1;
   const safeSpread = Math.min(spread, pages - 1);
   const visible = entries.slice((safeSpread - 1) * 2, (safeSpread - 1) * 2 + 2);
-  const price = entries.length < 100 ? 15 : entries.length < 300 ? 30 : 79;
+  const payToKeep = configuration.billing.payToKeep;
+  const count = payToKeep
+    ? data.entries.filter(entry => entry.eventId === event.id && !entry.hidden).length
+    : entries.length;
+  const price = count < 100 ? 15 : count < 300 ? 30 : 79;
+  const closed = event.status !== "draft" &&
+    ["closed", "gift-only"].includes(eventWindow({ ...event, status: "published" }));
   if (!data.flags.books)
     return (
       <Empty title="Event books are taking a little pause">
-        <p>Your cards remain in your CardVault.</p>
+        <p>Your cards remain in your Card Vault.</p>
       </Empty>
     );
   return (
@@ -209,14 +215,12 @@ export function EventBook({ event }: { event: Occasion }) {
         <section>
           <h2>A keepsake, on your terms.</h2>
           <p>
-            {entries.length} included{" "}
-            {entries.length === 1 ? "entry" : "entries"} · projected polished
-            book ${price}. Final price follows the included entry count when
-            contributions close. Your basic CardVault export remains available
-            without purchasing.
+            {payToKeep
+              ? `${count} cards · ${closed ? "Keepsake price" : "Estimated keepsake price"} $${price}. Unlock downloads, exports and both digital book styles when cards close.`
+              : `${entries.length} included entries · estimated book price $${price}.`}
           </p>
           {saveError && <p role="alert">{saveError}</p>}
-          <div className="buttons">
+          {!payToKeep && <div className="buttons">
             <button
               className="secondary"
               disabled={saving}
@@ -265,14 +269,14 @@ export function EventBook({ event }: { event: Occasion }) {
             <button className="secondary" onClick={() => window.print()}>
               Print this view
             </button>
-          </div>
+          </div>}
         </section>
-        <PurchasePanel
+        {(!payToKeep || closed) && <PurchasePanel
           product="event-book"
           targetId={event.id}
           prefix="/api/billing"
           back={"/workspace/events/" + event.id + "/book"}
-        />
+        />}
       </div>
     </>
   );

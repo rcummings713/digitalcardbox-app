@@ -71,9 +71,9 @@ function PaymentMethods({ billing }: { billing: BillingConfiguration }) {
     <div className="purchase-methods">
       <p><strong>Buy cards and keepsakes with</strong></p>
       <ul>
-        {(billing.methods || emptyBilling.methods).map((method) => (
+        {(billing.methods || emptyBilling.methods).filter((method) => method.configured).map((method) => (
           <li key={method.id}>
-            {method.label}{method.configured ? "" : " · available after setup"}
+            {method.label}
           </li>
         ))}
       </ul>
@@ -132,6 +132,7 @@ export function PurchasePanel({
   back,
   onAccess,
   beforeSend = false,
+  concise = false,
 }: {
   product: PurchaseOrder["product"];
   targetId: string;
@@ -139,6 +140,7 @@ export function PurchasePanel({
   back: string;
   onAccess?: (value: boolean) => void;
   beforeSend?: boolean;
+  concise?: boolean;
 }) {
   const { mode, configuration } = useStore();
   const billing = configuration.billing || emptyBilling;
@@ -207,8 +209,9 @@ export function PurchasePanel({
   return (
     <section
       className="panel purchase-panel"
-      aria-label={card ? "Optional premium card" : "Digital keepsake purchase"}
+      aria-label={card ? "Card purchase" : "Digital keepsake purchase"}
     >
+      {!concise && <>
       <p className="eyebrow">
         {card ? "A little finishing touch" : "The digital keepsake edition"}
       </p>
@@ -222,18 +225,21 @@ export function PurchasePanel({
           ? beforeSend
             ? "Complete checkout, then return here and choose Send. Your card stays private until you send it."
             : "Your purchase stays with this card."
-          : "Download a self-contained digital album with complete notes, retained artwork and animations, in editorial or collage style. Your basic CardVault and exports stay free. Physical printing and shipping are separate."}
+          : billing.payToKeep
+            ? "Unlock card downloads and a digital keepsake book in Editorial and Collage styles once cards close."
+            : "Download a self-contained digital album with complete notes, retained artwork and animations, in editorial or collage style."}
       </p>
       <p className="purchase-test-label">
 {billing.testMode ? "Sandbox test mode · No real money is charged." : "Secure hosted checkout."}
       </p>
       <PaymentMethods billing={billing} />
+      </>}
       {access?.active ? (
         <>
           <p role="status">
             {card
               ? beforeSend
-                ? "Your premium card is paid and ready for you to send."
+                ? "Your card is paid and ready to send."
                 : "Your Signature edition is active."
               : "Your digital edition is available."}
           </p>
@@ -250,8 +256,7 @@ export function PurchasePanel({
         <>
           {!enabled && (
             <p className="small">
-              Purchases are unavailable right now. Your free cards and CardVault
-              are still available.
+              Purchases are unavailable right now.
             </p>
           )}
           {!card && enabled && billing.earlyBookPreview && !order && (
@@ -279,14 +284,14 @@ export function PurchasePanel({
                     disabled={!providers.stripe || (!!order.provider && order.provider !== "stripe")}
                     onChange={() => setProvider("stripe")} />
                   Credit card, Apple Pay, Google Pay or Amazon Pay through Stripe
-                  {!providers.stripe && " · available after setup"}
+
                 </label>
                 <label className="check-row">
                   <input type="radio" name={"checkout-provider-" + order.id}
                     checked={provider === "paypal"}
                     disabled={!providers.paypal || (!!order.provider && order.provider !== "paypal")}
                     onChange={() => setProvider("paypal")} />
-                  PayPal{!providers.paypal && " · available after setup"}
+                  PayPal
                 </label>
               </fieldset>
               {order.provider && (
@@ -331,8 +336,8 @@ export function PurchasePanel({
               {busy
                 ? "Preparing your quote…"
                 : card
-                  ? "Review card purchase"
-                  : "Review book purchase"}
+                  ? concise ? `Pay ${money(billing.prices["premium-card"])} and send` : "Review card purchase"
+                  : billing.payToKeep ? "Review keepsake purchase" : "Review book purchase"}
             </button>
           )}
         </>

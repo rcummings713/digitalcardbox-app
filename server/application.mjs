@@ -332,10 +332,10 @@ export class ReviewApplication {
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
       const value = validateCard(input, flags);
-      if ((value.design?.premiumEdition || (this.paidCards && value.design)) && !draftEdition)
+      if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,
-          "Review the premium card checkout before sending, or choose the free collection.",
+          "Complete checkout before sending your card.",
           "premium_payment_required",
         );
       if (

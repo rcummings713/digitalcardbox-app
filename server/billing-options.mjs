@@ -50,6 +50,7 @@ export function billingOptions(env, localOrigin = "") {
       merchantId: env.PAYPAL_MERCHANT_ID || "",
       returnOrigin: env.BILLING_RETURN_ORIGIN || localOrigin,
     },
+    payToKeep: env.DCB_PAY_TO_KEEP === "true",
     allowEarlyBooks: env.BILLING_ALLOW_EARLY_BOOK_PREVIEW === "true",
     priceIds: {
       "premium-card":

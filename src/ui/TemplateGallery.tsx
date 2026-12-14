@@ -11,43 +11,54 @@ export function TemplateGallery({
   value,
   onChoose,
   onVariant,
+  heading = "Templates",
+  defaultOccasion = "",
+  eventDetails,
+  priceLabel = "$2.99",
 }: {
   value: DesignDocument;
   onChoose: (design: DesignDocument) => void;
+  heading?: string;
+  defaultOccasion?: string;
+  priceLabel?: string;
+  eventDetails?: { hosts: string; date: string; location?: string };
   onVariant?: (variant?: DesignVariant) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [occasion, setOccasion] = useState("");
-  const choices = templates.filter(
-    (t) =>
-      ("collection" in t || "artwork" in t) &&
-      (!("kinds" in t) ||
-        !t.kinds ||
-        (t.kinds as readonly string[]).includes(value.kind)) &&
-      (!occasion || t.category === occasion) &&
-      (t.name + " " + t.description)
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+  const [occasion, setOccasion] = useState(defaultOccasion);
+  const [limit, setLimit] = useState(24);
+  const price = value.kind === "card" ? priceLabel : "Free to send";
+  const available = templates.filter(t =>
+    ("collection" in t || "artwork" in t) &&
+    (!("kinds" in t) || !t.kinds || (t.kinds as readonly string[]).includes(value.kind)),
   );
-  function choose(template: DesignDocument["template"]) {
-    onChoose(
-      createDesign(
-        value.kind,
-        occasion || value.occasion,
-        template,
-        value.variant,
-      ),
-    );
+  const choices = available.filter(t =>
+    (!occasion || t.category === occasion) &&
+    (t.name + " " + t.description).toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  function designFor(template: DesignDocument["template"], category: string) {
+    const design = createDesign(value.kind, category, template, value.variant);
+    if (!eventDetails) return design;
+    return {
+      ...design,
+      blocks: design.blocks.map(block => {
+        if (block.id === "title") return { ...block, text: eventDetails.hosts };
+        if (block.id === "details") {
+          return { ...block, text: [eventDetails.date, eventDetails.location].filter(Boolean).join("\n") };
+        }
+        return block;
+      }),
+    };
   }
   return (
     <section className="template-browser" aria-label="Choose a template">
-      <h1>Templates</h1>
+      <h2>{heading}</h2>
       <input
         type="search"
         aria-label="Search templates"
         placeholder="Search templates"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => { setQuery(e.target.value); setLimit(24); }}
       />
       <div className="template-filters">
         {onVariant ? (
@@ -68,34 +79,38 @@ export function TemplateGallery({
         ) : (
           <span>Cards</span>
         )}
-        <select
-          aria-label="Occasion"
-          value={occasion}
-          onChange={(e) => setOccasion(e.target.value)}
-        >
-          <option value="">All occasions</option>
-          {[...new Set(templates.map((t) => t.category))].sort().map((c) => (
-            <option key={c}>{c}</option>
+        <div className="audit-filters" role="group" aria-label="Occasion">
+          {["", ...new Set(available.map(t => t.category))].map(category => (
+            <button key={category} type="button" aria-pressed={occasion === category}
+              onClick={() => { setOccasion(category); setLimit(24); }}>
+              {category === "Remembrance" ? "Sympathy & remembrance" : category || "All occasions"}
+            </button>
           ))}
-        </select>
+        </div>
       </div>
       <div className="template-gallery">
         <button
           type="button"
           className="blank-template"
-          onClick={() => choose("blank")}
+          aria-label="Create blank"
+          aria-description={price}
+          onClick={() => onChoose(designFor("blank", value.occasion))}
         >
-          <span aria-hidden="true">＋</span>Create blank
+          <span aria-hidden="true">＋</span>Create blank <span className="audit-price-badge">{price}</span>
         </button>
-        {choices.map((t) => (
-          <button type="button" key={t.id} onClick={() => choose(t.id)}>
+        {choices.slice(0, limit).map((t) => (
+          <button type="button" key={t.id} aria-label={t.name} aria-description={price} onClick={() => onChoose(designFor(t.id, eventDetails ? value.occasion : t.category))}>
             <span className="template-thumbnail" aria-hidden="true" inert>
-              <DesignCanvas value={createDesign(value.kind, value.occasion, t.id, value.variant)} />
+              <DesignCanvas value={designFor(t.id, eventDetails ? value.occasion : t.category)} />
             </span>
             <span>{t.name}</span>
+            <span className="audit-price-badge">{price}</span>
           </button>
         ))}
       </div>
+      {choices.length > limit && (
+        <button type="button" className="secondary" onClick={() => setLimit(limit + 24)}>Show more</button>
+      )}
       {!choices.length && (
         <p>
           No matching templates. Try another search or create a blank design.

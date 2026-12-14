@@ -58,7 +58,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.5,
           "y": 80.57,
           "width": 30,
@@ -141,7 +141,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 33.52,
           "y": 81.15,
           "width": 32.07,
@@ -224,7 +224,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.15,
           "y": 88.18,
           "width": 30,
@@ -307,7 +307,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 38.64,
           "y": 89,
           "width": 30,
@@ -556,7 +556,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 49.44,
           "y": 75.0,
           "width": 30,
@@ -1561,7 +1561,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 33.51,
           "y": 89,
           "width": 31.52,
@@ -1644,7 +1644,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 7.5,
           "y": 84.82,
           "width": 32.47,
@@ -1727,7 +1727,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 33.19,
           "y": 64.31,
           "width": 31.93,
@@ -1976,7 +1976,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 41.04,
           "y": 88.48,
           "width": 31.03,
@@ -2035,7 +2035,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Morgan Lee",
           "x": 21.22,
           "y": 49.07,
           "width": 55.86,
@@ -2059,7 +2059,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.15,
           "y": 71.92,
           "width": 30,
@@ -2142,7 +2142,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 33.21,
           "y": 89,
           "width": 31.89,
@@ -2225,7 +2225,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.15,
           "y": 79.54,
           "width": 30,
@@ -2308,7 +2308,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 51.81,
           "y": 83.94,
           "width": 30,
@@ -2391,7 +2391,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 30.5,
           "y": 77.05,
           "width": 37.31,
@@ -2640,7 +2640,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.9,
           "y": 78.81,
           "width": 30,
@@ -2723,7 +2723,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.73,
           "y": 78.37,
           "width": 30,
@@ -2806,7 +2806,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.15,
           "y": 67.97,
           "width": 30,
@@ -2818,7 +2818,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for [OCCASION]",
+          "text": "Please join us for A day to celebrate",
           "x": 24.81,
           "y": 34.28,
           "width": 48.68,
@@ -2889,7 +2889,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.92,
           "y": 59.47,
           "width": 30,
@@ -2901,7 +2901,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for [OCCASION]",
+          "text": "Please join us for A day to celebrate",
           "x": 23.82,
           "y": 33.84,
           "width": 51.66,
@@ -2972,7 +2972,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 4.89,
           "y": 78.66,
           "width": 30,
@@ -2984,7 +2984,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for [OCCASION]",
+          "text": "Please join us for A day to celebrate",
           "x": 6.76,
           "y": 51.85,
           "width": 48.17,
@@ -3031,7 +3031,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Morgan Lee",
           "x": 28.96,
           "y": 44.68,
           "width": 61.97,
@@ -3055,7 +3055,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 47.33,
           "y": 70.61,
           "width": 30,
@@ -3221,7 +3221,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 33.28,
           "y": 88.04,
           "width": 33.38,
@@ -3304,7 +3304,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 32.74,
           "y": 89,
           "width": 33.22,
@@ -3399,7 +3399,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.25,
           "y": 89,
           "width": 30,
@@ -3482,7 +3482,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 34.15,
           "y": 84.67,
           "width": 30,
@@ -3565,7 +3565,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 37.24,
           "y": 89,
           "width": 30.7,
@@ -3624,7 +3624,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "Hosted by [HOST NAME]",
+          "text": "Hosted by Avery Lee",
           "x": 33.5,
           "y": 48.78,
           "width": 46.45,
@@ -3719,7 +3719,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "text": "RSVP: Kindly reply by June 1",
           "x": 32.34,
           "y": 80.42,
           "width": 33.62,
@@ -6277,7 +6277,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 24.13,
           "y": 59.55,
           "width": 52.78,
@@ -6289,7 +6289,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 72.62,
           "width": 30,
@@ -6302,7 +6302,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 85.84,
           "width": 30,
@@ -6349,7 +6349,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 9.11,
           "y": 41.98,
           "width": 71.89,
@@ -6362,7 +6362,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 8.46,
           "y": 72.62,
           "width": 30,
@@ -6375,7 +6375,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 5.91,
           "y": 85.84,
           "width": 30,
@@ -6448,7 +6448,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 23.64,
           "y": 58.16,
           "width": 53.77,
@@ -6461,7 +6461,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 72.62,
           "width": 30,
@@ -6474,7 +6474,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 85.84,
           "width": 30,
@@ -6498,7 +6498,7 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[YEAR]",
+          "text": "2027",
           "x": 31.78,
           "y": 23.41,
           "width": 37.17,
@@ -6546,7 +6546,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 5.91,
           "y": 57.18,
           "width": 89.1,
@@ -6559,7 +6559,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 5.26,
           "y": 74.05,
           "width": 30,
@@ -6572,7 +6572,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 3,
           "y": 87.27,
           "width": 30,
@@ -6584,7 +6584,7 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[YEAR]",
+          "text": "2027",
           "x": 4.31,
           "y": 19.34,
           "width": 32.78,
@@ -6632,7 +6632,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 23.64,
           "y": 50.59,
           "width": 53.77,
@@ -6645,7 +6645,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 71.48,
           "width": 30,
@@ -6658,7 +6658,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 84.7,
           "width": 30,
@@ -6731,7 +6731,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 24.6,
           "y": 59.78,
           "width": 51.82,
@@ -6744,7 +6744,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 72.91,
           "width": 30,
@@ -6757,7 +6757,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 86.13,
           "width": 30,
@@ -6804,7 +6804,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Morgan Lee",
           "x": 23.33,
           "y": 34.15,
           "width": 54.42,
@@ -6817,7 +6817,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 52.33,
           "width": 30,
@@ -6830,7 +6830,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 65.55,
           "width": 30,
@@ -6890,7 +6890,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Morgan Lee",
           "x": 22.48,
           "y": 56.88,
           "width": 56.14,
@@ -6903,7 +6903,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 72.77,
           "width": 30,
@@ -6916,7 +6916,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 85.98,
           "width": 30,
@@ -6964,7 +6964,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[STUDENT NAME]",
+          "text": "Jordan Lee",
           "x": 19.27,
           "y": 48.91,
           "width": 62.69,
@@ -6976,7 +6976,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 73.77,
           "width": 30,
@@ -6989,7 +6989,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 86.98,
           "width": 30,
@@ -7001,7 +7001,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "[FUTURE SCHOOL]",
+          "text": "Westlake University",
           "x": 19.27,
           "y": 58.22,
           "width": 62.69,
@@ -7049,7 +7049,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Jordan Lee",
           "x": 10.97,
           "y": 22.66,
           "width": 79.62,
@@ -7062,7 +7062,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.14,
           "y": 40.18,
           "width": 30,
@@ -7075,7 +7075,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "text": "RSVP · Join us for a celebration",
           "x": 35.23,
           "y": 53.4,
           "width": 30,
@@ -7288,7 +7288,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Morgan Lee",
           "x": 10.41,
           "y": 45.41,
           "width": 77.48,
@@ -7787,7 +7787,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 32.22,
           "y": 37.59,
           "width": 36.17,
@@ -7799,7 +7799,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m. The Garden House",
           "x": 32.22,
           "y": 46.45,
           "width": 36.17,
@@ -7811,7 +7811,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.21,
           "y": 89,
           "width": 30,
@@ -7883,7 +7883,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 40.56,
           "y": 45.76,
           "width": 33.69,
@@ -7896,7 +7896,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 38.47,
           "y": 55.3,
           "width": 30,
@@ -7908,7 +7908,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 38.45,
           "y": 71.79,
           "width": 30,
@@ -7968,7 +7968,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 31.56,
           "y": 59.61,
           "width": 37.51,
@@ -7981,7 +7981,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m. The Garden House",
           "x": 35.21,
           "y": 68.98,
           "width": 30,
@@ -7993,7 +7993,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.21,
           "y": 84.08,
           "width": 30,
@@ -8053,7 +8053,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 26.87,
           "y": 46.02,
           "width": 47.08,
@@ -8065,7 +8065,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m.\nThe Garden House",
           "x": 35.19,
           "y": 65.23,
           "width": 30,
@@ -8077,7 +8077,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.19,
           "y": 76.97,
           "width": 30,
@@ -8136,7 +8136,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 32.74,
           "y": 41.63,
           "width": 35.1,
@@ -8149,7 +8149,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m. The Garden House",
           "x": 35.21,
           "y": 80.69,
           "width": 30,
@@ -8161,7 +8161,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.19,
           "y": 89,
           "width": 30,
@@ -8221,7 +8221,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 20.92,
           "y": 62.91,
           "width": 59.22,
@@ -8233,7 +8233,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m. The Garden House",
           "x": 35.21,
           "y": 78.7,
           "width": 30,
@@ -8245,7 +8245,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.2,
           "y": 89,
           "width": 30,
@@ -8292,7 +8292,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 32.74,
           "y": 39.45,
           "width": 35.1,
@@ -8305,7 +8305,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m. The Garden House",
           "x": 35.21,
           "y": 48.35,
           "width": 30,
@@ -8317,7 +8317,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.21,
           "y": 61.47,
           "width": 30,
@@ -8389,7 +8389,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Avery Lee",
           "x": 7.22,
           "y": 32.42,
           "width": 53.62,
@@ -8402,7 +8402,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Saturday, June 12 · 4:00 p.m. The Garden House",
           "x": 5.63,
           "y": 51.92,
           "width": 30,
@@ -8414,7 +8414,7 @@
         {
           "id": "message",
           "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "text": "RSVP Join us for a celebration",
           "x": 35.21,
           "y": 89,
           "width": 30,

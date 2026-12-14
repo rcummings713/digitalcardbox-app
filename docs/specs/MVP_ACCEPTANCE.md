@@ -123,3 +123,12 @@ one CSV guest. Exercise both channels, retry deduplication, private draft and
 history access, and the sent snapshot after the template is edited. Check
 closed, paused and revoked link handling. Verify saved-card setup in the Stripe
 sandbox separately, including choosing that card on an unpaid hosted checkout.
+
+## Website audit preview verification
+
+Exercise unpaid direct guest submission with and without a design. Confirm that
+a verified payment authorizes only the scoped guest draft and that the guest
+still chooses Send. Verify host export rejection before close, before checkout
+settlement, after revocation and across host accounts. Verify that a private
+export includes visible host-only cards while the book still excludes them.
+Check 99/100/299/300 tier boundaries and disabled book and gift controls.

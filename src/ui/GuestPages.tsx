@@ -182,6 +182,9 @@ function GuestJourney({
 }) {
   const { data, setData, actions, notify, mode, busy, configuration } =
     useStore();
+  const paidCollection = mode === "server" && configuration.billing.prices["premium-card"] <= 299;
+  const cardPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
+    .format((paidCollection ? configuration.billing.prices["premium-card"] : 299) / 100);
   const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
   const [error, setError] = useState("");
   const [premium, setPremium] = useState(false);
@@ -320,10 +323,11 @@ function GuestJourney({
       setError("Add your name and a few words before continuing.");
       return;
     }
-    if (draft.premiumEdition) {
+    const edition = draft.premiumEdition || (paidCollection ? "gilded" : undefined);
+    if (edition) {
       if (mode !== "server") {
         setError(
-          "Premium checkout is available on the connected DEV site. You can send a free card here.",
+          "Checkout is available on the connected site.",
         );
         return;
       }
@@ -347,12 +351,12 @@ function GuestJourney({
                     gif: data.flags.gifs ? draft.gif : undefined,
                   }
                 : null,
-              premiumEdition: draft.premiumEdition,
+              premiumEdition: edition,
             }),
           },
           actions.guestCsrf(event.token),
         );
-        setDraft((d) => ({ ...d, premiumDraftId: value.entry.id }));
+        setDraft((d) => ({ ...d, premiumDraftId: value.entry.id, premiumEdition: edition }));
       } catch (e) {
         setError((e as Error).message);
         return;
@@ -390,9 +394,9 @@ function GuestJourney({
     };
     if (mode === "server") {
       let receipt;
-      if (draft.premiumEdition) {
+      if (paidCollection || draft.premiumEdition) {
         if (!draft.premiumDraftId || !premium) {
-          setError("Complete checkout before sending your premium card.");
+          setError("Complete checkout before sending your card.");
           return;
         }
         setPreparing(true);
@@ -670,8 +674,8 @@ function GuestJourney({
           </div>
         )}
         <div className="invitation-copy">
-          <p className="eyebrow">You’re invited to leave a little love</p>
-          <h1>{event.title}</h1>
+          <p className="eyebrow">Leave a card for</p>
+          <h1>{event.hosts || event.title}</h1>
           <p className="invitation-date">
             {formatDate(event.date)}
             {event.location && (
@@ -684,22 +688,18 @@ function GuestJourney({
           <div className="fine-rule" />
           <p>{event.welcome}</p>
           {canContribute ? (
-            <Link to={base + "/card"} className="primary">
-              Choose a card & leave a note ↗
-            </Link>
+            <>
+              <p><strong>Cards are {cardPrice} each.</strong> No app or account needed.</p>
+              <div className="audit-bottom-action">
+                <Link to={base + "/card"} className="primary">Write your card</Link>
+              </div>
+            </>
           ) : (
-            <Notice>Cards are closed. Wedding gifts are still open.</Notice>
+            <Notice>{services.length ? "Cards are closed. Gifts are still open." : "Cards are closed."}</Notice>
           )}
-          {canGift && services.length > 0 && (
-            <Link to={base + "/gift"} className="text-link">
-              I’d just like to leave a gift
-            </Link>
+          {services.length > 0 && (
+            <Link to={base + "/gift"} className="text-link">Leave an optional gift</Link>
           )}
-          <p className="small">
-            A note is enough. A gift is always optional.
-            <br />
-            No account needed to leave your kind words.
-          </p>
         </div>
       </section>
     );
@@ -922,8 +922,7 @@ function GuestJourney({
     return (
       <>
         <Heading
-          eyebrow="One last little look"
-          title="Made by you. Meant for them."
+          title="Ready to send?"
         />
         <div className="guest-layout">
           <div className="live-card">
@@ -937,7 +936,7 @@ function GuestJourney({
             />
           </div>
           <section className="panel review-panel">
-            <h2>Your words, just right.</h2>
+            <h2>{cardPrice} per card</h2>
             {draft.premiumEdition && draft.premiumDraftId && (
               <PurchasePanel
                 product="premium-card"
@@ -945,43 +944,38 @@ function GuestJourney({
                 prefix={`/api/invitations/${event.token}/billing`}
                 back={base + "/review"}
                 beforeSend
+                concise={paidCollection}
                 onAccess={setPremium}
               />
             )}
             {error && <p role="alert">{error}</p>}
 
-            <p className="review-note">{draft.note}</p>
             <p>From {draft.name || "you"}</p>
             <p className="small">
               {draft.consent
                 ? "Included in the host’s event book if they choose to keep it."
                 : "Visible to the host only. Excluded from the event book."}
             </p>
-            <p className="small">
-              {mode === "server"
-                ? draft.premiumEdition
-                  ? "Your draft stays private. After checkout is confirmed, choose Send to deliver it to the host."
-                  : "Send this free card directly to the host. No payment is required."
-                : "Sending adds this card to the card box on this device. Nothing is delivered to a server."}
-            </p>
-            <div className="buttons">
+            {paidCollection && !draft.premiumDraftId && !draft.submitted && (
+              <p>Finish your draft before checkout.</p>
+            )}
+            <div className={premium ? "buttons audit-bottom-action" : "buttons"}>
               {draft.submitted ? (
                 <Link to={base + "/thanks"} className="primary">
                   View your sent card
                 </Link>
-              ) : (
+              ) : ((!paidCollection && !draft.premiumEdition) || premium) && (
                 <button
                   className="primary"
                   disabled={
                     busy ||
                     preparing ||
-                    (!!draft.premiumEdition && !premium) ||
                     !draft.name.trim() ||
                     !draft.note.trim()
                   }
                   onClick={submit}
                 >
-                  {busy || preparing ? "Sending your card…" : "Send my card ↗"}
+                  {busy || preparing ? "Sending your card…" : "Send my card"}
                 </button>
               )}
               <Link to={base + "/card"} className="secondary">
@@ -995,68 +989,77 @@ function GuestJourney({
   if (step === "card")
     return (
       <form onSubmit={review} className="streamlined-guest">
-        {!draft.design ? (
-          <TemplateGallery
-            value={createDesign("card", event.type)}
-            onChoose={(design) =>
-              update({
-                design: {
-                  ...design,
-                  premiumEdition:
-                    configuration.billing.prices["premium-card"] <= 299
-                      ? "gilded"
-                      : undefined,
-                },
-                premiumEdition:
-                  configuration.billing.prices["premium-card"] <= 299
-                    ? "gilded"
-                    : undefined,
-                style: design.template,
-                note: design.blocks.find((b) => b.id === "message")?.text || "",
-                gif: undefined,
-              })
-            }
-          />
+        {draft.submitted ? (
+          <Link className="primary" to={base + "/thanks"}>View your sent card</Link>
+        ) : !draft.design ? (
+          <>
+            <Heading title={`Pick a card for ${event.hosts || event.title}`} />
+            <TemplateGallery
+              value={createDesign("card", event.type)}
+              defaultOccasion={/baby|gender reveal|sip and see/i.test(event.type) ? "Baby"
+                : /wedding|bridal|engagement/i.test(event.type) ? "Wedding"
+                : /birthday|sweet 16|quince/i.test(event.type) ? "Birthday"
+                : /graduation/i.test(event.type) ? "Graduation"
+                : /wake|remembrance|celebration of life/i.test(event.type) ? "Remembrance" : ""}
+              priceLabel={cardPrice}
+              onChoose={(design) => {
+                const premiumEdition = paidCollection ? "gilded" : undefined;
+                update({
+                  design: { ...design, premiumEdition },
+                  premiumEdition,
+                  style: design.template,
+                  note: "",
+                  name: draft.name,
+                  gif: undefined,
+                });
+              }}
+            />
+          </>
         ) : (
           <>
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => update({ design: undefined })}
-            >
-              ← Templates
-            </button>
-            <DesignEditor
-              value={draft.design}
-              onChange={(design) =>
-                update({
-                  design,
-                  note:
-                    design.blocks.find((b) => b.id === "message")?.text || "",
-                })
-              }
-              artUrl={designArtworkUrl(draft.design, event.token)}
-              allowGif={false}
-            />
+            <Heading title="Write your card" />
+            <p>{cardPrice} per card</p>
+            <div className="audit-guest-preview">
+              <DesignCanvas value={draft.design} fitMessage artUrl={designArtworkUrl(draft.design, event.token)} />
+            </div>
+            <div className="audit-guest-message">
+              <label htmlFor="guest-message">Your message</label>
+              <textarea id="guest-message" aria-describedby="guest-message-count" required
+                maxLength={1000} value={draft.note}
+                onChange={(e) => update({ note: e.target.value })} />
+              <p id="guest-message-count">{draft.note.length} characters · Aim for 300 or fewer</p>
+              {!draft.note && (
+                <button type="button" className="secondary" onClick={() => {
+                  const sample = createDesign("card", draft.design!.occasion, draft.design!.template);
+                  update({ note: sample.blocks.find(b => b.id === "message")?.text || "Thinking of you and sending all my love." });
+                }}>Use a suggestion</button>
+              )}
+            </div>
             <label htmlFor="guest-name">Your name</label>
-            <input
-              id="guest-name"
-              required
-              value={draft.name}
-              onChange={(e) => update({ name: e.target.value })}
-            />
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.consent}
-                onChange={(e) => update({ consent: e.target.checked })}
-              />
-              Include my card in the host’s event book.
-            </label>
+            <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}
+              onChange={(e) => update({ name: e.target.value })} />
+            {mode !== "server" && (
+              <><label htmlFor="guest-photo">Photo (optional)</label>
+                <input type="file" id="guest-photo" accept="image/jpeg,image/png,image/webp"
+                  onChange={e => void photo(e.target.files?.[0])} /></>
+            )}
+            <details>
+              <summary>Card options</summary>
+              <label className="check">
+                <input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })} />
+                Include my card in their keepsake book.
+              </label>
+              <button type="button" className="text-link" onClick={() => update({ design: undefined })}>
+                Change template
+              </button>
+            </details>
             {error && <p role="alert">{error}</p>}
-            <button className="primary" disabled={busy || preparing}>
-              Review my card
-            </button>
+            {!draft.note.trim() && <p>Add a message to continue.</p>}
+            <div className="audit-bottom-action">
+              <button className="primary" disabled={busy || preparing || !draft.note.trim() || !draft.name.trim()}>
+                Review my card
+              </button>
+            </div>
           </>
         )}
       </form>

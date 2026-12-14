@@ -46,6 +46,9 @@ function encodeWorkspaceCursor(row) {
     "base64url",
   );
 }
+const exportableCards =
+  "event_id=? AND delivery_state='delivered' AND removed_at IS NULL AND hidden=0";
+
 export class ReviewRepository {
   constructor(
     db,
@@ -441,19 +444,20 @@ export class ReviewRepository {
       ).map((row) => row.action),
     };
   }
-  exportCardsPage(eventId, after, limit = 500) {
-    const eligible =
-      "event_id=? AND delivery_state='delivered' AND removed_at IS NULL AND hidden=0";
-    const total = this.one(
-      `SELECT count(*) AS n FROM cards WHERE ${eligible}`,
+  exportableCardCount(eventId) {
+    return this.one(
+      `SELECT count(*) AS n FROM cards WHERE ${exportableCards}`,
       eventId,
     ).n;
+  }
+  exportCardsPage(eventId, after, limit = 500) {
+    const total = this.exportableCardCount(eventId);
     const condition = after
       ? " AND (created_at > ? OR (created_at = ? AND id > ?))"
       : "";
     const values = after ? [eventId, after[0], after[0], after[1]] : [eventId];
     const rows = this.all(
-      `SELECT * FROM cards WHERE ${eligible}${condition} ORDER BY created_at,id LIMIT ?`,
+      `SELECT * FROM cards WHERE ${exportableCards}${condition} ORDER BY created_at,id LIMIT ?`,
       ...values,
       limit + 1,
     );

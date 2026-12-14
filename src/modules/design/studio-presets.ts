@@ -168,26 +168,21 @@ export function studioTextBlocks(
     return typography(composed);
   };
   if (kind === "card") {
-    const title = remembrance
-      ? "Forever\nin our hearts."
+    const [title, message] = remembrance
+      ? ["With deepest sympathy.", "Holding you close in this hard time."]
       : baby
-        ? "Small wonder.\nEndless love."
+        ? ["Welcome, little one.", "A whole world of love is waiting for you. We can’t wait to meet you."]
         : wedding
-          ? "With love,\nalways."
+          ? ["With love, always.", "Here’s to the quiet mornings, the great adventures, and a lifetime of choosing each other."]
           : graduation
-            ? "Dream big.\nShine bright."
+            ? ["Here’s to what’s next.", "You worked for this. Take your curiosity and courage everywhere you go."]
             : birthday
-              ? "Make a wish.\nMake it yours."
-              : "A moment.\nA memory.";
-    const message = remembrance
-      ? "May the stories we share keep their light close. Thinking of you with love."
-      : baby
-        ? "A whole world of love is waiting for you. Here’s to the sweetest new beginning."
-        : wedding
-          ? "Here’s to the quiet mornings, the great adventures, and a lifetime of choosing each other."
-          : graduation
-            ? "So proud of who you are and excited for where you’re going. The best is still ahead."
-            : "Wishing you laughter, a little adventure, and all the people who make life beautiful.";
+              ? ["Make a wish.", "Wishing you laughter, a little adventure, and all the people who make life beautiful."]
+              : occasion === "Thanks"
+                ? ["Thank you, truly.", "What you did meant more than you know."]
+                : occasion === "Celebration"
+                  ? ["Cheers to you.", "This moment is yours. Enjoy every second of it."]
+                  : ["Thinking of you.", "Just a note to say you’re on my mind, and I’m glad you’re in my life."];
     return compose([
       layer(
         "heading",

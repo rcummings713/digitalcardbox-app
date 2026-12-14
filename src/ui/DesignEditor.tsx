@@ -42,6 +42,7 @@ export function DesignCanvas({
   animate = false,
   artUrl,
   label,
+  fitMessage = false,
 }: {
   value: DesignDocument;
   selected?: string;
@@ -51,9 +52,33 @@ export function DesignCanvas({
   animate?: boolean;
   artUrl?: string;
   label?: string;
+  fitMessage?: boolean;
 }) {
   const frame = useRef<HTMLDivElement>(null),
     reduced = useReducedMotion();
+  useEffect(() => {
+    if (!fitMessage || !frame.current) return;
+    const canvas = frame.current;
+    const message = canvas.querySelector<HTMLElement>('p[data-layer-id="message"]');
+    if (!message) return;
+    let active = true;
+    const resize = () => {
+      if (!active) return;
+      message.style.removeProperty("font-size");
+      let size = Math.max(14, Number.parseFloat(getComputedStyle(message).fontSize));
+      message.style.fontSize = `${size}px`;
+      while (size > 14 && message.scrollHeight > message.clientHeight) {
+        size = Math.max(14, size - 1);
+        message.style.fontSize = `${size}px`;
+      }
+      message.tabIndex = message.scrollHeight > message.clientHeight ? 0 : -1;
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    void document.fonts.ready.then(resize);
+    return () => { active = false; observer.disconnect(); };
+  }, [fitMessage, value.blocks]);
   const drag = useRef<{
     block: DesignBlock;
     x: number;
