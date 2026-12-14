@@ -643,12 +643,13 @@
 }
 .account-billing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px;
   margin-top: 24px;
 }
 .account-billing .panel {
   min-width: 0;
+  margin: 0;
 }
 .account-section-heading {
   display: flex;
