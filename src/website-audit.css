@@ -564,10 +564,13 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
     box-shadow: var(--shadow-card); padding: 16px;
   }
   :is(.streamlined-studio,.direct-page) .design-editor .design-bottom-tools {
-    position: sticky; grid-column: 1; grid-row: 2; top: 1rem; display: grid; justify-content: stretch;
+    position: sticky; grid-column: 1; grid-row: 2; inset: 1rem auto auto; display: grid;
+    transform: none; width: 100%; max-width: none; justify-content: stretch;
     border: 1px solid var(--line); border-radius: 12px; gap: 6px; padding: 10px;
   }
   :is(.streamlined-studio,.direct-page) .design-dock-options { display: grid; gap: 4px; }
-  :is(.streamlined-studio,.direct-page) .design-dock-options > button { font-size: 14px; min-height: 44px; }
+  :is(.streamlined-studio,.direct-page) .design-editor .design-dock-options > button {
+    font-size: 14px; min-height: 44px; padding-inline: 5px; justify-content: flex-start;
+  }
   .shell:has(:is(.streamlined-studio,.direct-page) .design-bottom-tools) { padding-bottom: 0; }
 }

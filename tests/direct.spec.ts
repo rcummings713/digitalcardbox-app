@@ -145,6 +145,9 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   });
   await page.goto("/send");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  const toolbar = await page.getByRole("navigation", { name: "Design tools" }).boundingBox();
+  const canvas = await page.locator(".design-editor .design-canvas").boundingBox();
+  expect(toolbar!.x + toolbar!.width).toBeLessThanOrEqual(canvas!.x);
   await page.locator('[data-layer-id="message"]').dblclick();
   await page.locator(".design-inline-input").fill("A paid private card.");
   await page.locator(".design-inline-input").press("Control+Enter");
