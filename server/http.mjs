@@ -74,6 +74,9 @@ export function createApiHandler(
     repository,
     {
       cardPriceMinor: billing.cardPriceMinor,
+      baseCardPriceMinor: billing.baseCardPriceMinor,
+      baseCardPriceId: billing.baseCardPriceId,
+      cardPromotion: billing.cardPromotion,
       enabled: billing.enabled,
       liveMode: billing.provider.liveMode,
       priceIds: billing.priceIds,

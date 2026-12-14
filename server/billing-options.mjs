@@ -12,6 +12,19 @@ export function billingOptions(env, localOrigin = "") {
 
   return {
     cardPriceMinor: promotion ? promotionPrice : newCollection ? 299 : 499,
+    baseCardPriceMinor: newCollection ? 299 : 499,
+    baseCardPriceId:
+      (newCollection
+        ? env.STRIPE_PRICE_CARD_299
+        : env.STRIPE_PRICE_PREMIUM_CARD) || "",
+    cardPromotion: newCollection
+      ? {
+          amount: promotionPrice,
+          start: env.DCB_CARD_PROMOTION_START,
+          end: env.DCB_CARD_PROMOTION_END,
+          priceId: env.STRIPE_PRICE_CARD_PROMOTION || "",
+        }
+      : null,
     enabled:
       env.BILLING_ENABLED === "true" &&
       (env.DCB_ENV !== "prod" ||

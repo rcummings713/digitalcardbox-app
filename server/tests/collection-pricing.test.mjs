@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { BillingService } from "../billing-service.mjs";
 import { billingOptions } from "../billing-options.mjs";
 import { setup } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
@@ -73,4 +74,22 @@ test("new collection requires payment even when the browser removes its edition 
   );
   assert.equal(quote.status, 200, JSON.stringify(quote.data));
   assert.equal(quote.data.order.amountMinor, 299);
+});
+
+test("a running service ends a promotion at its exclusive end time", (t) => {
+  let now = Date.parse("2026-12-14T12:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const options = billingOptions({
+    DCB_CARD_PRICE_MINOR: "299",
+    STRIPE_PRICE_CARD_299: "price_collection",
+    DCB_CARD_PROMOTION_PRICE_MINOR: "99",
+    DCB_CARD_PROMOTION_START: "2026-12-14T00:00:00Z",
+    DCB_CARD_PROMOTION_END: "2026-12-15T00:00:00Z",
+    STRIPE_PRICE_CARD_PROMOTION: "price_promotion",
+  });
+  const service = new BillingService({}, options);
+  assert.equal(service.configuration().prices["premium-card"], 99);
+  now = Date.parse("2026-12-15T00:00:00Z");
+  assert.equal(service.configuration().prices["premium-card"], 299);
+  assert.equal(service.priceIds["premium-card"], "price_collection");
 });
