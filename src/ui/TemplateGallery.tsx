@@ -89,7 +89,7 @@ export function TemplateGallery({
         </button>
         {choices.map((t) => (
           <button type="button" key={t.id} onClick={() => choose(t.id)}>
-            <span className="template-thumbnail">
+            <span className="template-thumbnail" aria-hidden="true" inert>
               <DesignCanvas value={createDesign(value.kind, value.occasion, t.id, value.variant)} />
             </span>
             <span>{t.name}</span>
