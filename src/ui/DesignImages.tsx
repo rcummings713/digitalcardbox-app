@@ -196,6 +196,9 @@ export function DesignImages({
                 onChange={e => changeImage({ y: Number(e.target.value) })} />
             </label>
           </div>
+          <label>Image rotation
+            <input type="range" min="-180" max="180" value={selected.rotation ?? 0} onChange={e => changeImage({ rotation: +e.target.value })} />
+          </label>
           <label>Photo frame
             <select value={selected.frame || "rectangle"} onChange={e => changeImage({ frame: e.target.value as DesignImage["frame"] })}>
               {photoFrames.map(frame => <option key={frame} value={frame}>{frame[0].toUpperCase() + frame.slice(1)}</option>)}

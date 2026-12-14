@@ -142,7 +142,7 @@ test("Personal Cards shows its name and price before editing on phones", async (
 test("300- and 600-character guest messages stay readable and reopen in a new tab", async ({ page, context }) => {
   const route = "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card";
   const repeated = "We loved being there with you and celebrating this beautiful day. ";
-  for (const [width, height] of [[390, 844], [1440, 900]]) {
+  for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto(route);
     const message = page.getByLabel("Your message", { exact: true });
@@ -154,18 +154,24 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
       await page.getByRole("button", { name: "Preview your card" }).click();
       const preview = page.getByRole("dialog", { name: "Preview your card" });
       await expect(preview).toBeVisible();
+      const scrollport = preview.locator(".card-viewer-scroll");
+      await expect.poll(() => scrollport.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       const received = [];
       for (const panel of length === 300 ? ["Inside right"] : ["Inside left", "Inside right"]) {
         await preview.getByRole("button", { name: new RegExp("^" + panel + ", page") }).click();
         const art = preview.getByRole("article", { name: panel, exact: true });
         const notePage = art.locator(".card-viewer-note");
         await expect(notePage).toBeVisible();
+        await expect.poll(() => scrollport.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
         received.push(await notePage.textContent());
         expect(await notePage.evaluate(element =>
           element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
         expect(await art.evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true);
       }
       expect(received.join("")).toBe(note);
+      await preview.getByRole("button", { name: /^Back, page/ }).click();
+      await expect(preview.getByRole("article", { name: "Back", exact: true })).toContainText("TheDigitalCardBox Studio");
+      await expect.poll(() => scrollport.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       await preview.getByRole("button", { name: "Close", exact: true }).click();
       const secondTab = await context.newPage();
       await secondTab.goto(route);

@@ -1,10 +1,12 @@
+import { ElementArtwork } from "./ElementArtwork";
 import { useId, useState } from "react";
-import { palettes } from "../modules/design/contracts";
+import { designPhotos, palettes } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import { foldCard, pageTextures } from "../modules/design/folded-card";
 import type { CardPanel, PanelElement, PanelName } from "../modules/design/folded-card";
 
 const layouts = ["Photo on top", "Arch photo", "Full-bleed photo", "Centered type", "Border", "Photo collage"] as const;
+const starterPhotos = ["bridalFlowers", "weddingTable", "birthdayCake", "babyDetails", "weddingTable", "graduationCap"] as const;
 const groups = [
   ["Shapes and lines", ["rectangle", "circle", "arch", "divider", "border", "scallop", "polaroid"]],
   ["Illustrations", ["botanical", "balloons", "rings", "stars", "graduation", "candle"]],
@@ -12,12 +14,13 @@ const groups = [
   ["Photos", ["flowers", "celebration", "tea"]],
 ] satisfies readonly [string, readonly PanelElement["style"][]][];
 
-export function DesignElements({ value, page, onChange }: {
+export function DesignElements({ value, page, onChange, selectedId, onSelect }: {
   value: DesignDocument;
   page: PanelName;
   onChange: (next: DesignDocument) => void;
+  selectedId: string;
+  onSelect: (id: string) => void;
 }) {
-  const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
   const selectId = useId();
   const card = foldCard(value);
@@ -32,7 +35,7 @@ export function DesignElements({ value, page, onChange }: {
   }
   function add(style: PanelElement["style"]) {
     const next = layer(style, style === "border" ? { x: 6, y: 5, width: 88, height: 90 } : {});
-    setSelectedId(next.id);
+    onSelect(next.id);
     update({ elements: [...panel.elements, next] });
   }
   function change(patch: Partial<PanelElement>) {
@@ -49,21 +52,23 @@ export function DesignElements({ value, page, onChange }: {
   }
   function starter(index: number) {
     const existingPhotos = card.images || [];
+    const source = starterPhotos[index]!;
     const photo = existingPhotos.find(image => image.source === "upload") || existingPhotos[0] || {
-      source: "flowers", id: "image-starter", alt: "Pink flowers", fit: "cover",
+      source, id: "image-starter", alt: designPhotos[source].label, fit: "cover",
     } as const;
     const image = (x: number, y: number, width: number, height: number, extra: Partial<DesignImage> = {}): DesignImage =>
       ({ ...photo, x, y, width, height, frame: undefined, ...extra });
     const border = layer("border", { x: 6, y: 5, width: 88, height: 90, opacity: 1 });
     const headline = (index === 2 ? "A day to remember" : "With love");
     const typed = card.blocks.find(block => block.id === "heading");
-    const otherBlocks = card.blocks.filter(block => block.id !== "heading").slice(0, 5);
+    const otherBlocks = card.blocks.filter(block => block.id !== "heading").slice(0, 5)
+      .map(block => block.id === "message" && block.text === "Tap to add your words" ? { ...block, text: "" } : block);
     const images = index === 0 ? [image(10, 8, 80, 42, {frame:"rounded"})]
       : index === 1 ? [image(18, 8, 64, 47, {frame:"arch"})]
       : index === 2 ? [image(0, 0, 100, 100)]
       : index === 5 ? [image(8, 9, 42, 33, {frame:"rounded"}),
-        image(52, 9, 40, 33, {id:"image-starter-two",source:"celebration",alt:"A candlelit table",frame:"rounded"}),
-        image(8, 45, 84, 23, {id:"image-starter-three",source:"tea",alt:"Tea beside a window",frame:"rounded"})]
+        image(52, 9, 40, 33, {id:"image-starter-two",source:"birthdayCake",alt:designPhotos.birthdayCake.label,frame:"rounded"}),
+        image(8, 45, 84, 23, {id:"image-starter-three",source:"babyDetails",alt:designPhotos.babyDetails.label,frame:"rounded"})]
       : existingPhotos;
     const paper = index === 3 ? "linen" as const : panel.paper;
     const elements = index === 4 && panel.elements.length < 40 ? [border, ...panel.elements] : panel.elements;
@@ -86,6 +91,7 @@ export function DesignElements({ value, page, onChange }: {
       return matches.length ? <details key={title} open={search.trim() ? true : undefined}><summary>{title}</summary>
         <div className="studio-elements-grid">{matches.map(type => <button key={type} type="button"
           className="secondary" disabled={panel.elements.length >= 40} onClick={() => add(type)}>
+          <span className="element-thumbnail" data-decoration={type} aria-hidden="true"><ElementArtwork type={type} /></span>
           {type[0].toUpperCase() + type.slice(1)}
         </button>)}</div>
       </details> : null;
@@ -98,7 +104,7 @@ export function DesignElements({ value, page, onChange }: {
     {selected && <fieldset>
       <legend>Selected element</legend>
       <label htmlFor={selectId}>Layer</label>
-      <select id={selectId} value={selected.id} onChange={event => setSelectedId(event.target.value)}>
+      <select id={selectId} value={selected.id} onChange={event => onSelect(event.target.value)}>
         {panel.elements.map((element, index) => <option key={element.id} value={element.id}>{index + 1}. {element.style}</option>)}
       </select>
       <label className="check"><input type="checkbox" checked={selected.locked} onChange={event => change({ locked: event.target.checked })} />Lock element</label>

@@ -162,7 +162,7 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await page.getByRole("button", { name: "Border", exact: true }).click();
   await page.getByLabel("Paper texture").selectOption("linen");
   await expect(page.locator('.studio-image-layer[data-frame="arch"]')).toBeVisible();
-  await expect(page.locator('[data-decoration="border"]')).toBeVisible();
+  await expect(page.locator('.design-canvas .panel-artwork[data-decoration="border"]')).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
   await page.getByLabel("Your inside message", { exact: true }).fill("For every wonderful tomorrow.");
@@ -171,4 +171,28 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await viewer.getByRole("button", { name: "Skip opening" }).click();
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("For every wonderful tomorrow.");
+});
+
+test("a photo can be dragged, resized and rotated on the card", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Elements", exact: true }).click();
+  await page.getByRole("button", { name: "Arch photo", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const layer = page.locator(".studio-image-layer");
+  const photo = page.getByRole("button", { name: /^Select image:/ });
+  const previous = await layer.evaluate(node => (node as HTMLElement).style.left);
+  const bounds = (await photo.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 + 31, bounds.y + bounds.height / 2 + 13, { steps: 5 });
+  await page.mouse.up();
+  expect(await layer.evaluate(node => (node as HTMLElement).style.left)).not.toEqual(previous);
+  const resize = page.getByRole("button", { name: /^Resize image:/ });
+  const oldWidth = await layer.evaluate(node => (node as HTMLElement).style.width);
+  await resize.press("ArrowRight");
+  expect(await layer.evaluate(node => (node as HTMLElement).style.width)).not.toEqual(oldWidth);
+  await page.getByRole("button", { name: /^Rotate image:/ }).press("ArrowRight");
+  await expect(layer).toHaveCSS("transform", /matrix/);
 });

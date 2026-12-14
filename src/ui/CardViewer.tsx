@@ -3,7 +3,8 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "reac
 import { palettes } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { foldCard, splitCardNote } from "../modules/design/folded-card";
-import { templates } from "../modules/media/catalog";
+import { cardFront, cardSuite, CardColophon, SuiteMotif } from "./CardSuite";
+import { ElementArtwork } from "./ElementArtwork";
 import { DesignCanvas } from "./DesignEditor";
 import { useReducedMotion } from "./KeepsakeCard";
 import { PanelDecor } from "./PanelDecor";
@@ -34,6 +35,7 @@ export function CardViewer({
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [fold, setFold] = useState<"open" | "close" | null>(null);
   const [spread, setSpread] = useState(() => matchMedia("(min-width: 768px), (orientation: landscape) and (min-width: 600px)").matches);
   const reduced = useReducedMotion();
   const headingId = useId();
@@ -45,7 +47,7 @@ export function CardViewer({
   const long = pieces.length > 1;
   const panels = [
     { label: "Front", content: null },
-    { label: "Inside left", content: long ? pieces[0] : card.pages.insideLeft.text },
+    { label: "Inside left", content: long ? pieces[0] : card.pages.insideLeft.text || cardSuite(design).sentiment },
     { label: "Inside right", content: long ? pieces[1] : message },
     ...pieces.slice(2).map(content => ({ label: "Message continued", content })),
     { label: "Back", content: card.pages.back.text },
@@ -77,7 +79,9 @@ export function CardViewer({
     };
   }, [active, card.envelope.color, palette.paper]);
   function go(next: number) {
-    setPage(Math.min(Math.max(0, next), panels.length - 1));
+    const target = Math.min(Math.max(0, next), panels.length - 1);
+    setFold(page === 0 && target === 1 ? "open" : target === panels.length - 1 && page > 0 && target !== page ? "close" : null);
+    setPage(target);
     setZoom(false);
     scrollArea.current?.scrollTo(0, 0);
   }
@@ -126,26 +130,26 @@ export function CardViewer({
   function renderPanel(index: number) {
     const panel = panels[index]!;
     if (index === 0) return <div key="front" className="card-viewer-front">
-      <DesignCanvas value={{ ...design, blocks: design.blocks.filter(block => !["message", "signature"].includes(block.id)) }}
+      <DesignCanvas value={cardFront(design)}
         artUrl={artUrl} fallbackArtUrl={fallbackArtUrl} label="Card front" />
     </div>;
     const back = index === panels.length - 1;
     const decor = back ? card.pages.back : index === 1 ? card.pages.insideLeft : card.pages.insideRight;
-    return <article key={panel.label + index} className="card-viewer-paper" aria-label={panel.label}>
+    const font = design.blocks.find(block => block.id === "message")?.font || design.font;
+    return <article key={panel.label + index} className="card-viewer-paper" aria-label={panel.label} data-typeface={font}
+      data-sentiment={index === 1 && !long}>
       <PanelDecor panel={decor} />
+      <div className="card-suite-border" aria-hidden="true" />
+      {!back && <SuiteMotif design={design} />}
       {panel.content && <p className="card-viewer-note">{panel.content}</p>}
       {senderName && index === (long ? panels.length - 2 : 2) && <p className="card-viewer-signature">{senderName}</p>}
-      {back && <div className="card-viewer-credit">
-        <strong>TheDigitalCardBox</strong>
-        <span>{templates.find(template => template.id === design.template)?.name}</span>
-        {sentAt && <time dateTime={sentAt}>{new Date(sentAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</time>}
-      </div>}
+      {back && <CardColophon sentAt={sentAt} />}
     </article>;
   }
   return <>
     <button ref={trigger} type="button" className="secondary card-viewer-trigger" onClick={open}>{label}</button>
     <dialog ref={dialog} aria-labelledby={headingId} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
-      data-reduced={reduced} style={{ "--viewer-paper": palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
+      data-reduced={reduced} data-fold={fold || undefined} style={{ "--viewer-paper": palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
       {active && <div className="card-viewer-layout">
         <header className="card-viewer-toolbar">
           <span id={headingId}>{label}</span>
@@ -155,12 +159,13 @@ export function CardViewer({
           {phase === "opening" && <div className="card-envelope-extract" aria-hidden="true">{renderPanel(0)}</div>}
           <button type="button" className="viewer-envelope" onClick={reveal}>
             <span className="viewer-envelope-flap" aria-hidden="true" />
-            <span className="viewer-envelope-seal" data-seal={card.envelope.seal} aria-hidden="true">✦</span>
-            {recipient && <span className="viewer-envelope-address">For {recipient}</span>}
-            {senderName && <span>From {senderName}</span>}
-            <strong>Tap to open</strong>
+            <span className="viewer-envelope-stamp" aria-hidden="true"><ElementArtwork type="stamp" /></span>
+            <span className="viewer-envelope-seal" data-seal={card.envelope.seal} aria-hidden="true"><ElementArtwork type={card.envelope.seal === "wax" ? "seal" : card.envelope.seal} /></span>
+            <span className="viewer-envelope-address">For {recipient || "you"}</span>
+            {senderName && <span className="viewer-envelope-from">From {senderName}</span>}
+            <strong className="viewer-open-prompt">Tap to open</strong>
           </button>
-          <button type="button" className="secondary" onClick={() => setPhase("pages")}>Skip opening</button>
+          <button type="button" className="secondary viewer-skip" onClick={() => setPhase("pages")}>Skip opening</button>
         </div> : <>
           <div ref={scrollArea} className="card-viewer-scroll" data-zoom={zoom} onDoubleClick={() => setZoom(!zoom)}
             onPointerDown={event => {
@@ -176,6 +181,11 @@ export function CardViewer({
             }}>
             <div className="card-viewer-pages" data-spread={insideSpread} key={insideSpread ? "inside" : page}>
               {insideSpread ? [renderPanel(1), renderPanel(2)] : renderPanel(page)}
+              {fold && !reduced && <div className="card-turn" aria-hidden="true" inert
+                onAnimationEnd={event => { if (event.target === event.currentTarget) setFold(null); }}>
+                <div className="card-turn-front">{renderPanel(0)}</div>
+                <div className="card-turn-reverse">{renderPanel(1)}</div>
+              </div>}
             </div>
           </div>
           <nav className="card-viewer-navigation" aria-label="Card pages">

@@ -72,8 +72,8 @@ export function Account() {
     <Heading title="Account" />
     <div className="account-screen-grid">
       <nav className="account-sections" aria-label="Account settings">
-        {sections.map(([key, name]) => <Link key={key} to={`${base}?section=${key}`} aria-current={requested === key ? "page" : undefined}>
-          <Icon name={key} /><span>{name}</span><Icon name="chevron" />
+        {sections.map(([key, name]) => <Link key={key} to={`${base}?section=${key}`} aria-current={section === key ? "page" : undefined}>
+          <Icon name={key} /><span>{name}</span><span className="account-chevron"><Icon name="chevron" /></span>
         </Link>)}
         {mode === "server" && <button type="button" disabled={busy} onClick={async () => {
           await actions.logout();

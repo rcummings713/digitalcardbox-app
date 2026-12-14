@@ -71,6 +71,11 @@ export const designPhotos = {
   flowers: { label: "Pink flowers", url: "/images/flowers.jpg" },
   celebration: { label: "Candlelit celebration", url: "/images/celebration.jpg" },
   tea: { label: "A quiet moment", url: "/images/tea.jpg" },
+  weddingTable: { label: "Wedding table", url: "/images/occasion-wedding.webp" },
+  graduationCap: { label: "Graduation setting", url: "/images/occasion-graduation.webp" },
+  birthdayCake: { label: "Birthday scene", url: "/images/occasion-birthday.webp" },
+  bridalFlowers: { label: "Bridal shower flowers", url: "/images/occasion-bridal-shower.webp" },
+  babyDetails: { label: "Baby shower details", url: "/images/occasion-baby-shower.webp" },
 } as const;
 export const maxDesignImages = 4;
 export const maxStudioImageBytes = 1_500_000;
@@ -86,6 +91,7 @@ export type DesignImage = {
   height: number;
   fit: "cover" | "contain";
   frame?: (typeof photoFrames)[number];
+  rotation?: number;
   focusX?: number;
   focusY?: number;
 };
@@ -290,13 +296,14 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation"]) ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
       (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
       (image.fit !== "cover" && image.fit !== "contain"))
       return invalid();
-    const { id, source, alt, x, y, width, height, fit, frame, focusX, focusY } = image;
+    const { id, source, alt, x, y, width, height, fit, frame, focusX, focusY, rotation } = image;
+    if (rotation !== undefined && (typeof rotation !== "number" || !Number.isFinite(rotation) || rotation < -180 || rotation > 180)) return invalid();
     if ((frame !== undefined && !photoFrames.includes(frame as DesignImage["frame"] & string)) ||
         [focusX, focusY].some(focus => focus !== undefined && (typeof focus !== "number" || !Number.isFinite(focus) || focus < 0 || focus > 100))) return invalid();
     if (typeof x !== "number" || typeof y !== "number" || typeof width !== "number" || typeof height !== "number" ||
@@ -310,6 +317,7 @@ export function validateDesign(
     ids.add(id);
     return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit,
       ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
+      ...(typeof rotation === "number" ? { rotation } : {}),
       ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}) };
   });
   const design: DesignDocument = {

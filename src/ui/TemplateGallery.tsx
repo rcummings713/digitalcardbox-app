@@ -1,3 +1,4 @@
+import { cardFront } from "./CardSuite";
 import { useState } from "react";
 import { templates } from "../modules/media/catalog";
 import { createDesign } from "../modules/design/contracts";
@@ -97,7 +98,7 @@ export function TemplateGallery({
         {choices.slice(0, limit).map((t) => (
           <button type="button" key={t.id} aria-label={t.name} onClick={() => onChoose(designFor(t.id, eventDetails ? value.occasion : t.category))}>
             <span className="template-thumbnail" aria-hidden="true" inert>
-              <DesignCanvas value={designFor(t.id, eventDetails ? value.occasion : t.category)} />
+              <DesignCanvas value={value.kind === "card" ? cardFront(designFor(t.id, t.category)) : designFor(t.id, eventDetails ? value.occasion : t.category)} />
             </span>
             <span className="design-tile-tooltip" aria-hidden="true">{t.name}</span>
           </button>

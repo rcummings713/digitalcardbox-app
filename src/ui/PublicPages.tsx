@@ -163,13 +163,13 @@ export function Informational({ page }: { page: string }) {
         </Heading>
         <PriceRows />
         <details className="audit-included">
-          <summary>What’s included and what keepsakes cost</summary>
+          <summary>Keepsake tiers</summary>
           <p>Share a private link or print a QR sign. Read guests’ cards in your private Card Vault.</p>
           <p>Digital keepsake books cost $15 for 0–99 cards, $30 for 100–299, or $79 for 300 or more.</p>
         </details>
         <div className="audit-desktop"><GiftFaq /></div>
         <details className="audit-phone audit-included"><summary>Pricing questions</summary><GiftFaq /></details>
-        <div className="audit-bottom-action"><Link className="primary" to="/start">Create your card box</Link></div>
+        <div className="audit-bottom-action"><Link className="primary" to="/start">Create a card box</Link></div>
       </div>
     );
   if (page === "how-it-works")

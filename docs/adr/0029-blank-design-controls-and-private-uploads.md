@@ -51,3 +51,9 @@ Users may select still images up to 15 MB. The browser re-encodes them to
 container structure and limits the received WebP to 1.5 MB. Keeping the original
 off the server avoids adding a public image proxy, server-side decoder, or
 second image store.
+
+The fifth-review editor adds optional image rotation to the validated layout
+JSON. Photos and illustrated elements commit geometry once at the end of a
+gesture. The recipient viewer sizes each panel by width and keeps the original
+editable message and artwork references. The illustrated controls use original
+vector paths, raster paper textures, and existing reviewed photos.

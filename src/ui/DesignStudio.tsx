@@ -110,9 +110,9 @@ export function DesignStudio({
   }
   return (
     <div className="studio-page streamlined-studio">
-      <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"}>
+      {!editing && <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"}>
         {!editing && <p>{kind === "card" ? "Cards are $2.99 to send." : "Free to send."}</p>}
-      </Heading>
+      </Heading>}
       {!editing ? (
         <>
           {privateDrafts && (

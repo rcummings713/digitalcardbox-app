@@ -1,3 +1,6 @@
+import { DesignLayer } from "./DesignLayer";
+import type { DecorationEditing } from "./PanelDecor";
+import { cardSuite, CardColophon, SuiteMotif } from "./CardSuite";
 import { DesignElements } from "./DesignElements";
 import { foldCard, panelLabels, panelNames } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
@@ -20,6 +23,7 @@ import {
 } from "../modules/design/contracts";
 import type {
   DesignBlock,
+  DesignImage,
   DesignDocument,
   DesignMotion,
   MotionSpeed,
@@ -54,6 +58,8 @@ export function DesignCanvas({
   fitMessage = false,
   onImageSelect,
   selectedImage,
+  onImageMove,
+  decorationEditing,
   fallbackArtUrl,
 }: {
   value: DesignDocument;
@@ -67,6 +73,8 @@ export function DesignCanvas({
   fitMessage?: boolean;
   onImageSelect?: (id: string) => void;
   selectedImage?: string;
+  onImageMove?: (image: DesignImage) => void;
+  decorationEditing?: DecorationEditing;
   fallbackArtUrl?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null),
@@ -273,19 +281,17 @@ export function DesignCanvas({
           if (!src || failedArtwork.includes(src)) return null;
           const style = {
             left: `${image.x}%`, top: `${image.y}%`,
-            width: `${image.width}%`, height: `${image.height}%`,
+            width: `${image.width}%`, height: `${image.height}%`, transform: `rotate(${image.rotation || 0}deg)`,
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
             style={{ objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
-          return onImageSelect ? (
-            <button type="button" key={image.id} className="studio-image-layer"
-              aria-label={`Select image: ${image.alt || "uploaded picture"}`}
-              aria-pressed={selectedImage === image.id} data-frame={image.frame} style={style} onClick={() => onImageSelect(image.id)}>
-              {photo}
-            </button>
-          ) : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
+          return onImageSelect && onImageMove ? <DesignLayer key={image.id} className="studio-image-layer" minimum={10}
+            label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style}
+            onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
+            onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
+            : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
         })}
-        <PanelDecor panel={value.pages?.front} />
+        <PanelDecor panel={value.pages?.front} editing={decorationEditing} />
         {value.blocks.map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
           const fonts = {
@@ -571,6 +577,7 @@ export function DesignEditor({
   const latest = useRef(value);
   latest.current = value;
   const [imageSelection, setImageSelection] = useState("");
+  const [elementSelection, setElementSelection] = useState("");
   const [page, setPage] = useState<PanelName>("front");
   const folded = value.kind === "card" ? foldCard(value) : null;
   const panel = folded?.pages[page];
@@ -610,6 +617,14 @@ export function DesignEditor({
     setFuture([]);
     emit(next);
   }
+  const decorations: DecorationEditing | undefined = folded && panel ? {
+    selection: elementSelection,
+    select: setElementSelection,
+    change: element => commit({
+      ...folded, pages: { ...folded.pages, [page]: { ...panel,
+        elements: panel.elements.map(item => item.id === element.id ? element : item) } },
+    }),
+  } : undefined;
   function changeBlock(patch: Partial<DesignBlock>) {
     commit({
       ...value,
@@ -710,9 +725,11 @@ export function DesignEditor({
         <div className="editor-stage">
           {page !== "front" && folded && panel ? (
             <div className="studio-inside-page" style={{backgroundColor: palettes[value.palette].paper, color: palettes[value.palette].ink}}>
-              <PanelDecor panel={panel} />
+              <PanelDecor panel={panel} editing={decorations} />
+              {page !== "back" && <SuiteMotif design={value} />}
               <label>{page === "insideRight" ? "Your inside message" : panelLabels[page] + " text"}
                 <textarea maxLength={page === "insideRight" ? 5000 : 1000}
+                  placeholder={page === "insideLeft" ? cardSuite(value).sentiment : undefined}
                   value={page === "insideRight" ? value.blocks.find(block => block.id === "message")?.text || "" : panel.text}
                   onChange={e => {
                     const text = e.currentTarget.value;
@@ -720,7 +737,7 @@ export function DesignEditor({
                       : { ...folded, pages: { ...folded.pages, [page]: { ...panel, text } } });
                   }} />
               </label>
-              {page === "back" && <span>TheDigitalCardBox</span>}
+              {page === "back" && <CardColophon />}
             </div>
           ) : <DesignCanvas
             value={value}
@@ -754,16 +771,15 @@ export function DesignEditor({
             artUrl={canvasArtUrl}
             fallbackArtUrl={fallbackArtUrl}
             selectedImage={imageSelection}
-            onImageSelect={enhanced ? id => {
-              setImageSelection(id);
-              setTool("Images");
-              setToolsOpen(true);
-            } : undefined}
+            onImageSelect={enhanced ? setImageSelection : undefined}
+            onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
+            decorationEditing={decorations}
             animate={playing}
           />}
           {folded && <nav className="studio-page-strip" aria-label="Card panels">
             {panelNames.map(name => <button key={name} type="button" className="secondary"
-              aria-pressed={page === name} onClick={() => { setPage(name); setToolsOpen(false); }}>
+              aria-pressed={page === name} onClick={() => { setPage(name); setElementSelection(""); setToolsOpen(false); }}>
+              <span className="studio-page-icon" data-panel={name} aria-hidden="true" />
               {panelLabels[name]}</button>)}
           </nav>}
           {value.gif && (
@@ -781,7 +797,7 @@ export function DesignEditor({
           id={`editor-tools-${value.kind}`}
           hidden={!toolsOpen || preview}
         >
-          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} />}
+          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} selectedId={elementSelection} onSelect={setElementSelection} />}
           {folded && tool === "Envelope" && <fieldset>
             <legend>Envelope</legend>
             <label>Envelope color <input type="color" value={folded.envelope.color || palettes[value.palette].paper}

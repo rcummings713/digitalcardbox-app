@@ -152,3 +152,9 @@ halves of a 600-character message, keyboard and touch navigation, dialog focus,
 reduced motion, and immutable sent artwork. Check rejected panel fields and
 photo dimensions in the shared server validation. Hardware acceptance on
 iPhone Safari and Android includes page transitions, rendering and timing.
+
+For the fifth-review viewer, check the front, inside, and back at 360px,
+390px, and 430px. At normal zoom the viewer must have no horizontal overflow.
+Check position, size and rotation changes by pointer and keyboard, and confirm
+the same geometry survives a saved draft reload. Keep the physical-device
+animation check and commissioned-art rights review open until verified.

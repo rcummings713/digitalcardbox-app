@@ -96,6 +96,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       "Wedding",
   );
   const [hostNames, setHostNames] = useState(event?.hosts || "");
+  const [hasStarted, setHasStarted] = useState(false);
   const [previewDate, setPreviewDate] = useState(event?.date || "");
   const [mood, setMood] = useState(event?.cover || "celebration");
   const [error, setError] = useState("");
@@ -191,16 +192,10 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         </Link>
       </Empty>
     );
-  return (
-    <>
-      <Heading
-        eyebrow={event ? "Make it yours" : "Let’s begin"}
-        title={
-          event ? "The details, thoughtfully." : "What are we celebrating?"
-        }
-      />
-      <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
-      <form className="panel form-panel" onSubmit={submit}>
+  if (startWithoutAccount && !hasStarted) {
+    return <section className="audit-reading audit-start-first">
+      <Heading title="What are we celebrating?" />
+      <form className="panel form-panel" onSubmit={e => { e.preventDefault(); if (hostNames.trim()) setHasStarted(true); }}>
         {startWithoutAccount && (
           <div className="audit-filters" role="group" aria-label="Featured occasions">
             {["Wedding", "Bridal shower", "Baby shower", "Graduation", "Birthday", "Sweet 16", "Retirement", "Wake / Celebration of Life"].map(occasion => (
@@ -210,9 +205,34 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
             ))}
           </div>
         )}
-        {!event && <p>Your guests pay $2.99 per card. Invitations are free to send.</p>}
+        <details>
+          <summary>More occasions</summary>
+          <label htmlFor="audit-start-type">Occasion</label>
+          <select id="audit-start-type" value={type} onChange={e => setType(e.target.value)}>
+            {eventTypes.map(occasion => <option key={occasion}>{occasion}</option>)}
+          </select>
+        </details>
+        <label htmlFor="audit-start-name">Host name or names</label>
+        <input id="audit-start-name" autoComplete="name" required maxLength={100} value={hostNames}
+          onChange={e => setHostNames(e.target.value)} />
+        <button className="primary">Continue</button>
+      </form>
+    </section>;
+  }
+  return (
+    <>
+      <Heading
+        eyebrow={event ? "Event details" : undefined}
+        title={
+          event || startWithoutAccount ? "Card box details" : "What are we celebrating?"
+        }
+      />
+      <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
+      <form className="panel form-panel" onSubmit={submit}>
+
+        {!event && <p>Cards cost guests $2.99. Invitations are free.</p>}
         <div className="form-grid">
-          <details open={!startWithoutAccount}>
+          <details open={!event && !startWithoutAccount}>
             <summary>{startWithoutAccount ? "More occasions" : "Occasion options"}</summary>
             <label htmlFor="event-type">Occasion</label>
             <select
@@ -234,7 +254,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               name="title"
               required
               maxLength={100}
-              defaultValue={event?.title}
+              defaultValue={event?.title || (startWithoutAccount ? hostNames : undefined)}
               placeholder="Alex & Maya"
             />
           </div>
@@ -265,7 +285,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               aria-describedby={locked ? "locked-date" : undefined}
             />
           </div>
-          <details open={!startWithoutAccount}>
+          <details open={!event && !startWithoutAccount}>
             <summary>Event time zone</summary>
             <label htmlFor="event-timezone">Event time zone</label>
             <select
@@ -328,7 +348,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           <option value="tea">Quiet moments</option>
         </select>
         </>}
-        <p className="small">
+        <p className="small audit-desktop">
           {type === "One-off occasion"
             ? "Your page accepts contributions until the closing date, within 90 days of publishing."
             : "Cards and photos close 90 days after your event. " +
@@ -577,14 +597,11 @@ function Share({ event }: { event: Occasion }) {
       );
   }
   return (
-    <>
-      <Heading
-        title="Invite & share"
-      />
-      <EventStationery key={event.id} event={event} />
+    <div className="audit-host-share">
+      <Heading title="Invite & share" />
       <section className="panel">
         <h2>Guest link and QR</h2>
-        <p>Your guests pay $2.99 per card. Invitations are free to send.</p>
+        <p>Cards cost guests $2.99. Invitations are free.</p>
         <Link
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
@@ -595,7 +612,7 @@ function Share({ event }: { event: Occasion }) {
         {event.status === "draft" ? (
           <>
             <Notice>
-              Review the event details before making your invitation available.
+              Publish to share your link.
             </Notice>
             <button className="primary" onClick={publish} disabled={busy}>
               Publish guest link
@@ -654,13 +671,13 @@ function Share({ event }: { event: Occasion }) {
             <div className="share-qr">
               <QR url={url} />
               <div>
-                <h3>At the table. On the invitation.</h3>
+                <h3>Table sign</h3>
                 <TableSign event={event} url={url} />
-                <p>
+                <p className="audit-desktop">
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
                 </p>
-                <p className="small">
+                <p className="small audit-desktop">
                   {mode === "server"
                     ? configuration.hosted
                       ? "This live invitation opens on another phone or browser. The QR contains the same private guest link; it never contains a payment identifier."
@@ -672,9 +689,10 @@ function Share({ event }: { event: Occasion }) {
           </>
         )}
       </section>
+      <EventStationery key={event.id} event={event} />
       <section className="panel save-the-date-share">
         <h2>Save the date</h2>
-        <p>
+        <p className="audit-desktop">
           Give your guests time to plan. Your save-the-date belongs to this
           event and uses the same private, revocable invitation link.
         </p>
@@ -682,7 +700,7 @@ function Share({ event }: { event: Occasion }) {
           className="text-link"
           to={`/workspace/events/${event.id}/save-the-date`}
         >
-          Design or edit your save-the-date ↗
+          Edit save-the-date
         </Link>
         {event.saveTheDate && event.status === "published" ? (
           <>
@@ -705,7 +723,7 @@ function Share({ event }: { event: Occasion }) {
                 className="secondary"
                 to={`/g/${event.token}/save-the-date`}
               >
-                Preview save-the-date ↗
+                Preview save-the-date
               </Link>
               <button
                 type="button"
@@ -745,7 +763,7 @@ function Share({ event }: { event: Occasion }) {
           </p>
         )}
       </section>
-    </>
+    </div>
   );
 }
 function CardsInbox({ event }: { event: Occasion }) {
@@ -1336,8 +1354,9 @@ function EventSettings({ event }: { event: Occasion }) {
         Verify received gifts in your payment app.
       </p>
       {services.map((service) => (
+        <details key={service} className="audit-destination">
+          <summary>{service} settings</summary>
         <DestinationForm
-          key={service}
           event={event}
           destination={
             event.destinations.find((x) => x.service === service) || {
@@ -1351,6 +1370,7 @@ function EventSettings({ event }: { event: Occasion }) {
             }
           }
         />
+        </details>
       ))}
     </>
   );
