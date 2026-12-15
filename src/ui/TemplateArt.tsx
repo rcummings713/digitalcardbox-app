@@ -9,11 +9,13 @@ export function TemplateArt({
   accent,
   paper,
   ink,
+  eager = false,
 }: {
   id: TemplateId;
   accent?: string;
   paper?: string;
   ink?: string;
+  eager?: boolean;
 }) {
   const gradient = useId();
   const design = templates.find((item) => item.id === id)!;
@@ -43,7 +45,7 @@ export function TemplateArt({
         width={400}
         height={560}
         alt=""
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         decoding="async"
       />
     );

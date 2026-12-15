@@ -12,7 +12,7 @@ import type {
   DirectServiceName,
 } from "../modules/direct/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
-import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
+import { createDesign } from "../modules/design/contracts";
 import {
   DesignCanvas,
   DesignEditor,
@@ -1098,13 +1098,10 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     />
                   ) : (
                     <>
-                      <label className="direct-plain-message">Your message
-                        <textarea rows={3} maxLength={5000}
-                          value={design.blocks.find(block => block.id === "message")?.text || ""}
-                          onChange={e => setDesign(cardDesignWithNote(design, e.target.value))} />
-                      </label>
                       <DesignEditor
                         value={design}
+                        initialPage="insideRight"
+                        sender={senderName}
                         onTemplates={() => setEditing(false)}
                         onChange={setDesign}
                         artUrl={designArtworkUrl(design)}

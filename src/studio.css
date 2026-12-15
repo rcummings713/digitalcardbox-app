@@ -175,7 +175,7 @@
   padding: 1px 3px;
   margin: 0;
   white-space: pre-wrap;
-  overflow: auto;
+  overflow: visible;
   overflow-wrap: anywhere;
   line-height: 1.35;
   letter-spacing: normal;

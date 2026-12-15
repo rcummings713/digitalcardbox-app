@@ -9,19 +9,21 @@ const layouts = ["Photo on top", "Arch photo", "Full-bleed photo", "Centered typ
 const starterPhotos = ["bridalFlowers", "weddingTable", "birthdayCake", "babyDetails", "weddingTable", "graduationCap"] as const;
 const groups = [
   ["Shapes and lines", ["rectangle", "circle", "arch", "divider", "border", "scallop", "polaroid"]],
-  ["Illustrations", ["botanical", "balloons", "rings", "stars", "graduation", "candle"]],
-  ["Stickers and seals", ["seal", "ribbon", "stamp", "confetti"]],
+  ["Illustrations", ["botanical", "balloons", "rings", "stars", "graduation", "candle", "cupcake", "daisy", "crescent"]],
+  ["Stickers and seals", ["seal", "ribbon", "stamp", "confetti", "heart", "gift", "sparkler", "clover", "sunglasses"]],
   ["Photos", ["flowers", "celebration", "tea"]],
 ] satisfies readonly [string, readonly PanelElement["style"][]][];
 
-export function DesignElements({ value, page, onChange, selectedId, onSelect }: {
+export function DesignElements({ value, page, onChange, selectedId, onSelect, librarySearch }: {
   value: DesignDocument;
   page: PanelName;
   onChange: (next: DesignDocument) => void;
   selectedId: string;
   onSelect: (id: string) => void;
+  librarySearch?: string;
 }) {
   const [search, setSearch] = useState("");
+  const query = librarySearch ?? search;
   const selectId = useId();
   const card = foldCard(value);
   const panel = card.pages[page];
@@ -79,16 +81,16 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect }: 
     }], pages: { ...card.pages, front: { ...panel, paper, elements } } });
   }
   return <div className="studio-elements">
-    {page === "front" && <fieldset><legend>Starter layouts</legend>
+    {page === "front" && librarySearch === undefined && <fieldset><legend>Starter layouts</legend>
       <div className="studio-elements-grid">{layouts.map((label, index) =>
         <button key={label} type="button" className="secondary" onClick={() => starter(index)}>{label}</button>)}</div>
     </fieldset>}
-    <label>Search elements
+    {librarySearch === undefined && <label>Search elements
       <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
-    </label>
+    </label>}
     {groups.map(([title, types]) => {
-      const matches = types.filter(type => type.includes(search.toLowerCase().trim()));
-      return matches.length ? <details key={title} open={search.trim() ? true : undefined}><summary>{title}</summary>
+      const matches = types.filter(type => type.includes(query.toLowerCase().trim()));
+      return matches.length ? <details key={title} open={query.trim() ? true : undefined}><summary>{title}</summary>
         <div className="studio-elements-grid">{matches.map(type => <button key={type} type="button"
           className="secondary" disabled={panel.elements.length >= 40} onClick={() => add(type)}>
           <span className="element-thumbnail" data-decoration={type} aria-hidden="true"><ElementArtwork type={type} /></span>
@@ -96,12 +98,12 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect }: 
         </button>)}</div>
       </details> : null;
     })}
-    <label>Paper texture
+    {librarySearch === undefined && <label>Paper texture
       <select value={panel.paper} onChange={event => update({ paper: event.target.value as CardPanel["paper"] })}>
         {pageTextures.map(paper => <option key={paper} value={paper}>{paper[0].toUpperCase() + paper.slice(1)}</option>)}
       </select>
-    </label>
-    {selected && <fieldset>
+    </label>}
+    {selected && librarySearch === undefined && <fieldset>
       <legend>Selected element</legend>
       <label htmlFor={selectId}>Layer</label>
       <select id={selectId} value={selected.id} onChange={event => onSelect(event.target.value)}>

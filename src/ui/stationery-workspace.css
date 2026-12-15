@@ -325,3 +325,31 @@
 @container stationery-footer (width >= 570px) {
   .footer-redesign .footer-layout nav { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
 }
+
+.editor-inspector-dismiss { justify-content: space-between; align-items: center; gap: 8px; }
+.editor-inspector-dismiss button { min-inline-size: 44px; font-size: 1.35rem; }
+.inspector-panel-name { font-weight: 400; }
+.editor-inspector .design-colorways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.editor-inspector .design-colorways button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 5px 2px; }
+.editor-inspector .design-colorways .colorway-sample { margin: 0; }
+.editor-inspector .studio-elements-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.editor-inspector .editor-field-row { grid-template-columns: minmax(0, 1fr); }
+.editor-inspector .design-layer-filters, .editor-inspector .design-layer-arrange {
+  display: flex; gap: 3px; flex-wrap: wrap;
+}
+.design-layer-arrange button { min-width: 32px; min-height: 40px; padding: 0 4px; }
+.design-layers ol { padding: 0; list-style: none; }
+.design-layers li { border-block-end: 1px solid var(--line); padding-block: 5px; }
+.design-layer-label { min-height: 40px; text-align: start; }
+.studio-page-strip:has(button:last-child:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@container stationery-editor (width < 600px) {
+  .design-editor[data-tools-open="false"] .design-bottom-tools { position: sticky; inset-block-end: env(safe-area-inset-bottom); z-index: 9; }
+  .design-editor[data-tools-open="true"] .studio-page-strip { display: none; }
+  .design-editor[data-tools-open="true"] .editor-stage > .design-presentation {
+    inline-size: min(100%, 420px, max(96px, calc((100dvh - 108px - var(--dock-h) - var(--tools-h)) * 5 / 7)));
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .design-editor .design-bottom-tools { position: static; }
+  .studio-page-strip button { font-size: 10px; }
+}

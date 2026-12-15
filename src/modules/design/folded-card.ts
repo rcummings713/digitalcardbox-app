@@ -1,4 +1,4 @@
-import type { DesignDocument } from "./contracts.ts";
+import type { DesignBlock, DesignDocument, LayerPlacement } from "./contracts.ts";
 
 export const panelNames = ["front", "insideLeft", "insideRight", "back"] as const;
 export type PanelName = (typeof panelNames)[number];
@@ -9,9 +9,10 @@ export const elementStyles = [
   "rectangle", "circle", "arch", "divider", "border", "scallop", "polaroid",
   "botanical", "balloons", "rings", "stars", "graduation", "candle",
   "seal", "ribbon", "stamp", "confetti", "flowers", "celebration", "tea",
+  "heart", "gift", "cupcake", "sparkler", "daisy", "clover", "sunglasses", "crescent",
 ] as const;
 export const pageTextures = ["plain", "cotton", "linen", "deckled", "gradient", "stripes", "gingham"] as const;
-export type PanelElement = {
+export type PanelElement = Omit<LayerPlacement, "panel"> & {
   id: string;
   style: (typeof elementStyles)[number];
   x: number;
@@ -29,23 +30,84 @@ export type CardPanel = {
   text: string;
   elements: PanelElement[];
 };
+export const envelopeLiners = ["plain", "stripes", "botanical", "gingham", "confetti"] as const;
+export const envelopeSeals = ["wax", "stamp", "ribbon", "none"] as const;
+export const envelopeStamps = ["stamp", "botanical", "stars", "rings", "balloons", "none"] as const;
 export type Envelope = {
   color?: string;
-  liner: "plain" | "stripes" | "botanical";
-  seal: "wax" | "stamp" | "ribbon";
+  backdrop?: string;
+  sealColor?: string;
+  liner: (typeof envelopeLiners)[number];
+  seal: (typeof envelopeSeals)[number];
+  stamp?: (typeof envelopeStamps)[number];
+  postmark?: boolean;
 };
 export type CardPanels = Record<PanelName, CardPanel>;
+
+export function textPanel(block: DesignBlock): PanelName {
+  return block.id === "message" || block.id === "signature" ? "insideRight" : block.panel ?? "front";
+}
+
+export function validateLayerPlacement(value: Record<string, unknown>, allowPanel: boolean) {
+  if ((!allowPanel && value.panel !== undefined) ||
+      (value.panel !== undefined && !panelNames.includes(value.panel as PanelName)) ||
+      (value.order !== undefined && (!Number.isSafeInteger(value.order) || !bounded(value.order, 0, 100))) ||
+      ["locked", "hidden"].some(key => value[key] !== undefined && typeof value[key] !== "boolean"))
+    throw new Error("Choose a valid layer placement.");
+  return {
+    ...(value.panel !== undefined ? { panel: value.panel as PanelName } : {}),
+    ...(value.order !== undefined ? { order: value.order as number } : {}),
+    ...(value.hidden ? { hidden: true } : {}),
+    ...(value.locked ? { locked: true } : {}),
+  };
+}
 
 export function foldCard(design: DesignDocument) {
   const page = (): CardPanel => ({ paper: "plain", text: "", elements: [] });
   const pages = design.pages ?? { front: page(), insideLeft: page(), insideRight: page(), back: page() };
+  const message = design.blocks.find(block => block.id === "message");
+  const needsCover = design.template === "blank" && !design.blocks.some(block => textPanel(block) === "front");
+  const cover: DesignBlock = { id: "cover-greeting", label: "Cover greeting", text: "", x: 13, y: 40,
+    width: 74, height: 18, size: 32, align: "center", font: "script" };
   const note = design.blocks.find(block => block.id === "message")?.text ?? pages.insideRight.text;
+  const blocks = design.blocks.map(block => block.panel || !["message", "signature"].includes(block.id)
+    ? block
+    : block.id === "message"
+      ? { ...block, panel: "insideRight" as const, x: 10, y: 22, width: 80, height: 53, size: Math.max(18, block.size), align: "center" as const }
+      : { ...block, panel: "insideRight" as const, x: 12, y: 79, width: 76, height: 14, align: "center" as const });
+  if (!message) blocks.push({ id: "message", label: "Message", text: note, panel: "insideRight", x: 10, y: 22,
+    width: 80, height: 53, size: 20, align: "center" });
+  if (!blocks.some(block => block.id === "signature")) {
+    blocks.push({ id: "signature", label: "Signature", text: "", panel: "insideRight",
+      x: 12, y: 79, width: 76, height: 14, size: 20, align: "center", font: "script" });
+  }
+  if (needsCover) blocks.push(cover);
+  for (const [face, id, label] of [
+    ["insideLeft", "legacy-inside", "Inside sentiment"],
+    ["back", "legacy-back", "Back text"],
+  ] as const) {
+    if (!pages[face].text || blocks.some(block => block.id === id)) continue;
+    blocks.push({ id, label, text: pages[face].text, panel: face, x: 12, y: 32,
+      width: 76, height: 31, size: 24, align: "center" });
+  }
   return {
     ...design,
+    blocks,
     version: 2 as const,
-    pages: { ...pages, insideRight: { ...pages.insideRight, text: note } },
-    envelope: design.envelope ?? { liner: "botanical" as const, seal: "wax" as const },
+    pages: { ...pages, insideLeft: { ...pages.insideLeft, text: "" },
+      insideRight: { ...pages.insideRight, text: note }, back: { ...pages.back, text: "" } },
+    envelope: design.envelope ?? matchedEnvelope(design),
   };
+}
+
+function matchedEnvelope(design: DesignDocument): Envelope {
+  if (/birthday|baby|congratulat/i.test(design.occasion))
+    return { liner: "confetti", seal: "ribbon", stamp: "balloons" };
+  if (/wedding|anniversary/i.test(design.occasion))
+    return { liner: "botanical", seal: "wax", stamp: "botanical" };
+  if (/graduat|retire/i.test(design.occasion))
+    return { liner: "stripes", seal: "stamp", stamp: "stars" };
+  return { liner: "plain", seal: "wax", stamp: "stamp" };
 }
 
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -57,10 +119,12 @@ const bounded = (value: unknown, min: number, max: number): value is number =>
 export function validatePanels(pages: unknown, envelope: unknown) {
   const invalid = () => { throw new Error("Choose a valid card panel and envelope."); };
   if (!object(pages) || Object.keys(pages).length !== panelNames.length || !object(envelope) ||
-      !Object.keys(envelope).every(key => ["color", "liner", "seal"].includes(key)) ||
-      (envelope.color !== undefined && !color(envelope.color)) ||
-      !["plain", "stripes", "botanical"].includes(String(envelope.liner)) ||
-      !["wax", "stamp", "ribbon"].includes(String(envelope.seal))) return invalid();
+      !Object.keys(envelope).every(key => ["color", "liner", "seal", "stamp", "sealColor", "backdrop", "postmark"].includes(key)) ||
+      ["color", "sealColor", "backdrop"].some(key => envelope[key] !== undefined && !color(envelope[key])) ||
+      !envelopeLiners.includes(envelope.liner as Envelope["liner"]) ||
+      !envelopeSeals.includes(envelope.seal as Envelope["seal"]) ||
+      (envelope.stamp !== undefined && !envelopeStamps.includes(envelope.stamp as NonNullable<Envelope["stamp"]>)) ||
+      (envelope.postmark !== undefined && typeof envelope.postmark !== "boolean")) return invalid();
   const cleanPanels = Object.fromEntries(panelNames.map(name => {
     const page = pages[name];
     if (!object(page) || Object.keys(page).length !== 3 ||
@@ -69,13 +133,16 @@ export function validatePanels(pages: unknown, envelope: unknown) {
         !Array.isArray(page.elements) || page.elements.length > 40) return invalid();
     const ids = new Set<string>();
     for (const element of page.elements) {
-      if (!object(element) || Object.keys(element).length !== 11 ||
+      if (!object(element) || !Object.keys(element).every(key => [
+        "id", "style", "x", "y", "width", "height", "rotation", "opacity", "color", "stroke", "locked", "order", "hidden",
+      ].includes(key)) ||
           typeof element.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(element.id) || ids.has(element.id) ||
           !elementStyles.includes(element.style as PanelElement["style"]) ||
           !bounded(element.x, 0, 100) || !bounded(element.y, 0, 100) ||
           !bounded(element.width, 1, 100 - element.x) || !bounded(element.height, 1, 100 - element.y) ||
           !bounded(element.rotation, -180, 180) || !bounded(element.opacity, 0, 1) ||
           !bounded(element.stroke, 0, 12) || !color(element.color) || typeof element.locked !== "boolean") return invalid();
+      validateLayerPlacement(element, false);
       ids.add(element.id);
     }
     return [name, page];

@@ -22,6 +22,7 @@ for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
         .getByRole("button", { name: "Create blank", exact: true })
         .click();
       await expect(page.locator(".design-canvas .card-art")).toHaveCount(0);
+      if (route === "/cards") await page.getByRole("button", { name: "Inside right", exact: true }).click();
       await page.locator('[data-layer-id="message"]').dblclick();
       await page
         .locator(".design-inline-input")
@@ -165,7 +166,8 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await expect(page.locator('.design-canvas .panel-artwork[data-decoration="border"]')).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.getByLabel("Your inside message", { exact: true }).fill("For every wonderful tomorrow.");
+  await page.getByRole("button", { name: "Type directly on design" }).click();
+  await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByRole("button", { name: "Preview as recipient", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
   await viewer.getByRole("button", { name: "Skip opening" }).click();
@@ -195,4 +197,37 @@ test("a photo can be dragged, resized and rotated on the card", async ({ page })
   expect(await layer.evaluate(node => (node as HTMLElement).style.width)).not.toEqual(oldWidth);
   await page.getByRole("button", { name: /^Rotate image:/ }).press("ArrowRight");
   await expect(layer).toHaveCSS("transform", /matrix/);
+});
+
+test("a funny card and the recipient use the same pages, layers and envelope", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cards");
+  await page.getByLabel("Tone", { exact: true }).selectOption("Funny");
+  await page.getByRole("button", { name: "Fire Department on Standby", exact: true }).click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const front = editor.locator('[data-card-face="front"]');
+  await expect(front).toContainText("Another year older.");
+  await expect(front.locator('[data-layer-id="message"], [data-layer-id="signature"]')).toHaveCount(0);
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(editor.locator('[data-card-face="insideRight"]')).toContainText("the candles need their own cake");
+  await editor.getByRole("button", { name: "Images", exact: true }).click();
+  await editor.getByRole("button", { name: "Pink flowers", exact: true }).click();
+  await editor.getByRole("button", { name: "Layers", exact: true }).click();
+  await editor.getByRole("button", { name: "To front: Pink flowers" }).click();
+  const image = editor.locator(".studio-image-layer");
+  const punchline = editor.locator('[data-layer-id="punchline"]');
+  const depth = (element: Element) => Number(getComputedStyle(element).zIndex);
+  expect(await image.evaluate(depth)).toBeGreaterThan(await punchline.evaluate(depth));
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+  await editor.getByLabel("Liner", { exact: true }).selectOption("gingham");
+  await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "gingham");
+  await editor.getByRole("button", { name: "Preview as recipient" }).click();
+  const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  await expect(viewer.locator(".card-envelope-stage")).toHaveAttribute("data-liner", "gingham");
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await expect(viewer.getByRole("article", { name: "Front" })).toContainText("Another year older.");
+  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
+  await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("the candles need their own cake");
 });

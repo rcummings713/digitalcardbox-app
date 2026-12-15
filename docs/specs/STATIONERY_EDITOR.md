@@ -127,3 +127,7 @@ Service, the existing inbound opt-out callback and `DCB_INVITATION_SMS_ENABLED=t
 Register the same public origin that the service signs and keep SMS enablement
 scoped to approved invitation traffic. Sent designs open in the browser using
 the private event link. See [ADR 0027](../adr/0027-event-stationery-delivery-and-saved-cards.md).
+
+## Tenth website review
+
+Cards use the same canvas on the cover, inside panels and back. Guests and Personal Card senders write their note directly on the inside-right panel or edit the selected text layer in the Text panel. The Layers inspector can reorder text, photos and decor together, and exposes visibility and lock controls. The Envelope tab previews the chosen liner, colors, seal, stamp and postmark. Card galleries can filter by tone. The first set of additional greetings reuses project artwork with new copy.

@@ -1,5 +1,4 @@
 import { relationships, type Relationship } from "../modules/cards/keepsake";
-import { CardViewer } from "./CardViewer";
 import { foldCard } from "../modules/design/folded-card";
 import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
@@ -225,7 +224,6 @@ function GuestJourney({
   const [suggestions, setSuggestions] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [designCategory, setDesignCategory] = useState("All designs");
-  const [showDesignTools, setShowDesignTools] = useState(false);
   const base = "/g/" + event.token;
   const state = authoritativeWindow || eventWindow(event);
   const canContribute = state === "open";
@@ -1047,6 +1045,7 @@ function GuestJourney({
           <>
             <Heading title={`Pick a card for ${event.hosts || event.title}`} />
             <TemplateGallery
+              guest
               value={createDesign("card", event.type)}
               defaultOccasion={/baby|gender reveal|sip and see/i.test(event.type) ? "Baby"
                 : /wedding|bridal|engagement/i.test(event.type) ? "Wedding"
@@ -1070,43 +1069,10 @@ function GuestJourney({
         ) : (
           <>
             <Heading title="Write your card" />
-            <div className="audit-guest-message">
-              <label htmlFor="guest-message">Your message</label>
-              <textarea id="guest-message" aria-describedby="guest-message-count" required
-                maxLength={1000} value={draft.note}
-                onChange={(e) => update({ note: e.target.value })} />
-              <p id="guest-message-count">{draft.note.length} of 1,000 characters. Your message goes inside the card.</p>
-              {!draft.note && (
-                <button type="button" className="secondary" onClick={() => {
-                  const sample = createDesign("card", draft.design!.occasion, draft.design!.template);
-                  update({ note: sample.blocks.find(b => b.id === "message")?.text || "Thinking of you and sending all my love." });
-                }}>Use a suggestion</button>
-              )}
-            </div>
-            {draft.design.template === "blank" && (
-              <details className="guest-design-customization"
-                onToggle={event => setShowDesignTools(event.currentTarget.open)}>
-                <summary>Customize your blank design</summary>
-                {showDesignTools && <DesignEditor value={draft.design} allowGif={false}
-                  artUrl={designArtworkUrl(draft.design, event.token)}
-                  onChange={design => update({
-                    design,
-                    note: design.blocks.find(block => block.id === "message")?.text || "",
-                  })} />}
-              </details>
-            )}
-            <div className="audit-desktop">
-            <div className="audit-guest-preview">
-              <DesignCanvas value={draft.design} fitMessage
-                artUrl={designArtworkUrl(draft.design, event.token)}
-                fallbackArtUrl={designArtworkUrl(draft.design)} />
-            </div>
-            </div>
-            <div className="guest-phone-preview">
-              <CardViewer design={draft.design} note={draft.note} sender={draft.name}
-                recipient={event.hosts} artUrl={designArtworkUrl(draft.design, event.token)}
-                fallbackArtUrl={designArtworkUrl(draft.design)} />
-            </div>
+            <DesignEditor value={draft.design} allowGif={false} initialPage="insideRight" sender={draft.name}
+              onTemplates={() => update({ design: undefined })}
+              artUrl={designArtworkUrl(draft.design, event.token)}
+              onChange={design => update({ design, note: design.blocks.find(block => block.id === "message")?.text || "" })} />
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}
               onChange={(e) => update({ name: e.target.value })} />
@@ -1124,9 +1090,6 @@ function GuestJourney({
                 <input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })} />
                 Include my card in their keepsake book.
               </label>
-              <button type="button" className="text-link" onClick={() => update({ design: undefined })}>
-                Change template
-              </button>
             </details>}
             {error && <p role="alert">{error}</p>}
             {!draft.note.trim() && <p>Add a message to continue.</p>}

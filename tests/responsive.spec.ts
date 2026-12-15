@@ -59,7 +59,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   if (page.viewportSize()!.width === 669) {
     await expect(viewer.getByRole("article", { name: "Inside right" })).toBeVisible();
     await page.setViewportSize({ width: 382, height: 580 });
-    await expect(viewer.getByRole("article", { name: "Inside right" })).toHaveCount(0);
+    await expect(viewer.getByRole("article", { name: "Inside right" })).toBeHidden();
     await fullControl(inside);
     await page.setViewportSize({ width: 669, height: 867 });
     await expect(viewer.getByRole("article", { name: "Inside right" })).toBeVisible();

@@ -57,3 +57,9 @@ JSON. Photos and illustrated elements commit geometry once at the end of a
 gesture. The recipient viewer sizes each panel by width and keeps the original
 editable message and artwork references. The illustrated controls use original
 vector paths, raster paper textures, and existing reviewed photos.
+
+## Tenth website review
+
+Folded cards use one page canvas for editing and reading. The version 2 document assigns text and image layers to a panel, and all three layer kinds share an optional bounded stacking order. The legacy reader projects messages and signatures onto the inside right and turns stored inside-left and back text into positioned layers. The canonical message remains the delivered note. The compatibility step runs when old designs are read and the resulting layout is stored on the next save.
+
+The envelope preview and visitor opening share the same face. Envelope settings use bounded colors and catalog patterns, seals and stamps. The preview adds original Studio illustrations and greeting copy. Additional external assets require a reviewed source record before integration.

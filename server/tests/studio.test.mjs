@@ -5,8 +5,12 @@ import assert from "node:assert/strict";
 import { setup, Agent, invitation, card } from "./helpers.mjs";
 import {
   createDesign,
+  cardDesignWithNote,
+  storedCardDesign,
   validateDesign,
 } from "../../src/modules/design/contracts.ts";
+import { foldCard, panelNames, textPanel } from "../../src/modules/design/folded-card.ts";
+import { templates } from "../../src/modules/media/catalog.ts";
 import { occasionChoices } from "../../src/modules/events/occasions.ts";
 import { aiOptions } from "../../src/modules/media/catalog.ts";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
@@ -79,6 +83,31 @@ async function ready(t, options = {}) {
   return { ...f, ...provider };
 }
 
+test("folded cards move retained copy inside and preserve bounded layer and envelope settings", () => {
+  const legacy = createDesign("card", "Wedding", "studio-rosewater-v1");
+  const migrated = foldCard(cardDesignWithNote(legacy, "The original words"));
+  migrated.pages.insideLeft.text = "An earlier inside sentiment.";
+  migrated.blocks.find(block => block.id === "message").order = 9;
+  migrated.images = [{ id: "image-inside", source: "flowers", alt: "Flowers", panel: "insideRight",
+    x: 10, y: 10, width: 50, height: 40, fit: "cover", order: 10, locked: true }];
+  migrated.envelope = { liner: "gingham", seal: "none", stamp: "stars", postmark: true, backdrop: "#f9eeea" };
+  const design = validateDesign(migrated, "card");
+  assert.deepEqual(Object.keys(design.pages), panelNames);
+  assert.equal(design.blocks.find(block => block.id === "legacy-inside").text, "An earlier inside sentiment.");
+  assert.equal(design.blocks.find(block => block.id === "message").text, "The original words");
+  assert.equal(design.blocks.find(block => block.id === "message").order, 9);
+  assert.equal(design.images[0].order, 10);
+  assert.equal(design.images[0].locked, true);
+  assert.deepEqual(design.envelope, migrated.envelope);
+  assert(!JSON.stringify(storedCardDesign(design)).includes("The original words"));
+  for (const template of templates.filter(template => !template.kinds || template.kinds.includes("card"))) {
+    const card = foldCard(createDesign("card", template.category, template.id));
+    assert(!card.blocks.filter(block => textPanel(block) === "front")
+      .some(block => ["message", "signature"].includes(block.id)), template.id);
+  }
+  assert.throws(() => validateDesign({ ...migrated, images: [{ ...migrated.images[0], panel: "other" }] }));
+  assert.throws(() => validateDesign({ ...migrated, envelope: { ...migrated.envelope, backdrop: "url(example)" } }));
+});
 test("design documents allow every requested occasion and reject arbitrary assets, HTML layout properties and unsafe bounds", () => {
   for (const [occasion] of occasionChoices)
     assert.equal(

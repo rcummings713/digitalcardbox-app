@@ -323,7 +323,7 @@ export class ReviewApplication {
           candidate.relationship !== (previous.relationship ?? null) ||
           (candidate.artId ?? null) !== previous.art_id ||
           JSON.stringify(storedCardDesign(candidate.design)) !==
-            (previous.design_json || "null")
+            JSON.stringify(previous.design_json ? storedCardDesign(JSON.parse(previous.design_json)) : null)
         )
           fail(
             409,

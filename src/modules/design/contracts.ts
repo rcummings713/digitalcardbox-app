@@ -1,7 +1,7 @@
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
-import { foldCard, validatePanels } from "./folded-card.ts";
-import type { CardPanels, Envelope } from "./folded-card.ts";
+import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
+import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
 import { studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
@@ -90,7 +90,13 @@ export const maxDesignImages = 4;
 export const maxStudioImageBytes = 1_500_000;
 export const maxStudioImageSide = 2400;
 export const photoFrames = ["rectangle", "arch", "circle", "oval", "rounded", "polaroid", "torn edge", "scalloped"] as const;
-export type DesignImage = {
+export type LayerPlacement = {
+  panel?: PanelName;
+  order?: number;
+  hidden?: boolean;
+  locked?: boolean;
+};
+export type DesignImage = LayerPlacement & {
   id: string;
   source: "upload" | keyof typeof designPhotos;
   alt: string;
@@ -105,7 +111,7 @@ export type DesignImage = {
   focusY?: number;
 };
 
-export interface DesignBlock {
+export interface DesignBlock extends LayerPlacement {
   id: string;
   label: string;
   text: string;
@@ -155,7 +161,7 @@ export function validateDesign(
 ): DesignDocument {
   const invalid = () => {
     throw new Error(
-      "Choose a valid design with up to six text layers and bounded layout settings.",
+      "Choose a valid design with bounded text layers and bounded layout settings.",
     );
   };
   if (
@@ -194,7 +200,7 @@ export function validateDesign(
     !Object.hasOwn(fontChoices, String(value.font)) ||
     !Array.isArray(value.blocks) ||
     value.blocks.length < 1 ||
-    value.blocks.length > 6
+    value.blocks.length > (value.version === 2 ? 20 : 6)
   )
     return invalid();
   const ids = new Set();
@@ -217,7 +223,7 @@ export function validateDesign(
         "italic",
         "underline",
         "color",
-        "motion",
+        "motion", "panel", "order", "hidden", "locked",
       ]) ||
       typeof block.id !== "string" ||
       !/^[a-z0-9-]{1,40}$/.test(block.id) ||
@@ -277,6 +283,7 @@ export function validateDesign(
       ...(b.underline ? { underline: true } : {}),
       ...(b.color ? { color: b.color } : {}),
       ...(b.motion ? { motion: b.motion } : {}),
+      ...validateLayerPlacement(block, value.version === 2),
     };
   });
   if (
@@ -305,7 +312,7 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "panel", "order", "hidden", "locked"]) ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
       (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
@@ -327,7 +334,8 @@ export function validateDesign(
     return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit,
       ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
       ...(typeof rotation === "number" ? { rotation } : {}),
-      ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}) };
+      ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}),
+      ...validateLayerPlacement(image, value.version === 2) };
   });
   const design: DesignDocument = {
     version: value.version,
@@ -567,6 +575,19 @@ export function createDesign(
             : b,
       ),
     };
+  if (kind === "card" && "greeting" in item) {
+    const note = value.blocks.find(block => block.id === "message");
+    value = foldCard({
+      ...value,
+      blocks: [
+        { id: "heading", label: "Cover greeting", text: item.greeting, x: 11, y: 34,
+          width: 78, height: 28, size: 32, align: "center", font: "serif" },
+        { id: "punchline", label: "Printed sentiment", text: item.punchline, panel: "insideRight", x: 10, y: 12,
+          width: 80, height: 22, size: 28, align: "center", font: "serif" },
+        ...(note ? [{ ...note, panel: "insideRight" as const, x: 10, y: 37, width: 80, height: 38 }] : []),
+      ],
+    });
+  }
   if (template === "blank") value = { ...value, blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
   return recipe && variant ? fitAnnouncement(value) : value;
 }

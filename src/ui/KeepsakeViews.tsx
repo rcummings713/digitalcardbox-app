@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { relationships } from "../modules/cards/keepsake";
 import { createDesign } from "../modules/design/contracts";
 import { CardViewer } from "./CardViewer";
-import { cardFront } from "./CardSuite";
 import { DesignCanvas, designArtworkUrl } from "./DesignEditor";
 import type { Entry, Occasion } from "./model";
 import { go } from "./shared";
@@ -102,8 +101,11 @@ export function KeepsakeSlideshow({ event, entries }: { event: Occasion; entries
         <header><button type="button" className="secondary" autoFocus onClick={() => dialog.current?.close()}>Close</button>
           <span>{Math.min(index + 1, entries.length)} of {entries.length}</span></header>
         <article className="audit-sample-fold" aria-live="off">
-          <DesignCanvas value={cardFront(cardDesign(entry, event))} artUrl={artwork(entry)} />
-          <div className="audit-sample-fold-inside"><blockquote>{entry.note}</blockquote><p>From {entry.name}</p></div>
+          <DesignCanvas face="front" value={cardDesign(entry, event)} artUrl={artwork(entry)} />
+          <div className="audit-sample-fold-inside">
+            <DesignCanvas face="insideRight" value={cardDesign(entry, event)} noteOverride={entry.note} artUrl={artwork(entry)} sender={entry.name} />
+            <p>From {entry.name}</p>
+          </div>
         </article>
         <nav aria-label="Slideshow controls">
           <button type="button" className="secondary" onClick={() => setIndex((index + entries.length - 1) % entries.length)}>Previous</button>

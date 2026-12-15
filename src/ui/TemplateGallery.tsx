@@ -1,4 +1,3 @@
-import { cardFront } from "./CardSuite";
 import { useState } from "react";
 import { templates } from "../modules/media/catalog";
 import { createDesign } from "../modules/design/contracts";
@@ -14,16 +13,19 @@ export function TemplateGallery({
   onVariant,
   heading = "Templates",
   defaultOccasion = "",
+  guest = false,
   eventDetails,
 }: {
   value: DesignDocument;
   onChoose: (design: DesignDocument) => void;
   heading?: string;
   defaultOccasion?: string;
+  guest?: boolean;
   eventDetails?: { hosts: string; date: string; location?: string };
   onVariant?: (variant?: DesignVariant) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [tone, setTone] = useState("");
   const [occasion, setOccasion] = useState(defaultOccasion);
   const [limit, setLimit] = useState(24);
   const available = templates.filter(t =>
@@ -32,6 +34,9 @@ export function TemplateGallery({
   );
   const choices = available.filter(t =>
     (!occasion || t.category === occasion) &&
+    (!tone || ("tone" in t ? t.tone : "Heartfelt") === tone) &&
+    (!("tone" in t && t.tone === "Cheeky") || tone === "Cheeky") &&
+    !(guest && /baby|graduat|remembrance|sympathy/i.test(value.occasion) && "tone" in t && t.tone === "Cheeky") &&
     (t.name + " " + t.description).toLowerCase().includes(query.trim().toLowerCase()),
   );
   function designFor(template: DesignDocument["template"], category: string) {
@@ -75,7 +80,14 @@ export function TemplateGallery({
             <option value="save-the-date">Save the dates</option>
           </select>
         ) : (
-          <span>Cards</span>
+          <label>Tone
+            <select value={tone} onChange={e => { setTone(e.target.value); setLimit(24); }}>
+              <option value="">All tones</option>
+              {["Heartfelt", "Funny", "Witty", "Cute", "Cheeky"].filter(item =>
+                item !== "Cheeky" || !guest || !/baby|graduat|remembrance|sympathy/i.test(value.occasion)
+              ).map(item => <option key={item}>{item}</option>)}
+            </select>
+          </label>
         )}
         <div className="audit-filters" role="group" aria-label="Occasion">
           {["", ...new Set(available.map(t => t.category))].map(category => (
@@ -98,7 +110,7 @@ export function TemplateGallery({
         {choices.slice(0, limit).map((t) => (
           <button type="button" key={t.id} aria-label={t.name} onClick={() => onChoose(designFor(t.id, eventDetails ? value.occasion : t.category))}>
             <span className="template-thumbnail" aria-hidden="true" inert>
-              <DesignCanvas value={value.kind === "card" ? cardFront(designFor(t.id, t.category)) : designFor(t.id, eventDetails ? value.occasion : t.category)} />
+              <DesignCanvas face={value.kind === "card" ? "front" : undefined} value={designFor(t.id, eventDetails ? value.occasion : t.category)} />
             </span>
             <span className="design-tile-tooltip" aria-hidden="true">{t.name}</span>
           </button>

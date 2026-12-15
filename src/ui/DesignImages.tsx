@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide, photoFrames } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
+import type { PanelName } from "../modules/design/folded-card";
 import { request } from "./api";
 
 async function normalizePhoto(file: File) {
@@ -48,9 +49,11 @@ const imageLayer = (source: DesignImage["source"], background = false): DesignIm
 });
 
 export function DesignImages({
-  value, allowUpload, selectedId, onSelect, onChange,
+  value, page, allowUpload, selectedId, onSelect, onChange, search = "",
 }: {
   value: DesignDocument;
+  page?: PanelName;
+  search?: string;
   allowUpload: boolean;
   selectedId: string;
   onSelect: (id: string) => void;
@@ -67,12 +70,12 @@ export function DesignImages({
     active.current = true;
     return () => { active.current = false; };
   }, []);
-  const images = value.images || [];
+  const images = (value.images || []).filter(image => !page || (image.panel ?? "front") === page);
   const selected = images.find(image => image.id === selectedId) || images[0];
-  const hasUpload = images.some(image => image.source === "upload");
+  const hasUpload = (value.images || []).some(image => image.source === "upload");
 
   function changeImage(patch: Partial<DesignImage>) {
-    if (!selected) return;
+    if (!selected || selected.locked) return;
     onChange(current => ({
       ...current,
       images: current.images?.map(image => image.id === selected.id ? { ...image, ...patch } : image),
@@ -93,7 +96,7 @@ export function DesignImages({
         body: JSON.stringify({ kind: value.kind, image, requestKey: crypto.randomUUID() }),
       }, session.csrfToken);
       if (!active.current) return;
-      const layer = imageLayer("upload", asBackground);
+      const layer = { ...imageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
       onChangeRef.current(current => {
         const other = (current.images || []).filter(image => image.source !== "upload");
         if (other.length >= maxDesignImages) return current;
@@ -109,7 +112,7 @@ export function DesignImages({
   }
 
   function reorder(offset: number) {
-    if (!selected) return;
+    if (!selected || selected.locked) return;
     onChange(current => {
       const next = [...(current.images || [])];
       const index = next.findIndex(image => image.id === selected.id);
@@ -125,11 +128,11 @@ export function DesignImages({
       <fieldset disabled={busy}>
         <legend>Add an image</legend>
         <div className="studio-image-library">
-          {Object.entries(designPhotos).map(([key, photo]) => (
+          {Object.entries(designPhotos).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
             <button key={key} type="button" className="secondary"
-              disabled={images.length >= maxDesignImages}
+              disabled={(value.images?.length || 0) >= maxDesignImages}
               onClick={() => {
-                const layer = imageLayer(key as keyof typeof designPhotos);
+                const layer = { ...imageLayer(key as keyof typeof designPhotos), ...(page ? { panel: page } : {}) };
                 onChange(current => ({ ...current, images: [...(current.images || []), layer] }));
                 onSelect(layer.id);
               }}>
@@ -141,7 +144,7 @@ export function DesignImages({
           <div className="studio-upload-fields">
             <label htmlFor={id + "-photo"}>{hasUpload ? "Replace uploaded picture" : "Upload a picture"}</label>
             <input id={id + "-photo"} type="file" accept="image/jpeg,image/png,image/webp"
-              disabled={!hasUpload && images.length >= maxDesignImages}
+              disabled={!hasUpload && (value.images?.length || 0) >= maxDesignImages}
               onChange={e => {
                 const file = e.currentTarget.files?.[0];
                 e.currentTarget.value = "";
@@ -153,7 +156,7 @@ export function DesignImages({
               <p>Download one Canva page as PNG or JPG. Import it as a background, then add your own editable text and images.</p>
               <label htmlFor={id + "-canva"}>Choose Canva export</label>
               <input id={id + "-canva"} type="file" accept="image/png,image/jpeg"
-                disabled={!hasUpload && images.length >= maxDesignImages}
+                disabled={!hasUpload && (value.images?.length || 0) >= maxDesignImages}
                 onChange={e => {
                   const file = e.currentTarget.files?.[0];
                   e.currentTarget.value = "";

@@ -469,7 +469,7 @@ const tones = {
   lilac: ["#f0e7f3", "#553d5d", "#a57ba9"],
   ocean: ["#e7eef1", "#354e60", "#738c9d"],
 } as const;
-export const studioCollection = designs.map(
+const coreStudioCollection = designs.map(
   (
     [key, name, category, palette, style, composition, medium, description],
     index,
@@ -504,5 +504,29 @@ export const studioCollection = designs.map(
     artwork: `/templates/studio/${key}-v1.${medium === "painted" ? "webp" : "svg"}`,
   }),
 );
+const toneDesigns = [
+  ["birthday-candles", "Fire Department on Standby", "Birthday", "Funny", "Another year older.", "At this point, the candles need their own cake.", "confetti"],
+  ["birthday-age", "Age Is Just a Number", "Birthday", "Cheeky", "Age is just a number.", "Yours just happens to be a big one.", "confetti"],
+  ["wedding-remote", "The Shared Remote", "Wedding", "Witty", "Two hearts. One home.", "One remote. Good luck.", "linen"],
+  ["baby-laundry", "Tiny Socks", "Baby", "Cute", "Tiny human. Giant love.", "And an even bigger laundry pile.", "little-meadow"],
+  ["grad-next", "What’s Next?", "Graduation", "Funny", "You did it!", "Now go explain to everyone what you’re doing next.", "linen"],
+  ["retirement-plan", "Calendar Cleared", "Retirement", "Witty", "Your retirement plan", "1. Sleep in. 2. Repeat.", "linen"],
+  ["thanks-you", "You Nailed It", "Thanks", "Witty", "Thank you for being you.", "It’s a tough job, and you nailed it.", "confetti"],
+  ["anniversary-fries", "A Side of Fries", "Anniversary", "Funny", "Happy anniversary to my favorite person", "to share fries with.", "rosewater"],
+  ["get-well-orders", "Doctor’s Orders", "Get well", "Funny", "Doctor’s orders:", "Rest, fluids and this card.", "rosewater"],
+  ["friendship-stuck", "Stuck With Me", "Friendship", "Funny", "Just checking in", "to remind you you’re stuck with me.", "confetti"],
+  ["love-small", "The Small Things", "Love", "Heartfelt", "Every ordinary day", "is a little better with you in it.", "rosewater"],
+  ["just-because-post", "A Little Hello", "Just because", "Cute", "An unscheduled hello", "because thinking of you seemed like a good enough reason.", "little-meadow"],
+  ["congratulations-applause", "Round of Applause", "Congratulations", "Heartfelt", "Look what you made happen.", "I hope you take a moment to enjoy it.", "linen"],
+] as const;
+
+export const studioCollection = [
+  ...coreStudioCollection,
+  ...toneDesigns.map(([key, name, category, tone, greeting, punchline, artwork]) => {
+    const base = coreStudioCollection.find(template => template.key === artwork) ?? coreStudioCollection[0]!;
+    return { ...base, id: `studio-${key}-v1` as const, name, category, tone, greeting, punchline,
+      kinds: ["card"] as const, description: `${tone} card for ${category.toLowerCase()}.` };
+  }),
+];
 export type StudioTemplate = (typeof studioCollection)[number];
 export type StudioComposition = StudioTemplate["composition"];

@@ -1,14 +1,14 @@
-import { fontFamily } from "../modules/design/fonts";
+import { flushSync } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { palettes } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
-import { foldCard, splitCardNote } from "../modules/design/folded-card";
-import { cardFront, cardSuite, CardColophon, SuiteMotif } from "./CardSuite";
-import { ElementArtwork } from "./ElementArtwork";
+import { foldCard, panelLabels, splitCardNote } from "../modules/design/folded-card";
+import type { PanelName } from "../modules/design/folded-card";
+import { EnvelopeFace } from "./EnvelopeFace";
+import { fontFamily } from "../modules/design/fonts";
 import { DesignCanvas } from "./DesignEditor";
 import { useReducedMotion } from "./KeepsakeCard";
-import { PanelDecor } from "./PanelDecor";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
@@ -32,13 +32,19 @@ export function CardViewer({
   const trigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
+  const stack = useRef<HTMLDivElement>(null);
+  const envelope = useRef<HTMLButtonElement>(null);
+  const transition = useRef<Animation | null>(null);
+  const sequence = useRef(0);
+  const currentPage = useRef(0);
+  const queuedPage = useRef<number | undefined>(undefined);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const [active, setActive] = useState(false);
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(false);
-  const [fold, setFold] = useState<"open" | "close" | null>(null);
+
   const [spread, setSpread] = useState(false);
   const reduced = useReducedMotion();
   const headingId = useId();
@@ -47,29 +53,23 @@ export function CardViewer({
   const senderName = sender?.trim();
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
-  const long = pieces.length > 1;
-  const panels = [
-    { label: "Front", content: null },
-    { label: "Inside left", content: long ? pieces[0] : card.pages.insideLeft.text || cardSuite(design).sentiment },
-    { label: "Inside right", content: long ? pieces[1] : message },
-    ...pieces.slice(2).map(content => ({ label: "Message continued", content })),
-    { label: "Back", content: card.pages.back.text },
+  const panels: { face: PanelName; label: string; content?: string }[] = [
+    { face: "front", label: panelLabels.front },
+    { face: "insideLeft", label: panelLabels.insideLeft },
+    { face: "insideRight", label: panelLabels.insideRight, content: pieces[0] || "" },
+    ...pieces.slice(1).map(content => ({ face: "insideRight" as const, label: "Message continued", content })),
+    { face: "back", label: panelLabels.back },
   ];
   useEffect(() => {
     const stage = scrollArea.current;
-    if (!active || phase !== "pages" || !stage) return;
+    if (!active || !stage) return;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       setSpread(width >= 480 && height * 5 / 7 >= 240);
     });
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [active, phase]);
-  useEffect(() => {
-    if (phase !== "opening") return;
-    const timer = window.setTimeout(() => setPhase("pages"), reduced ? 200 : 1450);
-    return () => window.clearTimeout(timer);
-  }, [phase, reduced]);
+  }, [active]);
   useEffect(() => {
     if (active && phase === "pages") closeButton.current?.focus();
   }, [active, phase]);
@@ -85,31 +85,109 @@ export function CardViewer({
       if (previous !== null && previous !== undefined) meta?.setAttribute("content", previous);
     };
   }, [active, card.envelope.color, palette.paper]);
-  function go(next: number) {
-    const target = Math.min(Math.max(0, next), panels.length - 1);
-    setFold(page === 0 && target === 1 ? "open" : target === panels.length - 1 && page > 0 && target !== page ? "close" : null);
+  function interrupt() {
+    sequence.current += 1;
+    queuedPage.current = undefined;
+    transition.current?.cancel();
+    transition.current = null;
+  }
+  async function imagesReady(node: ParentNode) {
+    await Promise.allSettled(Array.from(node.querySelectorAll("img"), image => image.decode()));
+  }
+  function showPage(target: number) {
+    currentPage.current = target;
     setPage(target);
     setZoom(false);
     scrollArea.current?.scrollTo(0, 0);
   }
+  async function go(next: number) {
+    const target = Math.min(Math.max(0, next), panels.length - 1);
+    const leaf = stack.current;
+    if (transition.current) { queuedPage.current = target; return; }
+    if (target === currentPage.current) return;
+    if (reduced || !leaf?.animate || zoom) return showPage(target);
+    const turn = ++sequence.current;
+    const direction = target > currentPage.current ? -1 : 1;
+    leaf.style.transformOrigin = direction < 0 ? "left center" : "right center";
+    const exit = leaf.animate(
+      [{ transform: "rotateY(0deg)" }, { transform: `rotateY(${direction * 90}deg)` }],
+      { duration: 210, easing: "ease-in", fill: "forwards" },
+    );
+    transition.current = exit;
+    try {
+      await exit.finished;
+      if (turn !== sequence.current) return;
+      flushSync(() => showPage(target));
+      exit.cancel();
+      const enter = leaf.animate(
+        [{ transform: `rotateY(${direction * -90}deg)` }, { transform: "rotateY(0deg)" }],
+        { duration: 260, easing: "ease-out" },
+      );
+      transition.current = enter;
+      await enter.finished;
+    } catch { /* The viewer closed during the turn. */ }
+    finally {
+      if (turn === sequence.current) {
+        transition.current = null;
+        const queued = queuedPage.current;
+        queuedPage.current = undefined;
+        if (queued !== undefined) void go(queued);
+      }
+    }
+  }
   function open() {
+    interrupt();
     onOpen?.();
-    go(0);
+    showPage(0);
     setPhase(sealed ? "sealed" : "pages");
     dialog.current?.showModal();
     setActive(true);
   }
-  function reveal() {
-    if (phase === "opening") {
-      setPhase("pages");
-      return;
-    }
-    setPhase("opening");
+  function skip() {
+    interrupt();
+    setPhase("pages");
+  }
+  async function reveal() {
+    if (phase !== "sealed") return skip();
+    const leaf = stack.current;
+    const pocket = envelope.current;
+    if (!leaf || !pocket) return skip();
+    const opening = ++sequence.current;
     const element = dialog.current;
     if (nativeFullscreen && element?.requestFullscreen && document.fullscreenEnabled)
       void element.requestFullscreen().catch(() => {});
+    await imagesReady(leaf);
+    if (opening !== sequence.current) return;
+    const goal = leaf.getBoundingClientRect();
+    const start = pocket.getBoundingClientRect();
+    if (!goal.width || reduced || !leaf.animate) {
+      setPhase("pages");
+      if (leaf.animate) leaf.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 180 });
+      return;
+    }
+    const scale = Math.min(.88, start.width * .60 / goal.width);
+    const x = start.x + start.width / 2 - (goal.x + goal.width / 2);
+    const y = start.y + start.height * .42 - (goal.y + goal.height / 2);
+    leaf.style.transformOrigin = "center";
+    const motion = leaf.animate([
+      { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 0, offset: 0 },
+      { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 0, offset: .32 },
+      { transform: `translate(${x}px, ${y - 12}px) scale(${scale})`, opacity: 1, offset: .41 },
+      { transform: `translate(${x}px, ${y - start.height * .38}px) scale(${scale})`, opacity: 1, offset: .63, easing: "cubic-bezier(.15,.45,.3,1)" },
+      { transform: "translate(0,0) scale(1)", opacity: 1, offset: 1 },
+    ], { duration: 1550, fill: "both" });
+    transition.current = motion;
+    setPhase("opening");
+    try {
+      await motion.finished;
+      if (opening !== sequence.current) return;
+      flushSync(() => setPhase("pages"));
+      motion.cancel();
+    } catch { /* The viewer closed or skipped the opening. */ }
+    finally { if (opening === sequence.current) transition.current = null; }
   }
   function close() {
+    interrupt();
     if (document.fullscreenElement === dialog.current) void document.exitFullscreen().catch(() => {});
     setActive(false);
     trigger.current?.focus();
@@ -135,49 +213,26 @@ export function CardViewer({
       step(delta < 0 ? 1 : -1);
     }
   }
-  function renderPanel(index: number) {
-    const panel = panels[index]!;
-    if (index === 0) return <div key="front" className="card-viewer-front">
-      <DesignCanvas value={cardFront(design)}
-        artUrl={artUrl} fallbackArtUrl={fallbackArtUrl} label="Card front" />
-    </div>;
-    const back = index === panels.length - 1;
-    const decor = back ? card.pages.back : index === 1 ? card.pages.insideLeft : card.pages.insideRight;
-    const font = design.blocks.find(block => block.id === "message")?.font || design.font;
-    return <article key={panel.label + index} className="card-viewer-paper" aria-label={panel.label} style={{ "--viewer-message-font": fontFamily(font) } as CSSProperties}
-      data-sentiment={index === 1 && !long}>
-      <PanelDecor panel={decor} />
-      <div className="card-suite-border" aria-hidden="true" />
-      {!back && <SuiteMotif design={design} />}
-      {panel.content && <p className="card-viewer-note">{panel.content}</p>}
-      {senderName && index === (long ? panels.length - 2 : 2) && <p className="card-viewer-signature">{senderName}</p>}
-      {back && <CardColophon design={design} sentAt={sentAt} />}
-    </article>;
-  }
+  const visiblePanel = (index: number) => insideSpread ? index === 1 || index === 2 : index === page;
   return <>
     <button ref={trigger} type="button" className="secondary card-viewer-trigger" aria-label={label} onClick={open}>{triggerText}</button>
     <dialog ref={dialog} aria-labelledby={headingId} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
-      data-reduced={reduced} data-fold={fold || undefined} style={{ "--viewer-paper": palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
+      data-reduced={reduced} style={{ "--viewer-seal": card.envelope.sealColor || palette.accent,
+        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop || palette.paper, "--viewer-paper": palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
           <span id={headingId}>{label}</span>
           <button ref={closeButton} type="button" autoFocus className="secondary" onClick={() => dialog.current?.close()}>Close</button>
         </header>
-        {phase !== "pages" ? <div className="card-envelope-stage" data-phase={phase} data-liner={card.envelope.liner}>
+        {phase !== "pages" && <div className="card-envelope-stage" data-phase={phase} data-liner={card.envelope.liner}>
           <div className="card-envelope-fit">
-          {phase === "opening" && <div className="card-envelope-extract" aria-hidden="true">{renderPanel(0)}</div>}
-          <button type="button" className="viewer-envelope" onClick={reveal}>
-            <span className="viewer-envelope-flap" aria-hidden="true" />
-            <span className="viewer-envelope-stamp" aria-hidden="true"><ElementArtwork type="stamp" /></span>
-            <span className="viewer-envelope-seal" data-seal={card.envelope.seal} aria-hidden="true"><ElementArtwork type={card.envelope.seal === "wax" ? "seal" : card.envelope.seal} /></span>
-            <span className="viewer-envelope-address">For {recipient || "you"}</span>
-            {senderName && <span className="viewer-envelope-from">From {senderName}</span>}
-            <strong className="viewer-open-prompt">Tap to open</strong>
+          <button ref={envelope} type="button" className="viewer-envelope" onClick={() => void reveal()}>
+            <EnvelopeFace envelope={card.envelope} recipient={recipient} sender={senderName} preview />
           </button>
           </div>
-          <button type="button" className="secondary viewer-skip" onClick={() => setPhase("pages")}>Skip opening</button>
-        </div> : <>
-          <div ref={scrollArea} className="card-viewer-scroll" data-zoom={zoom} onDoubleClick={() => setZoom(!zoom)}
+          <button type="button" className="secondary viewer-skip" onClick={skip}>Skip opening</button>
+        </div>}
+          <div ref={scrollArea} inert={phase !== "pages"} className="card-viewer-scroll" data-zoom={zoom} onDoubleClick={() => setZoom(!zoom)}
             onPointerDown={event => {
               swiped.current = false;
               pointer.current = {x: event.clientX, y: event.clientY};
@@ -189,16 +244,17 @@ export function CardViewer({
               if (fraction < 1 / 3) step(-1);
               else if (fraction > 2 / 3) step(1);
             }}>
-            <div className="card-viewer-pages" data-spread={insideSpread} key={insideSpread ? "inside" : page}>
-              {insideSpread ? [renderPanel(1), renderPanel(2)] : renderPanel(page)}
-              {fold && !reduced && <div className="card-turn" aria-hidden="true" inert
-                onAnimationEnd={event => { if (event.target === event.currentTarget) setFold(null); }}>
-                <div className="card-turn-front">{renderPanel(0)}</div>
-                <div className="card-turn-reverse">{renderPanel(1)}</div>
-              </div>}
+            <div ref={stack} className="card-viewer-pages" data-spread={insideSpread}>
+              {panels.map((panel, index) => (
+                <article key={index} hidden={!visiblePanel(index)} aria-label={panel.label}
+                  className={index === 0 ? "card-viewer-front" : "card-viewer-face"}>
+                  <DesignCanvas value={card} face={panel.face} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
+                    noteOverride={panel.content} sender={senderName} sentAt={sentAt} label={panel.label} />
+                </article>
+              ))}
             </div>
           </div>
-          <nav className="card-viewer-navigation" aria-label="Card pages">
+          <nav inert={phase !== "pages"} className="card-viewer-navigation" aria-label="Card pages">
             <button type="button" className="secondary" disabled={page === 0} onClick={() => step(-1)}>Previous</button>
             <div className="card-viewer-dots">{panels.map((panel, index) => <button key={index} type="button"
               aria-label={panel.label + ", page " + (index + 1)} aria-current={page === index ? "page" : undefined}
@@ -206,14 +262,13 @@ export function CardViewer({
             <button type="button" className="secondary" disabled={page === panels.length - 1} onClick={() => step(1)}>Next</button>
           </nav>
           <p className="sr-only" aria-live="polite">{insideSpread ? "Inside, pages 2 and 3" : `${panels[page]!.label}, page ${page + 1} of ${panels.length}`}</p>
-          <div className="card-viewer-actions">
+          <div inert={phase !== "pages"} className="card-viewer-actions">
             <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>
             {sealed && page === panels.length - 1 && <>
-              <button type="button" className="text-link" onClick={() => { go(0); setPhase("sealed"); }}>Replay</button>
+              <button type="button" className="text-link" onClick={() => { interrupt(); showPage(0); setPhase("sealed"); }}>Replay</button>
               {children}
             </>}
           </div>
-        </>}
       </div>}
     </dialog>
   </>;

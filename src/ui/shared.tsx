@@ -257,7 +257,7 @@ function CardContent({
         <DesignCanvas
           value={{ ...entry.design, gif: entry.gif }}
           animate={motion}
-          fitMessage
+          face="front"
           fallbackArtUrl={previewDraft ? designArtworkUrl(entry.design) : undefined}
           artUrl={
             entry.style === "ai-art" && entry.artId
@@ -267,6 +267,7 @@ function CardContent({
               : designArtworkUrl(entry.design, guestToken, !guestToken)
           }
         />
+        {entry.note && <div className="card-inside-message" aria-label="Inside the card"><p>{entry.note}</p></div>}
         {entry.photo && (
           <img
             className="design-attached-photo"

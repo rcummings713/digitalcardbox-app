@@ -1,4 +1,3 @@
-import { cardFront } from "./CardSuite";
 import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
@@ -137,7 +136,7 @@ function HeroMedia() {
         width="1600" height="1067" fetchPriority="high"
         alt="A wedding guest scanning a card box sign" />
       <div className="audit-hero-card" aria-hidden="true" inert>
-        <DesignCanvas value={createDesign("card", "Wedding", "studio-rosewater-v1")} />
+        <DesignCanvas face="front" value={createDesign("card", "Wedding", "studio-rosewater-v1")} />
       </div>
       {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
@@ -212,7 +211,7 @@ export function AuditHome() {
         <div className="audit-product-split"><div><h2>Personal Cards</h2>
         <p>One card, for one person, delivered by text. $2.99.</p>
         <Link className="secondary" to="/send">Send a personal card</Link></div>
-        <div className="audit-step-example"><DesignCanvas value={createDesign("card", "Birthday", "sweet-sixteen")} /></div></div>
+        <div className="audit-step-example"><DesignCanvas face="front" value={createDesign("card", "Birthday", "sweet-sixteen")} /></div></div>
       </Section>
       <Section>
         <h2>Simple pricing</h2>
@@ -259,7 +258,7 @@ function sampleDesign(index: number) {
 
 function SampleCards({ count = 3, canOpen = false }: { count?: number; canOpen?: boolean }) {
   return <div className="audit-sample-grid">{sampleMessages.slice(0, count).map(([name], index) =>
-    <article key={name}><DesignCanvas value={sampleDesign(index)} /><h3>From {name}</h3>
+    <article key={name}><DesignCanvas face="front" value={sampleDesign(index)} /><h3>From {name}</h3>
       {canOpen && <CardViewer design={sampleDesign(index)} sender={name} recipient="Maya & Alex" label={`Open card from ${name}`} sealed />}
     </article>
   )}</div>;
@@ -277,8 +276,10 @@ function SampleFold({ index }: { index: number }) {
   const [sender, note] = sampleMessages[index]!;
   const design = sampleDesign(index);
   return <article className="audit-sample-fold">
-    <DesignCanvas value={cardFront(design)} />
-    <div className="audit-sample-fold-inside"><blockquote>{note}</blockquote><p>From {sender}</p>
+    <DesignCanvas face="front" value={design} />
+    <div className="audit-sample-fold-inside">
+      <DesignCanvas face="insideRight" value={design} noteOverride={note} sender={sender} />
+      <p>From {sender}</p>
       <CardViewer design={design} sender={sender} recipient="Maya & Alex" label={`Open card from ${sender}`} sealed />
     </div>
   </article>;
@@ -341,7 +342,7 @@ export function OccasionPage({ path }: { path: string }) {
       </section>
       <Section><h2>{title} designs</h2>
         <div className="audit-sample-grid">{designs.map(card => (
-          <article key={card.id} aria-label={card.name}><DesignCanvas value={createDesign("card", eventType, card.id)} /></article>
+          <article key={card.id} aria-label={card.name}><DesignCanvas face="front" value={createDesign("card", eventType, card.id)} /></article>
         ))}</div>
         <Link to={`/cards?category=${encodeURIComponent(category)}`}>Browse more card designs</Link>
       </Section>

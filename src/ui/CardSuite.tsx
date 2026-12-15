@@ -3,15 +3,6 @@ import { templates } from "../modules/media/catalog";
 import type { PanelElement } from "../modules/design/folded-card";
 import { ElementArtwork } from "./ElementArtwork";
 
-export function cardFront(design: DesignDocument): DesignDocument {
-  const blocks = design.blocks.filter(block => !["message", "signature"].includes(block.id));
-  if (design.template === "blank" && !blocks.length && !design.images?.length && !design.pages?.front.elements.length) {
-    blocks.push({ id: "cover-greeting", label: "Cover greeting", text: "For you", x: 13, y: 40,
-      width: 74, height: 18, size: 32, align: "center", font: "script" });
-  }
-  return { ...design, blocks };
-}
-
 export function cardSuite(design: DesignDocument): { motif: PanelElement["style"]; sentiment: string } {
   const template = templates.find(item => item.id === design.template);
   const category = template?.category || design.occasion;
