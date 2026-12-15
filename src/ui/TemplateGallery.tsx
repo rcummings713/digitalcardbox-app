@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { templates } from "../modules/media/catalog";
 import { createDesign } from "../modules/design/contracts";
 import type {
@@ -25,6 +25,7 @@ export function TemplateGallery({
   onVariant?: (variant?: DesignVariant) => void;
 }) {
   const [query, setQuery] = useState("");
+  const toneId = useId();
   const [tone, setTone] = useState("");
   const [occasion, setOccasion] = useState(defaultOccasion);
   const [limit, setLimit] = useState(24);
@@ -80,14 +81,15 @@ export function TemplateGallery({
             <option value="save-the-date">Save the dates</option>
           </select>
         ) : (
-          <label>Tone
-            <select value={tone} onChange={e => { setTone(e.target.value); setLimit(24); }}>
+          <div>
+            <label htmlFor={toneId}>Tone</label>
+            <select id={toneId} value={tone} onChange={e => { setTone(e.target.value); setLimit(24); }}>
               <option value="">All tones</option>
               {["Heartfelt", "Funny", "Witty", "Cute", "Cheeky"].filter(item =>
                 item !== "Cheeky" || !guest || !/baby|graduat|remembrance|sympathy/i.test(value.occasion)
               ).map(item => <option key={item}>{item}</option>)}
             </select>
-          </label>
+          </div>
         )}
         <div className="audit-filters" role="group" aria-label="Occasion">
           {["", ...new Set(available.map(t => t.category))].map(category => (
