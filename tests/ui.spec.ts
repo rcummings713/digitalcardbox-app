@@ -96,6 +96,11 @@ test("a guest template opens on the front and the guest can write and send", asy
   await expect(page.locator("main")).toContainText(
     "For every wonderful tomorrow.",
   );
+  await page.getByRole("link", { name: "Keep editing", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Personalize your design" })).toBeVisible();
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(page.locator('.editor-stage [data-layer-id="message"]')).toContainText("For every wonderful tomorrow.");
+  await page.getByRole("button", { name: "Review my card", exact: true }).click();
   await page.getByRole("button", { name: /^Send my card/ }).click();
   await expect(page.locator("main")).toContainText(/gift|words have a home/i);
 });

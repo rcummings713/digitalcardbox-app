@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function currentStep(fallback: boolean) {
   const url = new URL(location.href);
@@ -7,8 +7,10 @@ function currentStep(fallback: boolean) {
 
 export function useTemplateStep(resume = false) {
   const [editing, setEditing] = useState(() => currentStep(resume));
+  const resumable = useRef(resume);
+  resumable.current = resume;
   useEffect(() => {
-    const restore = () => setEditing(currentStep(false));
+    const restore = () => setEditing(currentStep(resumable.current));
     addEventListener("popstate", restore);
     return () => removeEventListener("popstate", restore);
   }, []);
