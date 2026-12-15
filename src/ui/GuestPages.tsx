@@ -1069,7 +1069,7 @@ function GuestJourney({
         ) : (
           <>
             <Heading title="Write your card" />
-            <DesignEditor value={draft.design} allowGif={false} initialPage="insideRight" sender={draft.name}
+            <DesignEditor value={draft.design} allowGif={false} sender={draft.name}
               onTemplates={() => update({ design: undefined })}
               artUrl={designArtworkUrl(draft.design, event.token)}
               onChange={design => update({ design, note: design.blocks.find(block => block.id === "message")?.text || "" })} />

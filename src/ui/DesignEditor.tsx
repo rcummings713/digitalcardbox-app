@@ -601,14 +601,14 @@ export function DesignEditor({
   onChange,
   artUrl,
   allowGif = true,
-  onTemplates, initialPage = "front", sender,
+  onTemplates,
+  sender,
 }: {
   value: DesignDocument;
   onChange: (next: DesignDocument) => void;
   artUrl?: string;
   allowGif?: boolean;
   onTemplates?: () => void;
-  initialPage?: PanelName;
   sender?: string;
 }) {
   const { configuration } = useStore();
@@ -619,14 +619,14 @@ export function DesignEditor({
   const [assetSearch, setAssetSearch] = useState("");
   const [imageSelection, setImageSelection] = useState("");
   const [elementSelection, setElementSelection] = useState("");
-  const [page, setPage] = useState<PanelName>(initialPage);
+  const [page, setPage] = useState<PanelName>("front");
   const panel = folded?.pages[page];
   const layerCount = folded ? designLayers(folded, page).length : 0;
   const enhanced = value.template === "blank" || !!value.images?.length;
   const studioArtUrl = designArtworkUrl(value);
   const canvasArtUrl = artUrl || studioArtUrl;
   const fallbackArtUrl = canvasArtUrl === studioArtUrl ? undefined : studioArtUrl;
-  const [selected, setSelected] = useState(initialPage === "insideRight" ? "message" : "");
+  const [selected, setSelected] = useState("");
   const [recipientPreview, setRecipientPreview] = useState(false);
   const recipientDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

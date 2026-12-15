@@ -55,6 +55,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
     page.getByRole("link", { name: "Create an account", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
   const message = page.locator('.editor-stage [data-layer-id="message"]');
   await message.dblclick();
   const edit = page.locator(".editor-stage .design-inline-input");
@@ -144,10 +145,12 @@ test("a premium standalone draft shows its price before delivery and cannot be s
     await route.fulfill({ response, json: data });
   });
   await page.goto("/send");
-  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Little Meadow", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Front", exact: true })).toHaveAttribute("aria-pressed", "true");
   const toolbar = await page.getByRole("navigation", { name: "Design tools" }).boundingBox();
   const canvas = await page.locator(".design-editor .design-canvas").boundingBox();
   expect(toolbar!.x + toolbar!.width).toBeLessThanOrEqual(canvas!.x);
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
   await page.locator('[data-layer-id="message"]').dblclick();
   await page.locator(".design-inline-input").fill("A paid private card.");
   await page.locator(".design-inline-input").press("Control+Enter");

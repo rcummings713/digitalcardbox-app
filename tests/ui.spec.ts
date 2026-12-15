@@ -78,11 +78,13 @@ test("mobile galleries and editing tools remain reachable with keyboard and redu
   }
 });
 
-test("guest edits a card directly and reviews consent before sending", async ({
+test("a guest template opens on the front and the guest can write and send", async ({
   page,
 }) => {
   await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
-  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Rosewater Peony", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Front", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
   await page.getByRole("button", { name: "Type directly on design" }).click();
   await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByLabel("Your name", { exact: true }).fill("Riley");
@@ -161,6 +163,7 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
     const blank = page.getByRole("button", { name: "Create blank", exact: true });
     if (await blank.isVisible()) await blank.click();
     for (const length of [300, 600]) {
+      await page.getByRole("button", { name: "Inside right", exact: true }).click();
       await page.getByRole("button", { name: "Type directly on design" }).click();
       const message = page.getByLabel("Your message", { exact: true });
       const note = repeated.repeat(12).slice(0, length);
@@ -191,6 +194,7 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
       await preview.getByRole("button", { name: "Close", exact: true }).click();
       const secondTab = await context.newPage();
       await secondTab.goto(route);
+      await secondTab.getByRole("button", { name: "Inside right", exact: true }).click();
       await expect(secondTab.locator('[data-layer-id="message"]')).toContainText(note);
       await secondTab.close();
     }
@@ -216,8 +220,9 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
     await page.getByRole("button", { name: "Create blank", exact: true }).click();
+    await page.getByRole("button", { name: "Inside right", exact: true }).click();
     await page.getByRole("button", { name: "Type directly on design" }).click();
-  await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
+    await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
     await page.getByLabel("Your name", { exact: true }).fill("Jordan");
     await page.getByRole("button", { name: "Review my card", exact: true }).click();
     const preview = page.locator(".guest-layout .live-card .design-canvas");

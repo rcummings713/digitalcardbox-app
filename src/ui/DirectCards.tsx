@@ -1100,7 +1100,6 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     <>
                       <DesignEditor
                         value={design}
-                        initialPage="insideRight"
                         sender={senderName}
                         onTemplates={() => setEditing(false)}
                         onChange={setDesign}
