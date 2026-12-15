@@ -27,6 +27,7 @@ async function sendCard(
   await page.getByLabel("Your message", { exact: true }).fill(note);
   await page.getByLabel("Your name", { exact: true }).fill(name);
   if (consent) {
+    await page.getByLabel(/How do you know them/).selectOption("Friends");
     await page.getByText("Card options", { exact: true }).click();
     await page.getByRole("checkbox", { name: /keepsake book/ }).check();
   }
@@ -144,6 +145,19 @@ test("host creates and publishes, separate guests send real cards, and the host 
       expect(await vaultNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
     }
     await page.goto(eventBase + "/book");
+    await page.getByRole("button", { name: "Open the box" }).click();
+    await expect(page.getByRole("button", { name: "Open card from Private Guest Only" })).toBeVisible();
+    const favourite = page.getByRole("button", { name: "Favourite card from Guest Across Browsers" });
+    const thanked = page.getByRole("button", { name: "Thanked Guest Across Browsers" });
+    await favourite.click();
+    await expect(favourite).toHaveAttribute("aria-pressed", "true");
+    await thanked.click();
+    await expect(thanked).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Open card from Guest Across Browsers" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 of 2 opened")).toBeVisible();
+    await page.getByRole("button", { name: "Return to book" }).click();
     await page.getByRole("button", { name: /Next/ }).click();
     await expect(page.locator(".book-spread blockquote")).toContainText(longNote.trim());
     await page.getByRole("button", { name: "The Collage", exact: true }).click();

@@ -114,16 +114,17 @@ test("cards persist across fresh browsers and repository reopening; retries add 
   const f = await setup(t);
   const { path } = await invitation(f);
   const before = f.repo.one("SELECT count(*) AS n FROM cards").n;
-  const first = await f.guest.call(path + "/cards", "POST", card());
+  const payload = { ...card(), relationship: "Friends" };
+  const first = await f.guest.call(path + "/cards", "POST", payload);
   assert.equal(first.status, 201);
-  const repeat = await f.guest.call(path + "/cards", "POST", card());
+  const repeat = await f.guest.call(path + "/cards", "POST", payload);
   assert.equal(repeat.status, 200);
   assert.equal(first.data.entry.id, repeat.data.entry.id);
   assert.equal(
     (
       await f.guest.call(path + "/cards", "POST", {
-        ...card(),
-        note: "changed after sending",
+        ...payload,
+        relationship: "Family",
       })
     ).status,
     409,
@@ -133,7 +134,7 @@ test("cards persist across fresh browsers and repository reopening; retries add 
   await freshHost.login();
   assert(
     (await freshHost.call("/api/host/workspace")).data.entries.some(
-      (e) => e.id === first.data.entry.id && e.gif === "cosmic",
+      (e) => e.id === first.data.entry.id && e.gif === "cosmic" && e.relationship === "Friends",
     ),
   );
   const secondRepo = new SqliteReviewRepository(f.path, { clock });
@@ -178,6 +179,17 @@ test("consent and host moderation filter book data on the server without deletin
   assert(
     (await book()).data.entries.some((e) => e.id === allowed.data.entry.id),
   );
+  const moderation = "/api/host/cards/" + allowed.data.entry.id;
+  assert.equal((await f.guest.call(moderation, "PATCH", { action: "favorite" })).status, 401);
+  for (const action of ["open", "favorite", "thank"]) {
+    assert.equal((await f.host.call(moderation, "PATCH", { action })).status, 200);
+  }
+  const updated = (await f.host.call("/api/host/workspace")).data.entries.find(
+    (entry) => entry.id === allowed.data.entry.id,
+  );
+  assert.ok(updated.openedAt);
+  assert.equal(updated.favorite, true);
+  assert.equal(updated.thanked, true);
   await f.host.call("/api/host/cards/" + allowed.data.entry.id, "DELETE", {});
   assert(
     !(await book()).data.entries.some((e) => e.id === allowed.data.entry.id),

@@ -1,3 +1,4 @@
+import { fontFamily } from "../modules/design/fonts";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { palettes } from "../modules/design/contracts";
@@ -11,7 +12,7 @@ import { PanelDecor } from "./PanelDecor";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
-  nativeFullscreen = false, label = "Preview your card",
+  nativeFullscreen = false, onOpen, label = "Preview your card",
 }: {
   design: DesignDocument;
   artUrl?: string;
@@ -23,6 +24,7 @@ export function CardViewer({
   children?: ReactNode;
   sealed?: boolean;
   nativeFullscreen?: boolean;
+  onOpen?: () => void;
   label?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -86,6 +88,7 @@ export function CardViewer({
     scrollArea.current?.scrollTo(0, 0);
   }
   function open() {
+    onOpen?.();
     go(0);
     setPhase(sealed ? "sealed" : "pages");
     dialog.current?.showModal();
@@ -136,14 +139,14 @@ export function CardViewer({
     const back = index === panels.length - 1;
     const decor = back ? card.pages.back : index === 1 ? card.pages.insideLeft : card.pages.insideRight;
     const font = design.blocks.find(block => block.id === "message")?.font || design.font;
-    return <article key={panel.label + index} className="card-viewer-paper" aria-label={panel.label} data-typeface={font}
+    return <article key={panel.label + index} className="card-viewer-paper" aria-label={panel.label} style={{ "--viewer-message-font": fontFamily(font) } as CSSProperties}
       data-sentiment={index === 1 && !long}>
       <PanelDecor panel={decor} />
       <div className="card-suite-border" aria-hidden="true" />
-      {!back && <SuiteMotif design={design} />}
+      {!back && <SuiteMotif design={design} artUrl={artUrl || fallbackArtUrl} />}
       {panel.content && <p className="card-viewer-note">{panel.content}</p>}
       {senderName && index === (long ? panels.length - 2 : 2) && <p className="card-viewer-signature">{senderName}</p>}
-      {back && <CardColophon sentAt={sentAt} />}
+      {back && <CardColophon design={design} sentAt={sentAt} />}
     </article>;
   }
   return <>

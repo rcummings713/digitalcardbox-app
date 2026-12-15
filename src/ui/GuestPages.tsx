@@ -1,3 +1,4 @@
+import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { CardViewer } from "./CardViewer";
 import { foldCard } from "../modules/design/folded-card";
 import { TemplateGallery } from "./TemplateGallery";
@@ -46,6 +47,7 @@ interface Draft {
   photo?: string;
   gif?: string;
   consent: boolean;
+  relationship?: Relationship;
   reference: string;
   submitted: boolean;
   premiumEdition?: PremiumEdition;
@@ -71,8 +73,8 @@ function loadDraft(token: string): Draft {
     if (!draft) {
       const saved = JSON.parse(localStorage.getItem("dcb-guest-composition-" + token) || "null");
       if (saved?.expiresAt > Date.now() && saved.expiresAt <= Date.now() + 7 * 86400000) {
-        const { name, note, style, consent, design } = saved.composition ?? {};
-        draft = { ...freshDraft(), name, note, style, consent: consent === true, design };
+        const { name, note, style, consent, design, relationship } = saved.composition ?? {};
+        draft = { ...freshDraft(), name, note, style, consent: consent === true, design, relationship: relationships.includes(relationship) ? relationship : undefined };
       } else if (saved) {
         localStorage.removeItem("dcb-guest-composition-" + token);
       }
@@ -262,7 +264,7 @@ function GuestJourney({
         return;
       }
       if (!draft.design && !draft.note) return;
-      const { name, note, design, style, consent } = draft;
+      const { name, note, design, style, consent, relationship } = draft;
       const safeDesign = design && {
         ...design,
         artId: undefined,
@@ -271,7 +273,7 @@ function GuestJourney({
       if (style !== "ai-art")
         localStorage.setItem(key, JSON.stringify({
           expiresAt: Date.now() + 7 * 86400000,
-          composition: { name, note, design: safeDesign, style, consent },
+          composition: { name, note, design: safeDesign, style, consent, relationship },
         }));
     } catch {
       // The current tab still has its private draft.
@@ -379,6 +381,7 @@ function GuestJourney({
               artId: draft.style === "ai-art" ? draft.artId : null,
               gif: data.flags.gifs ? draft.gif : null,
               consent: draft.consent,
+              relationship: draft.relationship,
               design: draft.design
                 ? {
                     ...cardDesignWithNote(draft.design, draft.note.trim()),
@@ -423,6 +426,7 @@ function GuestJourney({
       photo: draft.photo,
       gif: data.flags.gifs ? draft.gif : undefined,
       consent: draft.consent,
+      relationship: draft.relationship,
       hidden: false,
       createdAt: new Date().toISOString(),
     };
@@ -1022,6 +1026,16 @@ function GuestJourney({
         </div>
       </>
     );
+  const relationshipField = (
+    <label className="guest-relationship">How do you know them? <small>(optional)</small>
+      <select value={draft.relationship || ""} onChange={event => update({
+        relationship: relationships.find(choice => choice === event.target.value),
+      })}>
+        <option value="">Choose a relationship</option>
+        {relationships.map(choice => <option key={choice}>{choice}</option>)}
+      </select>
+    </label>
+  );
   if (step === "card")
     return (
       <form onSubmit={review} className="streamlined-guest">
@@ -1099,6 +1113,7 @@ function GuestJourney({
                 <input type="file" id="guest-photo" accept="image/jpeg,image/png,image/webp"
                   onChange={e => void photo(e.target.files?.[0])} /></>
             )}
+            {relationshipField}
             <details>
               <summary>Card options</summary>
               <label className="check">
@@ -1494,7 +1509,8 @@ function GuestJourney({
                   )}
                 </>
               )}
-              <label className="check">
+              {relationshipField}
+            <label className="check">
                 <input
                   type="checkbox"
                   checked={draft.consent}

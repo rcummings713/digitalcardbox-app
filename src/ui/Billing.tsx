@@ -471,28 +471,21 @@ export function CheckoutReturn() {
                     <option value="collage">The Collage</option>
                   </select>
                 </label>
-                <button
-                  className="primary"
-                  disabled={busy}
+                {(["zip", "html"] as const).map(format => <button key={format}
+                  className={format === "zip" ? "primary" : "secondary"} disabled={busy}
                   onClick={async () => {
                     setBusy(true);
                     setError("");
                     try {
-                      await savePaidBook(
-                        value.prefix + "/orders/" + id + "/book",
-                        style,
-                      );
+                      await savePaidBook(value.prefix + "/orders/" + id + "/book", style, format);
                     } catch (error) {
                       setError((error as Error).message);
                     } finally {
                       setBusy(false);
                     }
-                  }}
-                >
-                  {busy
-                    ? "Preparing your edition…"
-                    : "Download digital keepsake (.html)"}
-                </button>
+                  }}>
+                  {busy ? "Preparing your edition…" : format === "zip" ? "Download keepsake archive (.zip)" : "Download digital keepsake (.html)"}
+                </button>)}
               </div>
             )}
             {!order.entitled && order.provider === "paypal" && order.canCapture && (

@@ -17,3 +17,7 @@ Gift setup is optional. Guest gift actions appear only during the permitted wind
 The existing `DCB_CARD_PRICE_MINOR=299` collection requires checkout for every guest submission, including a legacy-shaped note request without a design. An exact retry of a previously delivered card retains its existing idempotency semantics. The browser cannot mark a draft paid. Payment verification and explicit Send remain separate actions.
 
 No table or provider change is required. The existing billable order fixes the tier amount and existing consented snapshot records freeze the book membership. Preview checkout needs the DEV sandbox bindings already documented for cards and books. This preview does not change the stable DEV, TEST or PROD deployment.
+
+## Sixth website review
+
+The owner confirmed that each guest keeps the choice to include their card in the event book. Hosts can hide a card independently. The sealed box and thank-you tracker are private host views. The paid ZIP uses the same guarded snapshot as the HTML edition.

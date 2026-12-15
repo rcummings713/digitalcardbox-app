@@ -1,3 +1,5 @@
+import { fontChoices } from "./fonts.ts";
+export { fontChoices } from "./fonts.ts";
 import { foldCard, validatePanels } from "./folded-card.ts";
 import type { CardPanels, Envelope } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
@@ -33,6 +35,18 @@ export const palettes = {
     ink: "#fff5de",
     accent: "#d9bc79",
   },
+  pine: {
+    name: "Evergreen",
+    paper: "#223e34",
+    ink: "#f2f9ed",
+    accent: "#bbce9b",
+  },
+  plum: {
+    name: "Deep plum",
+    paper: "#492a45",
+    ink: "#fff1f8",
+    accent: "#e0b5ce",
+  },
   lilac: {
     name: "Soft lilac",
     paper: "#f0e7f3",
@@ -45,11 +59,6 @@ export const palettes = {
     ink: "#354e60",
     accent: "#738c9d",
   },
-} as const;
-export const fontChoices = {
-  serif: "Editorial serif",
-  sans: "Modern sans",
-  script: "Handwritten",
 } as const;
 export const motionChoices = {
   none: "Still",

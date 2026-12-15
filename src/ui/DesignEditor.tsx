@@ -1,3 +1,5 @@
+import { fontFamily, fontGroups } from "../modules/design/fonts";
+import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
 import { cardSuite, CardColophon, SuiteMotif } from "./CardSuite";
@@ -14,7 +16,6 @@ import type { CSSProperties, PointerEvent } from "react";
 import { cardDesignWithNote } from "../modules/design/contracts";
 import {
   createDesign,
-  fontChoices,
   designPhotos,
   palettes,
   motionChoices,
@@ -294,11 +295,6 @@ export function DesignCanvas({
         <PanelDecor panel={value.pages?.front} editing={decorationEditing} />
         {value.blocks.map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
-          const fonts = {
-            serif: "var(--font-heading)",
-            sans: "var(--font-body)",
-            script: "var(--font-script)",
-          };
           const style = {
             left: `${block.x}%`,
             top: `${block.y}%`,
@@ -307,6 +303,7 @@ export function DesignCanvas({
             fontSize: `${block.size / 4}cqw`,
             textAlign: block.align,
             color: block.color,
+            fontFamily: fontFamily(value.font),
             ...(block.font
               ? {
                   fontFamily:
@@ -315,7 +312,7 @@ export function DesignCanvas({
                     block.id === "heading" &&
                     block.font === "sans"
                       ? "var(--font-label)"
-                      : fonts[block.font],
+                      : fontFamily(block.font),
                 }
               : {}),
             fontWeight: block.bold ? 700 : 400,
@@ -598,6 +595,17 @@ export function DesignEditor({
   const [future, setFuture] = useState<DesignDocument[]>([]);
   const [playing, setPlaying] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const template = templates.find(item => item.id === value.template);
+  const selectedPalette = palettes[value.palette];
+  const paletteOptions = [...new Set([value.palette, ...Object.keys(palettes) as (keyof typeof palettes)[]])]
+    .filter(id => !(template && "collection" in template && template.medium === "painted") ||
+      (contrastRatio("#ffffff", palettes[id].paper) >= 4.5) ===
+      (contrastRatio("#ffffff", palettes[template.palette].paper) >= 4.5));
+  const messageColor = value.blocks.find(block => block.id === "message")?.color || selectedPalette.ink;
+  const messageContrast = contrastRatio(messageColor, value.background || selectedPalette.paper);
+  function setPalette(palette: keyof typeof palettes) {
+    commit({ ...value, palette, background: undefined });
+  }
   const block = value.blocks.find((b) => b.id === selected) || value.blocks[0];
   useEffect(() => {
     if (JSON.stringify(seen.current) === JSON.stringify(value)) return;
@@ -737,6 +745,16 @@ export function DesignEditor({
                       : { ...folded, pages: { ...folded.pages, [page]: { ...panel, text } } });
                   }} />
               </label>
+              {page === "insideLeft" && <label>Printed sentiment
+                <select value="" onChange={e => {
+                  if (e.target.value) commit({ ...folded, pages: { ...folded.pages, insideLeft: { ...panel, text: e.target.value } } });
+                }}>
+                  <option value="">Choose a sentiment</option>
+                  {[cardSuite(value).sentiment, "A few words to keep close.", "With warmest wishes.", "Holding this moment close.", "Thinking of you with love."].map(text =>
+                    <option key={text} value={text}>{text}</option>
+                  )}
+                </select>
+              </label>}
               {page === "back" && <CardColophon />}
             </div>
           ) : <DesignCanvas
@@ -831,37 +849,16 @@ export function DesignEditor({
             )}
             <div className="editor-field-row">
               <div>
-                <label htmlFor={`palette-${value.kind}`}>Colors</label>
-                <select
-                  id={`palette-${value.kind}`}
-                  value={value.palette}
-                  onChange={(e) =>
-                    commit({
-                      ...value,
-                      palette: e.target.value as DesignDocument["palette"],
-                      background: undefined,
-                    })
-                  }
-                >
-                  {Object.entries(palettes)
-                    .filter(([id]) => {
-                      const item = templates.find(
-                        (t) => t.id === value.template,
-                      )!;
-                      return (
-                        !("collection" in item) ||
-                        item.medium !== "painted" ||
-                        (item.palette === "midnight"
-                          ? id === "midnight"
-                          : id !== "midnight")
-                      );
-                    })
-                    .map(([id, p]) => (
-                      <option value={id} key={id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
+                <fieldset className="design-colorways">
+                  <legend>Colourways</legend>
+                  {paletteOptions.map(id => <button type="button" className="secondary" key={id}
+                    aria-pressed={value.palette === id} onClick={() => setPalette(id)}>
+                    <span className="colorway-sample" aria-hidden="true" style={{ background: palettes[id].paper }}>
+                      <i style={{ background: palettes[id].accent }} /><i style={{ background: palettes[id].ink }} />
+                    </span>{palettes[id].name}
+                  </button>)}
+                </fieldset>
+                {messageContrast < 4.5 && <p className="field-error" role="status">Message colour against the paper is below 4.5:1. Choose a stronger contrast.</p>}
               </div>
               <div>
                 <label htmlFor={`font-${value.kind}`}>Typography</label>
@@ -879,11 +876,9 @@ export function DesignEditor({
                     })
                   }
                 >
-                  {Object.entries(fontChoices).map(([id, name]) => (
-                    <option value={id} key={id}>
-                      {name}
-                    </option>
-                  ))}
+                  {fontGroups.map(group => <optgroup key={group.label} label={group.label}>
+                    {group.fonts.map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+                  </optgroup>)}
                 </select>
               </div>
             </div>
@@ -1016,11 +1011,9 @@ export function DesignEditor({
                   }
                 >
                   <option value="">Use design typography</option>
-                  {Object.entries(fontChoices).map(([id, name]) => (
-                    <option value={id} key={id}>
-                      {name}
-                    </option>
-                  ))}
+                  {fontGroups.map(group => <optgroup key={group.label} label={group.label}>
+                    {group.fonts.map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+                  </optgroup>)}
                 </select>
               </div>
               <div>

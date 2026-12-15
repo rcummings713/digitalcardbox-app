@@ -278,3 +278,5 @@ The inside-right message mirrors the existing message layer in the rendered
 document. Both text copies are cleared from stored layout JSON. The canonical
 note field restores them on read. Existing media authorization and storage
 references apply. The fold adds no table or migration.
+
+The private keepsake view adds an optional, bounded guest relationship and host-only opened, favourite and thanked fields on the delivered card. SQLite migration 015 and DEV PostgreSQL migration 008 preserve existing cards and consent. Missing relationship keeps the person’s card in a date-based chapter. Book inclusion and host hiding continue to use the existing independent fields.

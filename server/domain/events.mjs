@@ -1,3 +1,4 @@
+import { relationships } from "../../src/modules/cards/keepsake.ts";
 import { eventTypes } from "../../src/modules/events/occasions.ts";
 import { validateDesign } from "../../src/modules/design/contracts.ts";
 import { templates, gifStore } from "../../src/modules/media/catalog.ts";
@@ -168,6 +169,7 @@ export function validateCard(input, flags) {
     "style",
     "gif",
     "consent",
+    "relationship",
     "artId",
     "design",
   ]);
@@ -179,8 +181,11 @@ export function validateCard(input, flags) {
     artId: input.artId ?? null,
     gif: input.gif || null,
     consent: input.consent,
+    relationship: input.relationship ?? null,
     design: null,
   };
+  if (card.relationship !== null && !relationships.includes(card.relationship))
+    fail(422, "Choose a listed relationship or leave it blank.");
   if (input.design != null) {
     try {
       card.design = validateDesign(input.design, "card");

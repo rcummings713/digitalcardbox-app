@@ -1,3 +1,4 @@
+import { cardFront } from "./CardSuite";
 import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
@@ -272,6 +273,17 @@ function KeepsakeTiers() {
   </dl>;
 }
 
+function SampleFold({ index }: { index: number }) {
+  const [sender, note] = sampleMessages[index]!;
+  const design = sampleDesign(index);
+  return <article className="audit-sample-fold">
+    <DesignCanvas value={cardFront(design)} />
+    <div className="audit-sample-fold-inside"><blockquote>{note}</blockquote><p>From {sender}</p>
+      <CardViewer design={design} sender={sender} recipient="Maya & Alex" label={`Open card from ${sender}`} sealed />
+    </div>
+  </article>;
+}
+
 export function SampleCardBox() {
   const [view, setView] = useState("Guest view");
   const [layout, setLayout] = useState("Editorial");
@@ -295,8 +307,8 @@ export function SampleCardBox() {
           )}
         </div>
         {layout === "Editorial" ? <div className="audit-book-editorial">
-          <DesignCanvas value={sampleDesign(0)} />
-        </div> : <SampleCards count={4} />}
+          <SampleFold index={0} />
+        </div> : <div className="audit-book-collage">{[0, 1, 2, 3].map(index => <SampleFold key={index} index={index} />)}</div>}
         <h3>One-time keepsake price</h3>
         <KeepsakeTiers />
       </> : <>

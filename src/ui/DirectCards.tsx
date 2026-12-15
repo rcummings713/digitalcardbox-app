@@ -867,7 +867,12 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     [editing, setEditing] = useState(() => new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card")),
     [senderName, setSenderName] = useState(""),
     [senderEmail, setSenderEmail] = useState(""),
-    [recipientName, setRecipientName] = useState(""),
+    [recipientName, setRecipientName] = useState(() => {
+      try {
+        const name = sessionStorage.getItem("dcb-thank-you-name");
+        return name?.slice(0, 80) || "";
+      } catch { return ""; }
+    }),
     [recipientPhone, setRecipientPhone] = useState(""),
     [addGift, setAddGift] = useState(false),
     [service, setService] = useState<DirectServiceName>("Cash App"),
@@ -876,6 +881,9 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     [amount, setAmount] = useState("25"),
     [privacy, setPrivacy] = useState(false),
     [personal, setPersonal] = useState(false);
+  useEffect(() => {
+    try { sessionStorage.removeItem("dcb-thank-you-name"); } catch { /* No session storage is available. */ }
+  }, []);
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
   const paidCollection = !!session?.configuration.paidCollection;
   const requestKey = useRef(crypto.randomUUID());

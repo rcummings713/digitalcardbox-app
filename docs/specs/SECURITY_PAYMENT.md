@@ -136,3 +136,5 @@ verified active keepsake entitlement for every page of private export under
 `DCB_PAY_TO_KEEP`, in addition to host ownership, recent authentication, feature
 switches and the event cutoff. Host-only cards remain excluded from the book.
 Guest checkout and external gift handoff are independent.
+
+Guest relationship is optional and may be retained in the same browser’s event draft. Opening, favouriting and thanking are private host actions subject to the existing host ownership and CSRF checks. A paid offline archive must recheck the current purchase entitlement and the existing export eligibility rules, including host hiding and guest consent when applicable. It contains card content and permitted artwork only and must omit contact, gift and payment details.

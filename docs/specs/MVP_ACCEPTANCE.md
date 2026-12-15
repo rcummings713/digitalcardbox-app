@@ -158,3 +158,5 @@ For the fifth-review viewer, check the front, inside, and back at 360px,
 Check position, size and rotation changes by pointer and keyboard, and confirm
 the same geometry survives a saved draft reload. Keep the physical-device
 animation check and commissioned-art rights review open until verified.
+
+For the private keepsake, verify that the host can open, favourite and mark their own delivered cards as thanked. Check that those changes persist after reload, and that the book, author index and slideshow exclude guest-private and host-hidden cards. Verify the paid ZIP opens offline, contains the same eligible snapshot as the HTML edition and is unavailable once the entitlement is revoked.

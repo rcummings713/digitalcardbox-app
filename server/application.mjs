@@ -1,3 +1,4 @@
+import { keepsakeActions } from "../src/modules/cards/keepsake.ts";
 import { paymentServices } from "../src/modules/gifts/public.ts";
 import { storedCardDesign } from "../src/modules/design/contracts.ts";
 import {
@@ -316,6 +317,7 @@ export class ReviewApplication {
             (k) => candidate[k] === previous[k],
           ) ||
           candidate.consent !== !!previous.consent ||
+          candidate.relationship !== (previous.relationship ?? null) ||
           (candidate.artId ?? null) !== previous.art_id ||
           JSON.stringify(storedCardDesign(candidate.design)) !==
             (previous.design_json || "null")
@@ -361,7 +363,7 @@ export class ReviewApplication {
             "This card was already delivered. Start a new card to make changes.",
           );
         this.repo.run(
-          "UPDATE cards SET name=?,note=?,style=?,gif=?,consent=?,art_id=?,design_json=?,premium_edition=? WHERE id=? AND delivery_state='draft'",
+          "UPDATE cards SET name=?,note=?,style=?,gif=?,consent=?,art_id=?,design_json=?,premium_edition=?,relationship=? WHERE id=? AND delivery_state='draft'",
           value.name,
           value.note,
           value.style,
@@ -370,6 +372,7 @@ export class ReviewApplication {
           value.artId ?? null,
           value.design ? JSON.stringify(storedCardDesign(value.design)) : null,
           draftEdition,
+          value.relationship,
           previous.id,
         );
         entry = this.repo.card(
@@ -587,11 +590,15 @@ export class ReviewApplication {
   }
   moderateCard(session, id, action) {
     const host = this.requireHost(session);
-    if (!["hide", "restore", "remove"].includes(action))
+    if (!["hide", "restore", "remove", ...keepsakeActions].includes(action))
       fail(422, "Choose a valid card action.");
     return this.repo.transaction(() => {
       const card = this.repo.ownedCard(host.id, id);
       if (!card) fail(404, "Card not found.");
+      if (keepsakeActions.includes(action)) {
+        this.repo.updateKeepsakeCard(id, action);
+        return { ok: true };
+      }
       this.repo.moderateCard(id, action);
       this.repo.audit(
         host.id,

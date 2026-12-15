@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 test("public pages show the current wordmark and private event navigation", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   for (const route of [
     "/",
     "/how-it-works",
@@ -30,6 +31,14 @@ test("public pages show the current wordmark and private event navigation", asyn
       /^\/images\/wordmark\.svg/,
     );
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
+    if (route === "/") {
+      const footer = page.locator(".site-footer.footer-redesign");
+      await expect(footer.locator(".footer-wordmark")).toBeVisible();
+      const horizontalPadding = (element: Element) => getComputedStyle(element).paddingInline;
+      expect(await footer.evaluate(horizontalPadding)).toBe(
+        await page.locator(".site-header .navigation-bar").evaluate(horizontalPadding),
+      );
+    }
   }
 });
 
@@ -172,7 +181,7 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
       }
       expect(received.join("")).toBe(note);
       await preview.getByRole("button", { name: /^Back, page/ }).click();
-      await expect(preview.getByRole("article", { name: "Back", exact: true })).toContainText("TheDigitalCardBox Studio");
+      await expect(preview.getByRole("article", { name: "Back", exact: true })).toContainText("TheDigitalCardBox");
       await expect.poll(() => scrollport.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       await preview.getByRole("button", { name: "Close", exact: true }).click();
       const secondTab = await context.newPage();
@@ -192,7 +201,7 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   await page.getByRole("button", { name: "Keepsake book", exact: true }).click();
   await expect(page.locator(".audit-book-editorial")).toBeVisible();
   await page.getByRole("button", { name: "Collage", exact: true }).click();
-  await expect(page.locator(".audit-sample-grid article")).toHaveCount(4);
+  await expect(page.locator(".audit-book-collage article")).toHaveCount(4);
   await expect(page.getByText("$79", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

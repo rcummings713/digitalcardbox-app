@@ -1,3 +1,4 @@
+import { unzipSync, strFromU8 } from "fflate";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -65,7 +66,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
     page.locator(".purchase-panel").getByRole("status"),
   ).toContainText("Paid access is not confirmed");
   await expect(
-    page.getByRole("button", { name: /Download digital keepsake/ }),
+    page.getByRole("button", { name: /Download digital keepsake|Download keepsake archive/ }),
   ).toHaveCount(0);
   expect(
     await page.evaluate(
@@ -96,6 +97,16 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
     expect(html).not.toContain("<script>");
     expect(html).toContain('class="' + layout + '"');
   }
+  const archiveDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download keepsake archive/ }).click();
+  const archive = await archiveDownload;
+  expect(archive.suggestedFilename()).toMatch(/collage-keepsake\.zip$/);
+  const files = unzipSync(await readFile((await archive.path())!));
+  expect(strFromU8(files["keepsake.html"])).toContain("A keepsake &amp; a promise");
+  expect(JSON.parse(strFromU8(files["cards.json"])).cards).toMatchObject([
+    { name: "A loving guest", note: "A full note. <script>never execute</script>" },
+  ]);
+  expect(Object.keys(files).some(path => path.startsWith("artwork/"))).toBe(true);
   entitled = false;
   status = "refunded";
   await page.getByRole("button", { name: "Refresh payment status" }).click();
@@ -104,7 +115,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
   ).toContainText("fully refunded");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Return to Stripe/,
+      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
     }),
   ).toHaveCount(0);
 });
@@ -116,7 +127,7 @@ test("an invalid or inaccessible purchase cannot reveal private content", async 
   await expect(page.getByRole("alert")).toContainText("not valid");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Return to Stripe/,
+      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
     }),
   ).toHaveCount(0);
 });

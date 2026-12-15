@@ -1,3 +1,4 @@
+import type { Relationship } from "../modules/cards/keepsake";
 import type { PremiumEdition } from "../modules/cards/premium";
 import type { DesignDocument } from "../modules/design/contracts";
 import { cardTemplates as templates, gifStore } from "../modules/media/catalog";
@@ -47,6 +48,10 @@ export interface Entry {
   photo?: string;
   gif?: string;
   consent: boolean;
+  relationship?: Relationship;
+  openedAt?: string;
+  favorite?: boolean;
+  thanked?: boolean;
   hidden: boolean;
   createdAt: string;
 }

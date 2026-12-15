@@ -27,7 +27,7 @@ async function normalizePhoto(file: File) {
         let binary = "";
         for (let index = 0; index < bytes.length; index += 8192)
           binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-        return btoa(binary);
+        return { image: btoa(binary), lowResolution: Math.min(image.width, image.height) < 1500 };
       }
     }
     throw new Error("This image is too detailed for the preview. Try a smaller image.");
@@ -61,6 +61,7 @@ export function DesignImages({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     active.current = true;
@@ -80,15 +81,16 @@ export function DesignImages({
 
   async function upload(file: File, asBackground: boolean) {
     setError("");
+    setWarning("");
     setBusy(true);
     try {
-      const pngOrPhoto = await normalizePhoto(file);
+      const { image, lowResolution } = await normalizePhoto(file);
       if (!active.current) return;
       const session = await request<{ csrfToken: string }>("/api/studio/session");
       if (!active.current) return;
       const { artId } = await request<{ artId: string }>("/api/studio/photos", {
         method: "POST",
-        body: JSON.stringify({ kind: value.kind, image: pngOrPhoto, requestKey: crypto.randomUUID() }),
+        body: JSON.stringify({ kind: value.kind, image, requestKey: crypto.randomUUID() }),
       }, session.csrfToken);
       if (!active.current) return;
       const layer = imageLayer("upload", asBackground);
@@ -98,6 +100,7 @@ export function DesignImages({
         return { ...current, artId, images: asBackground ? [layer, ...other] : [...other, layer] };
       });
       onSelect(layer.id);
+      if (asBackground && lowResolution) setWarning("This image may look soft in print. For a 5-inch-wide panel at 300 dpi, use an export at least 1,500 pixels wide.");
     } catch (err) {
       if (active.current) setError(err instanceof Error ? err.message : "The image couldn’t be added.");
     } finally {
@@ -146,6 +149,7 @@ export function DesignImages({
               }} />
             <details>
               <summary>Import from Canva</summary>
+              <a href="/templates/four-panel-design-kit.svg" download>Download the four-panel design guide</a>
               <p>Download one Canva page as PNG or JPG. Import it as a background, then add your own editable text and images.</p>
               <label htmlFor={id + "-canva"}>Choose Canva export</label>
               <input id={id + "-canva"} type="file" accept="image/png,image/jpeg"
@@ -161,6 +165,7 @@ export function DesignImages({
       </fieldset>
       {busy && <p role="status">Preparing your image…</p>}
       {error && <p role="alert" className="field-error">{error}</p>}
+      {warning && <p role="status">{warning}</p>}
       {selected && (
         <fieldset disabled={busy}>
           <legend>Image layout</legend>
