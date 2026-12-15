@@ -268,7 +268,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "7",
+    "8",
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
