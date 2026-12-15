@@ -327,7 +327,7 @@ export function OccasionPage({ path }: { path: string }) {
   const occasion = occasionLinks.find(([, to]) => to === path);
   if (!occasion) return null;
   const [title, , image, eventType, category, heading, intro, question, answer, secondaryQuestion, secondaryAnswer] = occasion;
-  const cards = cardTemplates.filter(card => card.category === category);
+  const cards = cardTemplates.filter(card => card.category === category && !("archived" in card));
   const supportingCards = cardTemplates.filter(card => card.category === "Everyday" && card.id !== "blank");
   const designs = [...cards, ...supportingCards].slice(0, 6);
   return (

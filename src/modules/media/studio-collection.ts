@@ -522,11 +522,15 @@ const toneDesigns = [
 
 export const studioCollection = [
   ...coreStudioCollection,
-  ...toneDesigns.map(([key, name, category, tone, greeting, punchline, artwork]) => {
+  ...toneDesigns.flatMap(([key, name, category, tone, greeting, punchline, artwork]) => {
     const base = coreStudioCollection.find(template => template.key === artwork) ?? coreStudioCollection[0]!;
-    return { ...base, key, id: `studio-${key}-v1` as const, name, category, tone, greeting, punchline,
-      motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v1.svg`,
-      kinds: ["card"] as const, description: `${tone} card for ${category.toLowerCase()}.` };
+    const details = { name, category, tone, greeting, punchline, kinds: ["card"] as const,
+      description: `${tone} card for ${category.toLowerCase()}.` };
+    return [
+      { ...base, ...details, id: `studio-${key}-v1` as const, archived: true },
+      { ...base, ...details, key, id: `studio-${key}-v2` as const,
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v2.svg` },
+    ];
   }),
 ];
 export type StudioTemplate = (typeof studioCollection)[number];

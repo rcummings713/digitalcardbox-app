@@ -30,6 +30,7 @@ export function TemplateGallery({
   const [occasion, setOccasion] = useState(defaultOccasion);
   const [limit, setLimit] = useState(24);
   const available = templates.filter(t =>
+    (!("archived" in t) || !t.archived) &&
     ("collection" in t || "artwork" in t) &&
     (!("kinds" in t) || !t.kinds || (t.kinds as readonly string[]).includes(value.kind)),
   );
