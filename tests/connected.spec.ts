@@ -25,7 +25,7 @@ async function sendCard(
     .click();
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.getByRole("button", { name: "Type directly on design" }).click();
+  await page.locator('.editor-stage button[data-layer-id="message"]').click();
   await page.getByLabel("Your message", { exact: true }).fill(note);
   await page.getByLabel("Your name", { exact: true }).fill(name);
   if (consent) {
@@ -367,7 +367,7 @@ test("a failed server send keeps the draft and never claims delivery", async ({
       .getByLabel("Your name", { exact: true })
       .fill("Retry Without False Success");
     await guest.getByRole("button", { name: "Inside right", exact: true }).click();
-    await guest.getByRole("button", { name: "Type directly on design" }).click();
+    await guest.locator('.editor-stage button[data-layer-id="message"]').click();
     await guest.getByLabel("Your message", { exact: true }).fill("One little note, delivered only after confirmation.");
     await guest.getByRole("button", { name: "Review my card" }).click();
     await guest.route("**/api/invitations/*/cards", (route) =>

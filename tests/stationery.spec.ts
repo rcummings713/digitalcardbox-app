@@ -5,13 +5,13 @@ test("selected template retains editable text, finite effects and keyboard undo"
 }) => {
   await page.goto("/invitations");
   await page.locator(".template-gallery > button").nth(1).click();
-  await page.locator('[data-layer-id="message"]').dblclick();
+  await page.locator('[data-layer-id="message"]').click();
   await page
     .locator(".design-inline-input")
     .fill("A celebration with our favorite people.");
   await page.locator(".design-inline-input").press("Control+Enter");
   await page.getByRole("button", { name: "Animate", exact: true }).click();
-  await page.getByLabel("Page animation", { exact: true }).selectOption("fade");
+  await page.getByRole("button", { name: "Soft fade", exact: true }).click();
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible())
     await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();

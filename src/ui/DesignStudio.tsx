@@ -12,6 +12,7 @@ import type {
 } from "../modules/design/contracts";
 import { readDesignDraft, writeDesignDraft } from "../modules/design/drafts";
 import { DesignEditor, designArtworkUrl } from "./DesignEditor";
+import { useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useStore } from "./state";
 import { go, Heading, Link } from "./shared";
@@ -28,7 +29,7 @@ export function DesignStudio({
 }) {
   const { actions, busy, account, notify, mode } = useStore();
   const [selectedVariant, setVariant] = useState(variant);
-  const [editing, setEditing] = useState(false);
+  const { editing, open, gallery, setEditing } = useTemplateStep();
   const [hasSavedDesign, setHasSavedDesign] = useState(() => !!readDesignDraft(kind, variant));
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<SavedDesign[]>([]);
@@ -177,7 +178,7 @@ export function DesignStudio({
               const savedDraft = readDesignDraft(kind, selectedVariant);
               if (savedDraft) {
                 setValue(savedDraft);
-                setEditing(true);
+                open(savedDraft.template);
               }
             }}>
               Resume saved design
@@ -188,10 +189,20 @@ export function DesignStudio({
             value={value}
             defaultOccasion={new URLSearchParams(location.search).get("category") || ""}
             onChoose={(next) => {
+              if (!event && hasSavedDesign) {
+                const existing = readDesignDraft(kind, selectedVariant);
+                if (existing?.template === next.template) {
+                  setValue(existing);
+                  open(next.template);
+                  return;
+                }
+                if (existing && !window.confirm("Replace your saved design with this template?")) return;
+              }
               setDraft(undefined);
               setName("");
               setValue(next);
-              setEditing(true);
+              if (event) setEditing(true);
+              else open(next.template);
             }}
             onVariant={
               kind === "invitation"
@@ -217,7 +228,8 @@ export function DesignStudio({
         <>
           <DesignEditor
             value={value}
-            onTemplates={() => setEditing(false)}
+            onTemplates={event ? () => setEditing(false) : gallery}
+            draftStatus={!event && hasSavedDesign && !error ? "Saved" : undefined}
             onChange={setValue}
             artUrl={designArtworkUrl(value, undefined, !!event)}
             allowGif={false}

@@ -524,7 +524,8 @@ export const studioCollection = [
   ...coreStudioCollection,
   ...toneDesigns.map(([key, name, category, tone, greeting, punchline, artwork]) => {
     const base = coreStudioCollection.find(template => template.key === artwork) ?? coreStudioCollection[0]!;
-    return { ...base, id: `studio-${key}-v1` as const, name, category, tone, greeting, punchline,
+    return { ...base, key, id: `studio-${key}-v1` as const, name, category, tone, greeting, punchline,
+      motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v1.svg`,
       kinds: ["card"] as const, description: `${tone} card for ${category.toLowerCase()}.` };
   }),
 ];

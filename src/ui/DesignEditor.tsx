@@ -2,12 +2,13 @@ import { fontFamily, fontGroups } from "../modules/design/fonts";
 import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
-import { cardSuite, CardColophon, SuiteMotif } from "./CardSuite";
+import { CardColophon, SuiteMotif } from "./CardSuite";
 import { DesignLayers, designLayers } from "./DesignLayers";
 import { DesignElements } from "./DesignElements";
-import { envelopeLiners, envelopeSeals, envelopeStamps, foldCard, panelLabels, panelNames, textPanel } from "../modules/design/folded-card";
+import { foldCard, panelLabels, panelNames, textPanel } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
+import { EnvelopeOptions } from "./EnvelopeOptions";
 import { EnvelopeFace } from "./EnvelopeFace";
 import { PanelDecor } from "./PanelDecor";
 import { DesignImages } from "./DesignImages";
@@ -63,7 +64,7 @@ export function DesignCanvas({
   onImageMove,
   decorationEditing,
   fallbackArtUrl,
-  face, noteOverride, sender, sentAt,
+  face, noteOverride, sender, sentAt, motionPreview,
 }: {
   value: DesignDocument;
   selected?: string;
@@ -83,6 +84,7 @@ export function DesignCanvas({
   noteOverride?: string;
   sender?: string;
   sentAt?: string;
+  motionPreview?: { sequence: number; effect?: DesignMotion; item?: string };
 }) {
   const frame = useRef<HTMLDivElement>(null),
     reduced = useReducedMotion();
@@ -109,8 +111,9 @@ export function DesignCanvas({
         const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
         const overflowing = overflows();
         if (element.tagName === "BUTTON") {
-          element.toggleAttribute("data-overflow", overflowing);
-          editOverflow ||= overflowing;
+          const hasText = element.dataset.placeholder !== "true";
+          element.toggleAttribute("data-overflow", hasText && overflowing);
+          editOverflow ||= hasText && overflowing;
           continue;
         }
         const min = Math.min(size, !face && fitMessage && element.dataset.layerId === "message" ? 14 : Math.max(4, size * .52));
@@ -128,7 +131,7 @@ export function DesignCanvas({
     observer.observe(canvas);
     void document.fonts.ready.then(resize);
     return () => { active = false; observer.disconnect(); };
-  }, [value, noteOverride, sender, face, fitMessage]);
+  }, [value, noteOverride, sender, face, fitMessage, motionPreview]);
   const drag = useRef<{
     block: DesignBlock;
     x: number;
@@ -137,7 +140,6 @@ export function DesignCanvas({
     next?: DesignBlock;
     moved?: boolean;
   } | null>(null);
-  const lastTap = useRef({ id: "", at: 0 });
   const suppressClick = useRef(false),
     cancelEdit = useRef(false);
   const [moving, setMoving] = useState<DesignBlock | null>(null),
@@ -145,9 +147,9 @@ export function DesignCanvas({
   const [failedArtwork, setFailedArtwork] = useState<string[]>([]),
     [motionPlaying, setMotionPlaying] = useState(false),
     [replay, setReplay] = useState(0);
-  const [speed, setSpeed] = useState<MotionSpeed>(value.motionSpeed || "slow");
+  const [speed, setSpeed] = useState<MotionSpeed>(value.motionSpeed || "standard");
   const timing = motionSpeeds[speed];
-  useEffect(() => setSpeed(value.motionSpeed || "slow"), [value.motionSpeed]);
+  useEffect(() => setSpeed(value.motionSpeed || "standard"), [value.motionSpeed]);
   const template = templates.find((item) => item.id === value.template)!;
   const imported = "artwork" in template;
   const palette =
@@ -164,7 +166,9 @@ export function DesignCanvas({
   const hasMotion = !!(
     (value.motion && value.motion !== "none") ||
     (value.artworkMotion && value.artworkMotion !== "none") ||
-    value.blocks.some((b) => b.motion && b.motion !== "none")
+    value.blocks.some((b) => b.motion && b.motion !== "none") ||
+    faceImages.some(item => item.motion && item.motion !== "none") ||
+    (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
   useEffect(() => {
     if (!hasMotion || isEditable || reduced) {
@@ -181,9 +185,11 @@ export function DesignCanvas({
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
+    item?: string,
   ): CSSProperties {
-    const choice = preset || value.motion || "none";
-    return motionPlaying && choice !== "none"
+    const previewing = isEditable && motionPreview && (!motionPreview.item || motionPreview.item === item);
+    const choice = (previewing && motionPreview.effect) || preset || value.motion || "none";
+    return !reduced && (motionPlaying || previewing) && choice !== "none"
       ? {
           animationName: `dcb-motion-${choice === "stagger" ? "rise" : choice}`,
           animationDuration: `${timing.duration}ms`,
@@ -263,7 +269,7 @@ export function DesignCanvas({
   return (
     <div className="design-presentation">
       <div
-        key={replay}
+        key={motionPreview?.sequence ?? replay}
         ref={frame}
         className={`design-canvas design-font-${value.font}${imported ? " is-imported" : ""}${"collection" in template ? " is-studio-collection" : ""}${isEditable ? " is-editable" : ""}`}
         role="group"
@@ -304,7 +310,12 @@ export function DesignCanvas({
             />
           )}
         </div>}
-        {face && face !== "front" && face !== "back" && <SuiteMotif design={value} />}
+        {value.template !== "blank" && face && face !== "front" && face !== "back" && (
+          <div className="card-interior-art" data-face={face} aria-hidden="true">
+            <TemplateArt id={value.template} accent={palette.accent} paper={palette.paper} ink={palette.ink} />
+          </div>
+        )}
+        {value.template !== "blank" && face === "insideLeft" && <SuiteMotif design={value} />}
         {face === "back" && <div className="canvas-colophon"><CardColophon design={value} sentAt={sentAt} /></div>}
         {faceImages.filter(image => !image.hidden).map((image, index) => {
           const src = image.source === "upload" ? privateArtUrl : designPhotos[image.source].url;
@@ -312,6 +323,7 @@ export function DesignCanvas({
           const style = {
             left: `${image.x}%`, top: `${image.y}%`,
             width: `${image.width}%`, height: `${image.height}%`, zIndex: image.order ?? 2 + index, transform: `rotate(${image.rotation || 0}deg)`,
+            ...motionStyle(image.motion, index, image.id),
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
             style={{ objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
@@ -321,13 +333,11 @@ export function DesignCanvas({
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
             : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
         })}
-        <PanelDecor panel={card && face ? card.pages[face] : value.pages?.front} editing={decorationEditing} />
-        {face === "insideLeft" && !faceBlocks.some(item => !item.hidden) &&
-          <p className="canvas-sentiment">{card?.pages.insideLeft.text || cardSuite(value).sentiment}</p>}
+        <PanelDecor panel={card && face ? card.pages[face] : value.pages?.front} editing={decorationEditing} motion={motionStyle} />
         {faceBlocks.filter(item => !item.hidden).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
           const displayText = block.id === "message" ? noteOverride ?? block.text
-            : block.id === "signature" && sender ? /Your name/i.test(block.text) ? block.text.replace(/Your name/gi, sender) : block.text || sender : block.text;
+            : block.id === "signature" && sender ? /Your name/i.test(block.text) ? block.text.replace(/Your name/gi, sender) : block.text || sender : block.id === "signature" && /Your name/i.test(block.text) ? "" : block.text;
           const style = {
             left: `${block.x}%`,
             top: `${block.y}%`,
@@ -352,7 +362,7 @@ export function DesignCanvas({
             fontWeight: block.bold ? 700 : 400,
             fontStyle: block.italic ? "italic" : "normal",
             textDecoration: block.underline ? "underline" : "none",
-            ...motionStyle(block.motion, index),
+            ...motionStyle(block.motion, index, block.id),
           } as CSSProperties;
           return editing?.id === block.id ? (
             <textarea
@@ -398,17 +408,10 @@ export function DesignCanvas({
                   suppressClick.current = false;
                   return;
                 }
-                const now = performance.now();
-                if (
-                  onText &&
-                  lastTap.current.id === block.id &&
-                  now - lastTap.current.at < 450
-                )
-                  beginEdit(block);
+                if (onText && !block.locked) beginEdit(block);
                 else onSelect(block.id);
-                lastTap.current = { id: block.id, at: now };
               }}
-              onDoubleClick={() => beginEdit(block)}
+              data-placeholder={!displayText}
               onPointerDown={(event) => { if (!block.locked) start(event, block); }}
               onPointerMove={move}
               onPointerUp={finish}
@@ -445,7 +448,9 @@ export function DesignCanvas({
                 }
               }}
             >
-              {displayText || (block.id === "message" && face ? "Write your message here" : "Tap to add your words")}
+              {displayText || (block.id === "cover-greeting" ? "Add a title"
+                : block.id === "signature" ? "Add a signature"
+                  : block.id === "message" && face ? "Write your message" : "Tap to add your words")}
             </button>
           ) : (
             <p
@@ -528,24 +533,9 @@ export function DesignCanvas({
           </button>
         )}
       </div>
-      {isEditable && selectedBlock && onText && (
-        <div>
-          <button
-            type="button"
-            className="text-link design-type-action"
-            disabled={!!editing}
-            onClick={() => beginEdit(selectedBlock)}
-          >
-            Type directly on design
-          </button>
-          {editing && (
-            <p className="small" role="status">
-              Tap outside the text to finish. Escape cancels; Control/Command +
-              Enter finishes.
-            </p>
-          )}
-        </div>
-      )}
+      {editing && <p className="small" role="status">
+        Tap outside the text to finish. Escape cancels. Control or Command plus Enter finishes.
+      </p>}
       {overflowing && isEditable && <p className="design-fit-status" role="status">Text doesn’t fit.</p>}
       {hasMotion && !isEditable && !face && (
         <div className="design-motion-controls">
@@ -603,12 +593,14 @@ export function DesignEditor({
   allowGif = true,
   onTemplates,
   sender,
+  draftStatus,
 }: {
   value: DesignDocument;
   onChange: (next: DesignDocument) => void;
   artUrl?: string;
   allowGif?: boolean;
   onTemplates?: () => void;
+  draftStatus?: string;
   sender?: string;
 }) {
   const { configuration } = useStore();
@@ -638,6 +630,8 @@ export function DesignEditor({
   const [history, setHistory] = useState<DesignDocument[]>([]);
   const [future, setFuture] = useState<DesignDocument[]>([]);
   const [playing, setPlaying] = useState(false);
+  const [motionTarget, setMotionTarget] = useState<"page" | "item">("page");
+  const [motionPreview, setMotionPreview] = useState<{ sequence: number; effect?: DesignMotion; item?: string }>();
   const [toolsOpen, setToolsOpen] = useState(false);
   const editorRef = useRef<HTMLElement>(null);
   const activeTool = useRef<HTMLButtonElement | null>(null);
@@ -648,7 +642,7 @@ export function DesignEditor({
   }, [toolsOpen]);
   const template = templates.find(item => item.id === value.template);
   const selectedPalette = palettes[value.palette];
-  const paletteOptions = [...new Set([value.palette, ...Object.keys(palettes) as (keyof typeof palettes)[]])]
+  const paletteOptions = (Object.keys(palettes) as (keyof typeof palettes)[])
     .filter(id => !(template && "collection" in template && template.medium === "painted") ||
       (contrastRatio("#ffffff", palettes[id].paper) >= 4.5) ===
       (contrastRatio("#ffffff", palettes[template.palette].paper) >= 4.5));
@@ -659,6 +653,9 @@ export function DesignEditor({
   }
   const currentBlocks = folded ? value.blocks.filter(item => textPanel(item) === page) : value.blocks;
   const block = currentBlocks.find(item => item.id === selected) || currentBlocks[0];
+  const animatedItem = panel?.elements.find(item => item.id === elementSelection) ||
+    value.images?.find(item => item.id === imageSelection) ||
+    (selected ? currentBlocks.find(item => item.id === selected) : undefined);
   const blockLimit = folded ? 20 : 6;
   const pageAttributes = folded ? { panel: page } : {};
   useEffect(() => {
@@ -682,12 +679,37 @@ export function DesignEditor({
   }
   const decorations: DecorationEditing | undefined = folded && panel ? {
     selection: elementSelection,
-    select: setElementSelection,
+    select: selectDecor,
     change: element => commit({
       ...folded, pages: { ...folded.pages, [page]: { ...panel,
         elements: panel.elements.map(item => item.id === element.id ? element : item) } },
     }),
   } : undefined;
+  function selectDecor(id: string) {
+    setElementSelection(id);
+    setImageSelection("");
+    setSelected("");
+  }
+  function selectPhoto(id: string) {
+    setImageSelection(id);
+    setElementSelection("");
+    setSelected("");
+  }
+  function selectText(id: string) {
+    setSelected(id);
+    setElementSelection("");
+    setImageSelection("");
+  }
+  function setItemMotion(effect: DesignMotion) {
+    if (!animatedItem || animatedItem.locked) return;
+    if (elementSelection && folded && panel) {
+      commit({ ...folded, pages: { ...folded.pages, [page]: {
+        ...panel, elements: panel.elements.map(item => item.id === elementSelection ? { ...item, motion: effect } : item),
+      } } });
+    } else if (imageSelection) {
+      commit({ ...value, images: value.images?.map(item => item.id === imageSelection ? { ...item, motion: effect } : item) });
+    } else changeBlock({ motion: effect });
+  }
   function changeBlock(patch: Partial<DesignBlock>) {
     if (!block || block.locked) return;
     commit({
@@ -717,8 +739,9 @@ export function DesignEditor({
       )}
       <div className="editor-toolbar">
         <div className="editor-title">
-          {onTemplates && <button type="button" className="text-link" onClick={onTemplates}>← Templates</button>}
+          {onTemplates && <button type="button" className="secondary editor-back" onClick={onTemplates}>‹ All templates</button>}
           <strong>{template?.name || "Blank"}</strong>
+          {draftStatus && <small role="status">{draftStatus}</small>}
         </div>
         <div className="editor-toolbar-actions">
           <button
@@ -751,7 +774,7 @@ export function DesignEditor({
             <span aria-hidden="true">↷</span>
           </button>
         <details className="editor-more">
-          <summary aria-label="More design actions">More</summary>
+          <summary className="secondary" aria-label="More design actions">More</summary>
           <button
           type="button"
           className="secondary"
@@ -790,7 +813,7 @@ export function DesignEditor({
           </button>
         </details>
         {value.kind === "card"
-          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} sealed />
+          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} previewSender sealed />
           : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
           Preview
         </button>}
@@ -820,7 +843,7 @@ export function DesignEditor({
               preview
                 ? undefined
                 : (id) => {
-                    setSelected(id);
+                    selectText(id);
                   }
             }
             onText={(id, text) =>
@@ -845,19 +868,20 @@ export function DesignEditor({
             artUrl={canvasArtUrl}
             fallbackArtUrl={fallbackArtUrl}
             selectedImage={imageSelection}
-            onImageSelect={folded || enhanced ? setImageSelection : undefined}
+            onImageSelect={folded || enhanced ? selectPhoto : undefined}
             onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
             decorationEditing={decorations}
             animate={playing}
+            motionPreview={tool === "Animate" && toolsOpen ? motionPreview : undefined}
           />}
           {folded && <nav className="studio-page-strip" aria-label="Card panels">
             {panelNames.map(name => <button key={name} type="button" className="secondary"
-              aria-pressed={page === name} onClick={() => { setPage(name); setSelected(name === "insideRight" ? "message" : ""); setImageSelection(""); setElementSelection(""); setToolsOpen(false); }}>
+              aria-label={panelLabels[name]} aria-pressed={page === name && !(tool === "Envelope" && toolsOpen)} onClick={() => { setPage(name); setSelected(name === "insideRight" ? "message" : ""); setImageSelection(""); setElementSelection(""); setToolsOpen(false); }}>
               <span className="studio-page-icon" data-panel={name} aria-hidden="true" />
-              {panelLabels[name]}</button>)}
+              {name === "insideLeft" ? "Left" : name === "insideRight" ? "Right" : panelLabels[name]}</button>)}
             <button type="button" className="secondary" aria-pressed={tool === "Envelope" && toolsOpen}
-              onClick={() => { setTool("Envelope"); setToolsOpen(true); }}>
-              <span aria-hidden="true">✉</span> Envelope
+              onClick={event => { activeTool.current = event.currentTarget; setTool("Envelope"); setToolsOpen(true); }}>
+              <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope
             </button>
           </nav>}
           {layerCount >= 8 && <p className="small">Lost something? Open Layers.</p>}
@@ -874,15 +898,15 @@ export function DesignEditor({
       <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options">
-          {[
+          {(tool === "Envelope" && toolsOpen ? [{ name: "Envelope", symbol: "✉" }] : [
             {name:"Text",symbol:"Aa"},{name:"Styles",symbol:"◒"},
             ...(folded || enhanced ? [{name:"Images",symbol:"▧"}] : []), {name:"Animate",symbol:"✦"},
             ...(folded ? [{name:"Elements",symbol:"◇"},{name:"Layers",symbol:"▱"}] : []),
-          ].map(({name,symbol}) => (
+          ]).map(({name,symbol}) => (
             <button
               type="button"
               key={name}
-              aria-label={name}
+              aria-label={name === "Elements" ? "Decor" : name === "Images" ? "Add" : name}
               aria-pressed={toolsOpen && tool === name}
               aria-controls={inspectorId}
               onClick={event => {
@@ -892,7 +916,7 @@ export function DesignEditor({
               }}
             >
               <span className="design-tool-symbol" aria-hidden="true">{symbol}</span>
-              <span>{name === "Images" ? "Add" : name === "Animate" ? "Motion" : name === "Elements" ? "Decor" : name === "Layers" ? `Layers (${layerCount})` : name}</span>
+              <span>{name === "Images" ? "Add" : name === "Elements" ? "Decor" : name === "Layers" ? `Layers (${layerCount})` : name}</span>
             </button>
           ))}
         </div>
@@ -901,47 +925,25 @@ export function DesignEditor({
           className={"editor-inspector tool-" + tool}
           id={inspectorId}
           hidden={!toolsOpen || preview}
-          aria-label={tool + " tools"}
+          aria-label={(tool === "Elements" ? "Decor" : tool === "Images" ? "Add" : tool) + " tools"}
           role="region"
         >
           <div className="editor-inspector-dismiss">
-            <strong>{tool === "Images" ? "Add" : tool} <span className="inspector-panel-name">· {folded && panelLabels[page]}</span></strong>
+            <strong>{tool === "Images" ? "Add" : tool === "Elements" ? "Decor" : tool} {folded && tool !== "Envelope" &&
+              <span className="inspector-panel-name">· {panelLabels[page]}</span>}</strong>
             <button type="button" className="secondary" aria-label="Done" title="Close tools" onClick={() => {
               setToolsOpen(false);
               activeTool.current?.focus({ preventScroll: true });
             }}>×</button>
           </div>
           {folded && tool === "Layers" && <DesignLayers value={folded} page={page} onChange={commit} onSelect={layer => {
-            if (layer.kind === "Text") { setSelected(layer.id); setTool("Text"); }
-            else if (layer.kind === "Photos") { setImageSelection(layer.id); setTool("Images"); }
-            else { setElementSelection(layer.id); setTool("Elements"); }
+            if (layer.kind === "Text") { selectText(layer.id); setTool("Text"); }
+            else if (layer.kind === "Photos") { selectPhoto(layer.id); setTool("Images"); }
+            else { selectDecor(layer.id); setTool("Elements"); }
           }} />}
-          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} selectedId={elementSelection} onSelect={setElementSelection} />}
-          {folded && tool === "Envelope" && <fieldset>
-            <legend>Envelope design</legend>
-            {([
-              ["color", "Envelope color", selectedPalette.paper],
-              ["backdrop", "Backdrop color", selectedPalette.paper],
-              ["sealColor", "Seal color", selectedPalette.accent],
-            ] as const).map(([key, label, fallback]) => (
-              <label key={key}>{label}<input type="color" value={folded.envelope[key] || fallback}
-                onChange={e => commit({ ...folded, envelope: { ...folded.envelope, [key]: e.target.value } })} /></label>
-            ))}
-            <label>Liner <select value={folded.envelope.liner} onChange={e => commit({ ...folded,
-              envelope: { ...folded.envelope, liner: e.target.value as typeof folded.envelope.liner } })}>
-              {envelopeLiners.map(item => <option key={item} value={item}>{item}</option>)}
-            </select></label>
-            <label>Seal <select value={folded.envelope.seal} onChange={e => commit({ ...folded,
-              envelope: { ...folded.envelope, seal: e.target.value as typeof folded.envelope.seal } })}>
-              {envelopeSeals.map(item => <option key={item} value={item}>{item}</option>)}
-            </select></label>
-            <label>Stamp <select value={folded.envelope.stamp || "stamp"} onChange={e => commit({ ...folded,
-              envelope: { ...folded.envelope, stamp: e.target.value as typeof folded.envelope.stamp } })}>
-              {envelopeStamps.map(item => <option key={item} value={item}>{item}</option>)}
-            </select></label>
-            <label className="check"><input type="checkbox" checked={!!folded.envelope.postmark}
-              onChange={e => commit({ ...folded, envelope: { ...folded.envelope, postmark: e.target.checked } })} /> Postmark</label>
-          </fieldset>}
+          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
+          {folded && tool === "Envelope" && <EnvelopeOptions value={folded.envelope} colors={selectedPalette}
+            onChange={patch => commit({ ...folded, envelope: { ...folded.envelope, ...patch } })} />}
           {(folded || enhanced) && (
             <div hidden={tool !== "Images"}>
               <label>Search the asset library
@@ -953,11 +955,11 @@ export function DesignEditor({
                 search={assetSearch}
                 allowUpload={!!configuration.studioUploads}
                 selectedId={imageSelection}
-                onSelect={setImageSelection}
+                onSelect={selectPhoto}
                 onChange={update => commit(update(latest.current))}
               />
             {folded && tool === "Images" && <DesignElements value={folded} page={page}
-                librarySearch={assetSearch} onChange={commit} selectedId={elementSelection} onSelect={setElementSelection} />}
+                librarySearch={assetSearch} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
             </div>
           )}
           <div hidden={tool !== "Styles"}>
@@ -1003,67 +1005,36 @@ export function DesignEditor({
               </div>
             </div>
           </div>
-          <div hidden={tool !== "Animate"}>
-            <div className="editor-field-row">
-              <div>
-                <label htmlFor={`page-motion-${value.kind}`}>
-                  Page animation
-                </label>
-                <select
-                  id={`page-motion-${value.kind}`}
-                  value={value.motion || "none"}
-                  onChange={(e) =>
-                    commit({ ...value, motion: e.target.value as DesignMotion })
-                  }
-                >
-                  {Object.entries(motionChoices).map(([id, name]) => (
-                    <option value={id} key={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor={`art-motion-${value.kind}`}>
-                  Artwork animation
-                </label>
-                <select
-                  id={`art-motion-${value.kind}`}
-                  value={value.artworkMotion || ""}
-                  onChange={(e) =>
-                    commit({
-                      ...value,
-                      artworkMotion: (e.target.value || undefined) as
-                        DesignMotion | undefined,
-                    })
-                  }
-                >
-                  <option value="">Use page animation</option>
-                  {Object.entries(motionChoices).map(([id, name]) => (
-                    <option value={id} key={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          {tool === "Animate" && toolsOpen && <div className="studio-motion-picker">
+            <div role="group" aria-label="Animation target">
+              <button type="button" className="secondary" aria-pressed={motionTarget === "page"} onClick={() => setMotionTarget("page")}>Page</button>
+              {animatedItem && <button type="button" className="secondary" aria-pressed={motionTarget === "item"} onClick={() => setMotionTarget("item")}>Selected item</button>}
             </div>
-            <label htmlFor={`motion-speed-${value.kind}`}>
-              Animation speed
-            </label>
-            <select
-              id={`motion-speed-${value.kind}`}
-              value={value.motionSpeed || "slow"}
-              onChange={(e) =>
-                commit({ ...value, motionSpeed: e.target.value as MotionSpeed })
-              }
-            >
-              {Object.entries(motionSpeeds).map(([id, item]) => (
-                <option key={id} value={id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="studio-motion-grid" role="group" aria-label="Animation effect">
+              {(Object.entries(motionChoices) as [DesignMotion, string][]).map(([effect, name]) => {
+                const item = motionTarget === "item" ? animatedItem : undefined;
+                const play = () => setMotionPreview(previous => ({ sequence: (previous?.sequence ?? 0) + 1, effect, item: item?.id }));
+                return <button key={effect} type="button" className="secondary" aria-pressed={
+                  (item ? item.motion || "none" : value.motion || "none") === effect
+                } onPointerEnter={event => { if (event.pointerType === "mouse") play(); }}
+                  onClick={() => {
+                    if (item) setItemMotion(effect);
+                    else commit({ ...value, motion: effect });
+                    play();
+                  }}>
+                  <span aria-hidden="true" data-motion={effect} className="studio-motion-tile">✦</span>{name}
+                </button>;
+              })}
+            </div>
+            <div role="group" aria-label="Animation speed">
+              {(["quick", "standard", "slow"] as const).map(speed => <button key={speed} type="button" className="secondary"
+                aria-pressed={(value.motionSpeed || "standard") === speed}
+                onClick={() => commit({ ...value, motionSpeed: speed })}>{motionSpeeds[speed].label}</button>)}
+            </div>
+            <button type="button" className="secondary" onClick={() => setMotionPreview(previous => ({
+              sequence: (previous?.sequence ?? 0) + 1,
+            }))}>Play page animation</button>
+          </div>}
           <div hidden={tool !== "Text"}>
             {enhanced && page === "front" && <details><summary>Type pairings</summary>
               {["Script and serif", "Serif and sans"].map((name, index) =>

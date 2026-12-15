@@ -1,5 +1,6 @@
 import { foldCard } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
+import { useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -13,6 +14,7 @@ import type {
 } from "../modules/direct/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { createDesign } from "../modules/design/contracts";
+import { writeDesignDraft } from "../modules/design/drafts";
 import {
   DesignCanvas,
   DesignEditor,
@@ -860,11 +862,9 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     [busy, setBusy] = useState(false),
     [design, setDesign] = useState<DesignDocument>(
       () =>
-        (new URLSearchParams(location.search).get("from") === "studio" &&
-          readDesignDraft("card")) ||
+        readDesignDraft("card") ||
         createDesign("card", "Birthday", "studio-cherry-v1"),
     ),
-    [editing, setEditing] = useState(() => new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card")),
     [senderName, setSenderName] = useState(""),
     [senderEmail, setSenderEmail] = useState(""),
     [recipientName, setRecipientName] = useState(() => {
@@ -884,6 +884,17 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
   useEffect(() => {
     try { sessionStorage.removeItem("dcb-thank-you-name"); } catch { /* No session storage is available. */ }
   }, []);
+  const { editing, open, gallery } = useTemplateStep(new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card"));
+  const [draftStatus, setDraftStatus] = useState("");
+  useEffect(() => {
+    if (!editing || receiptToken) return;
+    try {
+      writeDesignDraft(design);
+      setDraftStatus("Saved");
+    } catch {
+      setDraftStatus("Draft is open in this tab");
+    }
+  }, [editing, design, receiptToken]);
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
   const paidCollection = !!session?.configuration.paidCollection;
   const requestKey = useRef(crypto.randomUUID());
@@ -980,12 +991,12 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
           </p>
         )}
       {session && paidCollection && (
-        <p className="audit-phone direct-phone-step">Step {card ? 4 : step === "verify" ? 3 : step === "details" ? 2 : 1} of 4 · {card ? "Pay & send" : step === "verify" ? "Review & verify" : step === "details" ? "Details" : "Design"}</p>
+        <p className="audit-phone direct-phone-step">Step {card ? 4 : step === "verify" ? 3 : step === "details" ? 2 : 1} of 4 · {card ? "Pay & send" : step === "verify" ? "Review & verify" : step === "details" ? "Details" : editing ? "Personalize" : "Choose a design"}</p>
       )}
       {session && (
         <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a card steps">
           <li aria-current={!card && step === "design" ? "step" : undefined}>
-            1 · Design
+            1 · {editing ? "Personalize" : "Choose a design"}
           </li>
           <li aria-current={!card && step === "details" ? "step" : undefined}>
             2 · Details
@@ -1085,23 +1096,35 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
               {step === "design" && (
                 <section className="direct-panel">
                   {!editing ? (
+                    <>
+                    {readDesignDraft("card") && <button type="button" className="secondary" onClick={() => {
+                      const saved = readDesignDraft("card");
+                      if (!saved) return;
+                      setDesign(saved);
+                      open(saved.template);
+                    }}>Resume saved card</button>}
                     <TemplateGallery
                       value={design}
                       onChoose={(next) => {
+                        const existing = readDesignDraft("card");
+                        if (existing && existing.template !== next.template &&
+                          !window.confirm("Replace your saved card with this template?")) return;
                         setDesign(foldCard({
-                          ...next,
+                          ...(existing?.template === next.template ? existing : next),
                           gif: undefined,
                           premiumEdition: session.configuration.paidCollection ? "gilded" : undefined,
                         }));
-                        setEditing(true);
+                        open(next.template);
                       }}
                     />
+                    </>
                   ) : (
                     <>
                       <DesignEditor
                         value={design}
                         sender={senderName}
-                        onTemplates={() => setEditing(false)}
+                        onTemplates={gallery}
+                        draftStatus={draftStatus}
                         onChange={setDesign}
                         artUrl={designArtworkUrl(design)}
                         allowGif={false}

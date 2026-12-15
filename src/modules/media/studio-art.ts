@@ -56,6 +56,24 @@ export function studioArtwork(
   const bow = (x: number, y: number, scale: number, color: string) =>
     `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M-4 0C-30-37-73-40-72-12C-71 15-31 17-4 0ZM4 0C30-37 73-40 72-12C71 15 31 17 4 0Z" fill="${color}" stroke="${accent}" stroke-width=".6"/><path d="M-4 1L-30 54L-12 47L-5 59L4 2M4 1L30 54L12 47L5 59L-4 2" fill="${color}" stroke="${accent}" stroke-width=".6"/>${line("M-56-15Q-30-20-4 0M56-15Q30-20 4 0M-50 7Q-26 12-4 1M50 7Q26 12 4 1", "#aa9a89", 0.7, 0.65)}${rect(-6, -7, 12, 16, color, 3)}</g>`;
   let art = "";
+  const greetingMarks: Record<string, string> = {
+    "birthday-candles": "M115 130v-19h170v19m-147-19V84m31 27V74m31 37V83m31 28V74m31 37V84m-124-8q-10-5 0-15 10 10 0 15m31-10q-10-5 0-15 10 10 0 15m31 9q-10-5 0-15 10 10 0 15m31-9q-10-5 0-15 10 10 0 15m31 10q-10-5 0-15 10 10 0 15M115 130h170v26H115Z",
+    "birthday-age": "M145 54h110v102H145zm0 26h110m-82-35v18m54-18v18m-57 44 20 20 40-40",
+    "wedding-remote": "M176 47h48q12 0 12 12v87q0 12-12 12h-48q-12 0-12-12V59q0-12 12-12Zm24 18v23m-12-12h24m-24 29h5m15 0h5m-25 17h5m15 0h5m-25 16h25",
+    "baby-laundry": "M140 51h34v47l24 16q13 12 1 24l-59-16Zm88 8h34v36l18 12q13 13 0 27l-52-15ZM140 66h34m54 7h34",
+    "grad-next": "M127 86l73-29 73 29-73 31Zm31 14v26q42 31 84 0v-26m20-10v47m-7 6h14m-58-96 11-15m-31 15-10-15",
+    "retirement-plan": "M120 133v-45m0 31h158v-12q0-15-15-15h-87v27m-34 0v-16q0-11 11-11h23m102 27v16M239 53a21 21 0 1 0 18 29q-28 3-18-29",
+    "thanks-you": "M200 134s-68-32-53-62q13-21 35-13l18 17 18-17q22-8 35 13 15 30-53 62Zm-13-36 9 9 17-18",
+    "anniversary-fries": "M147 89h106l-17 53h-72zm15-1-9-34 16-5 10 36m9 1V43h16v44m12 0 11-42 16 4-10 39m-58 24q25 22 50 0",
+    "get-well-orders": "M158 49h84v111h-84zm24 0V39h36v10m-41 42h17m-9-9v18m-10 16h50m-50 16h38",
+    "friendship-stuck": "M149 75q0-18 19-18h21q16 0 16 16v35q0 18-16 18h-21q-19 0-19-18Zm46 5h39q18 0 18 18v14q0 18-18 18h-22q-17 0-17-18Zm-25 11h32m-5 22h33",
+    "love-small": "M160 122q12-44 34-49m22 57q-4-35 21-58m-43 4c-22-26 11-43 18-18 17-17 34 8 10 21m-42 21-9-16m53 12 14-12",
+    "just-because-post": "M135 66h130v77H135zM135 66l65 49 65-49m-117 60 31-26m73 26-31-26m-28-51q7-12 14 0",
+    "congratulations-applause": "M162 139l-12-41q-5-15 8-16l13 21-6-42q0-11 12-8l12 42 1-49q2-11 13-6l5 49 9-34q5-9 14-2l-2 46 15-19q10-4 14 5-6 27-33 54Zm-53-53-12-8m174 6 11-11m-140-26-9-16m111 13 11-14",
+  };
+  const greetingMark = greetingMarks[key];
+  if (greetingMark)
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" width="800" height="1120">${rect(0, 0, 400, 560, paper)}${line("M29 29H371V531H29Z", accent, 1.4, .65)}${line(greetingMark, ink, 2.8)}${star(100, 105, 6)}${star(300, 102, 7)}${line("M150 450q50-19 100 0m-100 10q50 19 100 0", accent, 1.25)}</svg>`;
   switch (key) {
     case "black-tie": {
       art =

@@ -70,8 +70,9 @@ export const motionChoices = {
 } as const;
 export type DesignMotion = keyof typeof motionChoices;
 export const motionSpeeds = {
-  standard: { label: "Standard", duration: 1800, stagger: 260 },
-  slow: { label: "Slow", duration: 3200, stagger: 450 },
+  quick: { label: "Quick", duration: 800, stagger: 90 },
+  standard: { label: "Standard", duration: 1200, stagger: 140 },
+  slow: { label: "Slow", duration: 2000, stagger: 230 },
   relaxed: { label: "Very slow", duration: 5200, stagger: 700 },
 } as const;
 export type MotionSpeed = keyof typeof motionSpeeds;
@@ -95,6 +96,7 @@ export type LayerPlacement = {
   order?: number;
   hidden?: boolean;
   locked?: boolean;
+  motion?: DesignMotion;
 };
 export type DesignImage = LayerPlacement & {
   id: string;
@@ -312,7 +314,7 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "panel", "order", "hidden", "locked"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "panel", "order", "hidden", "locked", "motion"]) ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
       (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
@@ -588,7 +590,7 @@ export function createDesign(
       ],
     });
   }
-  if (template === "blank") value = { ...value, blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
+  if (template === "blank") value = { ...value, ...(kind === "card" ? { background: "#ffffff" } : {}), blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
   return recipe && variant ? fitAnnouncement(value) : value;
 }
 function fitAnnouncement(value: DesignDocument): DesignDocument {

@@ -53,7 +53,7 @@ test("mobile galleries and editing tools remain reachable with keyboard and redu
       .getByRole("button", { name: "Create blank", exact: true })
       .click();
     if (route === "/cards") await page.getByRole("button", { name: "Inside right", exact: true }).click();
-    await page.locator('[data-layer-id="message"]').dblclick();
+    await page.locator('[data-layer-id="message"]').click();
     await page.locator(".design-inline-input").fill("A memory worth keeping.");
     await page.locator(".design-inline-input").press("Control+Enter");
     if (
@@ -85,7 +85,7 @@ test("a guest template opens on the front and the guest can write and send", asy
   await page.getByRole("button", { name: "Rosewater Peony", exact: true }).click();
   await expect(page.getByRole("button", { name: "Front", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.getByRole("button", { name: "Type directly on design" }).click();
+  await page.locator('.editor-stage button[data-layer-id="message"]').click();
   await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByLabel("Your name", { exact: true }).fill("Riley");
   await page.getByText("Card options", { exact: true }).click();
@@ -164,7 +164,7 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
     if (await blank.isVisible()) await blank.click();
     for (const length of [300, 600]) {
       await page.getByRole("button", { name: "Inside right", exact: true }).click();
-      await page.getByRole("button", { name: "Type directly on design" }).click();
+      await page.locator('.editor-stage button[data-layer-id="message"]').click();
       const message = page.getByLabel("Your message", { exact: true });
       const note = repeated.repeat(12).slice(0, length);
       await message.fill(note);
@@ -221,7 +221,7 @@ for (const width of [390, 1440]) {
     await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
     await page.getByRole("button", { name: "Create blank", exact: true }).click();
     await page.getByRole("button", { name: "Inside right", exact: true }).click();
-    await page.getByRole("button", { name: "Type directly on design" }).click();
+    await page.locator('.editor-stage button[data-layer-id="message"]').click();
     await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
     await page.getByLabel("Your name", { exact: true }).fill("Jordan");
     await page.getByRole("button", { name: "Review my card", exact: true }).click();

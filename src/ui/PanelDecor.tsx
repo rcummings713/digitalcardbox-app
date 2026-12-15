@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { DesignMotion } from "../modules/design/contracts";
 import type { CardPanel, PanelElement } from "../modules/design/folded-card";
 import { DesignLayer } from "./DesignLayer";
 import { ElementArtwork } from "./ElementArtwork";
@@ -9,7 +10,11 @@ export type DecorationEditing = {
   change: (element: PanelElement) => void;
 };
 
-export function PanelDecor({ panel, editing }: { panel?: CardPanel; editing?: DecorationEditing }) {
+export function PanelDecor({ panel, editing, motion }: {
+  panel?: CardPanel;
+  editing?: DecorationEditing;
+  motion?: (effect: DesignMotion | undefined, index: number, id: string) => CSSProperties;
+}) {
   if (!panel) return null;
   return <>
     <div className="panel-decor" data-paper={panel.paper} aria-hidden="true" />
@@ -18,6 +23,7 @@ export function PanelDecor({ panel, editing }: { panel?: CardPanel; editing?: De
         left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`,
         opacity: element.opacity, zIndex: element.order ?? 12 + index, transform: `rotate(${element.rotation}deg)`,
         color: element.color, "--element-stroke": `${element.stroke}px`,
+        ...motion?.(element.motion, index, element.id),
       } as CSSProperties;
       const art = <ElementArtwork type={element.style} weight={element.stroke} />;
       return editing ? <DesignLayer key={element.id} className="canvas-panel-artwork panel-artwork" decoration={element.style} style={style}

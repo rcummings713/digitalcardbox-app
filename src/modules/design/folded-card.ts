@@ -1,4 +1,4 @@
-import type { DesignBlock, DesignDocument, LayerPlacement } from "./contracts.ts";
+import type { DesignBlock, DesignDocument, DesignMotion, LayerPlacement } from "./contracts.ts";
 
 export const panelNames = ["front", "insideLeft", "insideRight", "back"] as const;
 export type PanelName = (typeof panelNames)[number];
@@ -52,6 +52,7 @@ export function validateLayerPlacement(value: Record<string, unknown>, allowPane
   if ((!allowPanel && value.panel !== undefined) ||
       (value.panel !== undefined && !panelNames.includes(value.panel as PanelName)) ||
       (value.order !== undefined && (!Number.isSafeInteger(value.order) || !bounded(value.order, 0, 100))) ||
+      (value.motion !== undefined && !["none", "fade", "rise", "zoom", "stagger", "drift"].includes(String(value.motion))) ||
       ["locked", "hidden"].some(key => value[key] !== undefined && typeof value[key] !== "boolean"))
     throw new Error("Choose a valid layer placement.");
   return {
@@ -59,6 +60,7 @@ export function validateLayerPlacement(value: Record<string, unknown>, allowPane
     ...(value.order !== undefined ? { order: value.order as number } : {}),
     ...(value.hidden ? { hidden: true } : {}),
     ...(value.locked ? { locked: true } : {}),
+    ...(value.motion ? { motion: value.motion as DesignMotion } : {}),
   };
 }
 
@@ -67,7 +69,7 @@ export function foldCard(design: DesignDocument) {
   const pages = design.pages ?? { front: page(), insideLeft: page(), insideRight: page(), back: page() };
   const message = design.blocks.find(block => block.id === "message");
   const needsCover = design.template === "blank" && !design.blocks.some(block => textPanel(block) === "front");
-  const cover: DesignBlock = { id: "cover-greeting", label: "Cover greeting", text: "", x: 13, y: 40,
+  const cover: DesignBlock = { id: "cover-greeting", label: "Title", text: "", x: 13, y: 40,
     width: 74, height: 18, size: 32, align: "center", font: "script" };
   const note = design.blocks.find(block => block.id === "message")?.text ?? pages.insideRight.text;
   const blocks = design.blocks.map(block => block.panel || !["message", "signature"].includes(block.id)
@@ -90,6 +92,15 @@ export function foldCard(design: DesignDocument) {
     blocks.push({ id, label, text: pages[face].text, panel: face, x: 12, y: 32,
       width: 76, height: 31, size: 24, align: "center" });
   }
+  if (design.template !== "blank" && !blocks.some(block => textPanel(block) === "insideLeft")) {
+    const sentiment = /wedding|anniversary/i.test(design.occasion) ? "To a lifetime of little joys, together."
+      : /birthday/i.test(design.occasion) ? "Here’s to a day as wonderful as you."
+      : /baby/i.test(design.occasion) ? "A little life, a whole world of love."
+      : /graduat/i.test(design.occasion) ? "Here’s to how far you’ve come."
+      : "Thinking of you and sending a little love.";
+    blocks.push({ id: "inside-sentiment", label: "Printed sentiment", text: sentiment, panel: "insideLeft",
+      x: 12, y: 36, width: 76, height: 31, size: 27, align: "center", font: "serif" });
+  }
   return {
     ...design,
     blocks,
@@ -101,6 +112,8 @@ export function foldCard(design: DesignDocument) {
 }
 
 function matchedEnvelope(design: DesignDocument): Envelope {
+  if (design.template === "blank")
+    return { color: "#ffffff", liner: "plain", seal: "none", stamp: "none" };
   if (/birthday|baby|congratulat/i.test(design.occasion))
     return { liner: "confetti", seal: "ribbon", stamp: "balloons" };
   if (/wedding|anniversary/i.test(design.occasion))
@@ -134,7 +147,7 @@ export function validatePanels(pages: unknown, envelope: unknown) {
     const ids = new Set<string>();
     for (const element of page.elements) {
       if (!object(element) || !Object.keys(element).every(key => [
-        "id", "style", "x", "y", "width", "height", "rotation", "opacity", "color", "stroke", "locked", "order", "hidden",
+        "id", "style", "x", "y", "width", "height", "rotation", "opacity", "color", "stroke", "locked", "order", "hidden", "motion",
       ].includes(key)) ||
           typeof element.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(element.id) || ids.has(element.id) ||
           !elementStyles.includes(element.style as PanelElement["style"]) ||

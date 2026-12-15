@@ -13,6 +13,7 @@ export default defineConfig({
   testMatch: [
     "connected.spec.ts",
     "studio.spec.ts",
+    "studio-journey.spec.ts",
     "stationery.spec.ts",
     "billing.spec.ts",
     "accounts.spec.ts",

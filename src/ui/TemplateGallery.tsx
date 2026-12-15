@@ -81,10 +81,10 @@ export function TemplateGallery({
             <option value="save-the-date">Save the dates</option>
           </select>
         ) : (
-          <div>
-            <label htmlFor={toneId}>Tone</label>
+          <div className="gallery-tone">
+            <label className="sr-only" htmlFor={toneId}>Tone</label>
             <select id={toneId} value={tone} onChange={e => { setTone(e.target.value); setLimit(24); }}>
-              <option value="">All tones</option>
+              <option value="">Tone: All</option>
               {["Heartfelt", "Funny", "Witty", "Cute", "Cheeky"].filter(item =>
                 item !== "Cheeky" || !guest || !/baby|graduat|remembrance|sympathy/i.test(value.occasion)
               ).map(item => <option key={item}>{item}</option>)}

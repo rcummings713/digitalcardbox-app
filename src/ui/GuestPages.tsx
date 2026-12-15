@@ -1,5 +1,6 @@
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
+import { useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
 import { premiumEditions } from "../modules/cards/premium";
@@ -196,6 +197,7 @@ function GuestJourney({
   const cardPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
     .format((paidCollection ? configuration.billing.prices["premium-card"] : 299) / 100);
   const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
+  const { editing, open, gallery } = useTemplateStep(!!draft.design);
   const [error, setError] = useState("");
   const [premium, setPremium] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -1041,9 +1043,11 @@ function GuestJourney({
       <form onSubmit={review} className="streamlined-guest">
         {draft.submitted ? (
           <Link className="primary" to={base + "/thanks"}>View your sent card</Link>
-        ) : !draft.design ? (
+        ) : !editing || !draft.design ? (
           <>
             <Heading title={`Pick a card for ${event.hosts || event.title}`} />
+            {draft.design && <button type="button" className="secondary"
+              onClick={() => open(draft.design!.template)}>Resume saved card</button>}
             <TemplateGallery
               guest
               value={createDesign("card", event.type)}
@@ -1054,6 +1058,11 @@ function GuestJourney({
                 : /wake|remembrance|celebration of life/i.test(event.type) ? "Remembrance" : ""}
 
               onChoose={(design) => {
+                if (draft.design?.template === design.template) {
+                  open(design.template);
+                  return;
+                }
+                if (draft.design && !window.confirm("Replace your saved card with this template?")) return;
                 const premiumEdition = paidCollection ? "gilded" : undefined;
                 update({
                   design: foldCard({ ...design, premiumEdition }),
@@ -1063,6 +1072,7 @@ function GuestJourney({
                   name: draft.name,
                   gif: undefined,
                 });
+                open(design.template);
               }}
             />
           </>
@@ -1070,7 +1080,8 @@ function GuestJourney({
           <>
             <Heading title="Write your card" />
             <DesignEditor value={draft.design} allowGif={false} sender={draft.name}
-              onTemplates={() => update({ design: undefined })}
+              onTemplates={gallery}
+              draftStatus={!draftStorageError ? "Saved" : "Draft is open in this tab"}
               artUrl={designArtworkUrl(draft.design, event.token)}
               onChange={design => update({ design, note: design.blocks.find(block => block.id === "message")?.text || "" })} />
             <label htmlFor="guest-name">Your name</label>

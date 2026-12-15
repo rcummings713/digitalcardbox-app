@@ -57,7 +57,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
   const message = page.locator('.editor-stage [data-layer-id="message"]');
-  await message.dblclick();
+  await message.click();
   const edit = page.locator(".editor-stage .design-inline-input");
   await edit.fill(
     "You bring so much happiness to our days. Happy birthday, Sam!",
@@ -151,7 +151,7 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   const canvas = await page.locator(".design-editor .design-canvas").boundingBox();
   expect(toolbar!.x + toolbar!.width).toBeLessThanOrEqual(canvas!.x);
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.locator('[data-layer-id="message"]').dblclick();
+  await page.locator('[data-layer-id="message"]').click();
   await page.locator(".design-inline-input").fill("A paid private card.");
   await page.locator(".design-inline-input").press("Control+Enter");
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();

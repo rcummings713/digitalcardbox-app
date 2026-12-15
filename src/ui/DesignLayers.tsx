@@ -11,6 +11,9 @@ const symbols = { Text: "Aa", Photos: "▧", Decor: "◇" } as const;
 export function designLayers(value: DesignDocument, page: PanelName): Layer[] {
   const panel = value.pages?.[page];
   return [
+    ...(value.template !== "blank" && page !== "back" ? [
+      { id: "$template", label: "Template artwork", kind: "Decor" as const, locked: true, depth: 0 },
+    ] : []),
     ...value.blocks.filter(item => textPanel(item) === page).map((item, index): Layer => ({
       ...item, kind: "Text", label: item.text.trim().slice(0, 32) || item.label, depth: item.order ?? 50 + index,
     })),
@@ -47,7 +50,7 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
     });
   }
   function move(layer: Layer, to: number) {
-    if (layer.locked || to < 0 || to >= layers.length) return;
+    if (layer.locked || to < 0 || to >= layers.length || layers[to]?.id === "$template") return;
     const ordered = layers.filter(item => item !== layer);
     ordered.splice(to, 0, layer);
     apply(new Map(ordered.map((item, index) => [item.kind + item.id, { order: ordered.length - index + 1 }])));
@@ -68,16 +71,17 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
           onDragStart={event => { setDragging(layer); event.dataTransfer.setData("text/plain", layer.label); }}
           onDragEnd={() => setDragging(undefined)} onDragOver={event => event.preventDefault()}
           onDrop={event => { event.preventDefault(); if (dragging) move(dragging, index); setDragging(undefined); }}>
-          <button className="text-link design-layer-label" type="button" onClick={() => onSelect(layer)}>
+          {layer.id === "$template" ? <p className="design-layer-label">◇ Template artwork <small>Locked</small></p>
+            : <button className="text-link design-layer-label" type="button" onClick={() => onSelect(layer)}>
             <span aria-hidden="true">{symbols[layer.kind]}</span> {layer.label}
-          </button>
-          <div className="design-layer-arrange">
+          </button>}
+          {layer.id !== "$template" && <div className="design-layer-arrange">
             {([
               ["⇈", "To front", 0], ["↑", "Forward", index - 1],
               ["↓", "Backward", index + 1], ["⇊", "To back", layers.length - 1],
             ] as const).map(([icon, label, to]) => <button className="secondary" type="button" key={label}
               title={label} aria-label={label + ": " + layer.label}
-              disabled={layer.locked || to === index || to < 0 || to >= layers.length}
+              disabled={layer.locked || to === index || to < 0 || to >= layers.length || layers[to]?.id === "$template"}
               onClick={() => move(layer, to)}>{icon}</button>)}
             <button className="secondary" type="button" title={layer.hidden ? "Show" : "Hide"}
               aria-label={(layer.hidden ? "Show " : "Hide ") + layer.label}
@@ -85,8 +89,8 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
             <button className="secondary" type="button" title={layer.locked ? "Unlock" : "Lock"}
               aria-label={(layer.locked ? "Unlock " : "Lock ") + layer.label} onClick={() => toggle(layer, "locked")}>{layer.locked ? "▣" : "□"}</button>
             <button className="secondary" type="button" title="Delete" aria-label={"Delete " + layer.label}
-              disabled={layer.locked || layer.id === "message"} onClick={() => apply(new Map(), layer)}>×</button>
-          </div>
+              disabled={layer.locked || ["message", "inside-sentiment"].includes(layer.id)} onClick={() => apply(new Map(), layer)}>×</button>
+          </div>}
         </li>
       ))}
     </ol>

@@ -23,7 +23,7 @@ for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
         .click();
       await expect(page.locator(".design-canvas .card-art")).toHaveCount(0);
       if (route === "/cards") await page.getByRole("button", { name: "Inside right", exact: true }).click();
-      await page.locator('[data-layer-id="message"]').dblclick();
+      await page.locator('[data-layer-id="message"]').click();
       await page
         .locator(".design-inline-input")
         .fill("Our own words on a blank design.");
@@ -77,7 +77,7 @@ test("invitation category filter stays inside the host event", async ({
   await expect(page.getByLabel("Design category")).toBeVisible();
   await page.getByLabel("Design category").selectOption("save-the-date");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.locator('[data-layer-id="message"]').dblclick();
+  await page.locator('[data-layer-id="message"]').click();
   await page.locator(".design-inline-input").fill("Save our date.");
   await page.locator(".design-inline-input").press("Control+Enter");
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible())
@@ -139,7 +139,7 @@ test("blank editor adds colored text and privately imports a Canva-style export 
   await page.getByLabel("Text style preset").selectOption("heading");
   await page.getByLabel("Text color", { exact: true }).fill("#443366");
   await page.getByLabel("Extra text", { exact: true }).fill("Editable heading");
-  await page.getByRole("button", { name: "Images", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: "Pink flowers", exact: true }).click();
   await page.getByText("Import from Canva", { exact: true }).click();
   await page.getByLabel("Choose Canva export").setInputFiles("public/images/flowers.jpg");
@@ -149,7 +149,6 @@ test("blank editor adds colored text and privately imports a Canva-style export 
   await expect(page.locator(".design-canvas")).toContainText("Editable heading");
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.reload();
-  await page.getByRole("button", { name: "Resume saved design", exact: true }).click();
   await expect(page.locator(".studio-image-layer")).toHaveCount(2);
   await expect(page.locator(".design-canvas")).toContainText("Editable heading");
 });
@@ -158,7 +157,7 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cards");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.getByRole("button", { name: "Elements", exact: true }).click();
+  await page.getByRole("button", { name: "Decor", exact: true }).click();
   await page.getByRole("button", { name: "Arch photo", exact: true }).click();
   await page.getByRole("button", { name: "Border", exact: true }).click();
   await page.getByLabel("Paper texture").selectOption("linen");
@@ -166,7 +165,7 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await expect(page.locator('.design-canvas .panel-artwork[data-decoration="border"]')).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.getByRole("button", { name: "Type directly on design" }).click();
+  await page.locator('.editor-stage button[data-layer-id="message"]').click();
   await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByRole("button", { name: "Preview as recipient", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
@@ -179,7 +178,7 @@ test("a photo can be dragged, resized and rotated on the card", async ({ page })
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.getByRole("button", { name: "Elements", exact: true }).click();
+  await page.getByRole("button", { name: "Decor", exact: true }).click();
   await page.getByRole("button", { name: "Arch photo", exact: true }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   const layer = page.locator(".studio-image-layer");
@@ -211,7 +210,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await expect(front.locator('[data-layer-id="message"], [data-layer-id="signature"]')).toHaveCount(0);
   await editor.getByRole("button", { name: "Inside right", exact: true }).click();
   await expect(editor.locator('[data-card-face="insideRight"]')).toContainText("the candles need their own cake");
-  await editor.getByRole("button", { name: "Images", exact: true }).click();
+  await editor.getByRole("button", { name: "Add", exact: true }).click();
   await editor.getByRole("button", { name: "Pink flowers", exact: true }).click();
   await editor.getByRole("button", { name: "Layers", exact: true }).click();
   await editor.getByRole("button", { name: "To front: Pink flowers" }).click();
@@ -221,7 +220,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   expect(await image.evaluate(depth)).toBeGreaterThan(await punchline.evaluate(depth));
   await editor.getByRole("button", { name: "Done", exact: true }).click();
   await editor.getByRole("button", { name: "Envelope", exact: true }).click();
-  await editor.getByRole("combobox", { name: "Liner", exact: true }).selectOption("gingham");
+  await editor.getByRole("group", { name: "Liner", exact: true }).getByRole("button", { name: "Gingham", exact: true }).click();
   await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "gingham");
   await editor.getByRole("button", { name: "Preview as recipient" }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });

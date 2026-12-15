@@ -131,3 +131,5 @@ the private event link. See [ADR 0027](../adr/0027-event-stationery-delivery-and
 ## Tenth website review
 
 Cards use the same canvas on the cover, inside panels and back. Guests and Personal Card senders write their note directly on the inside-right panel or edit the selected text layer in the Text panel. The Layers inspector can reorder text, photos and decor together, and exposes visibility and lock controls. The Envelope tab previews the chosen liner, colors, seal, stamp and postmark. Card galleries can filter by tone. The first set of additional greetings reuses project artwork with new copy.
+
+Round 11 gives the public studio, Personal Cards and invitation guests a gallery history entry and a visible return button. Studio and Personal Card designs use the existing account-scoped browser draft store. Guest drafts stay scoped to their invitation. A different template requires confirmation while a draft exists. Blank cards start with white paper and editing prompts that stay out of the recipient view. The Animate panel previews page effects and effects on individual text, photo and decor layers.
