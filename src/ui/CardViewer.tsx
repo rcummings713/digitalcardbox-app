@@ -173,7 +173,7 @@ export function CardViewer({
       { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 0, offset: 0 },
       { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 0, offset: .32 },
       { transform: `translate(${x}px, ${y - 12}px) scale(${scale})`, opacity: 1, offset: .41 },
-      { transform: `translate(${x}px, ${y - start.height * .38}px) scale(${scale})`, opacity: 1, offset: .63, easing: "cubic-bezier(.15,.45,.3,1)" },
+      { transform: `translate(${x}px, ${y - start.height * .38}px) scale(${scale})`, opacity: 1, offset: .60, easing: "cubic-bezier(.30,.28,.42,1)" },
       { transform: "translate(0,0) scale(1)", opacity: 1, offset: 1 },
     ], { duration: 1550, fill: "both" });
     transition.current = motion;
