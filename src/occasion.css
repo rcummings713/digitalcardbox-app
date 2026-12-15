@@ -419,47 +419,6 @@
 .blank-template > .blank-template-icon {
   font-size: 40px;
 }
-.design-bottom-tools {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 70;
-  background: white;
-  border-top: 1px solid #d8cec3;
-  display: flex;
-  justify-content: center;
-  padding: 10px;
-  gap: 14px;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
-}
-.design-bottom-tools button {
-  border-radius: 12px;
-  min-height: 44px;
-}
-.design-editor .editor-layout {
-  display: block;
-}
-.design-editor .editor-inspector {
-  position: fixed;
-  bottom: 76px;
-  left: max(10px, calc((100vw - 620px) / 2));
-  width: min(600px, calc(100vw - 20px));
-  box-sizing: border-box;
-  max-height: 48svh;
-  overflow: auto;
-  z-index: 69;
-  background: #fffdf9;
-  box-shadow: 0 -8px 36px #302b2926;
-  padding: 20px;
-  border-radius: 16px 16px 0 0;
-}
-.design-editor .editor-inspector [hidden] {
-  display: none;
-}
-.shell:has(.design-bottom-tools) {
-  padding-bottom: 90px;
-}
 .card-envelope {
   display: flex;
   position: relative;
@@ -504,9 +463,6 @@
   .template-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-.design-editor .editor-inspector[hidden] {
-  display: none;
 }
 .occasion-film::after {
   content: "Scan for the digital card box";

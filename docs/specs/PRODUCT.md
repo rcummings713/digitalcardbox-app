@@ -175,3 +175,5 @@ Hosts open, publish and read their card box for free. Once cards close, they pay
 $15, $30 or $79 based on the visible delivered card count to unlock private
 exports and both keepsake book layouts. Gift setup is optional. Guests see gift
 actions only for enabled, host-confirmed services during the applicable window.
+
+For the December 15 website-audit DEV preview, new guest cards go into the host's private keepsake by default. Guests see this notice before sending, and hosts can keep a card out of the book without losing it from their private card box. Previously sent cards retain their recorded visibility. See [ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md).

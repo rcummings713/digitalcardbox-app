@@ -161,7 +161,7 @@ export function validateEvent(input, current, now) {
   }
   return result;
 }
-export function validateCard(input, flags) {
+export function validateCard(input, flags, includeNewCards = false) {
   keys(input, [
     "requestKey",
     "name",
@@ -180,7 +180,7 @@ export function validateCard(input, flags) {
     style: input.style,
     artId: input.artId ?? null,
     gif: input.gif || null,
-    consent: input.consent,
+    consent: includeNewCards || input.consent,
     relationship: input.relationship ?? null,
     design: null,
   };

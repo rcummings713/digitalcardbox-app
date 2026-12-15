@@ -79,6 +79,15 @@ jobs:
         run: npm run test:ui
       - name: Verify connected host and guest workflow
         run: npm run test:connected
+      - name: Save responsive viewport screenshots
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: responsive-viewports-${{ github.run_id }}
+          path: |
+            test-results/ui/**/editor.png
+            test-results/ui/**/viewer.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Preserve browser failure screenshots
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

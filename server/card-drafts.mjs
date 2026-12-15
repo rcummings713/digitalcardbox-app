@@ -16,6 +16,7 @@ export class CardDraftService {
       "style",
       "gif",
       "consent",
+      "relationship",
       "artId",
       "design",
     ]);
@@ -59,8 +60,9 @@ export class CardDraftService {
           "GIFs are paused. Return to your card and remove the GIF first.",
         );
       this.repo.run(
-        "UPDATE cards SET delivery_state='delivered',created_at=? WHERE id=? AND delivery_state='draft'",
+        "UPDATE cards SET delivery_state='delivered',created_at=?,consent=? WHERE id=? AND delivery_state='draft'",
         this.repo.now(),
+        this.app.includeNewCards ? 1 : Number(card.consent),
         id,
       );
       this.repo.run(

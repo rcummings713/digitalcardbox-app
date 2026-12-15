@@ -31,6 +31,7 @@
       "DCB_ENV": "dev",
       "DCB_CARD_PRICE_MINOR": "299",
       "DCB_PAY_TO_KEEP": "true",
+      "DCB_INCLUDE_NEW_CARDS": "true",
       "DCB_STUDIO_UPLOADS": "true",
       "AI_CARDS_ENABLED": "true",
       "BILLING_ENABLED": "true",

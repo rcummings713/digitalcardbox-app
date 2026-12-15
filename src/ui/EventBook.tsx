@@ -20,7 +20,7 @@ export function EventBook({ event }: { event: Occasion }) {
   const [saveError, setSaveError] = useState("");
   const chapters = groupChapters(bookEntries(data, event.id), event);
   const entries = chapters.flatMap(chapter => chapter.entries);
-  const privateEntries = data.entries.filter(entry => entry.eventId === event.id && !entry.hidden);
+  const privateEntries = data.entries.filter(entry => entry.eventId === event.id);
   const favoriteEntries = entries.filter(entry => entry.favorite).slice(0, 12);
   const pages = Math.ceil(entries.length / 2) + 1;
   const safeSpread = Math.min(spread, pages - 1);
@@ -43,7 +43,7 @@ export function EventBook({ event }: { event: Occasion }) {
       <Heading
         title="Event book"
       >
-        <p className="audit-desktop">Includes cards guests agreed to share.</p>
+        <p className="audit-desktop">A keepsake from the cards your guests send.</p>
       </Heading>
       <div className="keepsake-controls">
         <button type="button" className="secondary" aria-pressed={box} onClick={() => setBox(!box)}>
@@ -102,7 +102,7 @@ export function EventBook({ event }: { event: Occasion }) {
       {!entries.length ? (
         <Empty title="Your story is still gathering">
           <p>
-            Cards appear here when guests opt in.
+            Cards appear here as guests send them.
           </p>
         </Empty>
       ) : reading ? (
@@ -235,7 +235,7 @@ export function EventBook({ event }: { event: Occasion }) {
           }}>{entry.name} · Spread {spreadNumber + 1}</button></li>;
         })}</ol>
       </details>}
-      {favoriteEntries.length > 0 && <details className="keepsake-index"><summary>Favourite words</summary>
+      {favoriteEntries.length > 0 && <details className="keepsake-index"><summary>Favorite words</summary>
         {favoriteEntries.map(entry => <blockquote key={entry.id}>{entry.note}<footer>{entry.name}</footer></blockquote>)}
       </details>}
       </>}

@@ -380,7 +380,7 @@ function GuestJourney({
               style: draft.style,
               artId: draft.style === "ai-art" ? draft.artId : null,
               gif: data.flags.gifs ? draft.gif : null,
-              consent: draft.consent,
+              consent: event.includesNewCards ? true : draft.consent,
               relationship: draft.relationship,
               design: draft.design
                 ? {
@@ -425,7 +425,7 @@ function GuestJourney({
         : undefined,
       photo: draft.photo,
       gif: data.flags.gifs ? draft.gif : undefined,
-      consent: draft.consent,
+      consent: event.includesNewCards ? true : draft.consent,
       relationship: draft.relationship,
       hidden: false,
       createdAt: new Date().toISOString(),
@@ -992,7 +992,9 @@ function GuestJourney({
 
             <p>From {draft.name || "you"}</p>
             <p className="small">
-              {draft.consent
+              {event.includesNewCards
+                ? `Your card goes to ${event.hosts} to keep and share.`
+                : draft.consent
                 ? "Included in the host’s event book if they choose to keep it."
                 : "Visible to the host only. Excluded from the event book."}
             </p>
@@ -1032,7 +1034,7 @@ function GuestJourney({
         relationship: relationships.find(choice => choice === event.target.value),
       })}>
         <option value="">Choose a relationship</option>
-        {relationships.map(choice => <option key={choice}>{choice}</option>)}
+        {relationships.map(choice => <option key={choice} value={choice}>{choice === "Neighbours" ? "Neighbors" : choice}</option>)}
       </select>
     </label>
   );
@@ -1114,7 +1116,9 @@ function GuestJourney({
                   onChange={e => void photo(e.target.files?.[0])} /></>
             )}
             {relationshipField}
-            <details>
+            {event.includesNewCards ? (
+              <p className="small">Your card goes to {event.hosts} to keep and share.</p>
+            ) : <details>
               <summary>Card options</summary>
               <label className="check">
                 <input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })} />
@@ -1123,7 +1127,7 @@ function GuestJourney({
               <button type="button" className="text-link" onClick={() => update({ design: undefined })}>
                 Change template
               </button>
-            </details>
+            </details>}
             {error && <p role="alert">{error}</p>}
             {!draft.note.trim() && <p>Add a message to continue.</p>}
             <div className="audit-bottom-action">
@@ -1510,7 +1514,9 @@ function GuestJourney({
                 </>
               )}
               {relationshipField}
-            <label className="check">
+            {event.includesNewCards ? (
+              <p className="small">Your card goes to {event.hosts} to keep and share.</p>
+            ) : <label className="check">
                 <input
                   type="checkbox"
                   checked={draft.consent}
@@ -1520,7 +1526,7 @@ function GuestJourney({
                   Include my card and attached photo in the host’s event book.
                   Otherwise, keep them for the host only.
                 </span>
-              </label>
+              </label>}
             </section>
             {error && (
               <p role="alert" className="field-error">

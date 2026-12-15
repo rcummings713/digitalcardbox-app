@@ -3,7 +3,18 @@ const reviewUiPort = process.env.DCB_UI_TEST_PORT || "4174";
 export default defineConfig({
   testDir: "./tests",
   outputDir: "test-results/ui",
-  testMatch: "ui.spec.ts",
+  projects: [
+    { name: "ui", testMatch: "ui.spec.ts" },
+    ...[
+      [320, 568], [360, 780], [382, 580], [385, 571], [390, 844],
+      [430, 932], [594, 368], [669, 867], [768, 1024], [844, 390],
+      [951, 585], [1024, 768], [1280, 800], [1440, 900], [1920, 1080],
+    ].map(([width, height]) => ({
+      name: `viewport-${width}x${height}`,
+      testMatch: "responsive.spec.ts",
+      use: { viewport: { width, height }, reducedMotion: "reduce" as const },
+    })),
+  ],
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

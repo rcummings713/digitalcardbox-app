@@ -102,7 +102,7 @@ test("hosts can choose one saved version and review individual and CSV recipient
     const tools=page.getByRole("navigation",{name:"Design tools"});
     await tools.getByRole("button",{name:"Styles",exact:true}).click();
     await expect(tools.getByRole("button",{name:"Styles",exact:true})).toHaveAttribute("aria-pressed","true");
-    await tools.getByRole("button",{name:"Done",exact:true}).click();
+    await page.getByRole("region", { name: "Styles tools" }).getByRole("button", { name: "Done", exact: true }).click();
     await page.getByRole("button",{name:"Save design",exact:true}).click();
     await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
   }

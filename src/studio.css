@@ -221,41 +221,6 @@
   object-fit: contain;
   pointer-events: none;
 }
-.editor-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.editor-toolbar > div {
-  display: flex;
-  gap: 8px;
-}
-.editor-toolbar .secondary {
-  padding: 8px 12px;
-  min-height: 38px;
-  font-size: 11px;
-}
-.editor-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.85fr);
-  gap: 42px;
-  align-items: start;
-}
-.editor-stage {
-  max-width: 400px;
-  width: 100%;
-  margin: 0 auto;
-  position: sticky;
-  top: 20px;
-}
-.editor-inspector {
-  padding: 22px;
-  background: #fffaf7;
-  border: 1px solid var(--pink-medium);
-  border-radius: 5px;
-}
 .editor-inspector label {
   font-size: 13px;
   margin-top: 14px;
@@ -630,22 +595,8 @@
   .studio-template-grid strong {
     font-size: 10px;
   }
-  .editor-layout {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .editor-stage {
-    position: static;
-    max-width: 360px;
-  }
-  .editor-inspector {
-    padding: 16px;
-  }
   .editor-inspector select {
     font-size: 16px;
-  }
-  .editor-toolbar .text-link {
-    font-size: 12px;
   }
   .studio-extras {
     display: block;
@@ -712,16 +663,6 @@ html[data-motion="reduce"] .little-star-cover {
 .editor-tools-toggle {
   width: 100%;
   margin-bottom: 12px;
-}
-.editor-inspector[hidden] {
-  display: none;
-}
-.composer .design-editor .editor-layout {
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-.composer .design-editor .editor-stage {
-  position: static;
 }
 .discovery-card .little-star-letter p {
   font-family: var(--font-heading);

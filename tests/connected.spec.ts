@@ -75,6 +75,11 @@ test("host creates and publishes, separate guests send real cards, and the host 
     "Our end-to-end little star",
   );
   const eventBase = page.url().replace(/\/overview$/, "");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const tabs = page.getByRole("navigation", { name: "Card box tabs" });
+  await expect(tabs.getByRole("link", { name: "Settings" })).toBeInViewport({ ratio: 0.98 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("link", { name: "Invite & share", exact: true }).click();
   await page.getByRole("button", { name: "Publish guest link" }).click();
   const invitation = await page
@@ -147,7 +152,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await page.goto(eventBase + "/book");
     await page.getByRole("button", { name: "Open the box" }).click();
     await expect(page.getByRole("button", { name: "Open card from Private Guest Only" })).toBeVisible();
-    const favourite = page.getByRole("button", { name: "Favourite card from Guest Across Browsers" });
+    const favourite = page.getByRole("button", { name: "Favorite card from Guest Across Browsers" });
     const thanked = page.getByRole("button", { name: "Thanked Guest Across Browsers" });
     await favourite.click();
     await expect(favourite).toHaveAttribute("aria-pressed", "true");
@@ -191,7 +196,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await page.goto(eventBase + "/cards");
     await page.getByLabel("Find a card").fill("Guest Across Browsers");
     await page.getByRole("button", { name: "Read & manage card" }).click();
-    await page.getByRole("button", { name: "Hide from book" }).click();
+    await page.getByRole("button", { name: "Keep out of the book" }).click();
     await expect(
       page.locator(".inbox-item .badge").filter({ hasText: /^Hidden$/ }),
     ).toBeVisible();

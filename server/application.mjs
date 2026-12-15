@@ -25,12 +25,14 @@ export class ReviewApplication {
     identity,
     {
       paidCards = false,
+      includeNewCards = false,
       claimArtwork = (design) => {
         if (design?.artId) fail(422, "Choose artwork from the design studio.");
       },
     } = {},
   ) {
     this.paidCards = paidCards;
+    this.includeNewCards = includeNewCards;
     this.claimArtwork = claimArtwork;
     this.repo = repository;
     this.identity = identity;
@@ -245,6 +247,7 @@ export class ReviewApplication {
         csrfToken: "",
       };
     const presentation = this.repo.event(event, { guest: true });
+    if (this.includeNewCards) presentation.includesNewCards = true;
     // Scheduled save-the-dates keep their approved details; gift identifiers
     // are disclosed only while the event and gift feature allow a handoff.
     if (!["open", "gift-only"].includes(window) || !flags.gifts)
@@ -311,12 +314,12 @@ export class ReviewApplication {
       if (previous && !draftEdition) {
         if (previous.delivery_state === "draft")
           fail(409, "Use the premium card send action after checkout.");
-        const candidate = validateCard(input, { ...flags, gifs: true });
+        const candidate = validateCard(input, { ...flags, gifs: true }, this.includeNewCards);
         if (
           !["name", "note", "style", "gif"].every(
             (k) => candidate[k] === previous[k],
           ) ||
-          candidate.consent !== !!previous.consent ||
+          (!this.includeNewCards && candidate.consent !== !!previous.consent) ||
           candidate.relationship !== (previous.relationship ?? null) ||
           (candidate.artId ?? null) !== previous.art_id ||
           JSON.stringify(storedCardDesign(candidate.design)) !==
@@ -333,7 +336,7 @@ export class ReviewApplication {
       }
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
-      const value = validateCard(input, flags);
+      const value = validateCard(input, flags, this.includeNewCards);
       if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,

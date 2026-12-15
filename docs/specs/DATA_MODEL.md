@@ -280,3 +280,5 @@ note field restores them on read. Existing media authorization and storage
 references apply. The fold adds no table or migration.
 
 The private keepsake view adds an optional, bounded guest relationship and host-only opened, favourite and thanked fields on the delivered card. SQLite migration 015 and DEV PostgreSQL migration 008 preserve existing cards and consent. Missing relationship keeps the person’s card in a date-based chapter. Book inclusion and host hiding continue to use the existing independent fields.
+
+For the December 15 website-audit DEV policy, the server records new guest deliveries as book-eligible using the existing SQLite-backed eligibility field. The incoming guest checkbox value is ignored under this policy. The field retains its prior meaning for previously delivered records, and the host can independently set or clear the existing hide flag. The private card box still returns a host's hidden cards. No schema, snapshot revision or historical records are rewritten.

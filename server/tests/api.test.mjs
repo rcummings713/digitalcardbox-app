@@ -200,6 +200,34 @@ test("consent and host moderation filter book data on the server without deletin
     ),
   );
 });
+test("DEV automatic book inclusion applies to new guest cards and preserves recorded private cards", async (t) => {
+  const f = await setup(t, { includeNewCards: true });
+  const { event, path } = await invitation(f);
+  assert.equal((await f.guest.call(path)).data.event.includesNewCards, true);
+  const payload = { ...card("new-default-book"), relationship: "Family" };
+  delete payload.consent;
+  const created = await f.guest.call(path + "/cards", "POST", payload);
+  assert.equal(created.status, 201);
+  const first = created.data.entry.id;
+  const draft = await f.guest.call(path + "/card-drafts", "POST", {
+    ...payload, requestKey: "new-default-draft", premiumEdition: "gilded",
+  });
+  assert.equal(draft.status, 201);
+  assert.equal((await f.guest.call(path + "/card-drafts/" + draft.data.entry.id + "/send", "POST", {})).status, 402);
+  assert.equal((await f.guest.call(path + "/cards", "POST", payload)).status, 200);
+  const conflicting = await f.guest.call(path + "/cards", "POST", card("new-default-other", false));
+  assert.equal(conflicting.status, 201);
+  const second = conflicting.data.entry.id;
+  f.repo.run("UPDATE cards SET consent=0 WHERE id=?", second);
+  const book = () => f.host.call(`/api/host/events/${event.id}/book`);
+  assert((await book()).data.entries.some(entry => entry.id === first));
+  assert(!(await book()).data.entries.some(entry => entry.id === second));
+  assert.equal((await f.guest.call(`/api/host/events/${event.id}/book`)).status, 401);
+  assert.equal((await f.host.call("/api/host/cards/" + first, "PATCH", { action: "hide" })).status, 200);
+  assert(!(await book()).data.entries.some(entry => entry.id === first));
+  const workspace = await f.host.call("/api/host/workspace");
+  assert(workspace.data.entries.some(entry => entry.id === first && entry.hidden));
+});
 test("date locks survive deletion; stale edits and link rotation are enforced atomically", async (t) => {
   const f = await setup(t);
   const { event, path } = await invitation(f);

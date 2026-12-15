@@ -1098,13 +1098,6 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     />
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className="text-link"
-                        onClick={() => setEditing(false)}
-                      >
-                        ← Templates
-                      </button>
                       <label className="direct-plain-message">Your message
                         <textarea rows={3} maxLength={5000}
                           value={design.blocks.find(block => block.id === "message")?.text || ""}
@@ -1112,6 +1105,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       </label>
                       <DesignEditor
                         value={design}
+                        onTemplates={() => setEditing(false)}
                         onChange={setDesign}
                         artUrl={designArtworkUrl(design)}
                         allowGif={false}

@@ -934,7 +934,7 @@ function CardsInbox({ event }: { event: Occasion }) {
                         )
                       }
                     >
-                      {entry.hidden ? "Restore card" : "Hide from book"}
+                      {entry.hidden ? "Restore card" : "Keep out of the book"}
                     </button>
                     <button
                       className="text-link danger"

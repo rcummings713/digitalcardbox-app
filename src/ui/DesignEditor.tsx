@@ -11,7 +11,7 @@ import { PanelDecor } from "./PanelDecor";
 import { DesignImages } from "./DesignImages";
 import { useStore } from "./state";
 import { TemplateCredit } from "./TemplateCredit";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { cardDesignWithNote } from "../modules/design/contracts";
 import {
@@ -255,6 +255,8 @@ export function DesignCanvas({
             "--design-paper": value.background || palette.paper,
             "--design-ink": palette.ink,
             "--design-accent": palette.accent,
+            "--design-wash": "collection" in template && template.medium === "painted" && template.palette !== value.palette
+              ? palette.paper : "transparent",
           } as CSSProperties
         }
       >
@@ -268,6 +270,7 @@ export function DesignCanvas({
             paper={palette.paper}
             ink={palette.ink}
           />
+          <span className="design-colorway-wash" aria-hidden="true" />
           {privateArtUrl && !value.images?.some(image => image.source === "upload") && (
             <img
               className="design-ai-art"
@@ -564,11 +567,13 @@ export function DesignEditor({
   onChange,
   artUrl,
   allowGif = true,
+  onTemplates,
 }: {
   value: DesignDocument;
   onChange: (next: DesignDocument) => void;
   artUrl?: string;
   allowGif?: boolean;
+  onTemplates?: () => void;
 }) {
   const { configuration } = useStore();
   const latest = useRef(value);
@@ -595,6 +600,13 @@ export function DesignEditor({
   const [future, setFuture] = useState<DesignDocument[]>([]);
   const [playing, setPlaying] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const editorRef = useRef<HTMLElement>(null);
+  const activeTool = useRef<HTMLButtonElement | null>(null);
+  const inspectorId = useId();
+  useEffect(() => {
+    if (!toolsOpen || !window.matchMedia("(max-width: 599px), (max-height: 500px)").matches) return;
+    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [toolsOpen]);
   const template = templates.find(item => item.id === value.template);
   const selectedPalette = palettes[value.palette];
   const paletteOptions = [...new Set([value.palette, ...Object.keys(palettes) as (keyof typeof palettes)[]])]
@@ -650,7 +662,7 @@ export function DesignEditor({
     commit({ ...value, blocks });
   }
   return (
-    <section className="design-editor" aria-label="Personalize your design">
+    <section ref={editorRef} className="design-editor" aria-label="Personalize your design" data-tools-open={toolsOpen}>
       {recipientPreview && value.kind === "invitation" && (
         <dialog className="recipient-preview-dialog" ref={recipientDialog}
           aria-label="Recipient preview" onClose={() => setRecipientPreview(false)}>
@@ -659,11 +671,16 @@ export function DesignEditor({
         </dialog>
       )}
       <div className="editor-toolbar">
-        <strong>{templates.find(template => template.id === value.template)?.name}</strong>
-        <div>
+        <div className="editor-title">
+          {onTemplates && <button type="button" className="text-link" onClick={onTemplates}>← Templates</button>}
+          <strong>{template?.name || "Blank"}</strong>
+        </div>
+        <div className="editor-toolbar-actions">
           <button
             type="button"
             className="secondary"
+            aria-label="Undo"
+            title="Undo"
             disabled={!history.length}
             onClick={() => {
               const previous = history[history.length - 1];
@@ -672,11 +689,13 @@ export function DesignEditor({
               emit(previous);
             }}
           >
-            ↶ Undo
+            <span aria-hidden="true">↶</span>
           </button>
           <button
             type="button"
             className="secondary"
+            aria-label="Redo"
+            title="Redo"
             disabled={!future.length}
             onClick={() => {
               setHistory((h) => [...h, value]);
@@ -684,13 +703,15 @@ export function DesignEditor({
               setFuture((f) => f.slice(1));
             }}
           >
-            ↷ Redo
+            <span aria-hidden="true">↷</span>
           </button>
-        </div>
-        <button
+        <details className="editor-more">
+          <summary aria-label="More design actions">More</summary>
+          <button
           type="button"
-          className="text-link"
-          onClick={() => {
+          className="secondary"
+          onClick={event => {
+            event.currentTarget.closest("details")?.removeAttribute("open");
             if (
               window.confirm(
                 "Reset layout and typography? Your words and artwork stay. You can undo the reset.",
@@ -721,13 +742,14 @@ export function DesignEditor({
           }}
         >
           Reset layout
-        </button>
+          </button>
+        </details>
         {value.kind === "card"
-          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" sealed />
-          : <button type="button" className="secondary" onClick={() => setRecipientPreview(true)}>
-          Preview as recipient
+          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sealed />
+          : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
+          Preview
         </button>}
-
+        </div>
       </div>
       <div className="editor-layout">
         <div className="editor-stage">
@@ -755,7 +777,7 @@ export function DesignEditor({
                   )}
                 </select>
               </label>}
-              {page === "back" && <CardColophon />}
+              {page === "back" && <CardColophon design={value} />}
             </div>
           ) : <DesignCanvas
             value={value}
@@ -810,11 +832,45 @@ export function DesignEditor({
             </button>
           )}
         </div>
+      <nav className="design-bottom-tools" aria-label="Design tools">
+        <span className="design-dock-label">Design tools</span>
+        <div className="design-dock-options">
+          {[
+            ...(page === "front" ? [{name:"Text",symbol:"Aa"},{name:"Styles",symbol:"◒"},
+              ...(enhanced ? [{name:"Images",symbol:"▧"}] : []), {name:"Animate",symbol:"✦"}] : []),
+            ...(folded ? [{name:"Elements",symbol:"◇"},{name:"Envelope",symbol:"✉"}] : []),
+          ].map(({name,symbol}) => (
+            <button
+              type="button"
+              key={name}
+              aria-label={name}
+              aria-pressed={toolsOpen && tool === name}
+              aria-controls={inspectorId}
+              onClick={event => {
+                activeTool.current = event.currentTarget;
+                setTool(name);
+                setToolsOpen(!(toolsOpen && tool === name));
+              }}
+            >
+              <span className="design-tool-symbol" aria-hidden="true">{symbol}</span>
+              <span>{name === "Animate" ? "Motion" : name === "Elements" ? "Decor" : name}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
         <div
           className={"editor-inspector tool-" + tool}
-          id={`editor-tools-${value.kind}`}
+          id={inspectorId}
           hidden={!toolsOpen || preview}
+          aria-label={tool + " tools"}
+          role="region"
         >
+          <div className="editor-inspector-dismiss">
+            <button type="button" className="secondary" onClick={() => {
+              setToolsOpen(false);
+              activeTool.current?.focus({ preventScroll: true });
+            }}>Done</button>
+          </div>
           {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} selectedId={elementSelection} onSelect={setElementSelection} />}
           {folded && tool === "Envelope" && <fieldset>
             <legend>Envelope</legend>
@@ -850,7 +906,7 @@ export function DesignEditor({
             <div className="editor-field-row">
               <div>
                 <fieldset className="design-colorways">
-                  <legend>Colourways</legend>
+                  <legend>Colorways</legend>
                   {paletteOptions.map(id => <button type="button" className="secondary" key={id}
                     aria-pressed={value.palette === id} onClick={() => setPalette(id)}>
                     <span className="colorway-sample" aria-hidden="true" style={{ background: palettes[id].paper }}>
@@ -858,7 +914,7 @@ export function DesignEditor({
                     </span>{palettes[id].name}
                   </button>)}
                 </fieldset>
-                {messageContrast < 4.5 && <p className="field-error" role="status">Message colour against the paper is below 4.5:1. Choose a stronger contrast.</p>}
+                {messageContrast < 4.5 && <p className="field-error" role="status">Message color against the paper is below 4.5:1. Choose a stronger contrast.</p>}
               </div>
               <div>
                 <label htmlFor={`font-${value.kind}`}>Typography</label>
@@ -1251,31 +1307,6 @@ export function DesignEditor({
           )}
         </div>
       </div>
-      <nav className="design-bottom-tools" aria-label="Design tools">
-        <span className="design-dock-label">Design tools</span>
-        <div className="design-dock-options">
-          {[
-            ...(page === "front" ? [{name:"Text",symbol:"Aa"},{name:"Styles",symbol:"◒"},
-              ...(enhanced ? [{name:"Images",symbol:"▧"}] : []), {name:"Animate",symbol:"✦"}] : []),
-            ...(folded ? [{name:"Elements",symbol:"◇"},{name:"Envelope",symbol:"✉"}] : []),
-          ].map(({name,symbol}) => (
-            <button
-              type="button"
-              key={name}
-              aria-pressed={toolsOpen && tool === name}
-              aria-controls={`editor-tools-${value.kind}`}
-              onClick={() => {
-                setTool(name);
-                setToolsOpen(!(toolsOpen && tool === name));
-              }}
-            >
-              <span className="design-tool-symbol" aria-hidden="true">{symbol}</span>
-              <span>{name}</span>
-            </button>
-          ))}
-          {toolsOpen && <button type="button" className="design-tool-done" onClick={() => setToolsOpen(false)}>Done <span aria-hidden="true">✓</span></button>}
-        </div>
-      </nav>
     </section>
   );
 }

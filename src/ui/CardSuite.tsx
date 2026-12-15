@@ -1,5 +1,3 @@
-import { TemplateArt } from "./TemplateArt";
-import { palettes } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { templates } from "../modules/media/catalog";
 import type { PanelElement } from "../modules/design/folded-card";
@@ -31,12 +29,15 @@ export function cardSuite(design: DesignDocument): { motif: PanelElement["style"
   return { motif: "botanical", sentiment: "Thinking of you and sending a little love." };
 }
 
-export function SuiteMotif({ design, artUrl }: { design: DesignDocument; artUrl?: string }) {
-  const { paper, ink, accent } = palettes[design.palette];
+export function SuiteMotif({ design }: { design: DesignDocument }) {
+  if (design.template === "studio-rosewater-v1") {
+    return <span className="card-suite-corners" aria-hidden="true">
+      <img src="/templates/inside/rosewater-peony.svg" alt="" />
+      <img src="/templates/inside/rosewater-peony.svg" alt="" />
+    </span>;
+  }
   return <span className="card-suite-motif" aria-hidden="true">
-    {artUrl ? <img src={artUrl} alt="" />
-      : design.template !== "blank" ? <TemplateArt id={design.template} paper={paper} ink={ink} accent={accent} />
-      : <ElementArtwork type={cardSuite(design).motif} />}
+    <ElementArtwork type={cardSuite(design).motif} />
   </span>;
 }
 

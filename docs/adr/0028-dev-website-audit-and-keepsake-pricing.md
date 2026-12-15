@@ -21,3 +21,7 @@ No table or provider change is required. The existing billable order fixes the t
 ## Sixth website review
 
 The owner confirmed that each guest keeps the choice to include their card in the event book. Hosts can hide a card independently. The sealed box and thank-you tracker are private host views. The paid ZIP uses the same guarded snapshot as the HTML edition.
+
+## Eighth website review
+
+On December 15 the owner changed the rule for new guest cards in the isolated DEV preview. The guest sees a note that the card goes to the hosts to keep and share. New deliveries are eligible for the private keepsake automatically. Hosts can keep a card out of the book and still open it in their private card box. Previously delivered cards retain the visibility recorded at the time of delivery. The preview continues to require host authorization for the book. This revision adds no public card or family links and does not alter pricing.

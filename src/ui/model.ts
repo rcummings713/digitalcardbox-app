@@ -30,6 +30,7 @@ export interface Occasion {
   welcome: string;
   status: "draft" | "published" | "paused";
   cover: string;
+  includesNewCards?: boolean;
   bookLayout?: "editorial" | "collage";
   destinations: Destination[];
   invitation?: DesignDocument;

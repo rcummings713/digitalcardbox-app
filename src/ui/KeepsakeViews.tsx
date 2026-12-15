@@ -9,6 +9,7 @@ import { go } from "./shared";
 import { useStore } from "./state";
 
 export function chapterFor(entry: Entry, event: Occasion) {
+  if (entry.relationship === "Neighbours") return "Neighbors";
   if (entry.relationship) return entry.relationship;
   if (event.type === "One-off occasion") return "Messages";
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -20,7 +21,7 @@ export function chapterFor(entry: Entry, event: Occasion) {
 }
 
 export function groupChapters(entries: Entry[], event: Occasion) {
-  return [...relationships, "Before the event", "On the day", "After the event", "Messages"]
+  return [...relationships.map(value => value === "Neighbours" ? "Neighbors" : value), "Before the event", "On the day", "After the event", "Messages"]
     .map(title => ({ title, entries: entries.filter(entry => chapterFor(entry, event) === title) }))
     .filter(chapter => chapter.entries.length);
 }
@@ -50,7 +51,7 @@ export function KeepsakeBox({ event, entries }: { event: Occasion; entries: Entr
     <div className="keepsake-filter">
       <label>Find a card<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label>Show<select value={filter} onChange={event => setFilter(event.target.value)}>
-        <option value="all">All cards</option><option value="unread">Unopened</option><option value="favorites">Favourites</option>
+        <option value="all">All cards</option><option value="unread">Unopened</option><option value="favorites">Favorites</option>
         {groupChapters(entries, event).map(chapter => <option key={chapter.title}>{chapter.title}</option>)}
       </select></label>
     </div>
@@ -59,14 +60,18 @@ export function KeepsakeBox({ event, entries }: { event: Occasion; entries: Entr
         <CardViewer design={cardDesign(entry, event)} artUrl={artwork(entry)} note={entry.note}
           sender={entry.name} recipient={event.hosts} sentAt={entry.createdAt} sealed
           label={`Open card from ${entry.name}`} onOpen={() => { if (!entry.openedAt) void actions.moderateCard(entry.id, "open"); }} />
-        <p>{entry.openedAt ? "Opened" : "Sealed"}</p>
+        <p>{entry.openedAt ? "Opened" : "Sealed"}{entry.hidden ? " · Kept out of the book" : entry.consent ? "" : " · Host only"}</p>
         <div className="keepsake-card-options">
           <button type="button" className="secondary" disabled={busy} aria-pressed={!!entry.favorite}
-            aria-label={`Favourite card from ${entry.name}`}
-            onClick={() => void actions.moderateCard(entry.id, entry.favorite ? "unfavorite" : "favorite")}>Favourite</button>
+            aria-label={`Favorite card from ${entry.name}`}
+            onClick={() => void actions.moderateCard(entry.id, entry.favorite ? "unfavorite" : "favorite")}>Favorite</button>
           <button type="button" className="secondary" disabled={busy} aria-pressed={!!entry.thanked}
             aria-label={`Thanked ${entry.name}`}
             onClick={() => void actions.moderateCard(entry.id, entry.thanked ? "unthank" : "thank")}>Thanked</button>
+          {entry.consent && <button type="button" className="text-link" disabled={busy}
+            onClick={() => void actions.moderateCard(entry.id, entry.hidden ? "restore" : "hide")}>
+            {entry.hidden ? "Put back in book" : "Keep out of the book"}
+          </button>}
           <button type="button" className="text-link" onClick={() => {
             try { sessionStorage.setItem("dcb-thank-you-name", entry.name); } catch { /* The sender can enter the name. */ }
             go("/send");

@@ -58,6 +58,7 @@ export function createApiHandler(
     reviewSessions = hosted,
     production = false,
     studioUploads = false,
+    includeNewCards = false,
     publicSiteUrl = "",
   } = {},
 ) {
@@ -102,6 +103,7 @@ export function createApiHandler(
     identity ?? new LocalTestIdentity(repository),
     {
       paidCards: billing.baseCardPriceMinor <= 299,
+      includeNewCards,
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },

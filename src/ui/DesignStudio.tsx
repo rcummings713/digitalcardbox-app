@@ -215,15 +215,9 @@ export function DesignStudio({
         </>
       ) : (
         <>
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => setEditing(false)}
-          >
-            ← Templates
-          </button>
           <DesignEditor
             value={value}
+            onTemplates={() => setEditing(false)}
             onChange={setValue}
             artUrl={designArtworkUrl(value, undefined, !!event)}
             allowGif={false}

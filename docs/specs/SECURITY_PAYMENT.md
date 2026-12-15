@@ -138,3 +138,5 @@ switches and the event cutoff. Host-only cards remain excluded from the book.
 Guest checkout and external gift handoff are independent.
 
 Guest relationship is optional and may be retained in the same browser’s event draft. Opening, favouriting and thanking are private host actions subject to the existing host ownership and CSRF checks. A paid offline archive must recheck the current purchase entitlement and the existing export eligibility rules, including host hiding and guest consent when applicable. It contains card content and permitted artwork only and must omit contact, gift and payment details.
+
+The December 15 website-audit DEV policy makes new cards eligible for the private keepsake after delivery. Authorization stays scoped to the host, prior exclusions persist, and the host's hide control excludes a card from the same protected book and slideshow. The updated guest notice describes what the hosts may do with the card they receive. Sharing to a public URL is outside this release.

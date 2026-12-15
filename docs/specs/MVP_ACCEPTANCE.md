@@ -160,3 +160,5 @@ the same geometry survives a saved draft reload. Keep the physical-device
 animation check and commissioned-art rights review open until verified.
 
 For the private keepsake, verify that the host can open, favourite and mark their own delivered cards as thanked. Check that those changes persist after reload, and that the book, author index and slideshow exclude guest-private and host-hidden cards. Verify the paid ZIP opens offline, contains the same eligible snapshot as the HTML edition and is unavailable once the entitlement is revoked.
+
+For the eighth website review, use all 15 audited viewport sizes, including the five iPhone Duo sizes. Verify that editor controls fit on two compact rows, the design tools occupy one compact row, and the open inspector and viewer controls leave the card visible. On the website-audit DEV preview, verify that a new guest sees the disclosure instead of a book checkbox, the delivered card appears in the private book by default, existing private cards stay out, and hidden cards remain available in the owner's private box.
