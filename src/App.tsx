@@ -78,6 +78,8 @@ function Shell() {
   let content;
   if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={route} token={parts[1] || ""} />;
+  else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
+    content = <p role="status">Opening the design studio…</p>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} />;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;

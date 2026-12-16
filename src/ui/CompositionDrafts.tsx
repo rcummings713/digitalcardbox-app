@@ -24,7 +24,7 @@ function readLocal(key: string, scope: string): Draft[] {
 export function useCompositionDrafts(scope: string, enabled = true) {
   const { account, mode, ready } = useStore();
   const remote = enabled && mode === "server" && !!account && !scope.startsWith("guest-");
-  const local = enabled && ready && (!account || mode === "review" || scope.startsWith("guest-"));
+  const local = enabled && (scope.startsWith("guest-") || (ready && (!account || mode === "review")));
   const key = "dcb-composition-drafts:" + scope;
   const [records, setRecords] = useState<Draft[]>([]);
   const [status, setStatus] = useState("");

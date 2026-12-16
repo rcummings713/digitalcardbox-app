@@ -117,3 +117,21 @@ test.describe("Round 12 card editor journey", () => {
     });
   }
 });
+
+test("the studio waits for identity before the first edit can be saved", async ({ page }) => {
+  let releaseSession!: () => void;
+  const pending = new Promise<void>(resolve => { releaseSession = resolve; });
+  await page.route("**/api/session", async route => {
+    await pending;
+    await route.continue();
+  });
+  await page.goto("/cards");
+  await expect(page.getByText("Opening the design studio…")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create blank", exact: true })).toHaveCount(0);
+  releaseSession();
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Title", exact: true }).click();
+  await page.locator(".design-inline-input").fill("Saved on the first edit");
+  await page.locator(".design-inline-input").press("Control+Enter");
+  await expect(page.getByText(/^Saved ·/)).toBeVisible();
+});
