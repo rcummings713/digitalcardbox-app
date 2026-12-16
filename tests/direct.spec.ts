@@ -227,6 +227,15 @@ test("Details and Review show only the cover and keep the complete preview avail
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/send?template=studio-black-tie-v1");
   const editor = page.getByRole("region", { name: "Personalize your design" });
+  for (const [width, height] of [[320, 568], [382, 580], [385, 571]]) {
+    await page.setViewportSize({ width, height });
+    const canvas = editor.locator(".editor-stage .design-canvas");
+    await expect(canvas).toBeInViewport({ ratio: 0.98 });
+    expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(200);
+    await expect(editor.getByRole("navigation", { name: "Card panels" })).toBeInViewport({ ratio: 0.98 });
+    await expect(editor.getByRole("navigation", { name: "Design tools" })).toBeInViewport({ ratio: 0.98 });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await editor.getByRole("button", { name: "Envelope", exact: true }).click();
   await editor.getByLabel("To", { exact: true }).fill("Sam");
   await editor.getByRole("button", { name: "Inside right", exact: true }).click();

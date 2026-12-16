@@ -684,6 +684,9 @@
     inline-size: min(100%, 240px, max(144px, calc((100dvh - 260px) * 5 / 7)));
   }
   .design-editor[data-design-kind=card][data-tools-open=true] .editor-stage > .design-presentation { inline-size: 144px; }
+  :is(.is-composing, .streamlined-guest) .design-editor[data-design-kind=card][data-tools-open=false] .editor-stage > .design-presentation {
+    inline-size: min(100%, max(144px, calc((100dvh - 320px) * 5 / 7)));
+  }
 }
 
 @media (max-width: 360px) and (orientation: portrait) and (max-height: 600px) {

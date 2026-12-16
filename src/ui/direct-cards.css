@@ -232,3 +232,8 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .direct-review-card { inline-size: max(140px, min(260px, 34vw, calc((100dvh - 120px) * 5 / 7))); }
 }
+
+@media (orientation: portrait) and (max-height: 600px) {
+  .direct-page.is-composing { padding: 0 0 var(--space-5); }
+  .is-composing .direct-panel { margin-block-start: 0; padding: 0; border: 0; }
+}
