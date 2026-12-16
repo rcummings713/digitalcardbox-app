@@ -1,7 +1,10 @@
+import { illustratedGreeting } from "./greeting-illustrations.ts";
+
 /** Original vector illustration. Only trusted motifs and bounded hex colors enter SVG. */
 export function studioArtwork(
   key: string,
   colors: { paper: string; ink: string; accent: string },
+  omitAccents = false,
 ): string {
   const { paper, ink, accent } = colors;
   if (![paper, ink, accent].every((v) => /^#[a-f0-9]{6}$/i.test(v)))
@@ -55,6 +58,7 @@ export function studioArtwork(
     );
   const bow = (x: number, y: number, scale: number, color: string) =>
     `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M-4 0C-30-37-73-40-72-12C-71 15-31 17-4 0ZM4 0C30-37 73-40 72-12C71 15 31 17 4 0Z" fill="${color}" stroke="${accent}" stroke-width=".6"/><path d="M-4 1L-30 54L-12 47L-5 59L4 2M4 1L30 54L12 47L5 59L-4 2" fill="${color}" stroke="${accent}" stroke-width=".6"/>${line("M-56-15Q-30-20-4 0M56-15Q30-20 4 0M-50 7Q-26 12-4 1M50 7Q26 12 4 1", "#aa9a89", 0.7, 0.65)}${rect(-6, -7, 12, 16, color, 3)}</g>`;
+  if (key.endsWith("-scene")) return illustratedGreeting(key.slice(0, -6), paper);
   let art = "";
   const greetingMarks: Record<string, string> = {
     "birthday-candles": "M115 130v-19h170v19m-147-19V84m31 27V74m31 37V83m31 28V74m31 37V84m-124-8q-10-5 0-15 10 10 0 15m31-10q-10-5 0-15 10 10 0 15m31 9q-10-5 0-15 10 10 0 15m31-9q-10-5 0-15 10 10 0 15m31 10q-10-5 0-15 10 10 0 15M115 130h170v26H115Z",
@@ -319,7 +323,7 @@ export function studioArtwork(
       art = rect(0, 0, 400, 560, paper) +
         '<path d="M0 328Q98 288 174 354T400 312V560H0Z" fill="#b87e6d"/><path d="M0 435Q93 356 194 448T400 375V560H0Z" fill="#edcdb3"/><path d="M0 502Q96 449 168 503T400 452V560H0Z" fill="#aaac98"/>' +
         flower(289, 391, 1.35, "#f8efe1", 7) + flower(103, 455, .95, "#c88580", 6) +
-        star(352, 118, 16) + star(320, 177, 8) + star(44, 267, 11);
+        (omitAccents ? "" : star(352, 118, 16) + star(320, 177, 8) + star(44, 267, 11));
       break;
     case "confetti":
       art =

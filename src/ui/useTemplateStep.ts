@@ -21,6 +21,9 @@ export function useTemplateStep(resume = false) {
       history.replaceState({ ...history.state, dcbTemplateGallery: true }, "", url);
       url.searchParams.set("template", template);
       history.pushState({ dcbTemplateOpened: true, draftId }, "", url);
+    } else if (draftId && draftId !== history.state?.draftId) {
+      url.searchParams.set("template", template);
+      history.replaceState({ ...history.state, draftId }, "", url);
     }
     setEditing(true);
     window.scrollTo({ top: 0, behavior: "instant" });

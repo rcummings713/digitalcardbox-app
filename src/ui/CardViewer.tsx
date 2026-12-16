@@ -260,7 +260,7 @@ export function CardViewer({
     <button ref={trigger} type="button" className="secondary card-viewer-trigger" aria-label={label} onClick={open}>{triggerText}</button>
     <dialog ref={dialog} aria-labelledby={headingId} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
       data-reduced={reduced} style={{ "--viewer-seal": card.envelope.sealColor || palette.accent,
-        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop || design.background || palette.paper, "--viewer-paper": design.background || palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
+        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop || "#f4ebe4", "--viewer-paper": design.background || palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
           <span id={headingId}>{label}</span>

@@ -1,3 +1,4 @@
+import { greetingIllustrations } from "../media/greeting-illustrations.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
 import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
@@ -580,11 +581,17 @@ export function createDesign(
   if (kind === "card" && "greeting" in item) {
     const note = value.blocks.find(block => block.id === "message");
     const illustrated = value.template.endsWith("-v3");
+    const scene = value.template.endsWith("-v4") ? greetingIllustrations[item.key.slice(0, -6)] : undefined;
+    const cover = scene?.layout === "caption"
+      ? { x: 9, y: 65, width: 82, height: 26, size: 38, align: "center" as const }
+      : scene?.layout === "split"
+        ? { x: 9, y: 18, width: 54, height: 28, size: 38, align: "left" as const }
+        : { x: 10, y: illustrated ? 12 : 10, width: 80, height: illustrated ? 36 : 34, size: scene || illustrated ? 40 : 32, align: "center" as const };
     value = foldCard({
       ...value,
       blocks: [
-        { id: "heading", label: "Cover greeting", text: item.greeting, x: 10, y: illustrated ? 12 : 34,
-          width: 80, height: illustrated ? 36 : 28, size: illustrated ? 40 : 32, align: "center", font: "serif", bold: illustrated || undefined },
+        { id: "heading", label: "Cover greeting", text: item.greeting, ...cover,
+          ...(scene || illustrated ? {} : { y: 34, height: 28 }), font: "serif", bold: scene || illustrated ? true : undefined },
         { id: "punchline", label: "Printed sentiment", text: item.punchline, panel: "insideRight", x: 10, y: 12,
           width: 80, height: 22, size: 28, align: "center", font: "serif" },
         ...(note ? [{ ...note, panel: "insideRight" as const, x: 10, y: 37, width: 80, height: 38 }] : []),

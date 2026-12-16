@@ -3,7 +3,7 @@ import {
   postStationery,
   type SavedDesign,
 } from "./EventStationery";
-import { DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
+import { DraftConflict, DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import { useEffect, useState } from "react";
 import { createDesign } from "../modules/design/contracts";
 import type {
@@ -188,7 +188,7 @@ export function DesignStudio({
               )}
             </section>
           )}
-          {!event && <DraftsRow rows={composition.records} onResume={row => openDesign(row.design, row.id)} />}
+          {!event && <DraftsRow library={composition} onResume={row => openDesign(row.design, row.id)} />}
           {candidate && <NewCardDialog onKeep={() => {
             setCandidate(undefined);
             const last = composition.records[0];
@@ -230,6 +230,7 @@ export function DesignStudio({
         </>
       ) : (
         <>
+          {!event && <DraftConflict library={composition} onResume={openDesign} />}
           <DesignEditor
             value={value}
             onTemplates={event ? () => setEditing(false) : gallery}

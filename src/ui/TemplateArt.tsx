@@ -10,12 +10,14 @@ export function TemplateArt({
   paper,
   ink,
   eager = false,
+  omitAccents = false,
 }: {
   id: TemplateId;
   accent?: string;
   paper?: string;
   ink?: string;
   eager?: boolean;
+  omitAccents?: boolean;
 }) {
   const gradient = useId();
   const design = templates.find((item) => item.id === id)!;
@@ -29,7 +31,7 @@ export function TemplateArt({
             paper: paper || design.paper,
             ink: ink || design.ink,
             accent: accent || design.accent,
-          }),
+          }, omitAccents),
         )}`}
         width={400}
         height={560}

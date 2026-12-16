@@ -173,3 +173,8 @@ an existing word and check the insertion point. At 390×844 verify that the card
 stays in view as you open each sheet. At 1440×900 check that the full card and
 page tabs show as soon as you open a template. Exercise account isolation,
 conditional writes and encryption for signed-in drafts.
+
+For Round 13, close the sealed preview and use Signed as at every audited
+viewport. Check that page labels fit and the page tabs are clear of the dock
+on entry. On the draft row verify a cover thumbnail, rename, delete and Undo.
+Edit the same account draft in two tabs and exercise both recovery choices.

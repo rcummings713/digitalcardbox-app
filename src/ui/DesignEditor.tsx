@@ -1,3 +1,4 @@
+import { CardInteriorArt } from "./CardInteriorArt";
 import { fontFamily, fontGroups } from "../modules/design/fonts";
 import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
@@ -283,6 +284,13 @@ export function DesignCanvas({
   const privateArtUrl = [artUrl, fallbackArtUrl].find(url => url && !failedArtwork.includes(url));
   const failArtwork = (url: string) => setFailedArtwork(failed => [...failed, url]);
   const selectedBlock = moving || faceBlocks.find((b) => b.id === selected);
+  const coverBoxes = face === "front" ? faceBlocks.filter(block => !block.hidden && block.text.trim()) : [];
+  const paperParade = value.template === "studio-confetti-v2" && face === "front";
+  const sparkles = [[88, 21], [80, 32], [11, 48]].filter(([x, y]) =>
+    !coverBoxes.some(block => x >= block.x - 4 && x <= block.x + block.width + 4 &&
+      y >= block.y - 3 && y <= block.y + block.height + 3));
+  const coverMask = useId();
+  const protectCover = isCover && "key" in template && template.key.endsWith("-scene") && coverBoxes.length > 0;
   return (
     <div className="design-presentation">
       <div
@@ -308,11 +316,12 @@ export function DesignCanvas({
       >
         {isCover && <div
           className="design-artwork-layer"
-          style={motionStyle(value.artworkMotion)}
+          style={{ ...motionStyle(value.artworkMotion), ...(protectCover ? { mask: `url(#${coverMask})` } : {}) }}
         >
           <TemplateArt
             id={value.template}
             eager={label === "Front"}
+            omitAccents={paperParade}
             accent={palette.accent}
             paper={palette.paper}
             ink={palette.ink}
@@ -327,11 +336,19 @@ export function DesignCanvas({
             />
           )}
         </div>}
+        {protectCover && <svg className="cover-mask" aria-hidden="true"><defs>
+          <mask id={coverMask} maskContentUnits="objectBoundingBox">
+            <rect width="1" height="1" fill="white" />
+            {coverBoxes.map(block => <rect key={block.id} x={(block.x - 1) / 100} y={(block.y - 1) / 100}
+              width={(block.width + 2) / 100} height={(block.height + 2) / 100} fill="black" />)}
+          </mask>
+        </defs></svg>}
+        {paperParade && <svg className="cover-sparkles" aria-hidden="true" viewBox="0 0 100 140">
+          {sparkles.map(([x, y]) => <path key={x} d="M0-4Q.7-.7 4 0Q.7.7 0 4Q-.7.7-4 0Q-.7-.7 0-4"
+            transform={`translate(${x} ${y * 1.4})`} />)}
+        </svg>}
         {value.template !== "blank" && face && face !== "front" && face !== "back" && (
-          <div className="card-interior-art" data-face={face} aria-hidden="true">
-            <span className="card-interior-border" />
-            <span className="card-interior-corners" data-occasion={template.category} />
-          </div>
+          <CardInteriorArt template={value.template} right={face === "insideRight"} paper={palette.paper} />
         )}
 
         {face === "back" && <div className="canvas-colophon"><CardColophon design={value} sentAt={sentAt} /></div>}
@@ -856,7 +873,7 @@ export function DesignEditor({
                 "--viewer-envelope": folded.envelope.color || selectedPalette.paper,
                 "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
                 "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
-                "--viewer-backdrop": folded.envelope.backdrop || selectedPalette.paper,
+                "--viewer-backdrop": folded.envelope.backdrop || "#f4ebe4",
                 "--viewer-address-font": fontFamily(value.font),
               } as CSSProperties}>
               <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} preview /></div>
@@ -1042,6 +1059,12 @@ export function DesignEditor({
               <button type="button" className="secondary" aria-pressed={motionTarget === "page"} onClick={() => setMotionTarget("page")}>Page</button>
               {animatedItem && <button type="button" className="secondary" aria-pressed={motionTarget === "item"} onClick={() => setMotionTarget("item")}>Selected item</button>}
             </div>
+            <div className="motion-preview-controls">
+            <button type="button" className="secondary" onClick={() => setMotionPreview(previous => ({
+              sequence: (previous?.sequence ?? 0) + 1,
+            }))}>Play page animation</button>
+              <small>Scroll for more effects and speeds</small>
+            </div>
             <div className="studio-motion-grid" role="group" aria-label="Animation effect">
               {(Object.entries(motionChoices) as [DesignMotion, string][]).map(([effect, name]) => {
                 const item = motionTarget === "item" ? animatedItem : undefined;
@@ -1063,9 +1086,6 @@ export function DesignEditor({
                 aria-pressed={(value.motionSpeed || "standard") === speed}
                 onClick={() => commit({ ...value, motionSpeed: speed })}>{motionSpeeds[speed].label}</button>)}
             </div>
-            <button type="button" className="secondary" onClick={() => setMotionPreview(previous => ({
-              sequence: (previous?.sequence ?? 0) + 1,
-            }))}>Play page animation</button>
           </div>}
           <div hidden={tool !== "Text"}>
             {enhanced && page === "front" && <details><summary>Type pairings</summary>

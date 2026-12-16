@@ -148,3 +148,21 @@ Phone tools open in a bottom sheet and the stage scales above it. Selected tools
 and choices share a visible pressed state. The card editor and recipient use
 one envelope face. Paper Parade and the 13 illustrated greetings have new
 template versions. Earlier covers stay available under their original IDs.
+
+## Thirteenth website review
+
+The sealed recipient preview gives its toolbar and envelope separate grid
+rows. Close and Signed as remain available before opening. Tablet tools sit
+alongside the card. Page labels shorten to fit their actual column, and the
+compact toolbar sits clear of the tabs. Animation replay stays visible while
+scrolling the picker. The envelope stamp sits below the liner and pale
+envelopes use a warm contrasting backdrop.
+
+The gallery shows a scrollable row of cover thumbnails, opening words or a
+custom name, and a friendly date. Rename, Delete, and Undo affect the draft
+only. When another tab saved first, the editor offers the newer version or a
+separate saved draft for the current edits. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+Thirteen illustrated greetings have new template versions and three cover
+layouts. Interior accents use vector paths selected for the cover style.
+Paper Parade shows its flourishes only where they clear the editable title.

@@ -16,7 +16,7 @@ export class CompositionDrafts {
     ).map(row => ({
       id: row.id,
       scope: row.scope,
-      design: JSON.parse(this.repo.decrypt(row.ciphertext)),
+      ...decode(this.repo.decrypt(row.ciphertext)),
       savedAt: Number(row.saved_at),
     }));
   }
@@ -32,9 +32,10 @@ export class CompositionDrafts {
     } catch {
       fail(422, "This design cannot be saved.");
     }
+    const name = input.name === undefined ? undefined : draftName(input.name);
     const savedAt = Date.now();
     return this.repo.transaction(() => {
-      const row = this.repo.one("SELECT saved_at FROM composition_drafts WHERE host_id=? AND id=?", hostId, id);
+      const row = this.repo.one("SELECT saved_at,ciphertext FROM composition_drafts WHERE host_id=? AND id=?", hostId, id);
       if (row && Number(row.saved_at) !== input.previousSave)
         fail(409, "This draft changed in another tab. Open it again to see the saved version.");
       if (!row && input.previousSave != null)
@@ -42,7 +43,8 @@ export class CompositionDrafts {
       if (!row && Number(this.repo.one("SELECT COUNT(*) AS total FROM composition_drafts WHERE host_id=?", hostId).total) >= 100)
         fail(422, "Your drafts are full.");
       const nextSave = Math.max(savedAt, Number(row?.saved_at ?? 0) + 1);
-      const encrypted = this.repo.encrypt(JSON.stringify(design));
+      const label = name ?? (row ? decode(this.repo.decrypt(row.ciphertext)).name : "");
+      const encrypted = this.repo.encrypt(JSON.stringify({ design, name: label }));
       if (row) {
         const result = this.repo.run(
           "UPDATE composition_drafts SET scope=?,ciphertext=?,saved_at=? WHERE host_id=? AND id=? AND saved_at=?",
@@ -53,13 +55,30 @@ export class CompositionDrafts {
         "INSERT INTO composition_drafts(host_id,id,scope,ciphertext,saved_at) VALUES(?,?,?,?,?)",
         hostId, id, input.scope, encrypted, nextSave,
       );
-      return { id, scope: input.scope, design, savedAt: nextSave };
+      return { id, scope: input.scope, design, name: label, savedAt: nextSave };
     });
   }
 
-  remove(hostId, id) {
+  remove(hostId, id, revision) {
     if (!validId.test(id)) fail(422, "Choose a valid draft.");
-    this.repo.run("DELETE FROM composition_drafts WHERE host_id=? AND id=?", hostId, id);
+    if (revision !== undefined) {
+      if (!Number.isSafeInteger(revision)) fail(422, "Choose a valid draft revision.");
+      const deleted = this.repo.run(
+        "DELETE FROM composition_drafts WHERE host_id=? AND id=? AND saved_at=?", hostId, id, revision,
+      );
+      if (!deleted.changes) fail(409, "This draft changed in another tab.");
+    } else this.repo.run("DELETE FROM composition_drafts WHERE host_id=? AND id=?", hostId, id);
     return { removed: true };
   }
+}
+
+function decode(ciphertext) {
+  const value = JSON.parse(ciphertext);
+  return value.design ? value : { design: value, name: "" };
+}
+
+function draftName(value) {
+  if (typeof value !== "string" || value.length > 80 || /[\u0000-\u001f\u007f]/.test(value))
+    fail(422, "Use up to 80 characters for the draft name.");
+  return value.trim();
 }

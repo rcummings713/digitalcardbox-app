@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { templates } from "../modules/media/catalog";
 import { validateDesign, type DesignDocument } from "../modules/design/contracts";
-import { request } from "./api";
+import { DesignCanvas, designArtworkUrl } from "./DesignEditor";
+import { ApiError, request } from "./api";
 import { useStore } from "./state";
 
-type Draft = { id: string; scope: string; design: DesignDocument; savedAt: number };
-type Pending = { id: string; design: DesignDocument };
+type Draft = { id: string; scope: string; design: DesignDocument; savedAt: number; name?: string };
+type Pending = { id: string; design: DesignDocument; name?: string };
 const route = "/api/host/composition-drafts";
 const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
@@ -21,20 +22,24 @@ function readLocal(key: string, scope: string): Draft[] {
   } catch { return []; }
 }
 
-export function useCompositionDrafts(scope: string, enabled = true) {
+export function useCompositionDrafts(scope: string, enabled = true, initialId?: string) {
   const { account, mode, ready } = useStore();
   const remote = enabled && mode === "server" && !!account && !scope.startsWith("guest-");
   const local = enabled && (scope.startsWith("guest-") || (ready && (!account || mode === "review")));
   const key = "dcb-composition-drafts:" + scope;
   const [records, setRecords] = useState<Draft[]>([]);
   const [status, setStatus] = useState("");
+  const [conflict, setConflict] = useState<string>();
+  const [problem, setProblem] = useState("");
+  const [removed, setRemoved] = useState<Draft>();
+  const conflicts = useRef(new Set<string>());
   const versions = useRef(new Map<string, number>());
   const pending = useRef(new Map<string, Pending>());
   const running = useRef(false);
   const csrf = useRef("");
   const remoteFailed = useRef(false);
   const generation = useRef(0);
-  const activeId = useRef<string>(history.state?.draftId || crypto.randomUUID());
+  const activeId = useRef<string>(history.state?.draftId || initialId || crypto.randomUUID());
   const currentDesigns = useRef(new Map<string, DesignDocument>());
 
   function patch(saved: Draft) {
@@ -53,14 +58,20 @@ export function useCompositionDrafts(scope: string, enabled = true) {
         try {
           const value = await request<{ draft: Draft }>(route + "/" + item.id, {
             method: "POST", keepalive: true,
-            body: JSON.stringify({ scope, design: item.design, previousSave: versions.current.get(item.id) }),
+            body: JSON.stringify({ scope, design: item.design, name: item.name, previousSave: versions.current.get(item.id) }),
           }, csrf.current);
           if (turn !== generation.current) return;
           versions.current.set(item.id, value.draft.savedAt);
           patch(value.draft);
-        } catch {
-          if (turn === generation.current && activeId.current === item.id)
-            setStatus("Draft is open in this tab");
+        } catch (error) {
+          if (turn !== generation.current) return;
+          if (error instanceof ApiError && error.status === 409) {
+            pending.current.delete(item.id);
+            conflicts.current.add(item.id);
+            if (activeId.current === item.id) { setConflict(item.id); setStatus(""); }
+            else setProblem("That draft changed in another tab. Open it again before making changes.");
+          } else if (activeId.current === item.id) setStatus("Draft is open in this tab");
+          else setProblem("The draft could not be saved. Try again.");
         }
       }
     } finally {
@@ -71,7 +82,10 @@ export function useCompositionDrafts(scope: string, enabled = true) {
   useEffect(() => {
     const refresh = () => setRecords(readLocal(key, scope));
     if (local) {
-      refresh();
+      const initial = readLocal(key, scope);
+      const restored = initial.find(row => row.id === activeId.current);
+      if (restored && !versions.current.has(restored.id)) versions.current.set(restored.id, restored.savedAt);
+      setRecords(initial);
       const storage = (event: StorageEvent) => { if (event.key === key) refresh(); };
       addEventListener("storage", storage);
       return () => removeEventListener("storage", storage);
@@ -103,62 +117,205 @@ export function useCompositionDrafts(scope: string, enabled = true) {
 
   function activate(design: DesignDocument, id: string = crypto.randomUUID()) {
     activeId.current = id;
+    setConflict(conflicts.current.has(id) ? id : undefined);
     currentDesigns.current.set(id, design);
     const savedAt = records.find(row => row.id === id)?.savedAt;
+    if (local && savedAt && !conflicts.current.has(id)) versions.current.set(id, savedAt);
     setStatus(savedAt ? "Saved · " + time.format(savedAt) : "");
     return id;
   }
 
-  function save(design: DesignDocument) {
-    const id = activeId.current;
-    currentDesigns.current.set(id, design);
+  function saveRecord(item: Pending) {
+    if (conflicts.current.has(item.id)) {
+      if (activeId.current === item.id) { setConflict(item.id); setStatus(""); }
+      else setProblem("That draft changed in another tab. Open it again before making changes.");
+      return;
+    }
     if (remote) {
-      setStatus(remoteFailed.current ? "Draft is open in this tab" : "Saving…");
-      pending.current.set(id, { id, design });
+      if (activeId.current === item.id) setStatus(remoteFailed.current ? "Draft is open in this tab" : "Saving…");
+      const waiting = pending.current.get(item.id);
+      pending.current.set(item.id, { ...item, name: item.name ?? waiting?.name });
       void flush();
       return;
     }
     if (!local) return;
     try {
-      const saved = { id, scope, design: validateDesign(design, design.kind), savedAt: Date.now() };
       const existing = readLocal(key, scope);
-      localStorage.setItem(key, JSON.stringify([saved, ...existing.filter(row => row.id !== id)]));
+      const previous = existing.find(row => row.id === item.id);
+      if (previous?.savedAt !== versions.current.get(item.id)) {
+        conflicts.current.add(item.id);
+        if (activeId.current === item.id) { setConflict(item.id); setStatus(""); }
+        else setProblem("That draft changed in another tab. Open it again before making changes.");
+        return;
+      }
+      const saved = {
+        ...item, scope,
+        name: item.name ?? previous?.name,
+        design: validateDesign(item.design, item.design.kind),
+        savedAt: Math.max(Date.now(), (previous?.savedAt ?? 0) + 1),
+      };
+      localStorage.setItem(key, JSON.stringify([saved, ...existing.filter(row => row.id !== item.id)]));
+      versions.current.set(item.id, saved.savedAt);
       patch(saved);
-    } catch { setStatus("Draft is open in this tab"); }
+    } catch {
+      if (activeId.current === item.id) setStatus("Draft is open in this tab");
+      else setProblem("The draft could not be saved. Try again.");
+    }
   }
 
-  async function remove(id = activeId.current) {
-    currentDesigns.current.delete(id);
+  function save(design: DesignDocument) {
+    const id = activeId.current;
+    currentDesigns.current.set(id, design);
+    saveRecord({ id, design });
+  }
+
+  function rename(row: Draft, name: string) {
+    setProblem("");
+    if (local && !versions.current.has(row.id)) versions.current.set(row.id, row.savedAt);
+    saveRecord({ id: row.id, design: currentDesigns.current.get(row.id) ?? row.design, name });
+  }
+
+  async function remove(id = activeId.current, expected?: Draft) {
     if (local) {
-      try { localStorage.setItem(key, JSON.stringify(readLocal(key, scope).filter(row => row.id !== id))); } catch {}
+      const existing = readLocal(key, scope);
+      if (expected && existing.find(row => row.id === id)?.savedAt !== expected.savedAt)
+        throw new Error("This draft changed in another tab. Refresh the drafts before deleting.");
+      localStorage.setItem(key, JSON.stringify(existing.filter(row => row.id !== id)));
     }
     if (remote) {
       pending.current.delete(id);
-      await request(route + "/" + id, { method: "DELETE" }, csrf.current);
+      await request(route + "/" + id, {
+        method: "DELETE",
+        headers: expected ? { "If-Match": String(expected.savedAt) } : undefined,
+      }, csrf.current);
     }
+    versions.current.delete(id);
+    conflicts.current.delete(id);
+    currentDesigns.current.delete(id);
     setRecords(rows => rows.filter(row => row.id !== id));
     if (activeId.current === id) setStatus("");
+  }
+
+  async function deleteDraft(row: Draft) {
+    setProblem("");
+    try {
+      await remove(row.id, row);
+      setRemoved(row);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "Could not delete the draft.");
+    }
+  }
+
+  function undoDelete() {
+    if (!removed) return;
+    saveRecord({ id: crypto.randomUUID(), design: removed.design, name: removed.name });
+    setRemoved(undefined);
+  }
+
+  async function resolveConflict(onResume: (design: DesignDocument, id: string) => void, keepMine: boolean) {
+    if (!conflict) return;
+    setProblem("");
+    try {
+      if (keepMine) {
+        const design = currentDesigns.current.get(conflict);
+        if (!design) return;
+        const id = crypto.randomUUID();
+        onResume(design, id);
+        saveRecord({ id, design, name: records.find(row => row.id === conflict)?.name });
+        try {
+          const latest = remote ? (await request<{ drafts: Draft[] }>(route)).drafts : readLocal(key, scope);
+          const original = latest.find(row => row.id === conflict && row.scope === scope);
+          if (original) patch(original);
+          else setRecords(rows => rows.filter(row => row.id !== conflict));
+        } catch { /* A later gallery load can refresh the original. */ }
+        return;
+      }
+      const latest = remote
+        ? (await request<{ drafts: Draft[] }>(route)).drafts.find(row => row.id === conflict && row.scope === scope)
+        : readLocal(key, scope).find(row => row.id === conflict);
+      if (!latest) {
+        setProblem("The other tab deleted this draft. You can keep your work as a new draft.");
+        return;
+      }
+      conflicts.current.delete(latest.id);
+      versions.current.set(latest.id, latest.savedAt);
+      onResume(latest.design, latest.id);
+      patch(latest);
+    } catch {
+      setProblem("Could not load the newer draft. Your edits are still open in this tab.");
+    }
   }
 
   function restore(id: string) {
     return currentDesigns.current.get(id) ?? records.find(row => row.id === id)?.design;
   }
 
-  return { records: records.filter(row => row.scope === scope), status, activate, save, remove, restore };
+  return {
+    records: records.filter(row => row.scope === scope), status, activate, save, remove, restore,
+    rename, deleteDraft, undoDelete, removed, problem, conflict, resolveConflict,
+  };
 }
 
-export function DraftsRow({ rows, onResume }: {
-  rows: Draft[];
+type DraftLibrary = ReturnType<typeof useCompositionDrafts>;
+
+function friendlyDate(savedAt: number) {
+  const saved = new Date(savedAt);
+  if (saved.toDateString() === new Date().toDateString()) return "Today, " + time.format(savedAt);
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(saved);
+}
+
+export function DraftConflict({ library, onResume }: {
+  library: DraftLibrary;
+  onResume: (design: DesignDocument, id: string) => void;
+}) {
+  if (!library.conflict) return null;
+  return <aside className="draft-conflict" aria-label="Draft changed">
+    <p role="alert">{library.problem || "This draft changed in another tab. Your edits here haven’t been saved."}</p>
+    <button type="button" className="secondary" onClick={() => void library.resolveConflict(onResume, false)}>Load the newer version</button>
+    <button type="button" className="primary" onClick={() => void library.resolveConflict(onResume, true)}>Keep mine as a new draft</button>
+  </aside>;
+}
+
+export function DraftsRow({ library, onResume }: {
+  library: DraftLibrary;
   onResume: (draft: Draft) => void;
 }) {
-  if (!rows.length) return null;
+  const [renaming, setRenaming] = useState<string>();
+  const [name, setName] = useState("");
+  if (!library.records.length && !library.removed && !library.problem) return null;
   return <section className="composition-drafts" aria-label="Drafts">
     <h2>Drafts</h2>
-    <ul>{rows.map(row => <li key={row.id}>
-      <strong>{templates.find(template => template.id === row.design.template)?.name || "Card"}</strong>
-      <time dateTime={new Date(row.savedAt).toISOString()}>{new Date(row.savedAt).toLocaleDateString()} · {time.format(row.savedAt)}</time>
-      <button type="button" className="secondary" onClick={() => onResume(row)}>Resume saved {row.design.kind === "card" ? "card" : "design"}</button>
-    </li>)}</ul>
+    {library.problem && <p role="alert">{library.problem}</p>}
+    {library.removed && <div className="draft-undo"><span role="status">Draft deleted.</span>
+      <button type="button" className="secondary" onClick={library.undoDelete}>Undo</button>
+    </div>}
+    <ul tabIndex={0} aria-label="Saved drafts">{library.records.map(row => {
+      const template = templates.find(item => item.id === row.design.template)?.name || "Card";
+      const firstWords = row.design.blocks.find(block => ["cover-greeting", "title", "heading"].includes(block.id) && block.text.trim())
+        ?.text.trim().split(/\s+/).slice(0, 7).join(" ");
+      const label = row.name || firstWords || template;
+      return <li key={row.id}>
+        <div className="draft-thumbnail" aria-hidden="true" inert>
+          <DesignCanvas value={row.design} face={row.design.kind === "card" ? "front" : undefined}
+            artUrl={designArtworkUrl(row.design, row.scope.startsWith("guest-") ? row.scope.slice(6) : undefined)}
+            fallbackArtUrl={designArtworkUrl(row.design)} />
+        </div>
+        <div className="draft-caption">
+          <strong title={label}>{label}</strong>
+          {label !== template && <small>{template}</small>}
+          <time dateTime={new Date(row.savedAt).toISOString()}>{friendlyDate(row.savedAt)}</time>
+        </div>
+        <button type="button" className="secondary" onClick={() => onResume(row)}>Resume saved {row.design.kind === "card" ? "card" : "design"}</button>
+        {renaming === row.id ? <div className="draft-rename">
+          <label>Draft name<input value={name} maxLength={80} onChange={event => setName(event.target.value)} /></label>
+          <button type="button" className="secondary" onClick={() => {library.rename(row, name.trim()); setRenaming(undefined);}}>Save name</button>
+          <button type="button" className="text-link" onClick={() => setRenaming(undefined)}>Cancel</button>
+        </div> : <div className="draft-actions">
+          <button type="button" className="text-link" aria-label={"Rename " + label} onClick={() => {setRenaming(row.id); setName(row.name || "");}}>Rename</button>
+          <button type="button" className="text-link" aria-label={"Delete " + label} onClick={() => void library.deleteDraft(row)}>Delete</button>
+        </div>}
+      </li>;
+    })}</ul>
   </section>;
 }
 

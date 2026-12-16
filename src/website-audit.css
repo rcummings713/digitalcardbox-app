@@ -674,6 +674,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 }
 .card-viewer-dots { flex-wrap: nowrap; min-width: 0; }
 .card-viewer-dots button { width: clamp(20px, 6vw, 44px); flex: 0 1 auto; }
+.card-viewer-toolbar { position: relative; z-index: 5; }
 .card-viewer-toolbar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (orientation: landscape) and (max-height: 650px) {
@@ -724,10 +725,11 @@ html { background-color: #fff; }
 .design-canvas .panel-decor { z-index: 1; }
 
 .card-viewer-layout[data-phase] { position: relative; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.card-viewer-layout:not([data-phase="pages"]) .card-viewer-scroll { grid-area: 2 / 1; }
 .card-viewer-layout[data-phase="sealed"] .card-viewer-scroll,
 .card-viewer-layout:not([data-phase="pages"]) :is(.card-viewer-navigation, .card-viewer-actions) { visibility: hidden; }
 .card-viewer-layout:not([data-phase="pages"]) .card-envelope-stage {
-  position: absolute; inset: 60px 12px 8px; z-index: 2;
+  grid-area: 2 / 1; z-index: 2; min-inline-size: 0;
 }
 .card-viewer-layout[data-phase="opening"] .card-viewer-scroll { z-index: 3; overflow: visible; pointer-events: none; }
 .card-viewer-layout[data-phase="opening"] .card-envelope-stage { pointer-events: none; }
@@ -735,7 +737,7 @@ html { background-color: #fff; }
 .card-viewer-face { min-inline-size: 0; }
 .card-viewer-face[hidden], .card-viewer-front[hidden] { display: none; }
 
-.card-viewer:has(.card-viewer-layout:not([data-phase="pages"])) { background: var(--viewer-backdrop, var(--viewer-paper)); }
+.card-viewer:has(.card-viewer-layout:not([data-phase="pages"])) { background: var(--viewer-backdrop, #f4ebe4); }
 .viewer-envelope-address { font-family: var(--viewer-address-font, var(--font-script)); }
 .viewer-envelope-seal { color: var(--viewer-seal, var(--viewer-accent)); }
 .viewer-envelope > .viewer-envelope-postmark {
@@ -807,7 +809,7 @@ html { background-color: #fff; }
 }
 .viewer-envelope > .viewer-envelope-addresses {
   position: absolute;
-  inset: 52% 12% 6%;
+  inset: 50% 17% 6%;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -818,23 +820,15 @@ html { background-color: #fff; }
   line-height: 1.12;
 }
 .viewer-envelope-addresses > * { max-inline-size: 100%; overflow-wrap: anywhere; }
-.viewer-envelope-addresses .viewer-envelope-address { font-size: clamp(13px, 3.5vw, 36px); }
-.viewer-envelope > .viewer-envelope-stamp { top: 6%; right: 3%; background: var(--viewer-envelope); }
+.viewer-envelope-addresses .viewer-envelope-address { font-size: clamp(17px, 4.5vw, 36px); }
+.viewer-envelope > .viewer-envelope-stamp { top: auto; bottom: 8%; right: 5%; width: 10%; background: transparent; }
 .viewer-signed-as { display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; font-size: .8rem; }
 .card-viewer-toolbar .viewer-signed-as input { inline-size: min(12rem, 24vw); margin: 0; }
 .card-viewer-toolbar:has(.viewer-signed-as) { height: auto; min-height: 44px; flex-wrap: wrap; }
 .card-viewer-toolbar:has(.viewer-signed-as) > span:first-child { white-space: normal; }
-.card-interior-art { opacity: 1; }
-.card-interior-art[data-face="insideRight"] { opacity: 1; }
-.card-interior-border { position: absolute; inset: 6%; border: 1px solid color-mix(in srgb, var(--design-accent) 35%, transparent); border-radius: 2%; }
-.card-interior-art[data-face="insideRight"] .card-interior-border { opacity: .6; }
-.card-interior-corners { position: absolute; inset: 6%; color: var(--design-accent); opacity: .65; }
-.card-interior-corners::before, .card-interior-corners::after {
-  position: absolute; content: "✦"; background: var(--design-paper); padding: 0 .3em;
-  font: 400 4cqw/1 var(--font-heading); translate: -50% -50%;
-}
-.card-interior-corners::after { inset: 100% auto auto 100%; }
-.card-interior-corners[data-occasion="Wedding"]::before, .card-interior-corners[data-occasion="Wedding"]::after { content: "❦"; }
-.card-interior-corners[data-occasion="Birthday"]::before, .card-interior-corners[data-occasion="Birthday"]::after { content: "✺"; }
-.card-interior-corners[data-occasion="Baby"]::before, .card-interior-corners[data-occasion="Baby"]::after { content: "♡"; }
-.card-interior-corners[data-occasion="Remembrance"]::before, .card-interior-corners[data-occasion="Remembrance"]::after { content: "❧"; }
+ .card-interior-art[data-face] { opacity: 1; color: var(--design-accent); }
+.card-interior-drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card-interior-scene { position: absolute; bottom: 9%; right: 10%; width: 23%; transform: rotate(5deg); opacity: .9; }
+.cover-mask { position: absolute; width: 0; height: 0; }
+.cover-sparkles { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--design-accent); pointer-events: none; }
+.template-filters { align-items: flex-start; }

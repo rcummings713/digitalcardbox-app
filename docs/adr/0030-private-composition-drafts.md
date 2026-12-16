@@ -22,3 +22,10 @@ authorization and expiry, so a design reopened in another browser may require
 the author to attach the original photo again. The initial per-account limit is
 100 compositions. Production deployment and production retention review are
 separate from this preview.
+
+Round 13 keeps the same table and encrypts the optional draft name with the
+design. The decoder accepts existing encrypted design-only records. Deleting a
+draft from the gallery checks its last saved revision. Undo restores a copy
+under a new draft ID. A stale edit remains in the editor until the author
+chooses the latest saved design or saves their work as a separate draft.
+Anonymous storage checks the browser's saved revision before updating.

@@ -11,7 +11,14 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const dock = editor.getByRole("navigation", { name: "Design tools" });
   const canvas = editor.locator(".editor-stage .design-canvas");
   await fullControl(canvas);
-  await fullControl(editor.getByRole("navigation", { name: "Card panels" }));
+  const tabs = editor.getByRole("navigation", { name: "Card panels" });
+  await fullControl(tabs);
+  for (const tab of await tabs.getByRole("button").all())
+    expect(await tab.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  const tabsBox = (await tabs.boundingBox())!;
+  const dockBox = (await dock.boundingBox())!;
+  expect(tabsBox.y + tabsBox.height <= dockBox.y + 1 ||
+    tabsBox.x + tabsBox.width <= dockBox.x + 1 || dockBox.x + dockBox.width <= tabsBox.x + 1).toBe(true);
   await toolbar.scrollIntoViewIfNeeded();
   expect(await fitsViewport()).toBe(true);
   for (const control of await toolbar.locator("button:visible, summary").all()) {
@@ -39,6 +46,13 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   await info.attach("editor", { path: editorScreenshot, contentType: "image/png" });
   await toolbar.getByRole("button", { name: "Preview as recipient" }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  const signedAs = viewer.getByRole("textbox", { name: "Signed as" });
+  await signedAs.click();
+  await signedAs.fill("Pat");
+  await expect(viewer.locator(".card-viewer-layout")).toHaveAttribute("data-phase", "sealed");
+  await viewer.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(viewer).toBeHidden();
+  await toolbar.getByRole("button", { name: "Preview as recipient" }).click();
   const skip = viewer.getByRole("button", { name: "Skip opening" });
   await fullControl(skip);
   const envelope = viewer.getByRole("button", { name: /Tap to open/ });

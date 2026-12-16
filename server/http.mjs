@@ -270,7 +270,10 @@ export function createApiHandler(
           throttle("composition:" + host.id, 90);
           return send(200, { draft: composition.save(host.id, id, await body(request)) });
         }
-        if (method === "DELETE" && id) return send(200, composition.remove(host.id, id));
+        if (method === "DELETE" && id) {
+          const revision = request.headers["if-match"];
+          return send(200, composition.remove(host.id, id, revision === undefined ? undefined : Number(revision)));
+        }
         fail(405, "Choose a draft to update.");
       }
       const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.use({ video: "on" });
 
-test.describe("Round 12 card editor journey", () => {
+test.describe("Round 13 card editor journey", () => {
 
   for (const [width, height] of [[390, 844], [1440, 900]]) {
     test(`restores a draft and previews every card face at ${width}px`, async ({ page: firstPage, context }, info) => {
@@ -77,22 +77,22 @@ test.describe("Round 12 card editor journey", () => {
             await expect(editor.locator("[data-layer-id=cover-greeting]")).toHaveCSS("animation-name", "dcb-motion-rise");
           }
           if (panel === "Front")
-            await page.screenshot({ path: info.outputPath(`round12-tool-${tool.toLowerCase()}.png`), animations: "disabled" });
+            await page.screenshot({ path: info.outputPath(`round13-tool-${tool.toLowerCase()}.png`), animations: "disabled" });
           await editor.getByRole("button", { name: "Done", exact: true }).click();
         }
       }
       await panels.getByRole("button", { name: "Envelope", exact: true }).click();
       await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "plain");
-      await page.screenshot({ path: info.outputPath("round12-tool-envelope.png") });
+      await page.screenshot({ path: info.outputPath("round13-tool-envelope.png") });
       await editor.getByRole("button", { name: "Done", exact: true }).click();
-      await page.screenshot({ path: info.outputPath("round12-editor.png") });
+      await page.screenshot({ path: info.outputPath("round13-editor.png") });
       await editor.getByRole("button", { name: "Preview as recipient" }).click();
       const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
       await viewer.getByRole("button", { name: /Tap to open/ }).click();
       await expect(viewer.getByRole("article", { name: "Front", exact: true })).toContainText("A front cover worth keeping");
       await viewer.getByRole("button", { name: "Next", exact: true }).click();
       await expect(viewer.getByRole("article", { name: "Inside left", exact: true })).toBeVisible();
-      await page.screenshot({ path: info.outputPath("round12-viewer.png") });
+      await page.screenshot({ path: info.outputPath("round13-viewer.png") });
       await viewer.getByRole("button", { name: "Close" }).click();
       await editor.getByRole("button", { name: /All templates/ }).click();
       await page.getByRole("searchbox", { name: "Search templates" }).fill("Paper Parade");
@@ -134,4 +134,49 @@ test("the studio waits for identity before the first edit can be saved", async (
   await page.locator(".design-inline-input").fill("Saved on the first edit");
   await page.locator(".design-inline-input").press("Control+Enter");
   await expect(page.getByText(/^Saved ·/)).toBeVisible();
+});
+
+test("signed-in drafts can be recognized, renamed, deleted and recovered after conflicting edits", async ({ page, context }) => {
+  await page.goto("/workspace");
+  await page.getByLabel("Email address", { exact: true }).fill("host@digitalcardbox.test");
+  await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
+  await page.goto("/cards");
+  const edit = async (tab: typeof page, message: string, saved = true) => {
+    await tab.getByRole("button", { name: "Edit Title", exact: true }).click();
+    await tab.locator(".design-inline-input").fill(message);
+    await tab.locator(".design-inline-input").press("Control+Enter");
+    if (saved) await expect(tab.getByText(/^Saved ·/)).toBeVisible();
+  };
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await edit(page, "One of two birthday cards");
+  await page.getByRole("button", { name: /All templates/ }).click();
+  const draft = page.getByRole("region", { name: "Drafts", exact: true });
+  await expect(draft.locator(".draft-thumbnail [data-card-face=front]")).toHaveCount(1);
+  await expect(draft.getByText(/^Today,/)).toBeVisible();
+  await draft.getByRole("button", { name: "Rename One of two birthday cards" }).click();
+  await draft.getByRole("textbox", { name: "Draft name" }).fill("Sam’s birthday");
+  await draft.getByRole("button", { name: "Save name" }).click();
+  await expect(draft.getByText("Sam’s birthday", { exact: true })).toBeVisible();
+  await draft.getByRole("button", { name: "Delete Sam’s birthday" }).click();
+  await expect(draft.getByText("Draft deleted.")).toBeVisible();
+  await draft.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(draft.getByText("Sam’s birthday", { exact: true })).toBeVisible();
+  const second = await context.newPage();
+  await second.goto("/cards");
+  await second.getByRole("button", { name: "Resume saved card", exact: true }).click();
+  await draft.getByRole("button", { name: "Resume saved card", exact: true }).click();
+  await edit(page, "Newer version from the first tab");
+  await edit(second, "The second tab’s version", false);
+  const conflict = second.getByRole("complementary", { name: "Draft changed" });
+  await expect(conflict.getByRole("alert")).toContainText("changed in another tab");
+  await conflict.getByRole("button", { name: "Load the newer version" }).click();
+  await expect(second.locator(".editor-stage .design-canvas")).toContainText("Newer version from the first tab");
+  await edit(page, "One more saved version");
+  await edit(second, "Keep this version too", false);
+  await conflict.getByRole("button", { name: "Keep mine as a new draft" }).click();
+  await expect(second.getByText(/^Saved ·/)).toBeVisible();
+  await second.getByRole("button", { name: /All templates/ }).click();
+  await expect(second.getByRole("button", { name: "Resume saved card", exact: true })).toHaveCount(2);
 });

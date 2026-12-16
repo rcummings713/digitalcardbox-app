@@ -535,7 +535,9 @@ export const studioCollection = [
       { ...base, ...details, key, id: `studio-${key}-v2` as const,
         motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v2.svg`, archived: true },
       { ...base, ...details, key: key + "-illustrated", id: `studio-${key}-v3` as const,
-        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v3.svg` },
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v3.svg`, archived: true },
+      { ...base, ...details, key: key + "-scene", id: `studio-${key}-v4` as const,
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v4.svg` },
     ];
   }),
 ];

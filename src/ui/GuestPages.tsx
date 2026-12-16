@@ -1,6 +1,6 @@
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
-import { DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
+import { DraftConflict, DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import { useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
@@ -44,6 +44,7 @@ interface Draft {
   style: CardStyle;
   artId?: string;
   design?: DesignDocument;
+  compositionId?: string;
   generatedArtId?: string;
   photo?: string;
   gif?: string;
@@ -71,11 +72,19 @@ function freshDraft(): Draft {
 function loadDraft(token: string): Draft {
   try {
     let draft = JSON.parse(sessionStorage.getItem("dcb-draft-" + token) || "null");
+    if (draft?.compositionId && !draft.submitted && !draft.premiumDraftId) {
+      const library = JSON.parse(localStorage.getItem("dcb-composition-drafts:guest-" + token) || "[]");
+      if (!library.some((row: { id: string }) => row.id === draft.compositionId)) return freshDraft();
+    }
     if (!draft) {
       const saved = JSON.parse(localStorage.getItem("dcb-guest-composition-" + token) || "null");
       if (saved?.composition && (saved.expiresAt === undefined || saved.expiresAt > Date.now())) {
-        const { name, note, style, consent, design, relationship } = saved.composition ?? {};
-        draft = { ...freshDraft(), name, note, style, consent: consent === true, design, relationship: relationships.includes(relationship) ? relationship : undefined };
+        const { name, note, style, consent, design, relationship, compositionId } = saved.composition;
+        if (compositionId) {
+          const library = JSON.parse(localStorage.getItem("dcb-composition-drafts:guest-" + token) || "[]");
+          if (!library.some((row: { id: string }) => row.id === compositionId)) return freshDraft();
+        }
+        draft = { ...freshDraft(), name, note, style, compositionId, consent: consent === true, design, relationship: relationships.includes(relationship) ? relationship : undefined };
       } else if (saved) {
         localStorage.removeItem("dcb-guest-composition-" + token);
       }
@@ -199,8 +208,8 @@ function GuestJourney({
     .format((paidCollection ? configuration.billing.prices["premium-card"] : 299) / 100);
   const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
   const { editing, open, gallery } = useTemplateStep(!!draft.design);
-  const compositions = useCompositionDrafts("guest-" + event.token);
-  const [selectedDraft, setSelectedDraft] = useState("");
+  const compositions = useCompositionDrafts("guest-" + event.token, true, draft.compositionId);
+  const [selectedDraft, setSelectedDraft] = useState(draft.compositionId || "");
   const [candidate, setCandidate] = useState<DesignDocument>();
   const restoredId = history.state?.draftId;
   useEffect(() => {
@@ -210,7 +219,7 @@ function GuestJourney({
     compositions.activate(restored, restoredId);
     setSelectedDraft(restoredId);
     setDraft(current => ({
-      ...current, design: restored, style: restored.template,
+      ...current, compositionId: restoredId, design: restored, style: restored.template,
       note: restored.blocks.find(block => block.id === "message")?.text || "",
     }));
   }, [editing, restoredId, selectedDraft, compositions.records]);
@@ -281,7 +290,7 @@ function GuestJourney({
         return;
       }
       if (!draft.design && !draft.note) return;
-      const { name, note, design, style, consent, relationship } = draft;
+      const { name, note, design, style, consent, relationship, compositionId } = draft;
       const safeDesign = design && {
         ...design,
         artId: undefined,
@@ -289,7 +298,7 @@ function GuestJourney({
       };
       if (style !== "ai-art")
         localStorage.setItem(key, JSON.stringify({
-          composition: { name, note, design: safeDesign, style, consent, relationship },
+          composition: { name, note, design: safeDesign, style, consent, relationship, compositionId },
         }));
     } catch {
       // The current tab still has its private draft.
@@ -358,6 +367,7 @@ function GuestJourney({
       name: current.name,
       relationship: current.relationship,
       design: chosen,
+      compositionId: id,
       style: chosen.template,
       premiumEdition,
       note: id ? chosen.blocks.find(block => block.id === "message")?.text || "" : "",
@@ -495,7 +505,7 @@ function GuestJourney({
       } else receipt = await actions.submitCard(event.token, entry);
       if (!receipt) return;
       setDraft((d) => ({ ...d, submitted: true, receiptId: receipt.id }));
-      if (selectedDraft) void compositions.remove(selectedDraft);
+      if (selectedDraft) void compositions.remove(selectedDraft).catch(() => {});
       notify("Your card has been delivered to the host’s card box.");
       go(canGift && services.length ? base + "/gift" : base + "/thanks");
       return;
@@ -512,7 +522,7 @@ function GuestJourney({
           },
     );
     setDraft((d) => ({ ...d, submitted: true }));
-    if (selectedDraft) void compositions.remove(selectedDraft);
+    if (selectedDraft) void compositions.remove(selectedDraft).catch(() => {});
     notify("Your card has been added to this device’s card box.");
     go(canGift && services.length ? base + "/gift" : base + "/thanks");
   }
@@ -1087,8 +1097,8 @@ function GuestJourney({
         ) : !editing || !draft.design ? (
           <>
             <Heading title={`Pick a card for ${event.hosts || event.title}`} />
-            <DraftsRow rows={compositions.records} onResume={row => openDesign(row.design, row.id)} />
-            {draft.design && !compositions.records.length && <button type="button" className="secondary"
+            <DraftsRow library={compositions} onResume={row => openDesign(row.design, row.id)} />
+            {draft.design && !draft.compositionId && !compositions.records.length && <button type="button" className="secondary"
               onClick={() => open(draft.design!.template)}>Resume saved card</button>}
             {candidate && <NewCardDialog onKeep={() => {
               setCandidate(undefined);
@@ -1113,13 +1123,14 @@ function GuestJourney({
         ) : (
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
+            <DraftConflict library={compositions} onResume={openDesign} />
             <DesignEditor value={draft.design} allowGif={false} sender={draft.name}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}
               onChange={design => {
                 compositions.save(design);
-                update({ design, note: design.blocks.find(block => block.id === "message")?.text || "" });
+                update({ design, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
               }} />
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}

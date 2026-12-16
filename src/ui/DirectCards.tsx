@@ -14,7 +14,7 @@ import type {
 } from "../modules/direct/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { createDesign } from "../modules/design/contracts";
-import { DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
+import { DraftConflict, DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import {
   DesignCanvas,
   DesignEditor,
@@ -1114,7 +1114,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                 <section className="direct-panel">
                   {!editing ? (
                     <>
-                    <DraftsRow rows={drafts.records} onResume={row => openDesign(row.design, row.id)} />
+                    <DraftsRow library={drafts} onResume={row => openDesign(row.design, row.id)} />
                     {candidate && <NewCardDialog onKeep={() => {
                       setCandidate(undefined);
                       const last = drafts.records[0];
@@ -1127,6 +1127,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     </>
                   ) : (
                     <>
+                      <DraftConflict library={drafts} onResume={openDesign} />
                       <DesignEditor
                         value={design}
                         sender={senderName}
