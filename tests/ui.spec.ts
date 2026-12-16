@@ -60,40 +60,36 @@ test("public mobile links and accordion targets keep 44px touch height", async (
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/contact");
-  const supportLink = page.getByRole("link", {
-    name: "support@digitalcardbox.com",
-    exact: true,
-  });
-  const infoLink = page.getByRole("link", {
-    name: "info@digitalcardbox.com",
-    exact: true,
-  });
+  const supportLink = page.locator(
+    'a[href="mailto:support@digitalcardbox.com"]',
+  );
+  const infoLink = page.locator('a[href="mailto:info@digitalcardbox.com"]');
   for (const link of [supportLink, infoLink]) {
+    await expect(link).toBeVisible();
     const box = await link.boundingBox();
     expect(box).toBeTruthy();
     expect(box!.height).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeLessThan(56);
   }
   const contactSummary = page.locator(".contact-info summary");
-  await expect(contactSummary).toHaveCSS(
-    "font-size",
-    "14px",
+  await expect(contactSummary).toBeVisible();
+  await expect(contactSummary).toHaveCSS("font-size", "14px");
+  expect((await contactSummary.boundingBox())!.height).toBeGreaterThanOrEqual(
+    44,
   );
-  expect(
-    (await contactSummary.boundingBox())!.height,
-  ).toBeGreaterThanOrEqual(44);
 
   await page.goto("/feedback");
   const feedbackSummary = page.locator(".feedback-contact summary");
-  expect(
-    (await feedbackSummary.boundingBox())!.height,
-  ).toBeGreaterThanOrEqual(44);
+  await expect(feedbackSummary).toBeVisible();
+  expect((await feedbackSummary.boundingBox())!.height).toBeGreaterThanOrEqual(
+    44,
+  );
 
   await page.goto("/privacy");
+  const legalContactLink = page.locator(".legal-contact-link");
+  await expect(legalContactLink).toBeVisible();
   expect(
-    (await page
-      .getByRole("link", { name: "Get in touch ↗" })
-      .boundingBox())!.height,
+    (await legalContactLink.boundingBox())!.height,
   ).toBeGreaterThanOrEqual(44);
 });
 
