@@ -609,3 +609,15 @@
   .design-editor[data-design-kind="card"] .design-dock-options button { min-block-size: 44px; }
   .design-editor[data-design-kind="card"] .editor-inspector { max-block-size: calc(100dvh - 218px); }
 }
+
+@media (orientation: portrait) and (max-width: 767px) {
+  :is(.is-composing, .streamlined-guest) .design-editor[data-tools-open="false"] .editor-stage > .design-presentation {
+    inline-size: min(100%, 420px, max(115px, calc((100dvh - 415px) * 5 / 7)));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.is-composing, .streamlined-guest) .design-editor[data-design-kind="card"][data-tools-open] .editor-stage > .design-presentation {
+    inline-size: min(100%, calc((100dvh - 154px) * 5 / 7));
+  }
+}

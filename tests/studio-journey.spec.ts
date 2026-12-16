@@ -202,6 +202,14 @@ test("an unedited template URL restores the same card on reload, Back and Forwar
   await page.reload();
   await expect(editor.locator(".editor-title strong")).toHaveText("Little Meadow");
   await expect(editor.getByText(/^Saved ·/)).toHaveCount(0);
+  for (const [width, height] of [[320, 568], [382, 580], [669, 867], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await expect(editor.locator(".editor-stage .design-canvas")).toBeInViewport({ ratio: .98 });
+    await expect(editor.getByRole("navigation", { name: "Card panels" })).toBeInViewport({ ratio: .98 });
+    await expect(editor.getByRole("navigation", { name: "Design tools" })).toBeInViewport({ ratio: .98 });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await editor.getByRole("button", { name: /All templates/ }).click();
   await page.getByRole("searchbox", { name: "Search templates" }).fill("Little Meadow");
   await page.getByRole("button", { name: "Little Meadow", exact: true }).click();
