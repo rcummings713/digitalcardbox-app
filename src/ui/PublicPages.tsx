@@ -385,7 +385,9 @@ export function Informational({ page }: { page: string }) {
           </details>
         )}
         <p>
-          <Link to="/contact">Get in touch ↗</Link>
+          <Link to="/contact" className="legal-contact-link">
+            Get in touch ↗
+          </Link>
         </p>
       </article>
     </>
@@ -506,19 +508,23 @@ export function Contact() {
               Support
               <br />
               <a href="mailto:support@digitalcardbox.com">
-                support@digitalcardbox.com
+                support@
+                <wbr />
+                digitalcardbox.com
               </a>
             </p>
             <p>
               General information
               <br />
               <a href="mailto:info@digitalcardbox.com">
-                info@digitalcardbox.com
+                info@
+                <wbr />
+                digitalcardbox.com
               </a>
             </p>
           </div>
           <InstagramLink />
-          <details>
+          <details data-accordion>
             <summary>Looking for an event or a gift?</summary>
             <p>
               Use the private link or QR from your host. For a gift question,

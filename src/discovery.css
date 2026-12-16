@@ -163,6 +163,7 @@
   font-size: 18px;
   line-height: 1.9;
   margin: 0;
+  max-inline-size: 65ch;
 }
 .compact-collection {
   display: grid;
@@ -222,6 +223,9 @@
 }
 .public-shell .steps-grid .panel {
   padding: 22px;
+}
+.public-shell .steps-grid p {
+  max-inline-size: 65ch;
 }
 .public-shell .center-section {
   padding: 20px 0 0;
@@ -527,6 +531,7 @@
   .navigation-bar .workspace-link {
     font-size: 8.5px;
     letter-spacing: 0.035em;
+    min-height: 44px;
   }
   .navigation-bar .workspace-link {
     gap: 3px;
@@ -1088,6 +1093,9 @@ html[data-motion="reduce"] .star-baby {
 .contact-info .contact-addresses p {
   margin-bottom: 14px;
 }
+.contact-info details p {
+  max-inline-size: 65ch;
+}
 .contact-info .instagram-link {
   font-size: 13px;
 }
@@ -1147,18 +1155,18 @@ html[data-motion="reduce"] .star-baby {
     font-size: 11px;
     line-height: 1.5;
     margin-bottom: 3px;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
   }
   .contact-info details {
     font-size: 12px;
     margin: 2px 0 0;
   }
   .contact-info summary {
-    padding: 4px 0;
-    min-height: 26px;
+    padding: 8px 0;
+    min-height: 44px;
   }
   .contact-info .instagram-link {
-    min-height: 26px;
+    min-height: 44px;
     font-size: 11px;
   }
   .sign-in-panel input {
@@ -1252,14 +1260,33 @@ html[data-motion="reduce"] .star-baby {
 @media screen and (max-width: 900px) {
   .public-shell .navigation-bar nav a,
   .public-shell .navigation-bar .workspace-link {
-    min-height: 32px;
+    min-height: 44px;
   }
 }
 
 .contact-addresses a {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: 44px;
+  overflow-wrap: normal;
+}
+.legal-contact-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+details[data-accordion] {
+  border-top: 1px solid var(--pink-light);
+}
+details[data-accordion] > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+@media screen and (max-width: 600px) {
+  .contact-addresses {
+    grid-template-columns: 1fr;
+  }
 }
 .little-star-letter {
   justify-content: flex-start;
@@ -1279,9 +1306,9 @@ html[data-motion="reduce"] .star-baby {
 }
 
 .entry-count-details summary {
-  min-height: 28px;
-  font-size: 12px;
-  padding-block: 5px;
+  min-height: 44px;
+  font-size: 14px;
+  padding-block: 10px;
 }
 .entry-count-details p {
   margin-top: 8px;
@@ -1360,7 +1387,7 @@ html[data-motion="reduce"] .star-baby {
     line-height: 1.4;
   }
   .public-shell .entry-count-details summary {
-    font-size: 10px;
+    font-size: 14px;
     line-height: 1.4;
   }
   .public-shell .reading-width {

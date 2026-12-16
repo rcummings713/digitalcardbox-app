@@ -139,6 +139,7 @@
 .design-presentation {
   min-width: 0;
   width: 100%;
+  position: relative;
 }
 .design-canvas {
   container-type: inline-size;
@@ -183,7 +184,7 @@
   background: radial-gradient(
     ellipse,
     var(--design-paper) 40%,
-    transparent 85%
+    color-mix(in srgb, var(--design-paper) 0%, transparent) 85%
   );
   color: var(--design-ink);
   font-family: var(--font-heading);
@@ -865,6 +866,32 @@ html[data-motion="reduce"] .little-star-cover {
 }
 .design-type-action {
   margin-top: 6px;
+}
+.canvas-typing-hint {
+  position: absolute;
+  left: var(--space-2, 8px);
+  right: var(--space-2, 8px);
+  z-index: 25;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid
+    color-mix(in srgb, var(--design-ink, var(--ink)) 35%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--design-paper, #fffaf7) 92%,
+    transparent
+  );
+  color: var(--design-ink, var(--ink));
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.canvas-typing-hint[data-edge="top"] {
+  top: var(--space-2, 8px);
+}
+.canvas-typing-hint[data-edge="bottom"] {
+  bottom: var(--space-2, 8px);
 }
 @keyframes dcb-motion-fade {
   from {

@@ -64,9 +64,12 @@ export function DesignCanvas({
   } | null>(null);
   const lastTap = useRef({ id: "", at: 0 });
   const suppressClick = useRef(false),
-    cancelEdit = useRef(false);
+    cancelEdit = useRef(false),
+    hintTimer = useRef<number | null>(null);
   const [moving, setMoving] = useState<DesignBlock | null>(null),
     [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [hintVisible, setHintVisible] = useState(false);
+  const [hintEdge, setHintEdge] = useState<"top" | "bottom">("bottom");
   const [badArt, setBadArt] = useState<string>(),
     [motionPlaying, setMotionPlaying] = useState(false),
     [replay, setReplay] = useState(0);
@@ -91,6 +94,22 @@ export function DesignCanvas({
     (value.artworkMotion && value.artworkMotion !== "none") ||
     value.blocks.some((b) => b.motion && b.motion !== "none")
   );
+  const coarsePointer =
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: coarse)").matches;
+  useEffect(
+    () => () => {
+      if (hintTimer.current) window.clearTimeout(hintTimer.current);
+    },
+    [],
+  );
+  function hideHint() {
+    if (hintTimer.current) {
+      window.clearTimeout(hintTimer.current);
+      hintTimer.current = null;
+    }
+    setHintVisible(false);
+  }
   useEffect(() => {
     if (!hasMotion || isEditable || reduced) {
       setMotionPlaying(false);
@@ -173,6 +192,10 @@ export function DesignCanvas({
     cancelEdit.current = false;
     onSelect?.(block.id);
     setEditing({ id: block.id, text: block.text });
+    setHintEdge(block.y + block.height / 2 > 50 ? "top" : "bottom");
+    setHintVisible(true);
+    if (hintTimer.current) window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setHintVisible(false), 4000);
   }
   function finishEdit() {
     if (!cancelEdit.current && editing) {
@@ -181,6 +204,7 @@ export function DesignCanvas({
     }
     cancelEdit.current = false;
     setEditing(null);
+    hideHint();
   }
   const selectedBlock = moving || value.blocks.find((b) => b.id === selected);
   return (
@@ -263,15 +287,17 @@ export function DesignCanvas({
               rows={1}
               maxLength={block.id === "message" ? 5000 : 200}
               value={editing.text}
-              onChange={(e) =>
-                setEditing({ id: block.id, text: e.target.value })
-              }
+              onChange={(e) => {
+                if (hintVisible) hideHint();
+                setEditing({ id: block.id, text: e.target.value });
+              }}
               onBlur={finishEdit}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   event.preventDefault();
                   cancelEdit.current = true;
                   setEditing(null);
+                  hideHint();
                 }
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                   event.preventDefault();
@@ -433,10 +459,15 @@ export function DesignCanvas({
           >
             Type directly on design
           </button>
-          {editing && (
-            <p className="small" role="status">
-              Tap outside the text to finish. Escape cancels; Control/Command +
-              Enter finishes.
+          {editing && hintVisible && (
+            <p
+              className="canvas-typing-hint"
+              data-edge={hintEdge}
+              role="status"
+            >
+              {coarsePointer
+                ? "Tap outside the text to finish."
+                : "Click outside the text to finish. Escape cancels. Control or Command plus Enter finishes."}
             </p>
           )}
         </div>
