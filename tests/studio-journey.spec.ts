@@ -66,13 +66,18 @@ test.describe("Round 12 card editor journey", () => {
           await tools.getByRole("button", { name: tool, exact: true }).click();
           await expect(editor.getByRole("button", { name: "Done", exact: true })).toBeVisible();
           await expect(canvas).toBeInViewport({ ratio: .98 });
+          if (width === 390) {
+            const pageTabs = (await panels.boundingBox())!;
+            const sheet = (await editor.locator(".editor-inspector").boundingBox())!;
+            expect(pageTabs.y + pageTabs.height).toBeLessThanOrEqual(sheet.y + 1);
+          }
           if (panel === "Front" && tool === "Animate") {
             await editor.getByRole("button", { name: "Gentle rise", exact: true }).click();
             await expect(editor.getByRole("button", { name: "Gentle rise", exact: true })).toHaveAttribute("aria-pressed", "true");
             await expect(editor.locator("[data-layer-id=cover-greeting]")).toHaveCSS("animation-name", "dcb-motion-rise");
           }
           if (panel === "Front")
-            await page.screenshot({ path: info.outputPath(`round12-tool-${tool.toLowerCase()}.png`) });
+            await page.screenshot({ path: info.outputPath(`round12-tool-${tool.toLowerCase()}.png`), animations: "disabled" });
           await editor.getByRole("button", { name: "Done", exact: true }).click();
         }
       }

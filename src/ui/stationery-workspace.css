@@ -429,7 +429,7 @@
     inline-size: min(100%, 420px, max(100px, calc((100dvh - 285px) * 5 / 7)));
   }
   .design-editor[data-tools-open="true"] .editor-stage > .design-presentation {
-    inline-size: min(100%, 420px, max(86px, calc((100dvh - 120px - var(--dock-h) - var(--tools-h)) * 5 / 7)));
+    inline-size: min(100%, 420px, max(86px, calc((100dvh - 218px - var(--dock-h) - var(--tools-h)) * 5 / 7)));
   }
   .design-editor[data-tools-open="true"] .editor-stage > .studio-envelope-preview {
     max-inline-size: min(95%, calc((100dvh - 125px - var(--dock-h) - var(--tools-h)) * 1.35));
