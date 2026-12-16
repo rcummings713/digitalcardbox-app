@@ -29,3 +29,9 @@ draft from the gallery checks its last saved revision. Undo restores a copy
 under a new draft ID. A stale edit remains in the editor until the author
 chooses the latest saved design or saves their work as a separate draft.
 Anonymous storage checks the browser's saved revision before updating.
+
+Round 14 restores a pristine design from the template ID in the address.
+A stored draft tied to the browser history entry takes precedence. The address
+does not contain draft text. The gallery opens drafts from still cover previews.
+Starting a new card asks for confirmation only while the current edits are
+awaiting a save, hit a conflict, or could not be stored.

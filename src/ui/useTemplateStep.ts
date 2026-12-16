@@ -1,8 +1,25 @@
+import { createDesign, type DesignKind, type DesignVariant } from "../modules/design/contracts";
+import { templates } from "../modules/media/catalog";
 import { useEffect, useRef, useState } from "react";
 
+export function addressedTemplate() {
+  return new URLSearchParams(location.search).get("template");
+}
+
+export function designFromTemplateAddress(
+  kind: DesignKind, occasion: string, variant?: DesignVariant, guest = false,
+) {
+  const id = addressedTemplate();
+  const template = templates.find(item => item.id === id);
+  if (!template || ("kinds" in template && template.kinds && !(template.kinds as readonly string[]).includes(kind)))
+    return undefined;
+  if (guest && "tone" in template && template.tone === "Cheeky" && /baby|graduat|remembrance|sympathy/i.test(occasion))
+    return undefined;
+  return createDesign(kind, template.id === "blank" ? occasion : template.category, template.id, variant);
+}
+
 function currentStep(fallback: boolean) {
-  const url = new URL(location.href);
-  return url.searchParams.has("template") || (!history.state?.dcbTemplateGallery && fallback);
+  return !!addressedTemplate() || (!history.state?.dcbTemplateGallery && fallback);
 }
 
 export function useTemplateStep(resume = false) {
@@ -21,7 +38,7 @@ export function useTemplateStep(resume = false) {
       history.replaceState({ ...history.state, dcbTemplateGallery: true }, "", url);
       url.searchParams.set("template", template);
       history.pushState({ dcbTemplateOpened: true, draftId }, "", url);
-    } else if (draftId && draftId !== history.state?.draftId) {
+    } else if (draftId !== history.state?.draftId || url.searchParams.get("template") !== template) {
       url.searchParams.set("template", template);
       history.replaceState({ ...history.state, draftId }, "", url);
     }

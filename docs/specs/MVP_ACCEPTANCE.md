@@ -178,3 +178,10 @@ For Round 13, close the sealed preview and use Signed as at every audited
 viewport. Check that page labels fit and the page tabs are clear of the dock
 on entry. On the draft row verify a cover thumbnail, rename, delete and Undo.
 Edit the same account draft in two tabs and exercise both recovery choices.
+
+For Round 14, reload and traverse history before editing the Little Meadow
+template. Verify that a new humor card shows art on the left and only the
+punchline and empty-message prompt on the right. Check that the canvas, page
+tabs and dock are visible on entry at all 15 sizes, with a canvas at least
+200px tall at 844×390. Check draft cover click targets and menu controls, and
+verify the new-card prompt after a failed save.

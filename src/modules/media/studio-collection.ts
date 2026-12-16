@@ -543,3 +543,9 @@ export const studioCollection = [
 ];
 export type StudioTemplate = (typeof studioCollection)[number];
 export type StudioComposition = StudioTemplate["composition"];
+
+
+export function isHumorTemplate(id: string) {
+  const template = studioCollection.find(item => item.id === id);
+  return !!template && "tone" in template && ["Funny", "Witty", "Cheeky"].includes(template.tone);
+}

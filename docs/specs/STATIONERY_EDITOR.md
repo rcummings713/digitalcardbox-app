@@ -166,3 +166,15 @@ separate saved draft for the current edits. See [ADR 0030](../adr/0030-private-c
 Thirteen illustrated greetings have new template versions and three cover
 layouts. Interior accents use vector paths selected for the cover style.
 Paper Parade shows its flourishes only where they clear the editable title.
+
+## Fourteenth website review
+
+A template address restores the named template on reload or browser history
+navigation before the first edit. New Funny, Witty and Cheeky cards open with
+art on the inside left and a centered punchline above the empty message on the
+inside right. Existing saved text is preserved.
+
+The card editor hides the site header on short landscape viewports and places
+page tabs beside the card. The compact portrait layout reserves room for the
+tools on entry. Drafts open from larger still cover previews. Rename and Delete
+sit in a More options menu, and See all expands the single draft row.

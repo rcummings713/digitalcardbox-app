@@ -1,7 +1,8 @@
+import { isHumorTemplate } from "../modules/media/studio-collection";
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
 import { DraftConflict, DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
-import { useTemplateStep } from "./useTemplateStep";
+import { addressedTemplate, designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
 import { premiumEditions } from "../modules/cards/premium";
@@ -68,6 +69,14 @@ function freshDraft(): Draft {
     reference: reference(),
     submitted: false,
   };
+}
+function guestTemplate(design: DesignDocument, paid: boolean, sender = "") {
+  return foldCard({
+    ...design,
+    premiumEdition: paid ? "gilded" : undefined,
+    blocks: design.blocks.map(block => block.id === "message" ? { ...block, text: "" }
+      : block.id === "signature" && sender && !isHumorTemplate(design.template) ? { ...block, text: "With love,\n" + sender } : block),
+  });
 }
 function loadDraft(token: string): Draft {
   try {
@@ -206,23 +215,35 @@ function GuestJourney({
   const paidCollection = mode === "server" && configuration.billing.prices["premium-card"] <= 299;
   const cardPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
     .format((paidCollection ? configuration.billing.prices["premium-card"] : 299) / 100);
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
+  const [draft, setDraft] = useState<Draft>(() => {
+    const saved = loadDraft(event.token);
+    if (step !== "card" || !addressedTemplate() || saved.submitted || saved.premiumDraftId ||
+        saved.design?.template === addressedTemplate()) return saved;
+    const template = designFromTemplateAddress("card", event.type, undefined, true);
+    if (!template) return { ...saved, design: undefined };
+    return { ...freshDraft(), name: saved.name, relationship: saved.relationship,
+      design: guestTemplate(template, paidCollection, saved.name), style: template.template };
+  });
   const { editing, open, gallery } = useTemplateStep(!!draft.design);
   const compositions = useCompositionDrafts("guest-" + event.token, true, draft.compositionId);
   const [selectedDraft, setSelectedDraft] = useState(draft.compositionId || "");
   const [candidate, setCandidate] = useState<DesignDocument>();
-  const restoredId = history.state?.draftId;
+  const restoredId: string | undefined = history.state?.draftId;
   useEffect(() => {
-    if (!editing || !restoredId || selectedDraft === restoredId) return;
-    const restored = compositions.restore(restoredId);
-    if (!restored) return;
-    compositions.activate(restored, restoredId);
-    setSelectedDraft(restoredId);
+    if (step !== "card" || !editing || (restoredId && selectedDraft === restoredId) || draft.submitted || draft.premiumDraftId) return;
+    const restored = restoredId && compositions.restore(restoredId);
+    const addressed = designFromTemplateAddress("card", event.type, undefined, true);
+    if (!restored && (!addressed || addressed.template === draft.design?.template)) return;
+    const design = restored || guestTemplate(addressed!, paidCollection, draft.name);
+    if (restoredId) {
+      compositions.activate(design, restoredId);
+      setSelectedDraft(restoredId);
+    }
     setDraft(current => ({
-      ...current, compositionId: restoredId, design: restored, style: restored.template,
-      note: restored.blocks.find(block => block.id === "message")?.text || "",
+      ...current, compositionId: restored ? restoredId : undefined, design, style: design.template,
+      note: design.blocks.find(block => block.id === "message")?.text || "",
     }));
-  }, [editing, restoredId, selectedDraft, compositions.records]);
+  }, [editing, restoredId, selectedDraft, compositions.records, step]);
 
   const [error, setError] = useState("");
   const [premium, setPremium] = useState(false);
@@ -340,7 +361,7 @@ function GuestJourney({
           blocks: next.design.blocks.map((block) =>
             block.id === "message" && Object.hasOwn(value, "note")
               ? { ...block, text: next.note }
-              : block.id === "signature" && Object.hasOwn(value, "name")
+              : block.id === "signature" && Object.hasOwn(value, "name") && !isHumorTemplate(next.design!.template)
                 ? { ...block, text: "With love,\n" + next.name }
                 : block,
           ),
@@ -353,13 +374,7 @@ function GuestJourney({
   }
   function openDesign(design: DesignDocument, id?: string) {
     const premiumEdition = paidCollection ? "gilded" : undefined;
-    const chosen = foldCard({
-      ...design,
-      premiumEdition,
-      blocks: id ? design.blocks : design.blocks.map(block => block.id === "message"
-        ? { ...block, text: "" }
-        : block.id === "signature" && draft.name ? { ...block, text: "With love,\n" + draft.name } : block),
-    });
+    const chosen = id ? foldCard({ ...design, premiumEdition }) : guestTemplate(design, paidCollection, draft.name);
     const key = compositions.activate(chosen, id);
     setSelectedDraft(key);
     setDraft(current => ({
@@ -1102,8 +1117,7 @@ function GuestJourney({
               onClick={() => open(draft.design!.template)}>Resume saved card</button>}
             {candidate && <NewCardDialog onKeep={() => {
               setCandidate(undefined);
-              const last = compositions.records[0];
-              if (last) openDesign(last.design, last.id);
+              if (draft.design) open(draft.design.template, selectedDraft || undefined);
             }} onStart={() => openDesign(candidate)} />}
             <TemplateGallery
               guest
@@ -1115,7 +1129,7 @@ function GuestJourney({
                 : /wake|remembrance|celebration of life/i.test(event.type) ? "Remembrance" : ""}
 
               onChoose={design => {
-                if (compositions.records.length) setCandidate(design);
+                if (compositions.unsaved) setCandidate(design);
                 else openDesign(design);
               }}
             />

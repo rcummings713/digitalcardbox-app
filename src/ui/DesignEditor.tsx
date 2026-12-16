@@ -1,3 +1,4 @@
+import { isHumorTemplate } from "../modules/media/studio-collection";
 import { CardInteriorArt } from "./CardInteriorArt";
 import { fontFamily, fontGroups } from "../modules/design/fonts";
 import { contrastRatio } from "../modules/design/contrast";
@@ -65,7 +66,7 @@ export function DesignCanvas({
   onImageMove,
   decorationEditing,
   fallbackArtUrl,
-  face, noteOverride, sender, sentAt, motionPreview,
+  face, noteOverride, sender, sentAt, motionPreview, still = false,
 }: {
   value: DesignDocument;
   selected?: string;
@@ -82,6 +83,7 @@ export function DesignCanvas({
   decorationEditing?: DecorationEditing;
   fallbackArtUrl?: string;
   face?: PanelName;
+  still?: boolean;
   noteOverride?: string;
   sender?: string;
   sentAt?: string;
@@ -90,6 +92,7 @@ export function DesignCanvas({
   const frame = useRef<HTMLDivElement>(null),
     reduced = useReducedMotion();
   const card = face && value.kind === "card" ? foldCard(value) : null;
+  const humor = value.kind === "card" && isHumorTemplate(value.template);
   const faceBlocks = card && face ? card.blocks.filter(block => textPanel(block) === face) : value.blocks;
   const isCover = !face || face === "front";
   const faceImages = (value.images || []).filter(image => !face || (image.panel ?? "front") === face);
@@ -175,7 +178,7 @@ export function DesignCanvas({
     (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
   useEffect(() => {
-    if (!hasMotion || isEditable || reduced) {
+    if (!hasMotion || isEditable || reduced || still) {
       setMotionPlaying(false);
       return;
     }
@@ -185,7 +188,7 @@ export function DesignCanvas({
       timing.duration + value.blocks.length * timing.stagger + 150,
     );
     return () => clearTimeout(timer);
-  }, [hasMotion, isEditable, reduced, replay, speed]);
+  }, [hasMotion, isEditable, reduced, replay, speed, still]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
@@ -369,7 +372,9 @@ export function DesignCanvas({
             : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
         })}
         <PanelDecor panel={card && face ? card.pages[face] : value.pages?.front} editing={decorationEditing} motion={motionStyle} />
-        {faceBlocks.filter(item => !item.hidden).map((original, index) => {
+        {faceBlocks.filter(item => !item.hidden &&
+          !(humor && item.id === "signature" && !item.text && !note.trim() && selected !== item.id)
+        ).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
           const displayText = block.id === "message" ? noteOverride ?? block.text
             : block.id === "signature" && sender ? /Your name/i.test(block.text) ? block.text.replace(/Your name/gi, sender) : block.text || sender : block.id === "signature" && /Your name/i.test(block.text) ? "" : block.text;
@@ -578,7 +583,7 @@ export function DesignCanvas({
         Tap outside the text to finish. Escape cancels. Control or Command plus Enter finishes.
       </p>}
       {overflowing && isEditable && <p className="design-fit-status" role="status">Text doesn’t fit.</p>}
-      {hasMotion && !isEditable && !face && (
+      {hasMotion && !still && !isEditable && !face && (
         <div className="design-motion-controls">
           <label>
             Preview speed
@@ -616,8 +621,8 @@ export function DesignCanvas({
           <p>{note}</p>
         </div>
       )}
-      {!face && <TemplateCredit id={value.template} />}
-      {!face && <GifCredit id={value.gif} />}
+      {!face && !still && <TemplateCredit id={value.template} />}
+      {!face && !still && <GifCredit id={value.gif} />}
       {artUrl && !privateArtUrl && (
         <p className="small" role="status">
           Your artwork could not load. Your text and template are still here.
@@ -774,7 +779,7 @@ export function DesignEditor({
     commit({ ...value, blocks });
   }
   return (
-    <section ref={editorRef} className="design-editor" aria-label="Personalize your design" data-tools-open={toolsOpen}>
+    <section ref={editorRef} className="design-editor" data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen}>
       {recipientPreview && value.kind === "invitation" && (
         <dialog className="recipient-preview-dialog" ref={recipientDialog}
           aria-label="Recipient preview" onClose={() => setRecipientPreview(false)}>

@@ -1,3 +1,4 @@
+import { isHumorTemplate } from "../media/studio-collection.ts";
 import type { DesignBlock, DesignDocument, DesignMotion, LayerPlacement } from "./contracts.ts";
 
 export const panelNames = ["front", "insideLeft", "insideRight", "back"] as const;
@@ -92,7 +93,7 @@ export function foldCard(design: DesignDocument) {
     blocks.push({ id, label, text: pages[face].text, panel: face, x: 12, y: 32,
       width: 76, height: 31, size: 24, align: "center" });
   }
-  if (design.template !== "blank" && !blocks.some(block => textPanel(block) === "insideLeft")) {
+  if (design.template !== "blank" && !isHumorTemplate(design.template) && !blocks.some(block => textPanel(block) === "insideLeft")) {
     const sentiment = /wedding|anniversary/i.test(design.occasion) ? "To a lifetime of little joys, together."
       : /birthday/i.test(design.occasion) ? "Here’s to a day as wonderful as you."
       : /baby/i.test(design.occasion) ? "A little life, a whole world of love."

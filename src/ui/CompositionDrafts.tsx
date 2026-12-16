@@ -41,10 +41,11 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
   const generation = useRef(0);
   const activeId = useRef<string>(history.state?.draftId || initialId || crypto.randomUUID());
   const currentDesigns = useRef(new Map<string, DesignDocument>());
+  const dirty = useRef(new Set<string>());
 
   function patch(saved: Draft) {
     setRecords(rows => [saved, ...rows.filter(row => row.id !== saved.id)]);
-    if (activeId.current === saved.id) setStatus("Saved · " + time.format(saved.savedAt));
+    if (activeId.current === saved.id && !dirty.current.has(saved.id)) setStatus("Saved · " + time.format(saved.savedAt));
   }
 
   async function flush() {
@@ -62,6 +63,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
           }, csrf.current);
           if (turn !== generation.current) return;
           versions.current.set(item.id, value.draft.savedAt);
+          if (currentDesigns.current.get(item.id) === item.design) dirty.current.delete(item.id);
           patch(value.draft);
         } catch (error) {
           if (turn !== generation.current) return;
@@ -121,7 +123,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
     currentDesigns.current.set(id, design);
     const savedAt = records.find(row => row.id === id)?.savedAt;
     if (local && savedAt && !conflicts.current.has(id)) versions.current.set(id, savedAt);
-    setStatus(savedAt ? "Saved · " + time.format(savedAt) : "");
+    setStatus(dirty.current.has(id) ? "Draft is open in this tab" : savedAt ? "Saved · " + time.format(savedAt) : "");
     return id;
   }
 
@@ -156,6 +158,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
       };
       localStorage.setItem(key, JSON.stringify([saved, ...existing.filter(row => row.id !== item.id)]));
       versions.current.set(item.id, saved.savedAt);
+      if (currentDesigns.current.get(item.id) === item.design) dirty.current.delete(item.id);
       patch(saved);
     } catch {
       if (activeId.current === item.id) setStatus("Draft is open in this tab");
@@ -165,6 +168,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
 
   function save(design: DesignDocument) {
     const id = activeId.current;
+    dirty.current.add(id);
     currentDesigns.current.set(id, design);
     saveRecord({ id, design });
   }
@@ -192,6 +196,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
     versions.current.delete(id);
     conflicts.current.delete(id);
     currentDesigns.current.delete(id);
+    dirty.current.delete(id);
     setRecords(rows => rows.filter(row => row.id !== id));
     if (activeId.current === id) setStatus("");
   }
@@ -238,6 +243,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
         return;
       }
       conflicts.current.delete(latest.id);
+      dirty.current.delete(latest.id);
       versions.current.set(latest.id, latest.savedAt);
       onResume(latest.design, latest.id);
       patch(latest);
@@ -253,6 +259,7 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
   return {
     records: records.filter(row => row.scope === scope), status, activate, save, remove, restore,
     rename, deleteDraft, undoDelete, removed, problem, conflict, resolveConflict,
+    unsaved: dirty.current.has(activeId.current),
   };
 }
 
@@ -282,38 +289,48 @@ export function DraftsRow({ library, onResume }: {
 }) {
   const [renaming, setRenaming] = useState<string>();
   const [name, setName] = useState("");
+  const [expanded, setExpanded] = useState(false);
   if (!library.records.length && !library.removed && !library.problem) return null;
   return <section className="composition-drafts" aria-label="Drafts">
-    <h2>Drafts</h2>
+    <div className="drafts-heading">
+      <h2>Drafts</h2>
+      {library.records.length > 1 && <button type="button" className="text-link"
+        aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Show less" : "See all"}</button>}
+    </div>
     {library.problem && <p role="alert">{library.problem}</p>}
     {library.removed && <div className="draft-undo"><span role="status">Draft deleted.</span>
       <button type="button" className="secondary" onClick={library.undoDelete}>Undo</button>
     </div>}
-    <ul tabIndex={0} aria-label="Saved drafts">{library.records.map(row => {
+    <ul tabIndex={0} aria-label="Saved drafts" data-expanded={expanded}>{library.records.map(row => {
       const template = templates.find(item => item.id === row.design.template)?.name || "Card";
       const firstWords = row.design.blocks.find(block => ["cover-greeting", "title", "heading"].includes(block.id) && block.text.trim())
         ?.text.trim().split(/\s+/).slice(0, 7).join(" ");
       const label = row.name || firstWords || template;
       return <li key={row.id}>
-        <div className="draft-thumbnail" aria-hidden="true" inert>
-          <DesignCanvas value={row.design} face={row.design.kind === "card" ? "front" : undefined}
+        <button type="button" className="draft-thumbnail" aria-label={row.design.kind === "card" ? "Resume saved card" : "Resume saved design"}
+          aria-describedby={"draft-caption-" + row.id} onClick={() => onResume(row)}>
+          <span className="draft-picture" aria-hidden="true" inert>
+          <DesignCanvas value={row.design} still face={row.design.kind === "card" ? "front" : undefined}
             artUrl={designArtworkUrl(row.design, row.scope.startsWith("guest-") ? row.scope.slice(6) : undefined)}
             fallbackArtUrl={designArtworkUrl(row.design)} />
-        </div>
-        <div className="draft-caption">
+          </span>
+        </button>
+        <div className="draft-caption" id={"draft-caption-" + row.id}>
           <strong title={label}>{label}</strong>
           {label !== template && <small>{template}</small>}
           <time dateTime={new Date(row.savedAt).toISOString()}>{friendlyDate(row.savedAt)}</time>
         </div>
-        <button type="button" className="secondary" onClick={() => onResume(row)}>Resume saved {row.design.kind === "card" ? "card" : "design"}</button>
         {renaming === row.id ? <div className="draft-rename">
           <label>Draft name<input value={name} maxLength={80} onChange={event => setName(event.target.value)} /></label>
           <button type="button" className="secondary" onClick={() => {library.rename(row, name.trim()); setRenaming(undefined);}}>Save name</button>
           <button type="button" className="text-link" onClick={() => setRenaming(undefined)}>Cancel</button>
-        </div> : <div className="draft-actions">
+        </div> : <details className="draft-actions">
+          <summary className="secondary" aria-label={"More options for " + label}>⋯</summary>
+          <div>
           <button type="button" className="text-link" aria-label={"Rename " + label} onClick={() => {setRenaming(row.id); setName(row.name || "");}}>Rename</button>
           <button type="button" className="text-link" aria-label={"Delete " + label} onClick={() => void library.deleteDraft(row)}>Delete</button>
-        </div>}
+          </div>
+        </details>}
       </li>;
     })}</ul>
   </section>;
@@ -324,7 +341,7 @@ export function NewCardDialog({ onKeep, onStart }: { onKeep: () => void; onStart
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className="new-card-dialog" aria-label="Start a new card?" onCancel={event => { event.preventDefault(); onKeep(); }}>
     <h2>Start a new card?</h2>
-    <p>Your current card will stay in Drafts.</p>
+    <p>Some edits to your current card haven’t been saved.</p>
     <div className="actions">
       <button type="button" className="secondary" autoFocus onClick={onKeep}>Keep editing</button>
       <button type="button" className="primary" onClick={onStart}>Start a new card</button>

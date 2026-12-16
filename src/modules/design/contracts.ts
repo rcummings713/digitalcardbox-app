@@ -3,7 +3,7 @@ import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
 import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
 import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
-import { studioCollection } from "../media/studio-collection.ts";
+import { isHumorTemplate, studioCollection } from "../media/studio-collection.ts";
 import { studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
 import type { PremiumEdition } from "../cards/premium.ts";
@@ -580,6 +580,7 @@ export function createDesign(
     };
   if (kind === "card" && "greeting" in item) {
     const note = value.blocks.find(block => block.id === "message");
+    const humor = isHumorTemplate(template);
     const illustrated = value.template.endsWith("-v3");
     const scene = value.template.endsWith("-v4") ? greetingIllustrations[item.key.slice(0, -6)] : undefined;
     const cover = scene?.layout === "caption"
@@ -592,9 +593,12 @@ export function createDesign(
       blocks: [
         { id: "heading", label: "Cover greeting", text: item.greeting, ...cover,
           ...(scene || illustrated ? {} : { y: 34, height: 28 }), font: "serif", bold: scene || illustrated ? true : undefined },
-        { id: "punchline", label: "Printed sentiment", text: item.punchline, panel: "insideRight", x: 10, y: 12,
+        { id: "punchline", label: "Printed sentiment", text: item.punchline, panel: "insideRight", x: 10, y: humor ? 29 : 12,
           width: 80, height: 22, size: 28, align: "center", font: "serif" },
-        ...(note ? [{ ...note, panel: "insideRight" as const, x: 10, y: 37, width: 80, height: 38 }] : []),
+        ...(note ? [{
+          ...note, panel: "insideRight" as const, x: 10, width: 80,
+          ...(humor ? { y: 56, height: 21, text: "", align: "center" as const } : { y: 37, height: 38 }),
+        }] : []),
       ],
     });
   }

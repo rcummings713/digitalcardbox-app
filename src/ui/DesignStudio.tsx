@@ -13,7 +13,7 @@ import type {
 } from "../modules/design/contracts";
 import { readDesignDraft, writeDesignDraft } from "../modules/design/drafts";
 import { DesignEditor, designArtworkUrl } from "./DesignEditor";
-import { useTemplateStep } from "./useTemplateStep";
+import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useStore } from "./state";
 import { go, Heading, Link } from "./shared";
@@ -57,6 +57,7 @@ export function DesignStudio({
   const [value, setValue] = useState<DesignDocument>(
     () =>
       (variant ? event?.saveTheDate : event?.invitation) ||
+      (!event && designFromTemplateAddress(kind, "Wedding", variant)) ||
       readDesignDraft(kind, variant) ||
       createDesign(
         kind,
@@ -65,14 +66,17 @@ export function DesignStudio({
         variant,
       ),
   );
-  const restoredId = history.state?.draftId;
+  const restoredId: string | undefined = history.state?.draftId;
   useEffect(() => {
-    if (event || !editing || !restoredId || selectedDraft === restoredId) return;
-    const restored = composition.restore(restoredId);
+    if (event || !editing || (restoredId && selectedDraft === restoredId)) return;
+    const restored = restoredId && composition.restore(restoredId);
     if (restored) {
       composition.activate(restored, restoredId);
-      setSelectedDraft(restoredId);
+      setSelectedDraft(restoredId || "");
       setValue(restored);
+    } else {
+      const template = designFromTemplateAddress(kind, "Wedding", selectedVariant);
+      if (template && template.template !== value.template) setValue(template);
     }
   }, [editing, restoredId, selectedDraft, composition.records, event]);
   function openDesign(design: DesignDocument, id?: string) {
@@ -191,8 +195,7 @@ export function DesignStudio({
           {!event && <DraftsRow library={composition} onResume={row => openDesign(row.design, row.id)} />}
           {candidate && <NewCardDialog onKeep={() => {
             setCandidate(undefined);
-            const last = composition.records[0];
-            if (last) openDesign(last.design, last.id);
+            open(value.template, selectedDraft || undefined);
           }} onStart={() => openDesign(candidate)} />}
           <TemplateGallery
             eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
@@ -200,7 +203,7 @@ export function DesignStudio({
             defaultOccasion={new URLSearchParams(location.search).get("category") || ""}
             onChoose={(next) => {
               if (!event) {
-                if (composition.records.length) setCandidate(next);
+                if (composition.unsaved) setCandidate(next);
                 else openDesign(next);
                 return;
               }

@@ -1,6 +1,6 @@
 import { foldCard } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
-import { useTemplateStep } from "./useTemplateStep";
+import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -862,6 +862,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     [busy, setBusy] = useState(false),
     [design, setDesign] = useState<DesignDocument>(
       () =>
+        designFromTemplateAddress("card", "Birthday") ||
         readDesignDraft("card") ||
         createDesign("card", "Birthday", "studio-cherry-v1"),
     ),
@@ -888,15 +889,19 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
   const drafts = useCompositionDrafts("card", !receiptToken);
   const [candidate, setCandidate] = useState<DesignDocument>();
   const [selectedDraft, setSelectedDraft] = useState("");
-  const restoredId = history.state?.draftId || new URLSearchParams(location.search).get("draft");
+  const restoredId: string | undefined = history.state?.draftId || new URLSearchParams(location.search).get("draft") || undefined;
   useEffect(() => {
-    if (!editing || !restoredId || selectedDraft === restoredId) return;
-    const restored = drafts.restore(restoredId);
-    if (restored || (!history.state?.draftId && readDesignDraft("card"))) {
-      const next = restored || readDesignDraft("card")!;
+    if (!editing || (restoredId && selectedDraft === restoredId)) return;
+    const restored = restoredId && drafts.restore(restoredId);
+    const transferred = restoredId && new URLSearchParams(location.search).get("from") === "studio" && readDesignDraft("card");
+    const next = restored || transferred;
+    if (next) {
       drafts.activate(next, restoredId);
-      setSelectedDraft(restoredId);
+      setSelectedDraft(restoredId || "");
       setDesign(next);
+    } else {
+      const template = designFromTemplateAddress("card", "Birthday");
+      if (template && template.template !== design.template) setDesign(template);
     }
   }, [editing, restoredId, selectedDraft, drafts.records]);
   function openDesign(next: DesignDocument, id?: string) {
@@ -1117,11 +1122,10 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     <DraftsRow library={drafts} onResume={row => openDesign(row.design, row.id)} />
                     {candidate && <NewCardDialog onKeep={() => {
                       setCandidate(undefined);
-                      const last = drafts.records[0];
-                      if (last) openDesign(last.design, last.id);
+                      open(design.template, selectedDraft || undefined);
                     }} onStart={() => openDesign(candidate)} />}
                     <TemplateGallery value={design} onChoose={next => {
-                      if (drafts.records.length) setCandidate(next);
+                      if (drafts.unsaved) setCandidate(next);
                       else openDesign(next);
                     }} />
                     </>

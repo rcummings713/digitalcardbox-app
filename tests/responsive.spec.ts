@@ -13,6 +13,12 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   await fullControl(canvas);
   const tabs = editor.getByRole("navigation", { name: "Card panels" });
   await fullControl(tabs);
+  await fullControl(dock);
+  const viewport = page.viewportSize()!;
+  if (viewport.width === 844) {
+    expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(200);
+    await expect(page.locator(".site-header")).toBeHidden();
+  }
   for (const tab of await tabs.getByRole("button").all())
     expect(await tab.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   const tabsBox = (await tabs.boundingBox())!;
