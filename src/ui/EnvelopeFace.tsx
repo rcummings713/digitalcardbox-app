@@ -17,7 +17,7 @@ export function EnvelopeFace({ envelope, recipient, sender, preview = false }: {
     </span>}
     {envelope.postmark && <span className="viewer-envelope-postmark" aria-hidden="true">✦</span>}
     <span className="viewer-envelope-addresses">
-      <span className="viewer-envelope-address">For {recipient || "you"}</span>
+      <span className="viewer-envelope-address">For {recipient?.trim() || "you"}</span>
     {sender && <span className="viewer-envelope-from">From {sender}</span>}
       {preview && <strong className="viewer-open-prompt">Tap to open</strong>}
     </span>

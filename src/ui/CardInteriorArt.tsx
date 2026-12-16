@@ -25,11 +25,11 @@ export function CardInteriorArt({ template, right, paper }: { template: Template
   const tilt = [...key].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 13 - 6;
   return <div className="card-interior-art" data-face={right ? "insideRight" : "insideLeft"} aria-hidden="true">
     <svg viewBox="0 0 400 560" className="card-interior-drawing" fill="none" stroke="currentColor" strokeLinecap="round">
-      <path d={right ? "M24 69V541H330" : "M67 20H379V482"} strokeWidth=".8" opacity=".42" />
-      <g transform={right ? "translate(34 40)" : "translate(38 64) scale(1.45)"}>
+      {!scene && <rect x="24" y="24" width="352" height="512" rx="2" strokeWidth=".8" opacity=".42" />}
+      <g transform={right ? "translate(24 24)" : "translate(24 24) scale(1.45)"}>
         <path d={flourishes[decorative]} transform={`rotate(${tilt} 15 15)`} strokeWidth="1.5" />
       </g>
-      <g transform={right ? "translate(376 539) rotate(180)" : "translate(377 528) rotate(180) scale(1.65)"}>
+      <g transform={right ? "translate(376 536) rotate(180)" : "translate(376 536) rotate(180) scale(1.65)"}>
         <path d={flourishes[decorative]} transform={`rotate(${tilt} 15 15)`} strokeWidth="1.1" />
       </g>
     </svg>

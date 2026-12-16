@@ -271,7 +271,7 @@ export function CardViewer({
         {phase !== "pages" && <div className="card-envelope-stage" data-phase={phase} data-liner={card.envelope.liner}>
           <div className="card-envelope-fit">
           <button ref={envelope} type="button" className="viewer-envelope" onClick={() => void reveal()}>
-            <EnvelopeFace envelope={card.envelope} recipient={recipient} sender={senderName} preview />
+            <EnvelopeFace envelope={card.envelope} recipient={recipient ?? card.envelope.to} sender={senderName} preview />
           </button>
           </div>
           <button type="button" className="secondary viewer-skip" onClick={skip}>Skip opening</button>

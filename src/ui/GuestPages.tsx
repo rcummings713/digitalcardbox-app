@@ -1,3 +1,4 @@
+import { envelopeRecipientLimit } from "../modules/design/folded-card";
 import { isHumorTemplate } from "../modules/media/studio-collection";
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
@@ -1138,7 +1139,7 @@ function GuestJourney({
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
             <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} sender={draft.name}
+            <DesignEditor value={draft.design} allowGif={false} sender={draft.name} recipient={(event.hosts || event.title).slice(0, envelopeRecipientLimit)}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}

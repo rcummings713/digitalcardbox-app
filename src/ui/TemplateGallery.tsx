@@ -120,7 +120,7 @@ export function TemplateGallery({
         ))}
       </div>
       {choices.length > limit && (
-        <button type="button" className="secondary" onClick={() => setLimit(limit + 24)}>Show more</button>
+        <button type="button" className="secondary template-show-more" onClick={() => setLimit(limit + 24)}>Show more</button>
       )}
       {!choices.length && (
         <p>

@@ -213,7 +213,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await editor.getByRole("button", { name: "Add", exact: true }).click();
   await editor.getByRole("button", { name: "Pink flowers", exact: true }).click();
   await editor.getByRole("button", { name: "Layers", exact: true }).click();
-  await editor.getByRole("button", { name: "To front: Pink flowers" }).click();
+  await editor.getByLabel("Arrange Pink flowers").selectOption({ label: "To front" });
   const image = editor.locator(".studio-image-layer");
   const punchline = editor.locator('[data-layer-id="punchline"]');
   const depth = (element: Element) => Number(getComputedStyle(element).zIndex);

@@ -1,16 +1,21 @@
-import { envelopeLiners, envelopeSeals, envelopeStamps } from "../modules/design/folded-card";
+import { envelopeRecipientLimit, envelopeLiners, envelopeSeals, envelopeStamps } from "../modules/design/folded-card";
 import type { Envelope, PanelElement } from "../modules/design/folded-card";
 import { ElementArtwork } from "./ElementArtwork";
 
 const names: Record<string, string> = { wax: "Wax seal", none: "None" };
 const nameOf = (value: string) => names[value] || value[0].toUpperCase() + value.slice(1);
 
-export function EnvelopeOptions({ value, colors, onChange }: {
+export function EnvelopeOptions({ value, recipient, colors, onChange }: {
   value: Envelope;
+  recipient?: string;
   colors: { paper: string; accent: string };
   onChange: (patch: Partial<Envelope>) => void;
 }) {
   return <div className="envelope-options">
+    <label>To
+      <input type="text" maxLength={envelopeRecipientLimit} placeholder="Recipient’s name"
+        value={value.to ?? recipient ?? ""} onChange={event => onChange({ to: event.target.value })} />
+    </label>
     {([
       ["color", "Envelope color", colors.paper],
       ["backdrop", "Backdrop color", colors.paper],

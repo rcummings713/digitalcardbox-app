@@ -12,7 +12,7 @@ function ComparisonArtwork({ panel }: { panel: "before" | "after" }) {
     <span className="comparison-digital-preview">
       <strong>Card Vault</strong>
       <span>Maya &amp; Alex · 12 cards</span>
-      <DesignCanvas value={keepsake} />
+      <DesignCanvas face="front" value={keepsake} />
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { sizeReport, spacingReport } from "./helpers/layout-checks";
 import type { Locator } from "@playwright/test";
 
 test("editor, tools, folded viewer and public pages fit the viewport", async ({ page }, info) => {
@@ -15,7 +16,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   await fullControl(tabs);
   await fullControl(dock);
   const viewport = page.viewportSize()!;
-  if (viewport.width === 844) {
+  if (viewport.width === 844 || (viewport.width < viewport.height && viewport.height <= 600)) {
     expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(200);
     await expect(page.locator(".site-header")).toBeHidden();
   }
@@ -36,12 +37,13 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const toolButtons = await dock.getByRole("button").all();
   if ((await editor.boundingBox())!.width < 600 && page.viewportSize()!.height > 500) {
     const rows = await Promise.all(toolButtons.map(button => button.evaluate(el => el.offsetTop)));
-    expect(new Set(rows).size).toBe(1);
+    expect(new Set(rows).size).toBe(viewport.width <= 370 ? 2 : 1);
   }
   await dock.getByRole("button", { name: "Text", exact: true }).click();
   const panel = editor.getByRole("region", { name: "Text tools" });
   await expect(panel).toBeVisible();
   await fullControl(canvas);
+  expect((await canvas.boundingBox())!.width).toBeGreaterThanOrEqual(140);
   for (const [first, second] of [[canvas, panel], [panel, dock]]) {
     const a = (await first.boundingBox())!, b = (await second.boundingBox())!;
     expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 ||
@@ -97,5 +99,44 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
     expect(await fitsViewport()).toBe(true);
     const footer = page.locator(".footer-redesign");
     expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+});
+
+test("public layout respects card preview and field limits", async ({ page }) => {
+  for (const path of [
+    "/", "/how-it-works", "/pricing", "/for-guests", "/workspace", "/about", "/contact",
+    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box",
+    "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
+    "/send?template=studio-black-tie-v1",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    expect(await sizeReport(page), path).toEqual([]);
+    const { width } = page.viewportSize()!;
+    const spacing = await spacingReport(page, "body");
+    expect(spacing.strayBorders, path).toEqual([]);
+    if ([390, 1440].includes(width) &&
+        ["/", "/pricing", "/send", "/terms", "/contact", "/about", "/for-guests", "/feedback"].includes(path)) {
+      expect(spacing.gaps, path).toEqual([]);
+    }
+    if (path === "/sample-card-box") {
+      for (const view of ["Card Vault", "Keepsake book"]) {
+        await page.getByRole("button", { name: view, exact: true }).click();
+        expect(await sizeReport(page), view).toEqual([]);
+      }
+    }
+  }
+});
+
+test("editing controls retain their spacing as tools change", async ({ page }) => {
+  test.skip(![390, 1440].includes(page.viewportSize()!.width), "Compare representative phone and desktop layouts");
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  for (const tool of ["Text", "Styles", "Add", "Animate", "Decor", "Layers", "Envelope"]) {
+    const navigation = tool === "Envelope" ? "Card panels" : "Design tools";
+    await editor.getByRole("navigation", { name: navigation }).getByRole("button", { name: tool, exact: true }).click();
+    expect(await spacingReport(page, ".design-editor"), tool).toEqual({ gaps: [], strayBorders: [] });
+    expect(await sizeReport(page), tool).toEqual([]);
   }
 });

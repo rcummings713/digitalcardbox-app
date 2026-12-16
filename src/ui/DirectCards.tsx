@@ -1,4 +1,4 @@
-import { foldCard } from "../modules/design/folded-card";
+import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
@@ -481,7 +481,7 @@ function SendReview({
           <CardViewer design={card.design} artUrl={card.design.artId ? `/api/direct/cards/${card.id}/art` : undefined}
             sender={card.sender.name} recipient={card.recipient.name} sealed label="Preview as recipient" />
           <DesignCanvas
-            value={card.design}
+            face="front" still value={card.design}
             artUrl={
               card.design.artId ? `/api/direct/cards/${card.id}/art` : undefined
             }
@@ -868,10 +868,10 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     ),
     [senderName, setSenderName] = useState(""),
     [senderEmail, setSenderEmail] = useState(""),
-    [recipientName, setRecipientName] = useState(() => {
+    [suggestedRecipient, setSuggestedRecipient] = useState(() => {
       try {
         const name = sessionStorage.getItem("dcb-thank-you-name");
-        return name?.slice(0, 80) || "";
+        return name?.slice(0, envelopeRecipientLimit) || "";
       } catch { return ""; }
     }),
     [recipientPhone, setRecipientPhone] = useState(""),
@@ -887,6 +887,13 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
   }, []);
   const { editing, open, gallery } = useTemplateStep(new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card"));
   const drafts = useCompositionDrafts("card", !receiptToken);
+  const recipientName = design.envelope?.to ?? suggestedRecipient;
+  function updateRecipientName(to: string) {
+    const folded = foldCard(design);
+    const next = { ...folded, envelope: { ...folded.envelope, to } };
+    setDesign(next);
+    drafts.save(next);
+  }
   const [candidate, setCandidate] = useState<DesignDocument>();
   const [selectedDraft, setSelectedDraft] = useState("");
   const restoredId: string | undefined = history.state?.draftId || new URLSearchParams(location.search).get("draft") || undefined;
@@ -1074,7 +1081,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       setDesign(
                         createDesign("card", "Birthday", "studio-cherry-v1"),
                       );
-                      setRecipientName("");
+                      setSuggestedRecipient("");
                       setRecipientPhone("");
                       setAddGift(false);
                       setManual(false);
@@ -1098,20 +1105,26 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
             <section className="direct-panel">
               <h2>Review your card</h2>
               <div className="direct-stage-grid">
-                <div>
+                <div className="direct-review-summary">
                   <p>For <strong>{recipientName}</strong> at {recipientPhone}.</p>
                   <p><strong>{money(session.configuration.premiumPriceMinor)}</strong> per card.</p>
                   {addGift && <p>Optional gift via {service} stays separate.</p>}
                   <button type="button" className="text-link" onClick={() => setStep("details")}>Edit delivery details</button>
                 </div>
-                <DesignCanvas value={design} artUrl={designArtworkUrl(design)} fitMessage />
+                <div className="direct-review-card">
+                  <DesignCanvas value={design} face="front" still artUrl={designArtworkUrl(design)} />
+                  <CardViewer design={design} artUrl={designArtworkUrl(design)} sender={senderName}
+                    recipient={recipientName} sealed label="Preview card" />
+                </div>
+                <div className="direct-review-verify">
+                  <VerifySender session={session} onVerified={setSession} />
+                  {session.verifiedPhone && (
+                    <button type="button" className="primary" disabled={busy} onClick={() => void saveDraft()}>
+                      {busy ? "Saving your card…" : "Continue to checkout"}
+                    </button>
+                  )}
+                </div>
               </div>
-              <VerifySender session={session} onVerified={setSession} />
-              {session.verifiedPhone && (
-                <button type="button" className="primary" disabled={busy} onClick={() => void saveDraft()}>
-                  {busy ? "Saving your card…" : "Continue to checkout"}
-                </button>
-              )}
             </section>
           ) : (
             <form onSubmit={prepare}>
@@ -1135,6 +1148,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                       <DesignEditor
                         value={design}
                         sender={senderName}
+                        recipient={recipientName}
                         onTemplates={gallery}
                         draftStatus={drafts.status}
                         onChange={next => { setDesign(next); drafts.save(next); }}
@@ -1216,9 +1230,9 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         <input
                           id="direct-recipient-name"
                           required
-                          maxLength={120}
+                          maxLength={envelopeRecipientLimit}
                           value={recipientName}
-                          onChange={(e) => setRecipientName(e.target.value)}
+                          onChange={(e) => updateRecipientName(e.target.value)}
                         />
                       </div>
                       <div>
@@ -1387,7 +1401,9 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                   {session.verifiedPhone && <DevTexts session={session} />}
                 </div>
                 <aside className="audit-desktop direct-details-preview" aria-label="Card preview and total">
-                  <DesignCanvas value={design} />
+                  <DesignCanvas value={design} face="front" still artUrl={designArtworkUrl(design)} />
+                  <CardViewer design={design} artUrl={designArtworkUrl(design)} sender={senderName}
+                    recipient={recipientName} sealed label="Preview card" />
                   <p>Card total <strong>{money(paidCollection || design.premiumEdition ? session.configuration.premiumPriceMinor : 0)}</strong></p>
                 </aside></div>
               )}

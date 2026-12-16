@@ -437,8 +437,8 @@
   .design-editor[data-tools-open="true"] .editor-inspector {
     position: fixed;
     z-index: 21;
-    inset: auto 0 calc(var(--dock-h) + env(safe-area-inset-bottom)) 0;
-    max-block-size: min(44dvh, var(--tools-h));
+    inset: auto 0 calc(var(--dock-h) + env(safe-area-inset-bottom) + var(--space-2)) 0;
+    max-block-size: calc(min(44dvh, var(--tools-h)) - var(--space-2));
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -8px 28px #3a342228;
     scroll-padding-block: 12px;
@@ -620,4 +620,72 @@
   :is(.is-composing, .streamlined-guest) .design-editor[data-design-kind="card"][data-tools-open] .editor-stage > .design-presentation {
     inline-size: min(100%, calc((100dvh - 154px) * 5 / 7));
   }
+}
+
+.editor-inspector :is(input, select, textarea), .design-inline-input { --field-max: 100%; }
+.design-presentation:has(.is-editable) { position: relative; }
+.canvas-typing-hint {
+  position: absolute;
+  pointer-events: none;
+  inset: auto var(--space-2) var(--space-2);
+  z-index: 90;
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.editor-toolbar, .editor-title, .editor-toolbar-actions { gap: var(--space-2); }
+.design-editor .studio-page-strip { gap: var(--space-3); }
+.design-editor .studio-page-strip > button { font-size: max(12px, min(14px, 3cqi)); min-height: 44px; }
+.design-editor .studio-page-strip > button:last-child { letter-spacing: -.045em; }
+.design-dock-options { gap: var(--space-2); }
+.design-dock-options button { font-size: 12px; min-height: 44px; }
+.editor-inspector { padding: var(--space-4); }
+.editor-inspector-dismiss { gap: var(--space-2); margin-block-end: var(--space-3); }
+.design-editor .editor-inspector :is(button,summary,select) { font-size: 14px; min-height: 44px; }
+.editor-text-style, .studio-motion-picker [role=group]:not(.studio-motion-grid),
+.editor-inspector .design-layer-filters, .editor-inspector .design-layer-arrange,
+.envelope-swatches { gap: var(--space-2); }
+.design-layer-label { margin-block-end: var(--space-2); }
+.design-layer-arrange select { width: auto; padding: var(--space-1); }
+.editor-inspector .design-layer-arrange > button { padding-inline: var(--space-1); }
+.design-editor .envelope-swatches > button, .editor-inspector-dismiss > button { min-width: 44px; min-height: 44px; }
+.editor-inspector details + :is(details, button),
+.editor-inspector :is(label, div) + details { margin-block-start: var(--space-2); }
+.editor-inspector details[open] > button + button { margin-inline-start: var(--space-2); }
+.new-card-dialog { padding: var(--space-5); }
+.new-card-dialog .actions, .draft-conflict { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.new-card-dialog .actions { justify-content: flex-end; }
+.new-card-dialog button, .draft-conflict button { min-height: 44px; font-size: 14px; }
+.new-card-dialog button:focus:not(:focus-visible) { outline: none; }
+.new-card-dialog button:focus-visible { outline-offset: 2px; }
+@media (max-width: 767px) {
+  .design-editor .studio-page-strip { gap: var(--space-2); }
+  .design-dock-options button { white-space: normal; }
+  .canvas-typing-hint { position: absolute; inline-size: max-content; max-inline-size: 100%; }
+}
+@media (max-width: 370px) {
+  .design-editor .design-dock-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .design-editor { --dock-h: 108px; }
+  .design-editor[data-tools-open=false] .editor-stage > .design-presentation {
+    inline-size: min(100%, max(144px, calc((100dvh - 360px) * 5 / 7)));
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .shell:has(.design-editor[data-design-kind=card]) > .site-header,
+  .shell:has(.design-editor[data-design-kind=card]) .composer-step { display: none; }
+  .design-editor[data-design-kind=card] { --tools-h: min(23dvh, 140px); }
+  .design-editor[data-design-kind=card] .editor-title { flex: 0 1 auto; }
+  .design-editor[data-design-kind=card] .editor-title strong { position: absolute; clip-path: inset(50%); }
+  .design-editor[data-design-kind=card] .editor-toolbar-actions { width: auto; }
+  .design-editor[data-design-kind=card] .editor-back { min-inline-size: 44px; font-size: 14px; padding-inline: var(--space-1); }
+  .design-editor[data-design-kind=card] .editor-toolbar-actions summary { padding-inline: var(--space-1); }
+  .design-editor[data-design-kind=card] .editor-stage > .design-presentation {
+    inline-size: min(100%, 240px, max(144px, calc((100dvh - 260px) * 5 / 7)));
+  }
+  .design-editor[data-design-kind=card][data-tools-open=true] .editor-stage > .design-presentation { inline-size: 144px; }
+}
+
+@media (max-width: 360px) and (orientation: portrait) and (max-height: 600px) {
+  .design-editor[data-design-kind=card] .editor-back-label { display: none; }
 }

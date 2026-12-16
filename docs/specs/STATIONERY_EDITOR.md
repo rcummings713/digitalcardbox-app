@@ -178,3 +178,9 @@ The card editor hides the site header on short landscape viewports and places
 page tabs beside the card. The compact portrait layout reserves room for the
 tools on entry. Drafts open from larger still cover previews. Rename and Delete
 sit in a More options menu, and See all expands the single draft row.
+
+## Round 15 envelope and preview changes
+
+The Envelope tab offers a To field. The guest editor starts with the event host name and retains a custom addressee in the saved draft and delivered card. Personal Cards uses one name for both the envelope and delivery Details. Details, Review, and receipts use a still cover. The Review’s Preview card action opens the sealed envelope and lets the sender turn through every page before verification. See [ADR 0031](../adr/0031-envelope-addressee.md).
+
+Opening a card face starts without a selected layer. Clicking outside the editing controls, pressing Escape, changing faces, and closing a tool clear the active layer. The inline typing hint leaves the tabs in place and appears once per phone session.

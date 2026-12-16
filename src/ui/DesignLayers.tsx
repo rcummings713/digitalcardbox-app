@@ -76,13 +76,13 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
             <span aria-hidden="true">{symbols[layer.kind]}</span> {layer.label}
           </button>}
           {layer.id !== "$template" && <div className="design-layer-arrange">
-            {([
-              ["⇈", "To front", 0], ["↑", "Forward", index - 1],
-              ["↓", "Backward", index + 1], ["⇊", "To back", layers.length - 1],
-            ] as const).map(([icon, label, to]) => <button className="secondary" type="button" key={label}
-              title={label} aria-label={label + ": " + layer.label}
-              disabled={layer.locked || to === index || to < 0 || to >= layers.length || layers[to]?.id === "$template"}
-              onClick={() => move(layer, to)}>{icon} {label}</button>)}
+            <select aria-label={"Arrange " + layer.label} value="" onChange={event => move(layer, Number(event.target.value))}>
+              <option value="" disabled>Arrange</option>
+              {([["To front", 0], ["Forward", index - 1], ["Backward", index + 1],
+                ["To back", layers.length - 1]] as const).map(([label, to]) =>
+                <option key={label} value={to} disabled={layer.locked || to === index || to < 0 ||
+                  to >= layers.length || layers[to]?.id === "$template"}>{label}</option>)}
+            </select>
             <button className="secondary" type="button" title={layer.hidden ? "Show" : "Hide"}
               aria-label={(layer.hidden ? "Show " : "Hide ") + layer.label}
               disabled={layer.id === "message" || layer.locked} onClick={() => toggle(layer, "hidden")}>{layer.hidden ? "Show" : "Hide"}</button>

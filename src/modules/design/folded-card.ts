@@ -34,7 +34,9 @@ export type CardPanel = {
 export const envelopeLiners = ["plain", "stripes", "botanical", "gingham", "confetti"] as const;
 export const envelopeSeals = ["wax", "stamp", "ribbon", "none"] as const;
 export const envelopeStamps = ["stamp", "botanical", "stars", "rings", "balloons", "none"] as const;
+export const envelopeRecipientLimit = 40;
 export type Envelope = {
+  to?: string;
   color?: string;
   backdrop?: string;
   sealColor?: string;
@@ -133,7 +135,9 @@ const bounded = (value: unknown, min: number, max: number): value is number =>
 export function validatePanels(pages: unknown, envelope: unknown) {
   const invalid = () => { throw new Error("Choose a valid card panel and envelope."); };
   if (!object(pages) || Object.keys(pages).length !== panelNames.length || !object(envelope) ||
-      !Object.keys(envelope).every(key => ["color", "liner", "seal", "stamp", "sealColor", "backdrop", "postmark"].includes(key)) ||
+      !Object.keys(envelope).every(key => ["color", "liner", "seal", "stamp", "sealColor", "backdrop", "postmark", "to"].includes(key)) ||
+      (envelope.to !== undefined && (typeof envelope.to !== "string" ||
+        envelope.to.length > envelopeRecipientLimit || /[\u0000-\u001f\u007f]/.test(envelope.to))) ||
       ["color", "sealColor", "backdrop"].some(key => envelope[key] !== undefined && !color(envelope[key])) ||
       !envelopeLiners.includes(envelope.liner as Envelope["liner"]) ||
       !envelopeSeals.includes(envelope.seal as Envelope["seal"]) ||
@@ -161,7 +165,8 @@ export function validatePanels(pages: unknown, envelope: unknown) {
     }
     return [name, page];
   })) as CardPanels;
-  return { pages: cleanPanels, envelope: envelope as Envelope };
+  const clean = envelope as Envelope;
+  return { pages: cleanPanels, envelope: clean.to === undefined ? clean : { ...clean, to: clean.to.trim() } };
 }
 
 export function splitCardNote(note: string) {

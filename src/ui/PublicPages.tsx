@@ -281,7 +281,7 @@ export function Informational({ page }: { page: string }) {
             <p key={p}>{p}</p>
           ))}
         {textCardTerms.length > 0 && (
-          <details>
+          <details data-accordion>
             <summary>Card texts, gift services and refunds</summary>
             {textCardTerms.map((p) => (
               <p key={p}>{p}</p>

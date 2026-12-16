@@ -189,7 +189,7 @@ export function AuditHome() {
       <Section>
         <h2>Open a card</h2>
         <div className="audit-product-split">
-          <DesignCanvas value={{...sampleDesign(0), blocks: sampleDesign(0).blocks.filter(block => block.id !== "message")}} />
+          <DesignCanvas face="front" value={sampleDesign(0)} />
           <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed label="Open the sample card" />
         </div>
       </Section>

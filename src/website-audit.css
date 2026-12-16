@@ -832,3 +832,38 @@ html { background-color: #fff; }
 .cover-mask { position: absolute; width: 0; height: 0; }
 .cover-sparkles { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--design-accent); pointer-events: none; }
 .template-filters { align-items: flex-start; }
+
+:root { --card-preview-w: max(140px, min(300px, 100%, calc((100dvh - 220px) * 5 / 7))); }
+.audit-product-split > .design-presentation { inline-size: var(--card-preview-w); justify-self: center; }
+.audit-invitation-form input { --field-max: 24rem; }
+.template-browser input[type=search] { --field-max: 40rem; }
+.template-show-more { margin-block-start: var(--space-4); }
+:is(.audit-section,.audit-reading,.reading-width,.about-story) :is(p, li, dd) { max-inline-size: 65ch; }
+.audit-design-nav summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); }
+.audit-design-nav summary::-webkit-details-marker { display: none; }
+.audit-design-nav summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; rotate: 45deg; }
+.audit-design-nav[open] summary::after { rotate: 225deg; }
+.audit-faq summary, .audit-included summary, details[data-accordion] summary { min-height: 44px; font-size: 15px; }
+.audit-faq, .audit-included, .reading-width details { margin-block-end: var(--space-5); }
+.audit-faq details { margin-block-end: var(--space-2); }
+.audit-faq details:last-child { margin-block-end: 0; }
+.footer-redesign .footer-layout nav, .footer-layout nav div { gap: var(--space-3); }
+.contact-addresses { margin-block-end: var(--space-3); }
+.public-shell .contact-layout > .contact-form { padding-inline-start: 0; }
+.audit-sample-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,185px),240px)); }
+.audit-sample-grid .design-presentation { max-inline-size: 260px; }
+.public-shell main > .about-story,
+.public-shell main > .reading-width { margin-inline: 0; padding-inline: 0; }
+.public-shell main > .reading-width { border-inline: 0; background: transparent; }
+@media (max-width: 767px) {
+  :root { --card-preview-w: max(140px, min(260px, 100%, calc((100dvh - 220px) * 5 / 7))); }
+  .audit-sample-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :is(.about-story, .contact-addresses, .audit-reading) a { min-height: 44px; display: inline-flex; align-items: center; }
+  .audit-included > summary, .audit-faq h2, .contact-addresses a, .feedback-page label { font-size: 15px; overflow-wrap: anywhere; }
+  .footer-redesign .footer-layout nav a { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@media (min-width: 768px) {
+  .audit-hero-media { max-block-size: 70dvh; }
+  .audit-hero-media > img { max-block-size: 70dvh; object-fit: cover; }
+  .feedback-page form .primary { inline-size: auto; justify-self: start; }
+}

@@ -291,3 +291,5 @@ SQLite 016 and PostgreSQL 009 add encrypted, host-scoped composition records
 to Cards. An ID and save revision support conditional updates, with owner scope
 derived from the current identity session. These compositions are separate from
 checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+Round 15 adds an optional `envelope.to` string to version 2 folded card design JSON. The card validator bounds the value at 40 characters, discards surrounding whitespace, and rejects control characters. Draft and delivered design records retain the value through their existing storage paths. Earlier records without the field use contextual recipient names. See [ADR 0031](../adr/0031-envelope-addressee.md).

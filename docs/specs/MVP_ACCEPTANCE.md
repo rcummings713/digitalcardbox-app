@@ -185,3 +185,7 @@ punchline and empty-message prompt on the right. Check that the canvas, page
 tabs and dock are visible on entry at all 15 sizes, with a canvas at least
 200px tall at 844×390. Check draft cover click targets and menu controls, and
 verify the new-card prompt after a failed save.
+
+## Round 15 card editor and preview
+
+Verify the same recipient name in the Personal Cards envelope, Details, and sealed Review preview. Check that an edited guest addressee survives draft reload and appears on the submitted card. Check older cards using the event host name. Confirm that Details, Review, and receipts show only the cover, then open the Review preview to see all four faces. At compact phone sizes, confirm the canvas, panel tabs, and tool dock fit together and that opening a tool preserves a usable canvas. Exercise the sender Review layout before requesting verification.

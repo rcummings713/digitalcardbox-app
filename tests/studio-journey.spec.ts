@@ -227,7 +227,7 @@ test("an unedited template URL restores the same card on reload, Back and Forwar
   await tabs.getByRole("button", { name: "Inside right" }).click();
   await expect(canvas.getByRole("button", { name: "Edit Printed sentiment" })).toHaveText("Yours just happens to be a big one.");
   await expect(canvas.getByRole("button", { name: "Edit Your message" })).toHaveText("Write your message");
-  await expect(canvas.locator(".design-text-layer")).toHaveCount(2);
+  await expect(canvas.locator(".design-text-layer")).toHaveCount(3);
 });
 
 test("starting a new template prompts only when the current edit could not be saved", async ({ page }) => {
@@ -251,4 +251,28 @@ test("starting a new template prompts only when the current edit could not be sa
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Keep editing" }).click();
   await expect(page.locator(".editor-stage .design-canvas")).toContainText("My edits are still here");
+});
+
+test("selection clears without moving the page tabs while editing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const tabs = editor.getByRole("navigation", { name: "Card panels" });
+  const canvas = editor.locator(".editor-stage .design-canvas");
+  const tools = editor.getByRole("navigation", { name: "Design tools" });
+  await expect(canvas.locator(".is-selected")).toHaveCount(0);
+  await tools.getByRole("button", { name: "Text", exact: true }).click();
+  const before = await tabs.evaluate(node => node.getBoundingClientRect().top + scrollY);
+  await canvas.getByRole("button", { name: "Edit Title", exact: true }).click();
+  await expect(canvas.locator(".design-inline-input")).toBeVisible();
+  await expect(editor.locator(".canvas-typing-hint")).toBeVisible();
+  const after = await tabs.evaluate(node => node.getBoundingClientRect().top + scrollY);
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(2);
+  await page.keyboard.press("Escape");
+  await expect(canvas.locator(".design-inline-input, .is-selected")).toHaveCount(0);
+  await canvas.getByRole("button", { name: "Edit Title", exact: true }).click();
+  await expect(editor.locator(".canvas-typing-hint")).toHaveCount(0);
+  await tabs.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(canvas.locator(".design-inline-input, .is-selected")).toHaveCount(0);
 });

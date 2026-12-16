@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { overlappingCardText, sizeReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 async function verify(page: import("@playwright/test").Page, phone: string, next = "Review my card & delivery") {
   await page.getByLabel("Your mobile number", { exact: true }).fill(phone);
@@ -213,4 +214,69 @@ test("standalone PayPal return lists all methods, requires explicit capture, and
   await page.getByRole("checkbox",{name:/I have reviewed this card/}).check();
   await expect(page.getByRole("button",{name:"Text my card",exact:true})).toBeEnabled();
   await expect(page.getByText("Order status",{exact:true})).toBeVisible();
+});
+
+test("Details and Review show only the cover and keep the complete preview available", async ({ page }) => {
+  await page.route("**/api/direct/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.configuration.paidCollection = true;
+    await route.fulfill({ response, json: data });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/send?template=studio-black-tie-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+  await editor.getByLabel("To", { exact: true }).fill("Sam");
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await editor.locator('[data-layer-id="message"]').click();
+  await editor.locator(".design-inline-input").fill("This belongs inside.");
+  await editor.locator(".design-inline-input").press("Control+Enter");
+  await page.getByRole("button", { name: /^Continue · \$/ }).click();
+  await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Sam");
+  await address(page, "Jordan", true);
+  const details = page.locator(".direct-details-preview .design-canvas");
+  await expect(details).toHaveAttribute("data-card-face", "front");
+  await expect(details).toContainText("With love, always.");
+  await expect(details).not.toContainText("This belongs inside.");
+  expect(await overlappingCardText(page, ".direct-details-preview")).toEqual([]);
+  const detailBox = (await details.boundingBox())!;
+  const totalBox = (await page.locator(".direct-details-preview > p").boundingBox())!;
+  expect(Math.abs(detailBox.x - totalBox.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(detailBox.width - totalBox.width)).toBeLessThanOrEqual(2);
+  await page.getByRole("button", { name: "Review my card", exact: true }).click();
+  const cover = page.locator(".direct-review-card .design-canvas");
+  await expect(cover).toHaveAttribute("data-card-face", "front");
+  await expect(cover).toContainText("With love, always.");
+  await expect(cover).not.toContainText("This belongs inside.");
+  for (const [width, height] of [
+    [320, 568], [360, 780], [382, 580], [385, 571], [390, 844], [430, 932],
+    [594, 368], [669, 867], [768, 1024], [844, 390], [951, 585], [1024, 768],
+    [1280, 800], [1440, 900], [1920, 1080], [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const box = (await cover.boundingBox())!;
+    expect(box.width, `${width}×${height} Review width`).toBeGreaterThanOrEqual(139);
+    expect(box.width).toBeLessThanOrEqual(width < 768 ? 261 : 301);
+    expect(box.height).toBeLessThanOrEqual(height * 0.7 + 1);
+    const summary = (await page.locator(".direct-review-summary").boundingBox())!;
+    const verification = (await page.locator(".direct-review-verify").boundingBox())!;
+    if (width >= 768 || width > height && height <= 500) {
+      expect(box.x).toBeGreaterThanOrEqual(summary.x + summary.width);
+    } else {
+      expect(box.y).toBeGreaterThanOrEqual(summary.y + summary.height);
+      expect(verification.y).toBeGreaterThanOrEqual(box.y + box.height);
+    }
+    expect(await sizeReport(page), `${width}×${height}`).toEqual([]);
+    expect(await overlappingCardText(page, ".direct-review-card")).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Preview card", exact: true }).click();
+  const preview = page.getByRole("dialog", { name: "Preview card" });
+  await expect(preview).toContainText("Jordan");
+  await expect(preview).toContainText("Alex Rivera");
+  await preview.getByRole("button", { name: "Skip opening" }).click();
+  await preview.getByRole("button", { name: "Next" }).click();
+  await expect(preview.getByRole("article", { name: "Inside right" })).toContainText("This belongs inside.");
+  await expect(preview.getByRole("article", { name: "Inside left" })).not.toContainText("This belongs inside.");
 });

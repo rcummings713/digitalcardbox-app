@@ -18,12 +18,22 @@ async function sendCard(
   name: string,
   note: string,
   consent: boolean,
+  addressee?: string,
 ) {
   await page.goto(url);
   await page
     .getByRole("link", { name: "Write your card" })
     .click();
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  if (addressee) {
+    const envelope = page.getByRole("button", { name: "Envelope", exact: true });
+    await envelope.click();
+    await page.getByLabel("To", { exact: true }).fill(addressee);
+    await expect(page.getByText(/^Saved ·/)).toBeVisible();
+    await page.reload();
+    await envelope.click();
+    await expect(page.getByLabel("To", { exact: true })).toHaveValue(addressee);
+  }
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
   await page.locator('.editor-stage button[data-layer-id="message"]').click();
   await page.getByLabel("Your message", { exact: true }).fill(note);
@@ -125,6 +135,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
       "Guest Across Browsers",
       longNote,
       true,
+      "Jamie and Morgan",
     );
     expect((await guest.request.get("/api/host/workspace")).status()).toBe(401);
     await guest.reload();
@@ -161,6 +172,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await thanked.click();
     await expect(thanked).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Open card from Guest Across Browsers" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Jamie and Morgan");
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByText("1 of 2 opened")).toBeVisible();

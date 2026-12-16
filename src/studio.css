@@ -205,7 +205,7 @@
   touch-action: none;
 }
 .is-editable .design-text-layer.is-selected {
-  border: 1px dashed #806153;
+  border: 1px solid var(--design-accent);
   background: color-mix(in srgb, var(--design-paper) 92%, transparent);
 }
 .is-editable .design-text-layer:focus-visible {
@@ -723,8 +723,8 @@ html[data-motion="reduce"] .little-star-cover {
 .studio-ai-result p {
   font-size: 14px;
 }
-.is-editable .design-text-layer.is-selected {
-  border-color: var(--design-ink);
+.is-editable .design-text-layer:not(.is-selected):hover {
+  border-color: color-mix(in srgb, var(--design-accent) 45%, transparent);
 }
 .is-editable .design-text-layer:focus-visible {
   outline-color: var(--design-ink);
