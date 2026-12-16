@@ -14,7 +14,7 @@ export function designLayers(value: DesignDocument, page: PanelName): Layer[] {
     ...(value.template !== "blank" && page !== "back" ? [
       { id: "$template", label: "Template artwork", kind: "Decor" as const, locked: true, depth: 0 },
     ] : []),
-    ...value.blocks.filter(item => textPanel(item) === page).map((item, index): Layer => ({
+    ...value.blocks.filter(item => textPanel(item) === page && !(item.id === "inside-sentiment" && item.hidden && !item.text)).map((item, index): Layer => ({
       ...item, kind: "Text", label: item.text.trim().slice(0, 32) || item.label, depth: item.order ?? 50 + index,
     })),
     ...(value.images ?? []).filter(item => (item.panel ?? "front") === page).map((item, index): Layer => ({
@@ -40,8 +40,8 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
   const layers = designLayers(card, page);
   function apply(updates: Map<string, LayerPlacement>, remove?: Layer) {
     const patch = <T extends LayerPlacement & { id: string }>(items: T[], kind: Kind) =>
-      items.filter(item => remove?.kind !== kind || remove.id !== item.id)
-        .map(item => ({ ...item, ...updates.get(kind + item.id) }));
+      items.filter(item => remove?.kind !== kind || remove.id !== item.id || item.id === "inside-sentiment")
+        .map(item => ({ ...item, ...updates.get(kind + item.id), ...(remove?.id === "inside-sentiment" && item.id === remove.id ? { text: "", hidden: true } : {}) }));
     onChange({
       ...card,
       blocks: patch(card.blocks, "Text"),
@@ -82,14 +82,14 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
             ] as const).map(([icon, label, to]) => <button className="secondary" type="button" key={label}
               title={label} aria-label={label + ": " + layer.label}
               disabled={layer.locked || to === index || to < 0 || to >= layers.length || layers[to]?.id === "$template"}
-              onClick={() => move(layer, to)}>{icon}</button>)}
+              onClick={() => move(layer, to)}>{icon} {label}</button>)}
             <button className="secondary" type="button" title={layer.hidden ? "Show" : "Hide"}
               aria-label={(layer.hidden ? "Show " : "Hide ") + layer.label}
-              disabled={layer.id === "message" || layer.locked} onClick={() => toggle(layer, "hidden")}>{layer.hidden ? "◌" : "●"}</button>
+              disabled={layer.id === "message" || layer.locked} onClick={() => toggle(layer, "hidden")}>{layer.hidden ? "Show" : "Hide"}</button>
             <button className="secondary" type="button" title={layer.locked ? "Unlock" : "Lock"}
-              aria-label={(layer.locked ? "Unlock " : "Lock ") + layer.label} onClick={() => toggle(layer, "locked")}>{layer.locked ? "▣" : "□"}</button>
+              aria-label={(layer.locked ? "Unlock " : "Lock ") + layer.label} onClick={() => toggle(layer, "locked")}>{layer.locked ? "Unlock" : "Lock"}</button>
             <button className="secondary" type="button" title="Delete" aria-label={"Delete " + layer.label}
-              disabled={layer.locked || ["message", "inside-sentiment"].includes(layer.id)} onClick={() => apply(new Map(), layer)}>×</button>
+              disabled={layer.locked || layer.id === "message"} onClick={() => apply(new Map(), layer)}>Delete</button>
           </div>}
         </li>
       ))}

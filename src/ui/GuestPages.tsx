@@ -1,5 +1,6 @@
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
+import { DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import { useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
@@ -72,7 +73,7 @@ function loadDraft(token: string): Draft {
     let draft = JSON.parse(sessionStorage.getItem("dcb-draft-" + token) || "null");
     if (!draft) {
       const saved = JSON.parse(localStorage.getItem("dcb-guest-composition-" + token) || "null");
-      if (saved?.expiresAt > Date.now() && saved.expiresAt <= Date.now() + 7 * 86400000) {
+      if (saved?.composition && (saved.expiresAt === undefined || saved.expiresAt > Date.now())) {
         const { name, note, style, consent, design, relationship } = saved.composition ?? {};
         draft = { ...freshDraft(), name, note, style, consent: consent === true, design, relationship: relationships.includes(relationship) ? relationship : undefined };
       } else if (saved) {
@@ -198,6 +199,22 @@ function GuestJourney({
     .format((paidCollection ? configuration.billing.prices["premium-card"] : 299) / 100);
   const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
   const { editing, open, gallery } = useTemplateStep(!!draft.design);
+  const compositions = useCompositionDrafts("guest-" + event.token);
+  const [selectedDraft, setSelectedDraft] = useState("");
+  const [candidate, setCandidate] = useState<DesignDocument>();
+  const restoredId = history.state?.draftId;
+  useEffect(() => {
+    if (!editing || !restoredId || selectedDraft === restoredId) return;
+    const restored = compositions.restore(restoredId);
+    if (!restored) return;
+    compositions.activate(restored, restoredId);
+    setSelectedDraft(restoredId);
+    setDraft(current => ({
+      ...current, design: restored, style: restored.template,
+      note: restored.blocks.find(block => block.id === "message")?.text || "",
+    }));
+  }, [editing, restoredId, selectedDraft, compositions.records]);
+
   const [error, setError] = useState("");
   const [premium, setPremium] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -272,7 +289,6 @@ function GuestJourney({
       };
       if (style !== "ai-art")
         localStorage.setItem(key, JSON.stringify({
-          expiresAt: Date.now() + 7 * 86400000,
           composition: { name, note, design: safeDesign, style, consent, relationship },
         }));
     } catch {
@@ -325,6 +341,29 @@ function GuestJourney({
       return next;
     });
     setError("");
+  }
+  function openDesign(design: DesignDocument, id?: string) {
+    const premiumEdition = paidCollection ? "gilded" : undefined;
+    const chosen = foldCard({
+      ...design,
+      premiumEdition,
+      blocks: id ? design.blocks : design.blocks.map(block => block.id === "message"
+        ? { ...block, text: "" }
+        : block.id === "signature" && draft.name ? { ...block, text: "With love,\n" + draft.name } : block),
+    });
+    const key = compositions.activate(chosen, id);
+    setSelectedDraft(key);
+    setDraft(current => ({
+      ...freshDraft(),
+      name: current.name,
+      relationship: current.relationship,
+      design: chosen,
+      style: chosen.template,
+      premiumEdition,
+      note: id ? chosen.blocks.find(block => block.id === "message")?.text || "" : "",
+    }));
+    setCandidate(undefined);
+    open(chosen.template, key);
   }
   async function photo(file?: File) {
     if (!file) return;
@@ -456,6 +495,7 @@ function GuestJourney({
       } else receipt = await actions.submitCard(event.token, entry);
       if (!receipt) return;
       setDraft((d) => ({ ...d, submitted: true, receiptId: receipt.id }));
+      if (selectedDraft) void compositions.remove(selectedDraft);
       notify("Your card has been delivered to the host’s card box.");
       go(canGift && services.length ? base + "/gift" : base + "/thanks");
       return;
@@ -472,6 +512,7 @@ function GuestJourney({
           },
     );
     setDraft((d) => ({ ...d, submitted: true }));
+    if (selectedDraft) void compositions.remove(selectedDraft);
     notify("Your card has been added to this device’s card box.");
     go(canGift && services.length ? base + "/gift" : base + "/thanks");
   }
@@ -1046,8 +1087,14 @@ function GuestJourney({
         ) : !editing || !draft.design ? (
           <>
             <Heading title={`Pick a card for ${event.hosts || event.title}`} />
-            {draft.design && <button type="button" className="secondary"
+            <DraftsRow rows={compositions.records} onResume={row => openDesign(row.design, row.id)} />
+            {draft.design && !compositions.records.length && <button type="button" className="secondary"
               onClick={() => open(draft.design!.template)}>Resume saved card</button>}
+            {candidate && <NewCardDialog onKeep={() => {
+              setCandidate(undefined);
+              const last = compositions.records[0];
+              if (last) openDesign(last.design, last.id);
+            }} onStart={() => openDesign(candidate)} />}
             <TemplateGallery
               guest
               value={createDesign("card", event.type)}
@@ -1057,33 +1104,23 @@ function GuestJourney({
                 : /graduation/i.test(event.type) ? "Graduation"
                 : /wake|remembrance|celebration of life/i.test(event.type) ? "Remembrance" : ""}
 
-              onChoose={(design) => {
-                if (draft.design?.template === design.template) {
-                  open(design.template);
-                  return;
-                }
-                if (draft.design && !window.confirm("Replace your saved card with this template?")) return;
-                const premiumEdition = paidCollection ? "gilded" : undefined;
-                update({
-                  design: foldCard({ ...design, premiumEdition }),
-                  premiumEdition,
-                  style: design.template,
-                  note: "",
-                  name: draft.name,
-                  gif: undefined,
-                });
-                open(design.template);
+              onChoose={design => {
+                if (compositions.records.length) setCandidate(design);
+                else openDesign(design);
               }}
             />
           </>
         ) : (
           <>
-            <Heading title="Write your card" />
+            <h1 className="composer-step">Leave a card · Personalize</h1>
             <DesignEditor value={draft.design} allowGif={false} sender={draft.name}
               onTemplates={gallery}
-              draftStatus={!draftStorageError ? "Saved" : "Draft is open in this tab"}
+              draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}
-              onChange={design => update({ design, note: design.blocks.find(block => block.id === "message")?.text || "" })} />
+              onChange={design => {
+                compositions.save(design);
+                update({ design, note: design.blocks.find(block => block.id === "message")?.text || "" });
+              }} />
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}
               onChange={(e) => update({ name: e.target.value })} />

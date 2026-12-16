@@ -10,6 +10,7 @@ export const tables = {
   events: "events.events",
   share_links: "events.share_links",
   cards: "cards.submissions",
+  composition_drafts: "cards.composition_drafts",
   card_drafts: "cards.drafts",
   card_art: "cards.artwork",
   studio_sessions: "cards.studio_sessions",

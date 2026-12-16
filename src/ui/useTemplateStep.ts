@@ -15,12 +15,12 @@ export function useTemplateStep(resume = false) {
     return () => removeEventListener("popstate", restore);
   }, []);
 
-  function open(template: string) {
+  function open(template: string, draftId?: string) {
     const url = new URL(location.href);
     if (!url.searchParams.has("template")) {
       history.replaceState({ ...history.state, dcbTemplateGallery: true }, "", url);
       url.searchParams.set("template", template);
-      history.pushState({ dcbTemplateOpened: true }, "", url);
+      history.pushState({ dcbTemplateOpened: true, draftId }, "", url);
     }
     setEditing(true);
     window.scrollTo({ top: 0, behavior: "instant" });

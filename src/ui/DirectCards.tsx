@@ -14,7 +14,7 @@ import type {
 } from "../modules/direct/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { createDesign } from "../modules/design/contracts";
-import { writeDesignDraft } from "../modules/design/drafts";
+import { DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import {
   DesignCanvas,
   DesignEditor,
@@ -885,16 +885,28 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     try { sessionStorage.removeItem("dcb-thank-you-name"); } catch { /* No session storage is available. */ }
   }, []);
   const { editing, open, gallery } = useTemplateStep(new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card"));
-  const [draftStatus, setDraftStatus] = useState("");
+  const drafts = useCompositionDrafts("card", !receiptToken);
+  const [candidate, setCandidate] = useState<DesignDocument>();
+  const [selectedDraft, setSelectedDraft] = useState("");
+  const restoredId = history.state?.draftId || new URLSearchParams(location.search).get("draft");
   useEffect(() => {
-    if (!editing || receiptToken) return;
-    try {
-      writeDesignDraft(design);
-      setDraftStatus("Saved");
-    } catch {
-      setDraftStatus("Draft is open in this tab");
+    if (!editing || !restoredId || selectedDraft === restoredId) return;
+    const restored = drafts.restore(restoredId);
+    if (restored || (!history.state?.draftId && readDesignDraft("card"))) {
+      const next = restored || readDesignDraft("card")!;
+      drafts.activate(next, restoredId);
+      setSelectedDraft(restoredId);
+      setDesign(next);
     }
-  }, [editing, design, receiptToken]);
+  }, [editing, restoredId, selectedDraft, drafts.records]);
+  function openDesign(next: DesignDocument, id?: string) {
+    const chosen = foldCard({ ...next, gif: undefined, premiumEdition: session?.configuration.paidCollection ? "gilded" : undefined });
+    const key = drafts.activate(chosen, id);
+    setSelectedDraft(key);
+    setDesign(chosen);
+    open(chosen.template, key);
+    setCandidate(undefined);
+  }
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
   const paidCollection = !!session?.configuration.paidCollection;
   const requestKey = useRef(crypto.randomUUID());
@@ -967,9 +979,10 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       setBusy(false);
     }
   }
+  const composing = !!session && !card && step === "design" && editing;
   return (
-    <div className="direct-page">
-      <Heading
+    <div className={composing ? "direct-page is-composing" : "direct-page"}>
+      {!composing && <><Heading
         eyebrow="Personal Cards"
         title={
           card
@@ -980,9 +993,9 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       <p className="direct-intro">
         One card, for one person, delivered by text. $2.99, no account needed.
         US mobile numbers only.
-      </p>
+      </p></>}
       {session &&
-        !card &&
+        !composing && !card &&
         (!session.configuration.smsReady ||
           !session.configuration.available) && (
           <p role="status" className="delivery-availability">
@@ -990,10 +1003,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
             save an editable copy below.
           </p>
         )}
-      {session && paidCollection && (
+      {composing && <h1 className="composer-step">Send a personal card · Personalize</h1>}
+      {session && !composing && paidCollection && (
         <p className="audit-phone direct-phone-step">Step {card ? 4 : step === "verify" ? 3 : step === "details" ? 2 : 1} of 4 · {card ? "Pay & send" : step === "verify" ? "Review & verify" : step === "details" ? "Details" : editing ? "Personalize" : "Choose a design"}</p>
       )}
-      {session && (
+      {session && !composing && (
         <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a card steps">
           <li aria-current={!card && step === "design" ? "step" : undefined}>
             1 · {editing ? "Personalize" : "Choose a design"}
@@ -1023,7 +1037,10 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
             )}{" "}
           {card ? (
             <>
-              <SendReview card={card} session={session} onCard={setCard} />
+              <SendReview card={card} session={session} onCard={next => {
+                setCard(next);
+                if (next.status === "sent" && selectedDraft) void drafts.remove(selectedDraft).catch(() => {});
+              }} />
               <p>
                 <button
                   className="text-link"
@@ -1097,26 +1114,16 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                 <section className="direct-panel">
                   {!editing ? (
                     <>
-                    {readDesignDraft("card") && <button type="button" className="secondary" onClick={() => {
-                      const saved = readDesignDraft("card");
-                      if (!saved) return;
-                      setDesign(saved);
-                      open(saved.template);
-                    }}>Resume saved card</button>}
-                    <TemplateGallery
-                      value={design}
-                      onChoose={(next) => {
-                        const existing = readDesignDraft("card");
-                        if (existing && existing.template !== next.template &&
-                          !window.confirm("Replace your saved card with this template?")) return;
-                        setDesign(foldCard({
-                          ...(existing?.template === next.template ? existing : next),
-                          gif: undefined,
-                          premiumEdition: session.configuration.paidCollection ? "gilded" : undefined,
-                        }));
-                        open(next.template);
-                      }}
-                    />
+                    <DraftsRow rows={drafts.records} onResume={row => openDesign(row.design, row.id)} />
+                    {candidate && <NewCardDialog onKeep={() => {
+                      setCandidate(undefined);
+                      const last = drafts.records[0];
+                      if (last) openDesign(last.design, last.id);
+                    }} onStart={() => openDesign(candidate)} />}
+                    <TemplateGallery value={design} onChoose={next => {
+                      if (drafts.records.length) setCandidate(next);
+                      else openDesign(next);
+                    }} />
                     </>
                   ) : (
                     <>
@@ -1124,8 +1131,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         value={design}
                         sender={senderName}
                         onTemplates={gallery}
-                        draftStatus={draftStatus}
-                        onChange={setDesign}
+                        draftStatus={drafts.status}
+                        onChange={next => { setDesign(next); drafts.save(next); }}
                         artUrl={designArtworkUrl(design)}
                         allowGif={false}
                       />

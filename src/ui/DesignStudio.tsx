@@ -3,6 +3,7 @@ import {
   postStationery,
   type SavedDesign,
 } from "./EventStationery";
+import { DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import { useEffect, useState } from "react";
 import { createDesign } from "../modules/design/contracts";
 import type {
@@ -30,7 +31,9 @@ export function DesignStudio({
   const { actions, busy, account, notify, mode } = useStore();
   const [selectedVariant, setVariant] = useState(variant);
   const { editing, open, gallery, setEditing } = useTemplateStep();
-  const [hasSavedDesign, setHasSavedDesign] = useState(() => !!readDesignDraft(kind, variant));
+  const composition = useCompositionDrafts(selectedVariant || kind, !event);
+  const [selectedDraft, setSelectedDraft] = useState("");
+  const [candidate, setCandidate] = useState<DesignDocument>();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<SavedDesign[]>([]);
   const [draft, setDraft] = useState<SavedDesign>();
@@ -62,15 +65,26 @@ export function DesignStudio({
         variant,
       ),
   );
+  const restoredId = history.state?.draftId;
   useEffect(() => {
-    if (event || !editing) return;
-    try {
-      writeDesignDraft(value);
-      setHasSavedDesign(true);
-    } catch {
-      setError("Keep this tab open to keep editing.");
+    if (event || !editing || !restoredId || selectedDraft === restoredId) return;
+    const restored = composition.restore(restoredId);
+    if (restored) {
+      composition.activate(restored, restoredId);
+      setSelectedDraft(restoredId);
+      setValue(restored);
     }
-  }, [value, event, editing]);
+  }, [editing, restoredId, selectedDraft, composition.records, event]);
+  function openDesign(design: DesignDocument, id?: string) {
+    const key = composition.activate(design, id);
+    setSelectedDraft(key);
+    setValue(design);
+    open(design.template, key);
+    setCandidate(undefined);
+  }
+  function transferDesign() {
+    try { writeDesignDraft(value); } catch {}
+  }
   async function save() {
     if (!event) return;
     if (privateDrafts) {
@@ -111,6 +125,7 @@ export function DesignStudio({
   }
   return (
     <div className="studio-page streamlined-studio">
+      {editing && <h1 className="sr-only">Personalize your design</h1>}
       {!editing && <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"}>
         {!editing && <p>{kind === "card" ? "Cards are $2.99 to send." : "Free to send."}</p>}
       </Heading>}
@@ -173,42 +188,31 @@ export function DesignStudio({
               )}
             </section>
           )}
-          {!event && hasSavedDesign && (
-            <button type="button" className="secondary" onClick={() => {
-              const savedDraft = readDesignDraft(kind, selectedVariant);
-              if (savedDraft) {
-                setValue(savedDraft);
-                open(savedDraft.template);
-              }
-            }}>
-              Resume saved design
-            </button>
-          )}
+          {!event && <DraftsRow rows={composition.records} onResume={row => openDesign(row.design, row.id)} />}
+          {candidate && <NewCardDialog onKeep={() => {
+            setCandidate(undefined);
+            const last = composition.records[0];
+            if (last) openDesign(last.design, last.id);
+          }} onStart={() => openDesign(candidate)} />}
           <TemplateGallery
             eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
             value={value}
             defaultOccasion={new URLSearchParams(location.search).get("category") || ""}
             onChoose={(next) => {
-              if (!event && hasSavedDesign) {
-                const existing = readDesignDraft(kind, selectedVariant);
-                if (existing?.template === next.template) {
-                  setValue(existing);
-                  open(next.template);
-                  return;
-                }
-                if (existing && !window.confirm("Replace your saved design with this template?")) return;
+              if (!event) {
+                if (composition.records.length) setCandidate(next);
+                else openDesign(next);
+                return;
               }
               setDraft(undefined);
               setName("");
               setValue(next);
-              if (event) setEditing(true);
-              else open(next.template);
+              setEditing(true);
             }}
             onVariant={
               kind === "invitation"
                 ? (next) => {
                     setVariant(next);
-                    setHasSavedDesign(!!readDesignDraft(kind, next));
                     setValue(
                       (next ? event?.saveTheDate : event?.invitation) ||
                         readDesignDraft(kind, next) ||
@@ -229,8 +233,8 @@ export function DesignStudio({
           <DesignEditor
             value={value}
             onTemplates={event ? () => setEditing(false) : gallery}
-            draftStatus={!event && hasSavedDesign && !error ? "Saved" : undefined}
-            onChange={setValue}
+            draftStatus={!event ? composition.status : undefined}
+            onChange={next => { setValue(next); if (!event) composition.save(next); }}
             artUrl={designArtworkUrl(value, undefined, !!event)}
             allowGif={false}
           />
@@ -258,12 +262,13 @@ export function DesignStudio({
               </button>
             </div>
           ) : kind === "card" ? (
-            <Link className="primary" to="/send?from=studio">
+            <Link className="primary" to={`/send?from=studio&draft=${selectedDraft}`} onClick={transferDesign}>
               Continue · $2.99
             </Link>
           ) : (
             <Link
               className="primary"
+              onClick={transferDesign}
               to={`${account ? "/workspace/new" : "/start"}?occasion=${encodeURIComponent(value.occasion)}&design=${selectedVariant || "invitation"}`}
             >
               Create card box

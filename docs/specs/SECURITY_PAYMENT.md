@@ -140,3 +140,8 @@ Guest checkout and external gift handoff are independent.
 Guest relationship is optional and may be retained in the same browser’s event draft. Opening, favouriting and thanking are private host actions subject to the existing host ownership and CSRF checks. A paid offline archive must recheck the current purchase entitlement and the existing export eligibility rules, including host hiding and guest consent when applicable. It contains card content and permitted artwork only and must omit contact, gift and payment details.
 
 The December 15 website-audit DEV policy makes new cards eligible for the private keepsake after delivery. Authorization stays scoped to the host, prior exclusions persist, and the host's hide control excludes a card from the same protected book and slideshow. The updated guest notice describes what the hosts may do with the card they receive. Sharing to a public URL is outside this release.
+
+Round 12 DEV composition endpoints require a verified account and a CSRF token
+for writes. The service encrypts draft designs and scopes reads and changes to
+the verified owner. Anonymous browser drafts carry the design only. Signed-in
+designs stay out of the anonymous browser cache. See [ADR 0030](../adr/0030-private-composition-drafts.md).

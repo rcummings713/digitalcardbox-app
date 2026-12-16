@@ -19,7 +19,7 @@ export function EnvelopeOptions({ value, colors, onChange }: {
       <fieldset key={key}>
         <legend>{label}</legend>
         <div className="envelope-swatches">
-          {[["White", "#ffffff"], ["Blush", "#f9e7e4"], ["Sage", "#dce8d8"], ["Cream", "#fff4df"]].map(([name, hex]) => (
+          {(key === "sealColor" ? [["Wine", "#8f3848"], ["Copper", "#a76545"], ["Forest", "#36574b"], ["Plum", "#62485e"]] : [["White", "#ffffff"], ["Blush", "#f9e7e4"], ["Sage", "#dce8d8"], ["Cream", "#fff4df"]]).map(([name, hex]) => (
             <button key={hex} type="button" className="secondary" aria-pressed={(value[key] || fallback) === hex}
               aria-label={label + ", " + name} title={name} onClick={() => onChange({ [key]: hex })}>
               <span aria-hidden="true" style={{ background: hex }} />

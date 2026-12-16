@@ -71,7 +71,17 @@ export function studioArtwork(
     "just-because-post": "M135 66h130v77H135zM135 66l65 49 65-49m-117 60 31-26m73 26-31-26m-28-51q7-12 14 0",
     "congratulations-applause": "M162 139l-12-41q-5-15 8-16l13 21-6-42q0-11 12-8l12 42 1-49q2-11 13-6l5 49 9-34q5-9 14-2l-2 46 15-19q10-4 14 5-6 27-33 54Zm-53-53-12-8m174 6 11-11m-140-26-9-16m111 13 11-14",
   };
-  const greetingMark = greetingMarks[key];
+  const illustrated = key.endsWith("-illustrated");
+  const greetingKey = illustrated ? key.slice(0, -"-illustrated".length) : key;
+  const greetingMark = greetingMarks[greetingKey];
+  if (greetingMark && illustrated) {
+    const position = Object.keys(greetingMarks).indexOf(greetingKey);
+    const backdrop = ["#dd856d", "#e1ae45", "#8baf9d", "#d6a6b9", "#a0a9c9"][position % 5]!;
+    const bounding = '<path d="M0 330Q105 302 198 345T400 330V560H0Z"';
+    const ornament = [[48, 299, 9], [344, 303, 12], [70, 478, 7], [324, 502, 9], [31, 397, 5], [369, 419, 7]]
+      .map(([x, y, size]) => star(x!, y!, size!)).join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" width="800" height="1120">${rect(0, 0, 400, 560, paper)}${bounding} fill="${backdrop}"/><path d="M16 409Q115 381 203 421T385 409" fill="none" stroke="${paper}" stroke-width="2" opacity=".6"/><ellipse cx="200" cy="391" rx="131" ry="133" fill="${paper}" stroke="${ink}" stroke-width="2.2"/><ellipse cx="203" cy="402" rx="105" ry="102" fill="${backdrop}" opacity=".18"/><g transform="translate(-104 240) scale(1.52)">${line(greetingMark, accent, 11, .26)}${line(greetingMark, ink, 4.1)}</g>${ornament}</svg>`;
+  }
   if (greetingMark)
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" width="800" height="1120">${rect(0, 0, 400, 560, paper)}${line("M29 29H371V531H29Z", accent, 1.4, .65)}${line(greetingMark, ink, 2.8)}${star(100, 105, 6)}${star(300, 102, 7)}${line("M150 450q50-19 100 0m-100 10q50 19 100 0", accent, 1.25)}</svg>`;
   switch (key) {
@@ -304,6 +314,12 @@ export function studioArtwork(
         }).join("") +
         rule(327, 159, 241) +
         star(200, 508, 4);
+      break;
+    case "confetti-editorial":
+      art = rect(0, 0, 400, 560, paper) +
+        '<path d="M0 328Q98 288 174 354T400 312V560H0Z" fill="#b87e6d"/><path d="M0 435Q93 356 194 448T400 375V560H0Z" fill="#edcdb3"/><path d="M0 502Q96 449 168 503T400 452V560H0Z" fill="#aaac98"/>' +
+        flower(289, 391, 1.35, "#f8efe1", 7) + flower(103, 455, .95, "#c88580", 6) +
+        star(352, 118, 16) + star(320, 177, 8) + star(44, 267, 11);
       break;
     case "confetti":
       art =

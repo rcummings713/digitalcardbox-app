@@ -21,15 +21,18 @@ export function Link({
   to,
   children,
   className = "",
+  onClick,
   ...rest
 }: {
   to: string;
   children: ReactNode;
   className?: string;
+  onClick?: () => void;
   "aria-current"?: "page";
   "aria-label"?: string;
 }) {
   function click(e: MouseEvent<HTMLAnchorElement>) {
+    onClick?.();
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     go(to);

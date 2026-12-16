@@ -166,3 +166,10 @@ For the eighth website review, use all 15 audited viewport sizes, including the 
 For the tenth website review, verify that a retained draft opens with its message and signature inside, the cover agrees with the recipient view, and the user can arrange photos, decor and text in one stack. Save a draft after editing its liner and re-open it. Verify the same settings and native text appear in the recipient view. Exercise a long message with continuation pages, reduced motion and the fitted compact viewer.
 
 Verify the Round 11 journey at 390×844 and 1440×900. Open a template, edit with one tap, return to the gallery with Back, and restore the same draft with Forward and reload. Exercise each tool on the four card faces, customize the envelope, and record the opening and page turns. Blank cards show no printed placeholder, interior art or fit warning.
+
+For Round 12, close the editor tab, open the gallery in a fresh tab and recover
+an edited draft. Verify the save time appears after an edit. Click the middle of
+an existing word and check the insertion point. At 390×844 verify that the card
+stays in view as you open each sheet. At 1440×900 check that the full card and
+page tabs show as soon as you open a template. Exercise account isolation,
+conditional writes and encryption for signed-in drafts.

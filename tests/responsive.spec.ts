@@ -10,6 +10,8 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const toolbar = editor.locator(".editor-toolbar");
   const dock = editor.getByRole("navigation", { name: "Design tools" });
   const canvas = editor.locator(".editor-stage .design-canvas");
+  await fullControl(canvas);
+  await fullControl(editor.getByRole("navigation", { name: "Card panels" }));
   await toolbar.scrollIntoViewIfNeeded();
   expect(await fitsViewport()).toBe(true);
   for (const control of await toolbar.locator("button:visible, summary").all()) {

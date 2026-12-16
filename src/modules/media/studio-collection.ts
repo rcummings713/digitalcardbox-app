@@ -521,7 +521,11 @@ const toneDesigns = [
 ] as const;
 
 export const studioCollection = [
-  ...coreStudioCollection,
+  ...coreStudioCollection.map(template => template.key === "confetti" && template.id === "studio-confetti-v1"
+    ? { ...template, key: "confetti-editorial", id: "studio-confetti-v2" as const, artwork: "/templates/studio/confetti-v2.svg" }
+    : template),
+  ...coreStudioCollection.filter(template => template.key === "confetti" && template.id === "studio-confetti-v1")
+    .map(template => ({ ...template, archived: true })),
   ...toneDesigns.flatMap(([key, name, category, tone, greeting, punchline, artwork]) => {
     const base = coreStudioCollection.find(template => template.key === artwork) ?? coreStudioCollection[0]!;
     const details = { name, category, tone, greeting, punchline, kinds: ["card"] as const,
@@ -529,7 +533,9 @@ export const studioCollection = [
     return [
       { ...base, ...details, id: `studio-${key}-v1` as const, archived: true },
       { ...base, ...details, key, id: `studio-${key}-v2` as const,
-        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v2.svg` },
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v2.svg`, archived: true },
+      { ...base, ...details, key: key + "-illustrated", id: `studio-${key}-v3` as const,
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v3.svg` },
     ];
   }),
 ];

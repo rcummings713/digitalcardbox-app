@@ -133,3 +133,18 @@ the private event link. See [ADR 0027](../adr/0027-event-stationery-delivery-and
 Cards use the same canvas on the cover, inside panels and back. Guests and Personal Card senders write their note directly on the inside-right panel or edit the selected text layer in the Text panel. The Layers inspector can reorder text, photos and decor together, and exposes visibility and lock controls. The Envelope tab previews the chosen liner, colors, seal, stamp and postmark. Card galleries can filter by tone. The first set of additional greetings reuses project artwork with new copy.
 
 Round 11 gives the public studio, Personal Cards and invitation guests a gallery history entry and a visible return button. Studio and Personal Card designs use the existing account-scoped browser draft store. Guest drafts stay scoped to their invitation. A different template requires confirmation while a draft exists. Blank cards start with white paper and editing prompts that stay out of the recipient view. The Animate panel previews page effects and effects on individual text, photo and decor layers.
+
+## Twelfth website review
+
+Edited compositions appear under Drafts with their last successful save time.
+Anonymous compositions can reopen in a new tab on the same browser. Signed-in
+compositions use the account service in the DEV preview. The in-app template
+prompt keeps the previous draft and lets the author start a separate card.
+See [ADR 0030](../adr/0030-private-composition-drafts.md) for storage and artwork.
+
+Inline typing places the caret at the tap point or selects a template's initial
+cover greeting. Text boxes grow downward within the available panel space.
+Phone tools open in a bottom sheet and the stage scales above it. Selected tools
+and choices share a visible pressed state. The card editor and recipient use
+one envelope face. Paper Parade and the 13 illustrated greetings have new
+template versions. Earlier covers stay available under their original IDs.

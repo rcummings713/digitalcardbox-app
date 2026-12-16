@@ -2,7 +2,7 @@ import { fontFamily, fontGroups } from "../modules/design/fonts";
 import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
-import { CardColophon, SuiteMotif } from "./CardSuite";
+import { CardColophon } from "./CardSuite";
 import { DesignLayers, designLayers } from "./DesignLayers";
 import { DesignElements } from "./DesignElements";
 import { foldCard, panelLabels, panelNames, textPanel } from "../modules/design/folded-card";
@@ -14,7 +14,7 @@ import { PanelDecor } from "./PanelDecor";
 import { DesignImages } from "./DesignImages";
 import { useStore } from "./state";
 import { TemplateCredit } from "./TemplateCredit";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import {
   createDesign,
@@ -70,7 +70,7 @@ export function DesignCanvas({
   selected?: string;
   onSelect?: (id: string) => void;
   onMove?: (block: DesignBlock) => void;
-  onText?: (id: string, text: string) => void;
+  onText?: (id: string, text: string, height?: number, history?: "start" | "continue" | "cancel") => void;
   animate?: boolean;
   artUrl?: string;
   label?: string;
@@ -140,10 +140,13 @@ export function DesignCanvas({
     next?: DesignBlock;
     moved?: boolean;
   } | null>(null);
-  const suppressClick = useRef(false),
-    cancelEdit = useRef(false);
+  const suppressClick = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const typing = useRef(false);
+  const placement = useRef<[number, number] | null>(null);
+  const touchedDefaults = useRef(new Set<string>());
   const [moving, setMoving] = useState<DesignBlock | null>(null),
-    [editing, setEditing] = useState<{ id: string; text: string; original: string } | null>(null);
+    [editing, setEditing] = useState<{ id: string; text: string; original: string; height: number } | null>(null);
   const [failedArtwork, setFailedArtwork] = useState<string[]>([]),
     [motionPlaying, setMotionPlaying] = useState(false),
     [replay, setReplay] = useState(0);
@@ -249,18 +252,32 @@ export function DesignCanvas({
     drag.current = null;
     setMoving(null);
   }
-  function beginEdit(block: DesignBlock) {
+  function beginEdit(block: DesignBlock, point?: { element: HTMLElement; x: number; y: number }) {
     if (!onText || block.locked) return;
-    cancelEdit.current = false;
-    onSelect?.(block.id);
-    setEditing({ id: block.id, text: block.text, original: block.text });
-  }
-  function finishEdit() {
-    if (!cancelEdit.current && editing) {
-      const original = value.blocks.find((b) => b.id === editing.id);
-      if (original?.text !== editing.text) onText?.(editing.id, editing.text);
+    typing.current = false;
+    let start = block.text.length;
+    if (point) {
+      const caret = document.caretPositionFromPoint?.(point.x, point.y);
+      const range = caret ? null : document.caretRangeFromPoint?.(point.x, point.y);
+      const node = caret?.offsetNode ?? range?.startContainer;
+      if (node?.nodeType === Node.TEXT_NODE && point.element.contains(node) && node.textContent === block.text)
+        start = caret?.offset ?? range?.startOffset ?? start;
     }
-    cancelEdit.current = false;
+    const seed = createDesign(value.kind, value.occasion, value.template, value.variant).blocks.find(item => item.id === block.id);
+    const firstDefault = (block.id === "cover-greeting" || block.id === "heading") && seed?.text === block.text && !touchedDefaults.current.has(block.id);
+    if (firstDefault) touchedDefaults.current.add(block.id);
+    placement.current = firstDefault ? [0, block.text.length] : [start, start];
+    onSelect?.(block.id);
+    setEditing({ id: block.id, text: block.text, original: block.text, height: block.height });
+  }
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field || !placement.current) return;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(...placement.current);
+    placement.current = null;
+  }, [editing?.id]);
+  function finishEdit() {
     setEditing(null);
   }
   const privateArtUrl = [artUrl, fallbackArtUrl].find(url => url && !failedArtwork.includes(url));
@@ -312,10 +329,11 @@ export function DesignCanvas({
         </div>}
         {value.template !== "blank" && face && face !== "front" && face !== "back" && (
           <div className="card-interior-art" data-face={face} aria-hidden="true">
-            <TemplateArt id={value.template} accent={palette.accent} paper={palette.paper} ink={palette.ink} />
+            <span className="card-interior-border" />
+            <span className="card-interior-corners" data-occasion={template.category} />
           </div>
         )}
-        {value.template !== "blank" && face === "insideLeft" && <SuiteMotif design={value} />}
+
         {face === "back" && <div className="canvas-colophon"><CardColophon design={value} sentAt={sentAt} /></div>}
         {faceImages.filter(image => !image.hidden).map((image, index) => {
           const src = image.source === "upload" ? privateArtUrl : designPhotos[image.source].url;
@@ -371,21 +389,24 @@ export function DesignCanvas({
               className="design-text-layer design-inline-input"
               style={style}
               aria-label={block.id === "message" && face ? "Your message" : `Type ${block.label} on design`}
-              autoFocus
+              ref={input}
               rows={1}
               maxLength={block.id === "message" ? 5000 : 200}
               value={editing.text}
               onChange={event => {
                 const text = event.target.value;
                 setEditing({ ...editing, text });
-                if (face && block.id === "message") onText?.(block.id, text);
+                const field = event.currentTarget;
+                const canvasHeight = frame.current?.clientHeight || 0;
+                const height = canvasHeight ? Math.min(70, 97 - block.y, Math.max(block.height, Math.ceil((field.scrollHeight + 2) / canvasHeight * 100))) : block.height;
+                onText?.(block.id, text, height, typing.current ? "continue" : "start");
+                typing.current = true;
               }}
               onBlur={finishEdit}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   event.preventDefault();
-                  cancelEdit.current = true;
-                  if (face && block.id === "message") onText?.(block.id, editing.original);
+                  if (typing.current) onText?.(block.id, editing.original, editing.height, "cancel");
                   setEditing(null);
                 }
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -403,12 +424,12 @@ export function DesignCanvas({
               style={style}
               aria-label={`Edit ${block.label}`}
               aria-pressed={selected === block.id}
-              onClick={() => {
+              onClick={event => {
                 if (suppressClick.current) {
                   suppressClick.current = false;
                   return;
                 }
-                if (onText && !block.locked) beginEdit(block);
+                if (onText && !block.locked) beginEdit(block, event.detail ? { element: event.currentTarget, x: event.clientX, y: event.clientY } : undefined);
                 else onSelect(block.id);
               }}
               data-placeholder={!displayText}
@@ -452,7 +473,7 @@ export function DesignCanvas({
                 : block.id === "signature" ? "Add a signature"
                   : block.id === "message" && face ? "Write your message" : "Tap to add your words")}
             </button>
-          ) : (
+          ) : displayText.trim() ? (
             <p
               className="design-text-layer"
               key={block.id}
@@ -462,7 +483,7 @@ export function DesignCanvas({
             >
               {displayText}
             </p>
-          );
+          ) : null;
         })}
         {gif && isCover && (
           <img
@@ -637,7 +658,7 @@ export function DesignEditor({
   const activeTool = useRef<HTMLButtonElement | null>(null);
   const inspectorId = useId();
   useEffect(() => {
-    if (!toolsOpen || !window.matchMedia("(max-width: 599px), (max-height: 500px)").matches) return;
+    if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
     editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [toolsOpen]);
   const template = templates.find(item => item.id === value.template);
@@ -831,7 +852,7 @@ export function DesignEditor({
                 "--viewer-backdrop": folded.envelope.backdrop || selectedPalette.paper,
                 "--viewer-address-font": fontFamily(value.font),
               } as CSSProperties}>
-              <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} /></div>
+              <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} preview /></div>
             </div>
           ) : <DesignCanvas
             key={page}
@@ -846,14 +867,17 @@ export function DesignEditor({
                     selectText(id);
                   }
             }
-            onText={(id, text) =>
-              commit({
-                ...value,
-                blocks: value.blocks.map((b) =>
-                  b.id === id ? { ...b, text } : b,
-                ),
-              })
-            }
+            onText={(id, text, height, edit) => {
+              const next = {
+                ...latest.current,
+                blocks: latest.current.blocks.map(b => b.id === id ? { ...b, text, height: height ?? b.height } : b),
+              };
+              if (edit === "cancel") {
+                setHistory(items => items.slice(0, -1));
+                emit(next);
+              } else if (edit === "continue") emit(next);
+              else commit(next);
+            }}
             onMove={
               preview
                 ? undefined
@@ -878,7 +902,8 @@ export function DesignEditor({
             {panelNames.map(name => <button key={name} type="button" className="secondary"
               aria-label={panelLabels[name]} aria-pressed={page === name && !(tool === "Envelope" && toolsOpen)} onClick={() => { setPage(name); setSelected(name === "insideRight" ? "message" : ""); setImageSelection(""); setElementSelection(""); setToolsOpen(false); }}>
               <span className="studio-page-icon" data-panel={name} aria-hidden="true" />
-              {name === "insideLeft" ? "Left" : name === "insideRight" ? "Right" : panelLabels[name]}</button>)}
+              <span className="studio-page-short">{name === "insideLeft" ? "Left" : name === "insideRight" ? "Right" : panelLabels[name]}</span>
+              <span className="studio-page-full">{panelLabels[name]}</span></button>)}
             <button type="button" className="secondary" aria-pressed={tool === "Envelope" && toolsOpen}
               onClick={event => { activeTool.current = event.currentTarget; setTool("Envelope"); setToolsOpen(true); }}>
               <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope

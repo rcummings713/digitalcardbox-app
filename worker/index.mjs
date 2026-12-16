@@ -1,3 +1,4 @@
+import migration16 from "../server/migrations/016-composition-drafts.sql";
 import migration15 from "../server/migrations/015-private-keepsake.sql";
 import { renderPageMetadata, sitemap } from "./site-metadata.mjs";
 import migration14 from "../server/migrations/014-invitation-delivery.sql";
@@ -98,6 +99,7 @@ export class ReviewStore extends DurableObject {
           { version: 13, sql: migration13 },
           { version: 14, sql: migration14 },
           { version: 15, sql: migration15 },
+          { version: 16, sql: migration16 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),

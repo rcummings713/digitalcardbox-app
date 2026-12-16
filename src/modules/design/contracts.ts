@@ -579,11 +579,12 @@ export function createDesign(
     };
   if (kind === "card" && "greeting" in item) {
     const note = value.blocks.find(block => block.id === "message");
+    const illustrated = value.template.endsWith("-v3");
     value = foldCard({
       ...value,
       blocks: [
-        { id: "heading", label: "Cover greeting", text: item.greeting, x: 11, y: 34,
-          width: 78, height: 28, size: 32, align: "center", font: "serif" },
+        { id: "heading", label: "Cover greeting", text: item.greeting, x: 10, y: illustrated ? 12 : 34,
+          width: 80, height: illustrated ? 36 : 28, size: illustrated ? 40 : 32, align: "center", font: "serif", bold: illustrated || undefined },
         { id: "punchline", label: "Printed sentiment", text: item.punchline, panel: "insideRight", x: 10, y: 12,
           width: 80, height: 22, size: 28, align: "center", font: "serif" },
         ...(note ? [{ ...note, panel: "insideRight" as const, x: 10, y: 37, width: 80, height: 38 }] : []),

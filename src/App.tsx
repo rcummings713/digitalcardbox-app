@@ -78,7 +78,7 @@ function Shell() {
   let content;
   if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={route} token={parts[1] || ""} />;
-  else if (path === "/send") content = <DirectSendPage />;
+  else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} />;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
   else if (parts[0] === "g" && parts[2] === "stationery" && parts[3])
@@ -120,13 +120,13 @@ function Shell() {
       </nav>
     </section>;
   else if (path === "/cards")
-    content = <DesignStudio key="cards" kind="card" />;
+    content = <DesignStudio key={`cards:${account?.id ?? "anonymous"}`} kind="card" />;
   else if (path === "/invitations")
-    content = <DesignStudio key="invitations" kind="invitation" />;
+    content = <DesignStudio key={`invitations:${account?.id ?? "anonymous"}`} kind="invitation" />;
   else if (path === "/save-the-dates")
     content = (
       <DesignStudio
-        key="save-the-dates"
+        key={`save-the-dates:${account?.id ?? "anonymous"}`}
         kind="invitation"
         variant="save-the-date"
       />

@@ -39,6 +39,8 @@ export function studioTextBlocks(
   const typography = (blocks: DesignBlock[]) =>
     blocks.map((b) => {
       if (b.id !== (kind === "card" ? "heading" : "title")) return b;
+      if (kind === "card" && key === "confetti-editorial")
+        return { ...b, x: 11, y: 22, width: 70, height: 27, size: 40, font: "sans" as const, bold: true };
       if (["linen", "graduate", "confetti", "sunshine", "disco"].includes(key))
         return {
           ...b,

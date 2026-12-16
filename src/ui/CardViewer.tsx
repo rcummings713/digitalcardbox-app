@@ -264,8 +264,8 @@ export function CardViewer({
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
           <span id={headingId}>{label}</span>
-          {previewSender && !sender?.trim() && <input className="viewer-preview-name" aria-label="Sender name for preview"
-            placeholder="Your name" maxLength={80} value={previewName} onChange={event => setPreviewName(event.target.value)} />}
+          {previewSender && !sender?.trim() && <label className="viewer-signed-as">Signed as<input className="viewer-preview-name"
+            placeholder="Your name" maxLength={80} value={previewName} onChange={event => setPreviewName(event.target.value)} /></label>}
           <button ref={closeButton} type="button" autoFocus className="secondary" onClick={() => dialog.current?.close()}>Close</button>
         </header>
         {phase !== "pages" && <div className="card-envelope-stage" data-phase={phase} data-liner={card.envelope.liner}>

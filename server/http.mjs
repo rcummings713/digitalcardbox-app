@@ -2,6 +2,7 @@ import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
 import { directHttp, providerForm } from "./direct-http.mjs";
+import { CompositionDrafts } from "./composition-drafts.mjs";
 import { CardDraftService } from "./card-drafts.mjs";
 import { InvitationService } from "./invitation-service.mjs";
 import { VaultService } from "./vault-service.mjs";
@@ -108,6 +109,7 @@ export function createApiHandler(
         studio.authorize(design, context, token),
     },
   );
+  const composition = new CompositionDrafts(repository);
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
   );
@@ -257,6 +259,19 @@ export function createApiHandler(
       if (/^\/api\/stationery\/sms\/status\/[a-f0-9-]{36}$/.test(path)) {
         if (method !== "POST") fail(405, "Use POST for delivery status.");
         return send(200,invitations.smsStatus(path, await providerForm(request), request.headers["x-twilio-signature"]));
+      }
+      const compositionPath = path.match(/^\/api\/host\/composition-drafts(?:\/([a-f0-9-]{36}))?$/);
+      if (compositionPath && !production) {
+        const host = app.requireHost(session);
+        const id = compositionPath[1];
+        if (read && !id) return send(200, { drafts: composition.list(host.id), csrfToken: session.csrf_token });
+        requireCsrf();
+        if (method === "POST" && id) {
+          throttle("composition:" + host.id, 90);
+          return send(200, { draft: composition.save(host.id, id, await body(request)) });
+        }
+        if (method === "DELETE" && id) return send(200, composition.remove(host.id, id));
+        fail(405, "Choose a draft to update.");
       }
       const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);
       if (stationery) {

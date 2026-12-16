@@ -284,3 +284,10 @@ The private keepsake view adds an optional, bounded guest relationship and host-
 For the December 15 website-audit DEV policy, the server records new guest deliveries as book-eligible using the existing SQLite-backed eligibility field. The incoming guest checkbox value is ignored under this policy. The field retains its prior meaning for previously delivered records, and the host can independently set or clear the existing hide flag. The private card box still returns a host's hidden cards. No schema, snapshot revision or historical records are rewritten.
 
 The folded layout reader adapts existing card design JSON using the existing version 2 envelope and panel schema. Optional panel, visibility, lock and stacking metadata are validated at the card boundary. The legacy projection places message and signature inside and converts earlier interior or back text to editable layers. The note body is still stored once and restored into the design for authorized reads. No database backfill is needed.
+
+### Composition drafts
+
+SQLite 016 and PostgreSQL 009 add encrypted, host-scoped composition records
+to Cards. An ID and save revision support conditional updates, with owner scope
+derived from the current identity session. These compositions are separate from
+checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).

@@ -16,8 +16,10 @@ export function EnvelopeFace({ envelope, recipient, sender, preview = false }: {
       <ElementArtwork type={envelope.seal === "wax" ? "seal" : envelope.seal} />
     </span>}
     {envelope.postmark && <span className="viewer-envelope-postmark" aria-hidden="true">✦</span>}
-    <span className="viewer-envelope-address">For {recipient || "you"}</span>
+    <span className="viewer-envelope-addresses">
+      <span className="viewer-envelope-address">For {recipient || "you"}</span>
     {sender && <span className="viewer-envelope-from">From {sender}</span>}
-    {preview && <strong className="viewer-open-prompt">Tap to open</strong>}
+      {preview && <strong className="viewer-open-prompt">Tap to open</strong>}
+    </span>
   </>;
 }

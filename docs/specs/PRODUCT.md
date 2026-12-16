@@ -177,3 +177,10 @@ exports and both keepsake book layouts. Gift setup is optional. Guests see gift
 actions only for enabled, host-confirmed services during the applicable window.
 
 For the December 15 website-audit DEV preview, new guest cards go into the host's private keepsake by default. Guests see this notice before sending, and hosts can keep a card out of the book without losing it from their private card box. Previously sent cards retain their recorded visibility. See [ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md).
+
+## 16 December DEV composition review
+
+The studio lists edited drafts in the template gallery and records the time
+of the last successful save. Anonymous drafts can reopen in the same browser.
+Signed-in customers can reopen their designs using their account. See
+[ADR 0030](../adr/0030-private-composition-drafts.md).
