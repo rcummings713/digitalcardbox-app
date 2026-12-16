@@ -6,6 +6,30 @@ let preservedHostCookies:
   | Awaited<ReturnType<import("@playwright/test").BrowserContext["cookies"]>>
   | undefined;
 
+test("typing hint stays in-bounds on phone and clears after first keystroke", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards");
+  await page
+    .getByRole("button", { name: "Edit Heading", exact: true })
+    .dblclick();
+  const field = page.getByRole("textbox", {
+    name: "Type Heading on design",
+    exact: true,
+  });
+  const hint = page.locator(".canvas-typing-hint");
+  await expect(field).toBeVisible();
+  await expect(hint).toHaveText("Tap outside the text to finish.");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth === window.innerWidth,
+    ),
+  ).toBe(true);
+  await field.fill("A");
+  await expect(hint).toHaveCount(0);
+});
+
 test("visitors design a card without an account; text tools, undo, GIF and saved draft survive refresh", async ({
   page,
 }) => {

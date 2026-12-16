@@ -251,7 +251,9 @@ nav a[aria-current="page"]::after {
 }
 .wordmark,
 .footer-wordmark {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   line-height: 0;
 }
 .brand-logo {
@@ -1102,6 +1104,7 @@ nav a[aria-current="page"]::after {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
+  max-inline-size: 65ch;
 }
 .stat-grid {
   display: grid;

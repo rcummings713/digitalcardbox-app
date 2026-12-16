@@ -54,6 +54,49 @@ test("public pages offer creation without exposing an event directory", async ({
     page.getByRole("heading", { name: "Our favorite people", level: 1 }),
   ).toBeVisible();
 });
+
+test("public mobile links and accordion targets keep 44px touch height", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/contact");
+  const supportLink = page.getByRole("link", {
+    name: "support@digitalcardbox.com",
+    exact: true,
+  });
+  const infoLink = page.getByRole("link", {
+    name: "info@digitalcardbox.com",
+    exact: true,
+  });
+  for (const link of [supportLink, infoLink]) {
+    const box = await link.boundingBox();
+    expect(box).toBeTruthy();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeLessThan(56);
+  }
+  const contactSummary = page.locator(".contact-info summary");
+  await expect(contactSummary).toHaveCSS(
+    "font-size",
+    "14px",
+  );
+  expect(
+    (await contactSummary.boundingBox())!.height,
+  ).toBeGreaterThanOrEqual(44);
+
+  await page.goto("/feedback");
+  const feedbackSummary = page.locator(".feedback-contact summary");
+  expect(
+    (await feedbackSummary.boundingBox())!.height,
+  ).toBeGreaterThanOrEqual(44);
+
+  await page.goto("/privacy");
+  expect(
+    (await page
+      .getByRole("link", { name: "Get in touch ↗" })
+      .boundingBox())!.height,
+  ).toBeGreaterThanOrEqual(44);
+});
+
 test("guest links reject guesses, drafts and rotated links; legacy paths expose no event", async ({
   page,
 }) => {

@@ -395,7 +395,9 @@
 }
 .feedback-contact summary {
   cursor: pointer;
-  min-height: 28px;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 10px 0;
 }
 .feedback-honeypot {
   position: absolute;
