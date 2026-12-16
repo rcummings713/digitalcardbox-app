@@ -657,6 +657,10 @@ export function DesignEditor({
   const editorRef = useRef<HTMLElement>(null);
   const activeTool = useRef<HTMLButtonElement | null>(null);
   const inspectorId = useId();
+  useLayoutEffect(() => {
+    if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches)
+      editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
   useEffect(() => {
     if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
     editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
