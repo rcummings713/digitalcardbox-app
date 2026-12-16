@@ -667,8 +667,9 @@
 @media (max-width: 370px) {
   .design-editor .design-dock-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .design-editor { --dock-h: 108px; }
+  /* Leave room for both header rows and both tool rows on narrow phones. */
   .design-editor[data-tools-open=false] .editor-stage > .design-presentation {
-    inline-size: min(100%, max(144px, calc((100dvh - 360px) * 5 / 7)));
+    inline-size: min(100%, max(144px, calc((100dvh - 420px) * 5 / 7)));
   }
 }
 @media (orientation: portrait) and (max-height: 600px) {
