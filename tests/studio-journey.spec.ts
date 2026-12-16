@@ -66,11 +66,14 @@ test.describe("Round 12 card editor journey", () => {
             await expect(editor.getByRole("button", { name: "Gentle rise", exact: true })).toHaveAttribute("aria-pressed", "true");
             await expect(editor.locator("[data-layer-id=cover-greeting]")).toHaveCSS("animation-name", "dcb-motion-rise");
           }
+          if (panel === "Front")
+            await page.screenshot({ path: info.outputPath(`round12-tool-${tool.toLowerCase()}.png`) });
           await editor.getByRole("button", { name: "Done", exact: true }).click();
         }
       }
       await panels.getByRole("button", { name: "Envelope", exact: true }).click();
       await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "plain");
+      await page.screenshot({ path: info.outputPath("round12-tool-envelope.png") });
       await editor.getByRole("button", { name: "Done", exact: true }).click();
       await page.screenshot({ path: info.outputPath("round12-editor.png") });
       await editor.getByRole("button", { name: "Preview as recipient" }).click();

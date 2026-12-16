@@ -87,7 +87,7 @@ jobs:
             test-results/ui/**/editor.png
             test-results/ui/**/viewer.png
             test-results/connected/**/round12-*.png
-            test-results/connected/**/video.webm
+            test-results/connected/**/video*.webm
           if-no-files-found: error
           retention-days: 14
       - name: Preserve browser failure screenshots
