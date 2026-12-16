@@ -13,13 +13,13 @@ test.describe("Round 14 card editor journey", () => {
       let editor = page.getByRole("region", { name: "Personalize your design" });
       let panels = editor.getByRole("navigation", { name: "Card panels" });
       let tools = editor.getByRole("navigation", { name: "Design tools" });
-      await expect(editor.getByText(/^Saved ·/)).toHaveCount(0);
+      await expect(editor.getByText(/^Saved at /)).toHaveCount(0);
       await expect(editor.locator(".editor-stage .design-canvas")).toHaveCSS("background-color", "rgb(255, 255, 255)");
       await expect(editor.getByText("Text doesn’t fit.")).toHaveCount(0);
       await editor.getByRole("button", { name: "Edit Title", exact: true }).click();
       await editor.locator(".design-inline-input").fill("A front cover worth keeping");
       await editor.locator(".design-inline-input").press("Control+Enter");
-      await expect(editor.getByText(/^Saved ·/)).toBeVisible();
+      await expect(editor.getByText(/^Saved at /)).toBeVisible();
       await expect(page).toHaveURL(/template=blank/);
       await page.goBack();
       await expect(page.getByRole("button", { name: "Resume saved card" })).toBeVisible();
@@ -132,7 +132,7 @@ test("the studio waits for identity before the first edit can be saved", async (
   await page.getByRole("button", { name: "Edit Title", exact: true }).click();
   await page.locator(".design-inline-input").fill("Saved on the first edit");
   await page.locator(".design-inline-input").press("Control+Enter");
-  await expect(page.getByText(/^Saved ·/)).toBeVisible();
+  await expect(page.getByText(/^Saved at /)).toBeVisible();
 });
 
 test("signed-in drafts can be recognized, renamed, deleted and recovered after conflicting edits", async ({ page, context }) => {
@@ -146,7 +146,7 @@ test("signed-in drafts can be recognized, renamed, deleted and recovered after c
     await tab.getByRole("button", { name: "Edit Title", exact: true }).click();
     await tab.locator(".design-inline-input").fill(message);
     await tab.locator(".design-inline-input").press("Control+Enter");
-    if (saved) await expect(tab.getByText(/^Saved ·/)).toBeVisible();
+    if (saved) await expect(tab.getByText(/^Saved at /)).toBeVisible();
   };
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
   await edit(page, "One of two birthday cards");
@@ -187,7 +187,7 @@ test("signed-in drafts can be recognized, renamed, deleted and recovered after c
   await edit(page, "One more saved version");
   await edit(second, "Keep this version too", false);
   await conflict.getByRole("button", { name: "Keep mine as a new draft" }).click();
-  await expect(second.getByText(/^Saved ·/)).toBeVisible();
+  await expect(second.getByText(/^Saved at /)).toBeVisible();
   await second.getByRole("button", { name: /All templates/ }).click();
   await expect(second.getByRole("button", { name: "Resume saved card", exact: true })).toHaveCount(2);
   await second.getByRole("button", { name: "See all", exact: true }).click();
@@ -201,7 +201,7 @@ test("an unedited template URL restores the same card on reload, Back and Forwar
   await expect(editor.locator(".editor-title strong")).toHaveText("Little Meadow");
   await page.reload();
   await expect(editor.locator(".editor-title strong")).toHaveText("Little Meadow");
-  await expect(editor.getByText(/^Saved ·/)).toHaveCount(0);
+  await expect(editor.getByText(/^Saved at /)).toHaveCount(0);
   for (const [width, height] of [[320, 568], [382, 580], [669, 867], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.reload();
@@ -275,4 +275,134 @@ test("selection clears without moving the page tabs while editing", async ({ pag
   await expect(editor.locator(".canvas-typing-hint")).toHaveCount(0);
   await tabs.getByRole("button", { name: "Inside right", exact: true }).click();
   await expect(canvas.locator(".design-inline-input, .is-selected")).toHaveCount(0);
+});
+
+for (const [path, kind] of [
+  ["/send?template=studio-black-tie-v1", "card"],
+  ["/cards?template=blank", "card"],
+  ["/invitations?template=blank", "invitation"],
+] as const) {
+  test(`edits survive reload when opened from a template link on ${path}`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const editor = page.getByRole("region", { name: "Personalize your design" });
+    const canvas = editor.locator(".editor-stage .design-canvas");
+    const drafts = () => page.evaluate(scope =>
+      JSON.parse(localStorage.getItem("dcb-composition-drafts:" + scope) ?? "[]").map((draft: { id: string }) => draft.id),
+      kind);
+    const original = () => canvas.locator("button.design-text-layer").first();
+    await expect(original()).toBeVisible();
+    const pristine = await original().innerText();
+    await page.reload();
+    await expect(original()).toHaveText(pristine);
+    expect(await drafts()).toEqual([]);
+    for (const suffix of [" QQ", " QQ again"]) {
+      const changed = (pristine.startsWith("Add a") ? "A card to keep" : pristine) + suffix;
+      await original().click();
+      const input = canvas.locator(".design-inline-input");
+      await input.fill(changed);
+      await input.press("Control+Enter");
+      if (path.startsWith("/send")) {
+        await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+        await editor.getByLabel("To", { exact: true }).fill("Kim");
+      }
+      await expect(editor.getByRole("status").filter({ hasText: /Saved/ })).toBeVisible();
+      const [id] = await drafts();
+      expect(id).toBeTruthy();
+      expect(await page.evaluate(() => history.state?.draftId)).toBe(id);
+      expect(new URL(page.url()).searchParams.has("draft")).toBe(false);
+      await page.reload();
+      await expect(original()).toHaveText(changed);
+      expect(await drafts()).toEqual([id]);
+      if (path.startsWith("/send")) {
+        await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+        await expect(editor.getByLabel("To", { exact: true })).toHaveValue("Kim");
+        await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toContainText("Kim");
+        await editor.getByRole("button", { name: "Front", exact: true }).click();
+      }
+    }
+    if (path.startsWith("/send")) {
+      const gallery = await context.newPage();
+      await gallery.goto("/send");
+      await expect(gallery.getByRole("button", { name: "Resume saved card", exact: true })).toHaveCount(1);
+      await gallery.close();
+    }
+  });
+}
+
+test("the phone typing hint fits both card faces and dismisses after input or timeout", async ({ browser }, info) => {
+  for (const [width, height] of [[320, 568], [360, 780], [390, 844], [430, 932]]) {
+    const context = await browser.newContext({ baseURL: info.project.use.baseURL, hasTouch: true, viewport: { width, height } });
+    const page = await context.newPage();
+    try {
+      await page.goto("/cards?template=studio-black-tie-v1");
+      const tabs = page.getByRole("navigation", { name: "Card panels" });
+      const canvas = page.locator(".editor-stage .design-canvas");
+      for (const [panel, layer] of [["Inside right", "message"], ["Front", "front"]]) {
+        await tabs.getByRole("button", { name: panel, exact: true }).tap();
+        await page.evaluate(() => sessionStorage.removeItem("dcb:typing-hint-seen"));
+        const tabTop = () => tabs.evaluate(element => element.getBoundingClientRect().top + scrollY);
+        const before = await tabTop();
+        await (layer === "front" ? canvas.locator("button.design-text-layer").first() : canvas.locator(`button[data-layer-id="${layer}"]`)).tap();
+        const hint = page.locator(".canvas-typing-hint");
+        await expect(hint).toHaveText("Tap outside the text to finish.");
+        await expect(hint).toHaveCSS("font-size", "14px");
+        await expect(hint).toBeVisible();
+        expect(await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])).toEqual([width, width]);
+        expect(await canvas.evaluate(element => {
+          const bounds = element.getBoundingClientRect();
+          const box = element.querySelector(".canvas-typing-hint")!.getBoundingClientRect();
+          const inBounds = box.left >= bounds.left - 1 && box.right <= bounds.right + 1 &&
+            box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1;
+          return inBounds && [...element.querySelectorAll(".design-text-layer")].every(text => {
+            const other = text.getBoundingClientRect();
+            return other.bottom <= box.top || other.top >= box.bottom || other.right <= box.left || other.left >= box.right;
+          });
+        })).toBe(true);
+        expect(await tabTop()).toBeCloseTo(before, 0);
+        if (panel === "Inside right") await canvas.locator(".design-inline-input").press("KeyA");
+        await expect(hint).toBeHidden({ timeout: 5000 });
+        await page.keyboard.press("Escape");
+        expect(await tabTop()).toBeCloseTo(before, 0);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("small phones keep the template name alongside the compact save status", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/send?template=studio-black-tie-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.locator(".editor-stage button.design-text-layer").first().click();
+  await editor.locator(".design-inline-input").fill("With love, always. QQ");
+  await editor.locator(".design-inline-input").press("Control+Enter");
+  const status = editor.locator(".editor-save-status");
+  await expect(status).toHaveAttribute("title", /^Saved at /);
+  await expect(status).toBeVisible();
+  await expect(status.locator(".editor-save-time")).toBeHidden();
+  const title = editor.locator(".editor-title strong");
+  await expect(title).toHaveText("The Black Tie");
+  expect(await title.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual((await title.boundingBox())!.width + 1);
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect((await title.boundingBox())!.width).toBeGreaterThanOrEqual(96);
+  await expect(editor.locator(".editor-save-announcement")).toHaveText(/^Saved at /);
+});
+
+test("blank cards use plain paper behind the title and illustrated covers retain the glow", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/cards?template=blank");
+    const editor = page.getByRole("region", { name: "Personalize your design" });
+    const canvas = editor.locator(".editor-stage .design-canvas");
+    await expect(canvas).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(canvas.locator(".design-text-layer").first()).toHaveCSS("background-image", "none");
+    await editor.getByRole("button", { name: "Preview as recipient" }).click();
+    const preview = page.getByRole("dialog", { name: "Preview as recipient" });
+    await preview.getByRole("button", { name: "Skip opening" }).click();
+    await expect(preview.locator('[data-card-face="front"]')).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.goto("/cards?template=botanical");
+    await expect(canvas.locator(".design-text-layer").first()).toHaveCSS("background-image", /radial-gradient/);
+  }
 });

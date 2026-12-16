@@ -886,7 +886,10 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     try { sessionStorage.removeItem("dcb-thank-you-name"); } catch { /* No session storage is available. */ }
   }, []);
   const { editing, open, gallery } = useTemplateStep(new URLSearchParams(location.search).get("from") === "studio" && !!readDesignDraft("card"));
-  const drafts = useCompositionDrafts("card", !receiptToken);
+  const transferId = new URLSearchParams(location.search).get("from") === "studio"
+    ? new URLSearchParams(location.search).get("draft") || undefined
+    : undefined;
+  const drafts = useCompositionDrafts("card", !receiptToken, transferId);
   const recipientName = design.envelope?.to ?? suggestedRecipient;
   function updateRecipientName(to: string) {
     const folded = foldCard(design);
@@ -896,7 +899,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
   }
   const [candidate, setCandidate] = useState<DesignDocument>();
   const [selectedDraft, setSelectedDraft] = useState("");
-  const restoredId: string | undefined = history.state?.draftId || new URLSearchParams(location.search).get("draft") || undefined;
+  const restoredId: string | undefined = history.state?.draftId || transferId;
   useEffect(() => {
     if (!editing || (restoredId && selectedDraft === restoredId)) return;
     const restored = restoredId && drafts.restore(restoredId);
@@ -1109,7 +1112,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                   <p>For <strong>{recipientName}</strong> at {recipientPhone}.</p>
                   <p><strong>{money(session.configuration.premiumPriceMinor)}</strong> per card.</p>
                   {addGift && <p>Optional gift via {service} stays separate.</p>}
-                  <button type="button" className="text-link" onClick={() => setStep("details")}>Edit delivery details</button>
+                  <button type="button" className="text-link direct-step-link" onClick={() => setStep("details")}>Edit delivery details</button>
                 </div>
                 <div className="direct-review-card">
                   <DesignCanvas value={design} face="front" still artUrl={designArtworkUrl(design)} />
@@ -1181,7 +1184,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                   <p>
                     <button
                       type="button"
-                      className="text-link"
+                      className="text-link direct-step-link"
                       onClick={() => setStep("design")}
                     >
                       ← Back to card design

@@ -35,3 +35,10 @@ A stored draft tied to the browser history entry takes precedence. The address
 does not contain draft text. The gallery opens drafts from still cover previews.
 Starting a new card asks for confirmation only while the current edits are
 awaiting a save, hit a conflict, or could not be stored.
+
+Round 16 attaches the active draft ID to the current browser history entry on
+the first edit, including when the user entered from a template link. Reloading
+that entry restores the same saved design. The gallery-to-Personal-Cards link
+also passes the draft ID through browser history. Existing transfer links remain
+readable. Draft creation, account ownership, and revision checks continue
+through the same storage paths.

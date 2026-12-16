@@ -266,7 +266,7 @@ export function DesignStudio({
               </button>
             </div>
           ) : kind === "card" ? (
-            <Link className="primary" to={`/send?from=studio&draft=${selectedDraft}`} onClick={transferDesign}>
+            <Link className="primary" to="/send?from=studio" state={selectedDraft ? { draftId: selectedDraft } : undefined} onClick={transferDesign}>
               Continue · $2.99
             </Link>
           ) : (

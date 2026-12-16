@@ -11,7 +11,7 @@ export default defineConfig({
       [951, 585], [1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440],
     ].map(([width, height]) => ({
       name: `viewport-${width}x${height}`,
-      testMatch: "responsive.spec.ts",
+      testMatch: ["responsive.spec.ts", "layout.spec.ts"],
       use: { viewport: { width, height }, reducedMotion: "reduce" as const },
     })),
   ],

@@ -118,7 +118,8 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .audit-price-rows { margin: var(--space-4) 0; border-top: 1px solid var(--line); }
 .audit-price-rows > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
 .audit-price-rows dd { margin: 0; color: var(--brand); font-weight: 700; }
-.audit-faq details, .audit-included { border-bottom: 1px solid var(--line); }
+.audit-faq > details:last-child, .audit-included { border-bottom: 1px solid var(--line); }
+.audit-price-rows + .audit-included { border-top: 0; }
 .audit-faq summary, .audit-included summary { min-height: 44px; padding: var(--space-3) 0; cursor: pointer; }
 .audit-faq details p { max-width: 58ch; margin: 0 0 var(--space-4); }
 .audit-pricing > .primary { margin-top: var(--space-5); }
@@ -633,7 +634,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .card-suite-motif > img { width: 100%; height: 100%; object-fit: cover; }
 .audit-book-editorial { grid-template-columns: minmax(0, 720px); }
 .audit-book-collage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
-.audit-sample-fold { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.audit-sample-fold { min-width: 0; max-inline-size: 600px; justify-self: center; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .audit-sample-fold .design-canvas { margin: 0; }
 .audit-sample-fold-inside { display: grid; align-content: center; gap: 8px; border: 1px solid var(--line);
   background: var(--surface); padding: clamp(12px, 3vw, 26px); overflow-wrap: anywhere; }
@@ -843,12 +844,36 @@ html { background-color: #fff; }
 .audit-design-nav summary::-webkit-details-marker { display: none; }
 .audit-design-nav summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; rotate: 45deg; }
 .audit-design-nav[open] summary::after { rotate: 225deg; }
-.audit-faq summary, .audit-included summary, details[data-accordion] summary { min-height: 44px; font-size: 15px; }
+:is(.audit-faq > details, .audit-included, details[data-accordion]) > summary {
+  position: relative;
+  min-block-size: 44px;
+  padding-block: var(--space-3);
+  padding-inline-end: var(--space-5);
+  font-size: 15px;
+  list-style: none;
+}
+:is(.audit-faq > details, .audit-included, details[data-accordion]) > summary::-webkit-details-marker { display: none; }
+:is(.audit-faq > details, .audit-included, details[data-accordion]) > summary::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  inset-block-start: calc(22px - 4px);
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  rotate: 45deg;
+}
+:is(.audit-faq > details, .audit-included, details[data-accordion])[open] > summary::after { rotate: 225deg; }
 .audit-faq, .audit-included, .reading-width details { margin-block-end: var(--space-5); }
-.audit-faq details { margin-block-end: var(--space-2); }
-.audit-faq details:last-child { margin-block-end: 0; }
 .footer-redesign .footer-layout nav, .footer-layout nav div { gap: var(--space-3); }
 .contact-addresses { margin-block-end: var(--space-3); }
+.contact-addresses a { overflow-wrap: normal; }
+.workspace-tip > p,
+.steps-grid.audit-desktop > section.panel > p,
+.contact-layout > aside.contact-info > details > p { max-inline-size: min(65ch, 37.5em); }
+.reading-width > p:last-child a,
+.site-header .navigation-logo { min-block-size: 44px; }
 .public-shell .contact-layout > .contact-form { padding-inline-start: 0; }
 .audit-sample-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,185px),240px)); }
 .audit-sample-grid .design-presentation { max-inline-size: 260px; }
@@ -858,12 +883,59 @@ html { background-color: #fff; }
 @media (max-width: 767px) {
   :root { --card-preview-w: max(140px, min(260px, 100%, calc((100dvh - 220px) * 5 / 7))); }
   .audit-sample-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  :is(.about-story, .contact-addresses, .audit-reading) a { min-height: 44px; display: inline-flex; align-items: center; }
-  .audit-included > summary, .audit-faq h2, .contact-addresses a, .feedback-page label { font-size: 15px; overflow-wrap: anywhere; }
+  :is(.about-story, .audit-reading) a { min-height: 44px; display: inline-flex; align-items: center; }
+  .contact-addresses a {
+    display: inline-block;
+    align-content: center;
+    min-block-size: 44px;
+    font-size: 15px;
+  }
+  .audit-included > summary, .audit-faq h2, .feedback-page label { font-size: 15px; overflow-wrap: anywhere; }
   .footer-redesign .footer-layout nav a { min-height: 44px; display: inline-flex; align-items: center; }
 }
 @media (min-width: 768px) {
   .audit-hero-media { max-block-size: 70dvh; }
   .audit-hero-media > img { max-block-size: 70dvh; object-fit: cover; }
   .feedback-page form .primary { inline-size: auto; justify-self: start; }
+}
+
+@media (max-width: 599px) {
+  .contact-info .contact-addresses { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+@media (max-width: 370px) {
+  .audit-sample-fold { grid-template-columns: minmax(0, 1fr); }
+}
+
+:is(.audit-home, .audit-sample-grid, .audit-sample-fold) .design-presentation:has([data-design-kind="card"]) {
+  max-inline-size: min(300px, 64dvh);
+  margin-inline: auto;
+}
+@media (max-width: 767px) {
+  :is(.audit-home, .audit-sample-grid, .audit-sample-fold) .design-presentation:has([data-design-kind="card"]) {
+    max-inline-size: min(260px, 64dvh);
+  }
+}
+@media (min-width: 768px) {
+  .account-panel :is(button, a.primary) { max-inline-size: 420px; }
+}
+
+@media (max-width: 767px) {
+  .public-shell :is(.sign-in-panel, .account-panel) .provider-list { gap: var(--space-2); }
+  .public-shell :is(.sign-in-panel, .account-panel) .provider-button {
+    min-block-size: 44px;
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 768px) {
+  .audit-occasion-page .audit-hero > img { max-block-size: 70dvh; object-fit: cover; }
+}
+
+
+.account-panel > a.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: 14px;
 }

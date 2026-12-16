@@ -235,3 +235,27 @@ for (const width of [390, 1440]) {
     expect((await preview.boundingBox())?.width).toBeGreaterThanOrEqual(280);
   });
 }
+
+test("a guest card opened directly from a template link restores edits without adding more drafts", async ({ page }) => {
+  const token = "7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  await page.goto(`/g/${token}/card?template=studio-black-tie-v1`);
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const canvas = editor.locator(".editor-stage .design-canvas");
+  const count = () => page.evaluate(scope =>
+    JSON.parse(localStorage.getItem("dcb-composition-drafts:guest-" + scope) ?? "[]").length, token);
+  await expect(canvas).toContainText("With love, always.");
+  await page.reload();
+  await expect(canvas).toContainText("With love, always.");
+  expect(await count()).toBe(0);
+  for (const note of ["For every happy morning.", "For every quiet evening."]) {
+    await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+    await canvas.locator('button[data-layer-id="message"]').click();
+    await canvas.locator(".design-inline-input").fill(note);
+    await canvas.locator(".design-inline-input").press("Control+Enter");
+    await expect(editor.getByText(/^Saved at /)).toBeVisible();
+    await page.reload();
+    await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+    await expect(canvas.locator('[data-layer-id="message"]')).toContainText(note);
+    expect(await count()).toBe(1);
+  }
+});

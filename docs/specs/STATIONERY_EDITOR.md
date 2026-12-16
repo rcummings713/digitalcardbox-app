@@ -184,3 +184,15 @@ sit in a More options menu, and See all expands the single draft row.
 The Envelope tab offers a To field. The guest editor starts with the event host name and retains a custom addressee in the saved draft and delivered card. Personal Cards uses one name for both the envelope and delivery Details. Details, Review, and receipts use a still cover. The Review’s Preview card action opens the sealed envelope and lets the sender turn through every page before verification. See [ADR 0031](../adr/0031-envelope-addressee.md).
 
 Opening a card face starts without a selected layer. Clicking outside the editing controls, pressing Escape, changing faces, and closing a tool clear the active layer. The inline typing hint leaves the tabs in place and appears once per phone session.
+
+## Round 16 template links and typing
+
+The first edit attaches the composition ID to the current history entry. Reload
+after a successful save restores the latest design from that entry. Opening or
+reloading a pristine template leaves the draft list empty. New transfers to
+Personal Cards carry the draft ID in browser history. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+The typing hint appears in available space on the card, leaves the page tabs in
+place, and disappears after the first input or four seconds. Compact toolbars
+show “Saved” with the exact time available as a tooltip and live announcement.
+A blank card uses plain paper behind its title until artwork is added.

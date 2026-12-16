@@ -189,3 +189,12 @@ verify the new-card prompt after a failed save.
 ## Round 15 card editor and preview
 
 Verify the same recipient name in the Personal Cards envelope, Details, and sealed Review preview. Check that an edited guest addressee survives draft reload and appears on the submitted card. Check older cards using the event host name. Confirm that Details, Review, and receipts show only the cover, then open the Review preview to see all four faces. At compact phone sizes, confirm the canvas, panel tabs, and tool dock fit together and that opening a tool preserves a usable canvas. Exercise the sender Review layout before requesting verification.
+
+## Round 16 editing and layout
+
+Open a Personal Card, a blank card, a guest card, and a studio invitation from
+template links. Reload each before editing and verify that no draft exists. Edit
+and reload each twice, checking that the same draft retains the content and
+envelope addressee. At 320, 360, 390, and 430 pixels wide, check that the typing
+hint stays within the card and clears without moving the page tabs. Compare FAQ
+dividers and tap targets, compact save labels, and solid paper behind blank text.

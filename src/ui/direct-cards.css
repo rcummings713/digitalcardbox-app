@@ -237,3 +237,8 @@
   .direct-page.is-composing { padding: 0 0 var(--space-5); }
   .is-composing .direct-panel { margin-block-start: 0; padding: 0; border: 0; }
 }
+
+.direct-page button.direct-step-link { font-size: 14px; }
+@media (max-width: 767px) {
+  .direct-page button.direct-step-link { min-block-size: 44px; }
+}

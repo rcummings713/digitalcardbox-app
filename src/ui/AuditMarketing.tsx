@@ -335,8 +335,10 @@ export function OccasionPage({ path }: { path: string }) {
       <section className="audit-hero">
         <div className="audit-hero-copy"><h1>{heading}</h1>
           <p>{intro}</p>
-          <Link className="primary" to={`/start?occasion=${encodeURIComponent(eventType)}`}>Create a card box</Link>{" "}
-          <Link className="secondary" to="/sample-card-box">See a sample card box</Link>
+          <div className="audit-hero-actions">
+            <Link className="primary" to={`/start?occasion=${encodeURIComponent(eventType)}`}>Create a card box</Link>
+            <Link className="secondary" to="/sample-card-box">See a sample card box</Link>
+          </div>
         </div>
         <img src={`/images/occasion-${image}.webp`} alt="" width="435" height="435" fetchPriority="high" />
       </section>
@@ -346,7 +348,7 @@ export function OccasionPage({ path }: { path: string }) {
         ))}</div>
         <Link to={`/cards?category=${encodeURIComponent(category)}`}>Browse more card designs</Link>
       </Section>
-      <Section><h2>Frequently asked questions</h2>
+      <Section className="audit-faq"><h2>Frequently asked questions</h2>
         <details><summary>{question}</summary><p>{answer}</p></details>
         <details><summary>{secondaryQuestion}</summary><p>{secondaryAnswer}</p></details>
       </Section>

@@ -13,8 +13,8 @@ import type { CardStyle, Entry } from "./model";
 import { gifCollection } from "./model";
 import { KeepsakeCard } from "./KeepsakeCard";
 
-export function go(path: string) {
-  window.history.pushState({}, "", path);
+export function go(path: string, state: Record<string, unknown> = {}) {
+  window.history.pushState(state, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 export function Link({
@@ -22,12 +22,14 @@ export function Link({
   children,
   className = "",
   onClick,
+  state,
   ...rest
 }: {
   to: string;
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  state?: Record<string, unknown>;
   "aria-current"?: "page";
   "aria-label"?: string;
 }) {
@@ -35,7 +37,7 @@ export function Link({
     onClick?.();
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    go(to);
+    go(to, state);
   }
   return (
     <a href={to} className={className} onClick={click} {...rest}>

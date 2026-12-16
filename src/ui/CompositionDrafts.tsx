@@ -168,6 +168,10 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
 
   function save(design: DesignDocument) {
     const id = activeId.current;
+    // Associate the edit with this entry before a server save can outlast navigation.
+    if ((local || remote) && history.state?.draftId !== id) {
+      history.replaceState({ ...history.state, draftId: id }, "");
+    }
     dirty.current.add(id);
     currentDesigns.current.set(id, design);
     saveRecord({ id, design });

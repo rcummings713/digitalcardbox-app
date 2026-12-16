@@ -29,7 +29,7 @@ async function sendCard(
     const envelope = page.getByRole("button", { name: "Envelope", exact: true });
     await envelope.click();
     await page.getByLabel("To", { exact: true }).fill(addressee);
-    await expect(page.getByText(/^Saved ·/)).toBeVisible();
+    await expect(page.getByText(/^Saved at /)).toBeVisible();
     await page.reload();
     await envelope.click();
     await expect(page.getByLabel("To", { exact: true })).toHaveValue(addressee);

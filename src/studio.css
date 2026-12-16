@@ -180,11 +180,7 @@
   line-height: 1.35;
   letter-spacing: normal;
   border: 1px solid transparent;
-  background: radial-gradient(
-    ellipse,
-    var(--design-paper) 40%,
-    transparent 85%
-  );
+  background: none;
   color: var(--design-ink);
   font-family: var(--font-heading);
   text-transform: none;
@@ -192,6 +188,9 @@
   min-width: 0;
   max-width: none;
   scrollbar-width: thin;
+}
+.design-canvas:where(:has(.design-artwork-layer :is(img, svg), .studio-image-layer, .card-interior-art)) .design-text-layer {
+  background: radial-gradient(ellipse, var(--design-paper) 40%, transparent 85%);
 }
 .design-font-sans .design-text-layer {
   font-family: var(--font-body);

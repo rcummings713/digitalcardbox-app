@@ -254,12 +254,49 @@ export function DesignCanvas({
     drag.current = null;
     setMoving(null);
   }
-  const [showTypingHint, setShowTypingHint] = useState(false);
+  const [typingHint, setTypingHint] = useState<"touch" | "mouse">();
   const hintSeen = useRef(false);
+  const hint = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const canvas = frame.current;
+    const prompt = hint.current;
+    if (!editing || !typingHint || !canvas || !prompt) return;
+
+    function positionHint(canvas: HTMLElement, prompt: HTMLElement) {
+      const card = canvas.getBoundingClientRect();
+      const inset = parseFloat(getComputedStyle(prompt).paddingBlockStart);
+      const height = prompt.getBoundingClientRect().height;
+      const layers = [...canvas.querySelectorAll(".design-text-layer")]
+        .map(layer => layer.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
+      let top = inset;
+      const gaps: { from: number; to: number }[] = [];
+      for (const layer of layers) {
+        const edge = layer.top - card.top - inset;
+        if (edge - top >= height) gaps.push({ from: top, to: edge });
+        top = Math.max(top, layer.bottom - card.top + inset);
+      }
+      const bottom = card.height - inset;
+      if (bottom - top >= height) gaps.push({ from: top, to: bottom });
+
+      const active = input.current?.getBoundingClientRect();
+      const topFirst = active && active.top + active.height / 2 > card.top + card.height / 2;
+      const gap = topFirst ? gaps[0] : gaps.at(-1);
+      prompt.style.visibility = gap ? "visible" : "hidden";
+      if (gap) prompt.style.insetBlockStart = `${topFirst ? gap.from : gap.to - height}px`;
+    }
+
+    positionHint(canvas, prompt);
+    const observer = new ResizeObserver(() => positionHint(canvas, prompt));
+    observer.observe(canvas);
+    const timer = window.setTimeout(() => setTypingHint(undefined), 4000);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, [editing?.id, typingHint]);
   function beginEdit(block: DesignBlock, point?: { element: HTMLElement; x: number; y: number }) {
     if (!onText || block.locked) return;
     typing.current = false;
-    const phone = window.matchMedia("(max-width: 767px)").matches;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const phone = touch || window.matchMedia("(max-width: 767px)").matches;
     const hintKey = "dcb:typing-hint-seen";
     let showHint = !phone || !hintSeen.current;
     if (phone) {
@@ -271,7 +308,7 @@ export function DesignCanvas({
       }
       hintSeen.current = true;
     }
-    setShowTypingHint(showHint);
+    setTypingHint(showHint ? (touch ? "touch" : "mouse") : undefined);
     let start = block.text.length;
     if (point) {
       const caret = document.caretPositionFromPoint?.(point.x, point.y);
@@ -428,6 +465,7 @@ export function DesignCanvas({
               value={editing.text}
               onChange={event => {
                 const text = event.target.value;
+                setTypingHint(undefined);
                 setEditing({ ...editing, text });
                 const field = event.currentTarget;
                 const canvasHeight = frame.current?.clientHeight || 0;
@@ -589,10 +627,11 @@ export function DesignCanvas({
             <span aria-hidden="true">↘</span>
           </button>
         )}
+        {editing && typingHint && <p ref={hint} className="canvas-typing-hint" role="status">
+          {typingHint === "touch" ? "Tap outside the text to finish."
+            : "Click outside the text to finish. Escape cancels. Control or Command plus Enter finishes."}
+        </p>}
       </div>
-      {editing && showTypingHint && <p className="small canvas-typing-hint" role="status">
-        Tap outside the text to finish. Escape cancels. Control or Command plus Enter finishes.
-      </p>}
       {overflowing && isEditable && <p className="design-fit-status" role="status">Text doesn’t fit.</p>}
       {hasMotion && !still && !isEditable && !face && (
         <div className="design-motion-controls">
@@ -663,6 +702,7 @@ export function DesignEditor({
   recipient?: string;
 }) {
   const { configuration } = useStore();
+  const savedTime = draftStatus?.startsWith("Saved · ") ? draftStatus.slice("Saved · ".length) : undefined;
   const folded = useMemo(() => source.kind === "card" ? foldCard(source) : null, [source]);
   const value = folded || source;
   const latest = useRef(value);
@@ -829,7 +869,12 @@ export function DesignEditor({
             <span aria-hidden="true">‹</span><span className="editor-back-label"> All templates</span>
           </button>}
           <strong>{template?.name || "Blank"}</strong>
-          {draftStatus && <small role="status">{draftStatus}</small>}
+          {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? `Saved at ${savedTime}` : undefined}>
+            {savedTime ? <>
+              <span aria-hidden="true">Saved<span className="editor-save-time"> · {savedTime}</span></span>
+              <span className="editor-save-announcement">Saved at {savedTime}</span>
+            </> : draftStatus}
+          </small>}
         </div>
         <div className="editor-toolbar-actions">
           <button

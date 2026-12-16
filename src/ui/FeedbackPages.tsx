@@ -160,7 +160,7 @@ export function FeedbackPage() {
         <p id="feedback-count" className="small">
           {message.length}/2,000 characters · Shared privately with our team.
         </p>
-        <details className="feedback-contact">
+        <details className="feedback-contact" data-accordion>
           <summary>
             Let us follow up <span className="optional">optional</span>
           </summary>

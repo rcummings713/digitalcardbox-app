@@ -410,18 +410,18 @@ export function Contact() {
               Support
               <br />
               <a href="mailto:support@digitalcardbox.com">
-                support@digitalcardbox.com
+                support@<wbr />digitalcardbox.com
               </a>
             </p>
             <p>
               General information
               <br />
               <a href="mailto:info@digitalcardbox.com">
-                info@digitalcardbox.com
+                info@<wbr />digitalcardbox.com
               </a>
             </p>
           </div>
-          <details>
+          <details data-accordion>
             <summary>Looking for an event or a gift?</summary>
             <p>
               Use the private link or QR from your host. For a gift question,
