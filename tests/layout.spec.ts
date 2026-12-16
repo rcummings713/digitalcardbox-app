@@ -10,6 +10,7 @@ test("public layout respects card preview and field limits", async ({ page }) =>
   ]) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     expect(await sizeReport(page), path).toEqual([]);
     const { width } = page.viewportSize()!;
     const spacing = await spacingReport(page, "body");

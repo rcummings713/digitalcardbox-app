@@ -217,7 +217,7 @@
 .direct-intro { text-align: start; margin-inline: 0; }
 .direct-stepper { justify-content: flex-start; flex-wrap: wrap; }
 .direct-review-verify input, .direct-panel .direct-inline input { --field-max: 24rem; }
-.direct-panel p { max-inline-size: 65ch; }
+.direct-panel p { max-inline-size: var(--body-measure, min(65ch, 36em)); }
 @media (min-width: 768px), (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
   .direct-stage-grid {
     grid-template-columns: minmax(0, 1fr) auto;
