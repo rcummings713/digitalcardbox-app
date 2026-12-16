@@ -398,7 +398,10 @@ export function DesignCanvas({
                 setEditing({ ...editing, text });
                 const field = event.currentTarget;
                 const canvasHeight = frame.current?.clientHeight || 0;
-                const height = canvasHeight ? Math.min(70, 97 - block.y, Math.max(block.height, Math.ceil((field.scrollHeight + 2) / canvasHeight * 100))) : block.height;
+                const overflow = field.scrollHeight > field.clientHeight + 1;
+                const height = overflow && canvasHeight
+                  ? Math.min(70, 97 - block.y, Math.ceil((field.scrollHeight + 2) / canvasHeight * 100))
+                  : block.height;
                 onText?.(block.id, text, height, typing.current ? "continue" : "start");
                 typing.current = true;
               }}

@@ -53,6 +53,11 @@ test.describe("Round 12 card editor journey", () => {
       const field = editor.locator(".design-inline-input");
       await expect(field).toBeFocused();
       expect(await field.evaluate((input: HTMLTextAreaElement) => input.selectionStart)).toBe(7);
+      const shortHeight = (await field.boundingBox())!.height;
+      await field.press("ArrowRight");
+      await field.press("Space");
+      expect((await field.boundingBox())!.height).toBe(shortHeight);
+      await field.fill("A front cover worth keeping");
       await field.press("Control+Enter");
 
       for (const panel of ["Front", "Inside left", "Inside right", "Back"]) {
@@ -96,6 +101,14 @@ test.describe("Round 12 card editor journey", () => {
       await editor.locator(".design-inline-input").fill("Make a wish.");
       await editor.locator(".design-inline-input").press("Control+Enter");
       await expect(editor.locator(".design-canvas")).toContainText("Make a wish.");
+      await editor.getByRole("button", { name: "Edit Printed sentiment", exact: true }).click();
+      const sentiment = editor.locator(".design-inline-input");
+      const originalHeight = (await sentiment.boundingBox())!.height;
+      await sentiment.fill("One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight\nNine\nTen");
+      await expect.poll(async () => (await sentiment.boundingBox())!.height).toBeGreaterThan(originalHeight);
+      await sentiment.press("Escape");
+      await expect(editor.locator(".design-canvas")).toContainText("Make a wish.");
+
     });
   }
 });
