@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { overlappingCardText, sizeReport, spacingReport, tileCornerReport } from "./helpers/layout-checks";
 
 test.use({ video: "on" });
 
@@ -62,10 +63,18 @@ test.describe("Round 14 card editor journey", () => {
 
       for (const panel of ["Front", "Inside left", "Inside right", "Back"]) {
         await panels.getByRole("button", { name: panel, exact: true }).click();
+        await expect(canvas.locator(".is-selected")).toHaveCount(0);
+        expect(await overlappingCardText(page, ".editor-stage"), panel).toEqual([]);
         for (const tool of ["Text", "Styles", "Add", "Animate", "Decor", "Layers"]) {
           await tools.getByRole("button", { name: tool, exact: true }).click();
           await expect(editor.getByRole("button", { name: "Done", exact: true })).toBeVisible();
           await expect(canvas).toBeInViewport({ ratio: .98 });
+          if (panel === "Front") {
+            const spacing = await spacingReport(page, ".design-editor");
+            expect(spacing.gaps, tool).toEqual([]);
+            expect(spacing.sidewaysScroll, tool).toBe(false);
+            expect(await sizeReport(page), tool).toEqual([]);
+          }
           if (width === 390) {
             const pageTabs = (await panels.boundingBox())!;
             const sheet = (await editor.locator(".editor-inspector").boundingBox())!;
@@ -114,6 +123,22 @@ test.describe("Round 14 card editor journey", () => {
       await expect(editor.locator(".design-canvas")).toContainText("Make a wish.");
 
     });
+  }
+});
+
+test("the send gallery keeps its favorite controls clear of the card designs", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+  await page.goto("/send");
+  const more = page.getByRole("button", { name: /^Show \d+ more$/ });
+  await expect(more).toBeVisible();
+  while (await more.count()) await more.click();
+  await expect(page.locator(".template-tile")).toHaveCount(71);
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".template-name-pill:visible")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    expect(await tileCornerReport(page), `${width}×${height}`).toEqual([]);
   }
 });
 

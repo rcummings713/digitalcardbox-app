@@ -50,7 +50,8 @@ export function TemplateGallery({
   const favorites = useTemplateFavorites();
   const [popover, setPopover] = useState<Facet>();
   const [announcement, setAnnouncement] = useState("");
-  const controls = useRef<HTMLDivElement>(null);
+  const quickRow = useRef<HTMLDivElement>(null);
+  const popoverPanel = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const filterId = useId();
@@ -128,6 +129,7 @@ export function TemplateGallery({
     ["Holidays", occasions.filter(occasion => holidayNames.has(occasion))],
   ] as const;
   const quick = [...new Set([featured?.name, ...quickOccasions])].filter((name): name is string => !!name && occasions.includes(name));
+  const quickNames = quick.join("|");
   const recipientOptions = recipients.filter(name =>
     options.some(option => option.recipients.includes(name)));
   const facetVisibleCount = (facet: Facet) => {
@@ -145,7 +147,7 @@ export function TemplateGallery({
     };
     const onOutside = (event: PointerEvent) => {
       const trigger = returnFocus.current;
-      const panel = controls.current?.querySelector(".gallery-popover");
+      const panel = popoverPanel.current;
       if (event.target instanceof Node && !trigger?.contains(event.target) && !panel?.contains(event.target) &&
           !(event.target instanceof Element && event.target.closest("[data-facet-trigger]"))) setPopover(undefined);
     };
@@ -156,6 +158,53 @@ export function TemplateGallery({
       document.removeEventListener("pointerdown", onOutside);
     };
   }, [popover]);
+
+  useLayoutEffect(() => {
+    const panel = popoverPanel.current;
+    const bar = returnFocus.current?.closest(".gallery-filter-bar");
+    if (!popover || !panel || !bar || !panel.getClientRects().length) return;
+
+    const viewportPadding = 16;
+    const header = document.querySelector(".site-header");
+    const headerStyle = header && getComputedStyle(header);
+    const pinnedHeader = headerStyle?.position === "fixed" || headerStyle?.position === "sticky";
+    const headerBottom = pinnedHeader && header
+      ? header.getBoundingClientRect().height + (parseFloat(headerStyle.top) || 0)
+      : 0;
+    const barTop = bar.getBoundingClientRect().top;
+    if (pinnedHeader) {
+      const spaceForPanel = window.innerHeight - viewportPadding - headerBottom
+        - (panel.getBoundingClientRect().top - barTop);
+      panel.style.setProperty("--gallery-popover-available", `${Math.max(0, spaceForPanel)}px`);
+    }
+    const overflow = panel.getBoundingClientRect().bottom - (window.innerHeight - viewportPadding);
+    const distance = Math.min(overflow, barTop - headerBottom);
+    if (distance > 0) {
+      window.scrollBy({
+        top: Math.ceil(distance),
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }
+  }, [popover]);
+
+  useLayoutEffect(() => {
+    const row = quickRow.current;
+    if (!row) return;
+    const updateOverflow = () => {
+      if (row.scrollLeft + row.clientWidth < row.scrollWidth - 1) row.dataset.overflow = "end";
+      else delete row.dataset.overflow;
+    };
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(row);
+    // Chip widths can change after fonts load while the row itself stays the same width.
+    for (const chip of row.children) observer.observe(chip);
+    row.addEventListener("scroll", updateOverflow, { passive: true });
+    updateOverflow();
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", updateOverflow);
+    };
+  }, [card, quickNames]);
 
   useEffect(() => {
     const timer = setTimeout(() => saveGallery({ ...filters, query }), 250);
@@ -235,7 +284,7 @@ export function TemplateGallery({
     </div>;
   }
 
-  const favoritesButton = () => <button type="button" className="secondary gallery-favorites-toggle"
+  const favoritesButton = () => (favoriteCount > 0 || filters.favorites) && <button type="button" className="secondary gallery-favorites-toggle"
     aria-pressed={filters.favorites} onClick={() => setFilter({ favorites: !filters.favorites })}>
     <span aria-hidden="true" className="gallery-favorites-heart">♥</span>
     <span>Favorites {favoriteCount}</span>
@@ -256,7 +305,7 @@ export function TemplateGallery({
           <option value="">All occasions</option>{occasions.map(name => <option key={name}>{name}</option>)}
         </select>
       </div> : <>
-        <div className="gallery-filter-controls" ref={controls}>
+        <div className="gallery-filter-controls">
           <div className="gallery-filter-bar">
             {facets.filter(facet => facet !== "recipients" || facetVisibleCount("recipients") >= 2).map(facet => <div className="gallery-facet" key={facet}>
               <button type="button" className="secondary" data-facet-trigger aria-expanded={popover === facet} aria-controls={popover === facet ? filterId + facet : undefined}
@@ -264,7 +313,7 @@ export function TemplateGallery({
                   returnFocus.current = event.currentTarget;
                   setPopover(popover === facet ? undefined : facet);
                 }}>{facetNames[facet]}{filters[facet].length > 0 && ` (${filters[facet].length})`} <span aria-hidden="true">▾</span></button>
-              {popover === facet && <div id={filterId + facet} className="gallery-popover" data-facet={facet} role="region" aria-label={facetNames[facet] + " filters"}>
+              {popover === facet && <div id={filterId + facet} className="gallery-popover" data-facet={facet} role="region" aria-label={facetNames[facet] + " filters"} ref={popoverPanel}>
                 <div className="gallery-facet-heading"><strong>{facetNames[facet]}</strong><button type="button" className="text-link"
                   disabled={!filters[facet].length} onClick={() => setFilter({ [facet]: [] })}>Clear</button></div>
                 {facetOptions(facet, false)}
@@ -277,7 +326,7 @@ export function TemplateGallery({
               onClick={event => { returnFocus.current = event.currentTarget; sheet.current?.showModal(); }}>
               Filters{filterCount > 0 && ` (${filterCount})`}
             </button>
-            <div className="audit-filters gallery-quick" role="group" aria-label="Quick occasions">
+            <div className="audit-filters gallery-quick" role="group" aria-label="Quick occasions" ref={quickRow}>
               {quick.map(name => <button type="button" key={name} aria-pressed={filters.occasions.includes(name)}
                 onClick={() => toggle("occasions", name)}>
                 {name}{featured?.name === name && ` · ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(featured.day)}`}

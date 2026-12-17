@@ -1,5 +1,58 @@
 import type { Page } from "@playwright/test";
 
+export function tileCornerReport(page: Page) {
+  return page.locator(".template-tile").evaluateAll(tiles => {
+    const issues: string[] = [];
+    const inset = innerWidth < 600 ? 6 : 8;
+    const diameter = innerWidth < 400 ? 24 : innerWidth < 600 ? 28 : 32;
+    const iconSize = innerWidth < 400 ? 14 : innerWidth < 600 ? 16 : 18;
+    const intersects = (a: DOMRect, b: DOMRect, clearance = 0) =>
+      a.right + clearance > b.left && a.left - clearance < b.right &&
+      a.bottom + clearance > b.top && a.top - clearance < b.bottom;
+
+    for (const [index, tile] of tiles.entries()) {
+      const choice = tile.querySelector(".template-choice")!;
+      const name = choice.getAttribute("aria-label");
+      const card = tile.querySelector(".design-canvas")!;
+      const heart = tile.querySelector(".template-favorite")!.getBoundingClientRect();
+      const circleElement = tile.querySelector("[data-heart-circle]")!;
+      const circle = circleElement.getBoundingClientRect();
+      const cover = card.getBoundingClientRect();
+      const icon = circleElement.querySelector("svg")!.getBoundingClientRect();
+      if ([cover.right - circle.right, cover.bottom - circle.bottom].some(value => Math.abs(value - inset) > 0.5) ||
+          circle.width !== diameter || circle.height !== diameter) issues.push(`${name}: heart circle inset or diameter`);
+      if (icon.width !== iconSize || icon.height !== iconSize ||
+          Math.abs(icon.x + icon.width / 2 - circle.x - circle.width / 2) > 1 ||
+          Math.abs(icon.y + icon.height / 2 - circle.y - circle.height / 2) > 1) {
+        issues.push(`${name}: heart icon ${icon.width}×${icon.height} at ${icon.x - circle.x}, ${icon.y - circle.y}`);
+      }
+      if (heart.width < 44 || heart.height < 44 ||
+          tiles.some((neighbor, otherIndex) => index !== otherIndex && intersects(heart, neighbor.getBoundingClientRect()))) {
+        issues.push(`${name}: heart tap target`);
+      }
+
+      for (const layer of card.querySelectorAll(".design-text-layer, [data-layer-id], .lettering-accent")) {
+        const range = document.createRange();
+        range.selectNodeContents(layer);
+        const text = layer.textContent?.trim();
+        const rects = text ? [...range.getClientRects()] : [layer.getBoundingClientRect()];
+        if (rects.some(rect => rect.width > 0 && rect.height > 0 && intersects(circle, rect, 4))) {
+          issues.push(`${name}: heart too close to ${text || layer.getAttribute("class")}`);
+        }
+      }
+      for (const label of tile.querySelectorAll("*")) {
+        if (card.contains(label) || label.children.length || !label.textContent?.trim() ||
+            label.closest(".sr-only")) continue;
+        const style = getComputedStyle(label);
+        if (label.getBoundingClientRect().width > 0 && style.visibility === "visible" && Number(style.opacity) > 0) {
+          issues.push(`${name}: visible tile caption`);
+        }
+      }
+    }
+    return issues;
+  });
+}
+
 export function overlappingCardText(page: Page, scope = "body") {
   return page.locator(scope).evaluate(root => [...root.querySelectorAll(".design-canvas")].flatMap(canvas => {
     if (canvas.getBoundingClientRect().width < 40) return [];

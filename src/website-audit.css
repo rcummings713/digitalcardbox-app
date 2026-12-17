@@ -1022,24 +1022,29 @@ html { background-color: #fff; }
   }
 }
 .template-gallery .template-tile .template-favorite {
+  --heart-target: 44px;
+  --heart-circle: 32px;
+  --heart-icon: 18px;
+  --heart-inset: var(--space-2);
+  --heart-offset: calc(var(--heart-inset) - (var(--heart-target) - var(--heart-circle)) / 2);
   position: absolute;
-  inset-inline-end: 8px;
-  inset-block-end: 8px;
+  inset-inline-end: var(--heart-offset);
+  inset-block-end: var(--heart-offset);
   z-index: 4;
   display: inline-grid;
   place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  min-inline-size: 44px;
-  min-block-size: 44px;
+  inline-size: var(--heart-target);
+  block-size: var(--heart-target);
+  min-inline-size: var(--heart-target);
+  min-block-size: var(--heart-target);
   padding: 0;
   line-height: 1;
   border: 0;
   background: transparent;
 }
 .template-favorite [data-heart-circle] {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: var(--heart-circle, 32px);
+  block-size: var(--heart-circle, 32px);
   border-radius: 50%;
   background: #fffffff0;
   border: 1px solid #231b1724;
@@ -1048,11 +1053,15 @@ html { background-color: #fff; }
   place-items: center;
   transition: transform .12s ease;
 }
-.template-favorite [data-heart-circle] svg { inline-size: 18px; block-size: 18px; }
+.template-gallery .template-tile .template-favorite > [data-heart-circle] { padding: 0; }
+.template-favorite [data-heart-circle] svg {
+  display: block;
+  inline-size: var(--heart-icon, 18px);
+  block-size: var(--heart-icon, 18px);
+}
 .template-favorite[aria-pressed="true"] [data-heart-circle] { color: var(--favorite); }
 .template-favorite[data-pop="true"] [data-heart-circle] { animation: favorite-pop .16s ease-out; }
 @media (hover: hover) and (pointer: fine) {
-  .template-gallery .template-tile .template-favorite:hover [data-heart-circle] { transform: scale(1.08); }
   .template-gallery .template-tile .template-favorite:hover path { stroke: var(--favorite); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1089,8 +1098,8 @@ html { background-color: #fff; }
   scrollbar-width: none;
   min-inline-size: 0;
   padding: 2px 2px var(--space-1);
-  mask-image: linear-gradient(90deg, #000 84%, transparent);
 }
+.gallery-quick[data-overflow="end"] { mask-image: linear-gradient(90deg, #000 84%, transparent); }
 .gallery-quick::-webkit-scrollbar { display: none; }
 .gallery-quick > button { flex: 0 0 auto; white-space: nowrap; }
 .gallery-facet { position: relative; }
@@ -1111,7 +1120,8 @@ html { background-color: #fff; }
 .gallery-mobile-trigger.secondary { display: none; }
 .gallery-popover {
   position: absolute; z-index: 8; inset-block-start: calc(100% + var(--space-2)); inset-inline-start: 0;
-  inline-size: max-content; min-inline-size: 13rem; max-inline-size: 34rem; max-block-size: min(62vh, 34rem);
+  inline-size: max-content; min-inline-size: 13rem; max-inline-size: 34rem;
+  max-block-size: min(70vh, 40rem, var(--gallery-popover-available, 100vh));
   overflow: auto; padding: var(--space-3); border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); box-shadow: var(--shadow-card);
 }
@@ -1168,10 +1178,20 @@ label.gallery-check {
   .gallery-occasion-groups { grid-template-columns: minmax(0, 1fr); }
   .gallery-sheet-footer > button { inline-size: 100%; }
   .template-browser .template-gallery { row-gap: var(--space-4); }
-  .template-gallery .template-tile .template-favorite { inset-inline-end: 6px; inset-block-end: 6px; }
-  .template-favorite [data-heart-circle] { inline-size: 28px; block-size: 28px; }
-  .template-favorite [data-heart-circle] svg { inline-size: 16px; block-size: 16px; }
   label.gallery-check { min-block-size: 44px; }
+}
+@media (width < 600px) {
+  .template-gallery .template-tile .template-favorite {
+    --heart-inset: 6px;
+    --heart-circle: 28px;
+    --heart-icon: 16px;
+  }
+}
+@media (width < 400px) {
+  .template-gallery .template-tile .template-favorite {
+    --heart-circle: 24px;
+    --heart-icon: 14px;
+  }
 }
 
 .template-browser > h2 { margin-block-end: var(--space-2); font-size: clamp(24px, 3vw, 32px); line-height: 1.05; }

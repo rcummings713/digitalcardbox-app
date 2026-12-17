@@ -316,6 +316,56 @@ test("a gallery return restores expanded results and focuses the opened card", a
   await expect(page.getByRole("button", { name: label!, exact: true })).toBeInViewport();
 });
 
+test("gallery chips fade only while more are offscreen and favorites appear after a save", async ({ page, browser, baseURL }) => {
+  await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards");
+  const quick = page.getByRole("group", { name: "Quick occasions" });
+  const favorites = page.getByRole("button", { name: /^Favorites \d+$/ });
+  await expect(favorites).toHaveCount(0);
+  for (const [width, height] of [[1440, 900], [768, 1024]]) {
+    await page.setViewportSize({ width, height });
+    await expect(quick).toHaveCSS("mask-image", "none");
+  }
+  await page.locator(".template-favorite").first().click();
+  await expect(favorites).toHaveText("♥Favorites 1");
+  await favorites.click();
+  await page.locator(".template-favorite").first().click();
+  await expect(favorites).toHaveText("♥Favorites 0");
+  await expect(favorites).toHaveAttribute("aria-pressed", "true");
+  await favorites.click();
+  await expect(favorites).toHaveCount(0);
+
+  const phone = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+  try {
+    const mobile = await phone.newPage();
+    await mobile.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+    await mobile.goto("/cards");
+    const mobileQuick = mobile.getByRole("group", { name: "Quick occasions" });
+    await expect(mobileQuick).toHaveAttribute("data-overflow", "end");
+    await mobileQuick.evaluate(row => { row.scrollLeft = row.scrollWidth; });
+    await expect(mobileQuick).toHaveCSS("mask-image", "none");
+    const filterButton = mobile.getByRole("button", { name: /^Filters/ });
+    const sheet = mobile.getByRole("dialog", { name: "Filter templates" });
+    const mobileFavorites = sheet.getByRole("button", { name: /^Favorites \d+$/ });
+    await filterButton.click();
+    await expect(mobileFavorites).toHaveCount(0);
+    await mobile.keyboard.press("Escape");
+    await mobile.locator(".template-favorite").first().tap();
+    await expect(mobile.locator(".template-name-pill:visible")).toHaveCount(0);
+    await filterButton.click();
+    await expect(mobileFavorites).toHaveText("♥Favorites 1");
+    await mobileFavorites.click();
+    await mobile.keyboard.press("Escape");
+    await mobile.locator(".template-favorite").first().tap();
+    await filterButton.click();
+    await expect(mobileFavorites).toHaveAttribute("aria-pressed", "true");
+    await expect(mobileFavorites).toHaveText("♥Favorites 0");
+  } finally {
+    await phone.close();
+  }
+});
+
 test("card facets combine in the URL and recover from an empty result", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));

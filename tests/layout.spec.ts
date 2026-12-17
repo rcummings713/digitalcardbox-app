@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { overlappingCardText, sizeReport, spacingReport } from "./helpers/layout-checks";
+import { overlappingCardText, sizeReport, spacingReport, tileCornerReport } from "./helpers/layout-checks";
 
 test("public layout respects card preview and field limits", async ({ page }) => {
   for (const path of [
@@ -95,7 +95,7 @@ test("the public FAQ, contact and legal controls meet the audited spacing and si
   }
 });
 
-test("gallery facets and tile overlays fit phone, tablet and desktop widths", async ({ page }) => {
+test("gallery facets fit phone, tablet and desktop widths", async ({ page }) => {
   const { width } = page.viewportSize()!;
   test.skip(![320, 390, 768, 1440].includes(width));
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
@@ -105,35 +105,6 @@ test("gallery facets and tile overlays fit phone, tablet and desktop widths", as
   const heading = await gallery.getByRole("heading", { name: "Templates" }).boundingBox();
   const tile = await gallery.locator(".template-gallery").boundingBox();
   expect(tile!.y - heading!.y).toBeLessThanOrEqual(width < 768 ? 200 : 240);
-  const invalidTiles = await gallery.locator(".template-tile").evaluateAll(tiles => tiles.filter(item => {
-    const cover = item.querySelector(".design-canvas")!.getBoundingClientRect();
-    const heart = item.querySelector(".template-favorite")!.getBoundingClientRect();
-    const circle = item.querySelector<HTMLElement>(".template-favorite [data-heart-circle]")!.getBoundingClientRect();
-    const outside =
-      circle.left < cover.left ||
-      circle.right > cover.right ||
-      circle.top < cover.top ||
-      circle.bottom > cover.bottom;
-    const visibleOutside = [...item.querySelectorAll<HTMLElement>("*")]
-      .some(element => {
-        if (!element.textContent?.trim() || element.children.length) return false;
-        const style = getComputedStyle(element);
-        if (style.visibility === "hidden" || parseFloat(style.opacity || "1") <= 0) return false;
-        const rect = element.getBoundingClientRect();
-        return rect.bottom > cover.bottom + 0.5;
-      });
-    return outside || heart.height < 44 || heart.width < 44 || visibleOutside;
-  }).map(item => item.textContent));
-  expect(invalidTiles).toEqual([]);
-  if (width === 1440) {
-    const first = gallery.locator(".template-tile").first();
-    await first.locator(".template-choice").hover();
-    await page.waitForTimeout(350);
-    await expect(first.locator(".template-name-pill")).toBeVisible();
-  }
-  if (width === 390) {
-    await expect(gallery.locator(".template-name-pill:visible")).toHaveCount(0);
-  }
   if (width < 768) {
     const trigger = gallery.getByRole("button", { name: /^Filters/ });
     await trigger.click();
@@ -153,6 +124,67 @@ test("gallery facets and tile overlays fit phone, tablet and desktop widths", as
       expect(report).toEqual({ gaps: [], clipped: [], smallText: [], smallTargets: [], sidewaysScroll: false, strayBorders: [] });
       expect(await sizeReport(page)).toEqual([]);
       await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+    }
+  }
+});
+
+test("every gallery heart clears the card lettering and the other tiles", async ({ page }) => {
+  test.skip(![320, 390, 430, 768, 1440].includes(page.viewportSize()!.width));
+  await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+  await page.goto("/cards");
+  const more = page.getByRole("button", { name: /^Show \d+ more$/ });
+  await expect(more).toBeVisible();
+  while (await more.count()) await more.click();
+  await expect(page.locator(".template-tile")).toHaveCount(71);
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".template-name-pill:visible")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await tileCornerReport(page)).toEqual([]);
+
+  if (page.viewportSize()!.width === 1440) {
+    for (const choice of (await page.locator(".template-choice").all()).slice(0, 3)) {
+      await choice.hover();
+      await expect(page.locator(".template-name-pill:visible")).toHaveCount(1);
+      const pill = await choice.locator(".template-name-pill").boundingBox();
+      const heart = await choice.locator("..").locator("[data-heart-circle]").boundingBox();
+      expect(pill!.x + pill!.width).toBeLessThan(heart!.x);
+    }
+    await page.mouse.move(0, 0);
+    const first = page.locator(".template-choice").first();
+    await page.getByRole("button", { name: "Create blank", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await expect(first).toBeFocused();
+    await expect(first.locator(".template-name-pill")).toBeVisible();
+  }
+});
+
+test("each gallery popover fits from the top, middle and bottom of the viewport", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  test.skip(![768, 1024, 1440].includes(width));
+  await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+  await page.goto("/cards");
+  const header = page.locator(".site-header");
+  const gallery = page.getByRole("region", { name: "Choose a template" });
+  for (const name of ["Occasion", "For", "Tone"]) {
+    const trigger = gallery.getByRole("button", { name, exact: true });
+    const panel = gallery.getByRole("region", { name: name + " filters" });
+    for (const position of [20, Math.round(height / 2), height - 60]) {
+      await trigger.evaluate((button, y) => window.scrollBy({
+        top: button.getBoundingClientRect().top - y,
+        behavior: "instant",
+      }), position);
+      await trigger.click();
+      await expect.poll(async () => {
+        const [menu, bar, siteHeader] = await Promise.all([panel.boundingBox(), trigger.boundingBox(), header.boundingBox()]);
+        return !!menu && !!bar && !!siteHeader && menu.y + menu.height <= height - 15.5 &&
+          bar.y >= Math.max(0, siteHeader.y + siteHeader.height) - 0.5 && menu.y > bar.y + bar.height;
+      }, { message: `${name} menu opened from y=${position}` }).toBe(true);
+      if (width === 1440 && name === "Occasion") {
+        expect(await panel.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(80);
+      }
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
       await expect(trigger).toBeFocused();
     }
   }
