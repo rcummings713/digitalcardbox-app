@@ -1,6 +1,15 @@
 import type { DesignBlock, DesignKind } from "./contracts.ts";
 import type { StudioComposition } from "../media/studio-collection.ts";
 
+export const studioCardHeadingPositions: Record<string, Pick<DesignBlock, "x" | "y" | "width" | "height">> = {
+  "studio-porcelain-v1": { x: 15, y: 64, width: 70, height: 19 },
+  "studio-pearl-v1": { x: 20, y: 58, width: 58, height: 19 },
+  "studio-black-tie-v1": { x: 16, y: 60, width: 68, height: 19 },
+  "studio-ribbon-v1": { x: 14, y: 36, width: 72, height: 21 },
+  "studio-citrus-v1": { x: 18, y: 41, width: 64, height: 20 },
+  "studio-rosewater-v1": { x: 19, y: 52, width: 62, height: 21 },
+};
+
 /** Editable typography, kept separate from all decorative artwork. */
 export function studioTextBlocks(
   kind: DesignKind,

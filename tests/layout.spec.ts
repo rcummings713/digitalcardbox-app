@@ -6,7 +6,9 @@ test("public layout respects card preview and field limits", async ({ page }) =>
     "/", "/how-it-works", "/pricing", "/for-guests", "/workspace", "/about", "/contact",
     "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box",
     "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
-    "/send?template=studio-black-tie-v1",
+    "/send?template=studio-black-tie-v1", "/send?template=card-xm-04-v1",
+    "/cards?template=studio-black-tie-v1", "/bridal-shower-card-box", "/baby-shower-cards",
+    "/graduation-cards", "/milestone-birthday-cards", "/retirement-cards", "/sympathy-cards",
   ]) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
@@ -29,7 +31,7 @@ test("public layout respects card preview and field limits", async ({ page }) =>
       expect.soft(await overlappingCardText(page, "main"), path).toEqual([]);
     }
     if (path === "/sample-card-box") {
-      for (const view of ["Card Vault", "Keepsake book"]) {
+      for (const view of ["Card Vault", "Keepsake"]) {
         await page.getByRole("button", { name: view, exact: true }).click();
         expect(await sizeReport(page), view).toEqual([]);
       }

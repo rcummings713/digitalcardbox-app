@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { textLimits } from "../modules/limits";
+import { FieldLimit } from "./FieldLimit";
 import type { FormEvent } from "react";
 import { AccountBilling } from "./AccountBilling";
 import { initialStore } from "./model";
@@ -27,6 +29,7 @@ function Icon({ name }: { name: keyof typeof paths }) {
 function Profile() {
   const { data, actions, mode, notify, busy, account } = useStore();
   const original = data.profile.name === "My workspace" ? "" : data.profile.name;
+  const [profileName, setProfileName] = useState(original);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = new FormData(event.currentTarget);
@@ -38,7 +41,9 @@ function Profile() {
   return <form className="panel account-card" onSubmit={save}>
     <h2>Profile</h2>
     <label htmlFor="profile-name">Name</label>
-    <input id="profile-name" name="name" defaultValue={original} maxLength={80} required />
+    <input id="profile-name" name="name" value={profileName} onChange={event => setProfileName(event.target.value)}
+      maxLength={textLimits.accountName} required aria-describedby="profile-name-limit" />
+    <FieldLimit id="profile-name-limit" value={profileName} limit={textLimits.accountName} />
     <label htmlFor="profile-email">Email</label>
     <input id="profile-email" name="email" defaultValue={account?.email || data.profile.email}
       type="email" readOnly={mode === "server"} />

@@ -1,12 +1,11 @@
 import { designContinuation } from "../modules/design/contracts";
-import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Card, Heading, Link, Notice, go, copy, QR } from "./shared";
 import { ConnectedStart } from "./AuthPages";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
-import { AuditHome, GiftFaq, PriceRows } from "./AuditMarketing";
+import { AuditHome, CardExamples, GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
 
 export const Home = AuditHome;
@@ -202,7 +201,7 @@ export function Informational({ page }: { page: string }) {
         <section className="keepsake-examples">
           <button type="button" className="secondary" aria-expanded={examplesOpen}
             onClick={() => setExamplesOpen(!examplesOpen)}>Explore card examples</button>
-          {examplesOpen && <div className="example-pair"><CardCarousel /><HomeComparison /></div>}
+          {examplesOpen && <><CardExamples /><HomeComparison /></>}
         </section>
       </>
     );

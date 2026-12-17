@@ -31,7 +31,7 @@ function locationKey() {
 }
 function Shell() {
   const [route, setRoute] = useState(locationKey);
-  const { message, storageError, notify, mode, account, ready, configuration } = useStore();
+  const { message, storageError, clearError, syncState, retrySync, notify, mode, account, ready, configuration } = useStore();
   const main = useRef<HTMLElement>(null);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const previousRoute = useRef(route);
@@ -41,10 +41,15 @@ function Shell() {
     return () => window.clearTimeout(timer);
   }, [message, notify]);
   useEffect(() => {
-    const change = () => { mobileMenu.current?.close(); setRoute(locationKey()); };
+    const change = () => {
+      mobileMenu.current?.close();
+      const next = locationKey();
+      if (next !== route) clearError();
+      setRoute(next);
+    };
     window.addEventListener("popstate", change);
     return () => window.removeEventListener("popstate", change);
-  }, []);
+  }, [route, clearError]);
   const path = route.split("?")[0].replace(/\/$/, "") || "/";
   const parts = path.split("/").filter(Boolean);
   const guest = parts[0] === "g" || parts[0] === "card";
@@ -247,7 +252,16 @@ function Shell() {
           )}
         </header>
       )}
+      {parts[0] === "card" && (
+        <header className="recipient-brand-bar">
+          <Link to="/" className="wordmark" aria-label="TheDigitalCardBox home"><Logo compact /></Link>
+        </header>
+      )}
       <main id="main-content" ref={main} tabIndex={-1}>
+        <div className="workspace-sync-status" role="status">
+          {syncState === "retrying" && <>Reconnecting… <button type="button" className="text-link" onClick={retrySync}>Retry</button></>}
+          {syncState === "offline" && "You're offline. Changes will sync when you're back online."}
+        </div>
         {storageError && (
           <p className="notice" role="alert">
             {storageError}

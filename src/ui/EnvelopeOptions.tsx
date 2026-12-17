@@ -1,26 +1,32 @@
 import { envelopeRecipientLimit, envelopeLiners, envelopeSeals, envelopeStamps } from "../modules/design/folded-card";
 import type { Envelope, PanelElement } from "../modules/design/folded-card";
+import { useId } from "react";
 import { ElementArtwork } from "./ElementArtwork";
+import { FieldLimit } from "./FieldLimit";
 
 const names: Record<string, string> = { wax: "Wax seal", none: "None", midnight: "Midnight stars", silver: "Blue and silver", gold: "Gold" };
 const nameOf = (value: string) => names[value] || value[0].toUpperCase() + value.slice(1);
 
-export function EnvelopeOptions({ value, recipient, colors, onChange }: {
+export function EnvelopeOptions({ tool, value, recipient, colors, onChange }: {
+  tool: string;
   value: Envelope;
   recipient?: string;
   colors: { paper: string; accent: string };
   onChange: (patch: Partial<Envelope>) => void;
 }) {
+  const addressId = useId();
   return <div className="envelope-options">
-    <label>To
-      <input type="text" maxLength={envelopeRecipientLimit} placeholder="Recipient’s name"
+    {tool === "To" && <div>
+      <label htmlFor={addressId}>To</label>
+      <input id={addressId} type="text" maxLength={envelopeRecipientLimit} placeholder="Recipient’s name" aria-describedby={addressId + "-limit"}
         value={value.to ?? recipient ?? ""} onChange={event => onChange({ to: event.target.value })} />
-    </label>
+      <FieldLimit id={addressId + "-limit"} value={value.to ?? recipient ?? ""} limit={envelopeRecipientLimit} />
+    </div>}
     {([
       ["color", "Envelope color", colors.paper],
       ["backdrop", "Backdrop color", colors.paper],
       ["sealColor", "Seal color", colors.accent],
-    ] as const).map(([key, label, fallback]) => (
+    ] as const).filter(([key]) => tool === (key === "sealColor" ? "Seal" : "Colors")).map(([key, label, fallback]) => (
       <fieldset key={key}>
         <legend>{label}</legend>
         <div className="envelope-swatches">
@@ -30,8 +36,8 @@ export function EnvelopeOptions({ value, recipient, colors, onChange }: {
               <span aria-hidden="true" style={{ background: hex }} />
             </button>
           ))}
-          <label>Custom<input type="color" aria-label={"Custom " + label.toLowerCase()} value={value[key] || fallback}
-            onChange={event => onChange({ [key]: event.target.value })} /></label>
+          <input type="color" aria-label={"Custom " + label.toLowerCase()} title={"Custom " + label.toLowerCase()}
+            value={value[key] || fallback} onChange={event => onChange({ [key]: event.target.value })} />
         </div>
       </fieldset>
     ))}
@@ -39,7 +45,7 @@ export function EnvelopeOptions({ value, recipient, colors, onChange }: {
       ["liner", "Liner", envelopeLiners],
       ["seal", "Seal", envelopeSeals],
       ["stamp", "Stamp", envelopeStamps],
-    ] as const).map(([key, label, choices]) => (
+    ] as const).filter(([, label]) => label === tool).map(([key, label, choices]) => (
       <fieldset key={key}>
         <legend>{label}</legend>
         <div className="envelope-option-grid">
@@ -53,7 +59,7 @@ export function EnvelopeOptions({ value, recipient, colors, onChange }: {
         </div>
       </fieldset>
     ))}
-    <label className="check"><input type="checkbox" checked={!!value.postmark}
-      onChange={event => onChange({ postmark: event.target.checked })} /> Postmark</label>
+    {tool === "Stamp" && <label className="check"><input type="checkbox" checked={!!value.postmark}
+      onChange={event => onChange({ postmark: event.target.checked })} /> Postmark</label>}
   </div>;
 }

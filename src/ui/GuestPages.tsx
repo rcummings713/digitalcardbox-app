@@ -1,5 +1,6 @@
+import { textLimits } from "../modules/limits";
+import { FieldLimit } from "./FieldLimit";
 import { findCardConcept } from "../modules/media/card-concepts";
-import { envelopeRecipientLimit } from "../modules/design/folded-card";
 import { isHumorTemplate } from "../modules/media/studio-collection";
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
@@ -1140,7 +1141,7 @@ function GuestJourney({
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
             <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} sender={draft.name} recipient={(event.hosts || event.title).slice(0, envelopeRecipientLimit)}
+            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur sender={draft.name} recipient={event.hosts || event.title}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}
@@ -1149,8 +1150,10 @@ function GuestJourney({
                 update({ design, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
               }} />
             <label htmlFor="guest-name">Your name</label>
-            <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}
+            <input id="guest-name" required maxLength={textLimits.sender} autoComplete="name" value={draft.name}
+              aria-describedby="guest-name-limit"
               onChange={(e) => update({ name: e.target.value })} />
+            <FieldLimit id="guest-name-limit" value={draft.name} limit={textLimits.sender} />
             {mode !== "server" && (
               <><label htmlFor="guest-photo">Photo (optional)</label>
                 <input type="file" id="guest-photo" accept="image/jpeg,image/png,image/webp"
@@ -1425,25 +1428,25 @@ function GuestJourney({
               <input
                 id="sender-name"
                 required
-                maxLength={80}
+                maxLength={textLimits.sender}
+                aria-describedby="guest-sender-name-limit"
                 autoComplete="name"
                 value={draft.name}
                 onChange={(e) => update({ name: e.target.value })}
               />
+              <FieldLimit id="guest-sender-name-limit" value={draft.name} limit={textLimits.sender} />
               <label htmlFor="note">Your note</label>
               <textarea
                 id="note"
                 required
                 rows={7}
-                maxLength={3000}
+                maxLength={textLimits.message}
                 value={draft.note}
                 onChange={(e) => update({ note: e.target.value })}
                 placeholder="Start with a memory. End with a little love."
                 aria-describedby="note-count"
               />
-              <p id="note-count" className="small">
-                {draft.note.length}/3,000 characters
-              </p>
+              <FieldLimit id="note-count" value={draft.note} limit={textLimits.message} />
               {data.flags.assistance && (
                 <>
                   <button
@@ -1458,7 +1461,7 @@ function GuestJourney({
                   {suggestions && (
                     <WritingAssist
                       hosts={event.hosts}
-                      onChoose={(text) => update({ note: text.slice(0, 3000) })}
+                      onChoose={(text) => update({ note: text.slice(0, textLimits.message) })}
                     />
                   )}
                 </>

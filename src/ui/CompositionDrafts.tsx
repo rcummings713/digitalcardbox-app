@@ -1,3 +1,4 @@
+import { textLimits } from "../modules/limits";
 import { useEffect, useRef, useState } from "react";
 import { templates } from "../modules/media/catalog";
 import { validateDesign, type DesignDocument } from "../modules/design/contracts";
@@ -325,7 +326,7 @@ export function DraftsRow({ library, onResume }: {
           <time dateTime={new Date(row.savedAt).toISOString()}>{friendlyDate(row.savedAt)}</time>
         </div>
         {renaming === row.id ? <div className="draft-rename">
-          <label>Draft name<input value={name} maxLength={80} onChange={event => setName(event.target.value)} /></label>
+          <label>Draft name<input value={name} maxLength={textLimits.designName} onChange={event => setName(event.target.value)} /></label>
           <button type="button" className="secondary" onClick={() => {library.rename(row, name.trim()); setRenaming(undefined);}}>Save name</button>
           <button type="button" className="text-link" onClick={() => setRenaming(undefined)}>Cancel</button>
         </div> : <details className="draft-actions">

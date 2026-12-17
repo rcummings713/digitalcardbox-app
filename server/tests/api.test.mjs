@@ -305,10 +305,10 @@ test("drafts, pauses, event windows, feature controls and input validation canno
     (
       await f.guest.call(path + "/cards", "POST", {
         ...card(),
-        note: "x".repeat(5001),
+        note: "x".repeat(601),
       })
     ).status,
-    422,
+    400,
   );
   assert.equal(
     (

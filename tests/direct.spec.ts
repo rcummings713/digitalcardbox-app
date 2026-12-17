@@ -49,9 +49,6 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/send");
-  await page
-    .getByRole("button", { name: "Continue", exact: true })
-    .waitFor();
   await expect(
     page.getByRole("link", { name: "Create an account", exact: true }),
   ).toHaveCount(0);
@@ -240,7 +237,8 @@ test("Details and Review show only the cover and keep the complete preview avail
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await editor.getByRole("button", { name: "Envelope", exact: true }).click();
-  await editor.getByLabel("To", { exact: true }).fill("Sam");
+  await editor.getByRole("button", { name: "To", exact: true }).click();
+  await editor.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
   await editor.getByRole("button", { name: "Inside right", exact: true }).click();
   await editor.locator('[data-layer-id="message"]').click();
   await editor.locator(".design-inline-input").fill("This belongs inside.");

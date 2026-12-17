@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { aiOptions, searchGifs } from "../src/modules/media/catalog.ts";
 import { fail, keys, text, windowFor, dayInZone } from "./domain/events.mjs";
+import { textLimits } from "../src/modules/limits.ts";
 import { hash, secret } from "./domain/identity.mjs";
 
 export const AI_POLICY = Object.freeze({
@@ -422,7 +423,7 @@ export class MediaService {
       fail(403, "Refresh the feedback form before submitting.", "csrf_failed");
     const value = {
       requestKey: text(input.requestKey, "submission reference", 100),
-      message: text(input.message, "feedback", 2000),
+      message: text(input.message, "feedback", textLimits.feedback),
       email: text(input.email ?? "", "email address", 254, false),
       category: input.category,
       rating: input.rating,

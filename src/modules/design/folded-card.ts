@@ -1,3 +1,4 @@
+import { textLimits } from "../limits.ts";
 import { isHumorTemplate } from "../media/studio-collection.ts";
 import type { DesignBlock, DesignDocument, DesignMotion, LayerPlacement } from "./contracts.ts";
 
@@ -12,7 +13,22 @@ export const elementStyles = [
   "seal", "ribbon", "stamp", "confetti", "flowers", "celebration", "tea",
   "heart", "gift", "cupcake", "sparkler", "daisy", "clover", "sunglasses", "crescent",
 ] as const;
-export const pageTextures = ["plain", "cotton", "linen", "deckled", "gradient", "stripes", "gingham"] as const;
+export const paperFinishes = {
+  aged: { label: "Aged", color: "#f1dfb8" },
+  "burnt-edge": { label: "Burnt edge", color: "#eed8ac" },
+  notebook: { label: "Notebook", color: "#fffdf8" },
+  kraft: { label: "Kraft", color: "#c99e74" },
+  watercolor: { label: "Watercolor", color: "#f6efea" },
+  vellum: { label: "Vellum", color: "#f5efe4" },
+} as const;
+export type PaperFinish = keyof typeof paperFinishes;
+export const pageTextures = [
+  "plain", "cotton", "linen", "deckled", "gradient", "stripes", "gingham",
+  "aged", "burnt-edge", "notebook", "kraft", "watercolor", "vellum",
+] as const;
+export function paperFinish(texture: string | undefined) {
+  return texture && Object.hasOwn(paperFinishes, texture) ? paperFinishes[texture as PaperFinish] : undefined;
+}
 export type PanelElement = Omit<LayerPlacement, "panel"> & {
   id: string;
   style: (typeof elementStyles)[number];
@@ -34,7 +50,7 @@ export type CardPanel = {
 export const envelopeLiners = ["plain", "stripes", "botanical", "gingham", "confetti", "christmas", "midnight", "silver", "gold"] as const;
 export const envelopeSeals = ["wax", "stamp", "ribbon", "none"] as const;
 export const envelopeStamps = ["stamp", "botanical", "stars", "rings", "balloons", "snowflake", "heart", "none"] as const;
-export const envelopeRecipientLimit = 40;
+export const envelopeRecipientLimit = textLimits.recipient;
 export type Envelope = {
   to?: string;
   color?: string;
@@ -152,7 +168,7 @@ export function validatePanels(pages: unknown, envelope: unknown) {
   if (!object(pages) || Object.keys(pages).length !== panelNames.length || !object(envelope) ||
       !Object.keys(envelope).every(key => ["color", "liner", "seal", "stamp", "sealColor", "backdrop", "postmark", "to"].includes(key)) ||
       (envelope.to !== undefined && (typeof envelope.to !== "string" ||
-        envelope.to.length > envelopeRecipientLimit || /[\u0000-\u001f\u007f]/.test(envelope.to))) ||
+        envelope.to.length > 40 || /[\u0000-\u001f\u007f]/.test(envelope.to))) ||
       ["color", "sealColor", "backdrop"].some(key => envelope[key] !== undefined && !color(envelope[key])) ||
       !envelopeLiners.includes(envelope.liner as Envelope["liner"]) ||
       !envelopeSeals.includes(envelope.seal as Envelope["seal"]) ||

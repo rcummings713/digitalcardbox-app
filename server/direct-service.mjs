@@ -5,7 +5,8 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { secret, hash } from "./domain/identity.mjs";
-import { fail, keys, text } from "./domain/events.mjs";
+import { checkCardText, checkTextLimit, fail, keys, text } from "./domain/events.mjs";
+import { textLimits } from "../src/modules/limits.ts";
 import { consume } from "./media-service.mjs";
 import {
   validateDesign,
@@ -405,6 +406,9 @@ export class DirectService {
           fail(409, "This reference belongs to a different card.");
         return this.view(old);
       }
+      checkTextLimit(v.sender.name, "your name", textLimits.sender);
+      checkTextLimit(v.recipient.name, "the recipient name", textLimits.recipient);
+      checkCardText(v.design);
       this.quota("cards:sender:" + s.phone_hash, 20);
       this.quota("cards:all", 200);
       const id = randomUUID(),

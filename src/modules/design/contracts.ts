@@ -7,7 +7,7 @@ export { fontChoices } from "./fonts.ts";
 import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
 import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
-import { studioTextBlocks } from "./studio-presets.ts";
+import { studioCardHeadingPositions, studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
 import type { PremiumEdition } from "../cards/premium.ts";
 import { templates, findGif } from "../media/catalog.ts";
@@ -606,6 +606,7 @@ function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, v
         ...(lettering ? letteringCover(front, lettering) : [{
           id: "heading", label: "Cover greeting", text: front, panel: "front" as const, x: 9, y: illustrated ? 18 : 12,
           width: 82, height: 30, size: coverSize, align: "center" as const, font: "serif" as const, bold: !!concept,
+          ...(!legacyCard ? studioCardHeadingPositions[template] : undefined),
         }]),
         { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
           width: 80, height: 24, size: printedSentimentSize(payoff), align: "center", font: "serif" },

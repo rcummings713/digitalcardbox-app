@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { validateDesign } from "../src/modules/design/contracts.ts";
-import { fail, keys, text, windowFor } from "./domain/events.mjs";
+import { checkTextLimit, fail, keys, text, windowFor } from "./domain/events.mjs";
+import { textLimits } from "../src/modules/limits.ts";
 import { hash } from "./domain/identity.mjs";
 import { SmsProvider } from "./sms-provider.mjs";
 
@@ -113,6 +114,7 @@ export class InvitationService {
         if (!row) fail(404, "Design not found.");
         if (row.kind !== input.kind || row.revision !== input.revision)
           fail(409, "Reload this design before saving.", "stale_revision");
+        checkTextLimit(name, "the design name", textLimits.designName, row.name);
         this.repo.run(
           "UPDATE invitation_designs SET name=?,design_json=?,revision=revision+1,updated_at=? WHERE id=? AND event_id=?",
           name,
@@ -123,6 +125,7 @@ export class InvitationService {
         );
         return { id: row.id };
       }
+      checkTextLimit(name, "the design name", textLimits.designName);
       if (
         this.repo.one(
           "SELECT count(*) n FROM invitation_designs WHERE event_id=?",

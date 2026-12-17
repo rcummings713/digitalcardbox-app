@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { cardTemplates } from "../src/modules/media/catalog";
+import { cardCategory } from "../src/modules/media/card-occasions";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-13T16:00:00Z"));
@@ -212,12 +214,96 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   expect((await page.locator("header.site-header").boundingBox())?.height).toBeLessThanOrEqual(64);
   await page.getByRole("button", { name: "Card Vault", exact: true }).click();
   await expect(page.locator(".audit-sample-grid article")).toHaveCount(12);
-  await page.getByRole("button", { name: "Keepsake book", exact: true }).click();
+  await page.getByRole("button", { name: "Keepsake", exact: true }).click();
   await expect(page.locator(".audit-book-editorial")).toBeVisible();
-  await page.getByRole("button", { name: "Collage", exact: true }).click();
-  await expect(page.locator(".audit-book-collage article")).toHaveCount(4);
+  await expect(page.getByRole("group", { name: "Book layout" })).toHaveCount(0);
   await expect(page.getByText("$79", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("the home envelope opens the shared viewer and focus returns to the sealed tile", async ({ page }) => {
+  await page.goto("/");
+  const envelope = page.getByRole("button", { name: "Open sample envelope for Maya & Alex" });
+  await expect(envelope).toContainText("For Maya & Alex");
+  await envelope.click();
+  const viewer = page.getByRole("dialog", { name: "Sample card" });
+  await expect(viewer.locator("[data-phase=opening]").first()).toBeVisible();
+  await expect(viewer.locator(".card-viewer-layout")).toHaveAttribute("data-phase", "pages");
+  await viewer.getByRole("button", { name: /Back, page/ }).click();
+  await expect(viewer.getByRole("link", { name: "TheDigitalCardBox home" })).toHaveAttribute("href", "/");
+  await page.keyboard.press("Escape");
+  await expect(envelope).toBeFocused();
+  await expect(envelope).toContainText("Tap to open");
+});
+
+test("all six paper finishes use the same shared textures in the editor and preview", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByRole("button", { name: "Styles", exact: true }).click();
+  const paper = editor.getByRole("group", { name: "Paper", exact: true });
+  const canvas = editor.locator(".design-canvas[data-card-face=front]");
+  for (const [label, value] of [
+    ["Aged", "aged"], ["Burnt edge", "burnt-edge"], ["Notebook", "notebook"], ["Kraft", "kraft"],
+    ["Watercolor", "watercolor"], ["Vellum", "vellum"],
+  ]) {
+    await paper.getByRole("button", { name: label, exact: true }).click();
+    await expect(canvas).toHaveAttribute("data-finish", value);
+    await editor.getByRole("button", { name: "Preview as recipient" }).click();
+    const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+    await viewer.getByRole("button", { name: /Tap to open/ }).click();
+    const face = viewer.locator(".design-canvas[data-card-face=front]");
+    await expect(face).toHaveAttribute("data-finish", value);
+    const background = await canvas.locator(".panel-decor").evaluate(node => getComputedStyle(node).backgroundImage);
+    expect(background).not.toBe("none");
+    await expect(face.locator(".panel-decor")).toHaveCSS("background-image", background);
+    await viewer.getByRole("button", { name: "Close" }).click();
+  }
+  await page.reload();
+  await expect(editor.locator(".design-canvas[data-card-face=front]")).toHaveAttribute("data-finish", "vellum");
+});
+
+test("the sample pop-up has two layers and respects reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/sample-card-box");
+  await page.getByRole("button", { name: "Card Vault", exact: true }).click();
+  await page.getByRole("button", { name: "Open card from Jordan", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "From Jordan" });
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
+  const layers = viewer.locator(".card-popup");
+  await expect(layers).toHaveAttribute("data-open", "true");
+  await expect(layers.locator("img")).toHaveCount(2);
+  for (const layer of await layers.locator("img").all()) {
+    await expect(layer).toHaveCSS("transition-duration", "0s");
+    await expect(layer).toHaveCSS("opacity", "1");
+  }
+  await viewer.getByRole("button", { name: /^Back, page/ }).click();
+  await expect(layers).toHaveAttribute("data-open", "false");
+});
+
+test("occasion galleries use relevant templates and keep their editor links", async ({ page }) => {
+  const occasions = [
+    ["/wedding-card-box", ["Wedding"]], ["/bridal-shower-card-box", ["Bridal shower"]],
+    ["/baby-shower-cards", ["Baby shower"]], ["/graduation-cards", ["Graduation"]],
+    ["/birthday-cards", ["Birthday"]], ["/milestone-birthday-cards", ["Sweet 16", "Quinceañera"]],
+    ["/sympathy-cards", ["Remembrance"]], ["/retirement-cards", ["Retirement"]],
+  ] as const;
+  for (const [path, expected] of occasions) {
+    await page.goto(path);
+    const ids = cardTemplates.filter(template => expected.some(category => cardCategory(template.category) === cardCategory(category)))
+      .map(template => template.id);
+    const tiles = page.locator(".audit-sample-grid article a");
+    await expect(tiles, path).toHaveCount(Math.min(6, ids.length));
+    if (ids.length < 4) await expect(page.getByText("More designs are on the way.")).toBeVisible();
+    for (const tile of await tiles.all()) {
+      const href = await tile.getAttribute("href");
+      const id = new URL(href!, page.url()).searchParams.get("template");
+      expect(ids, path).toContain(id);
+    }
+  }
+  await page.locator(".audit-sample-grid article a").first().click();
+  await expect(page.getByRole("region", { name: "Personalize your design" })).toBeVisible();
 });
 
 for (const width of [390, 1440]) {
@@ -393,21 +479,17 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await expect(gallery.getByText("2 Christmas designs", { exact: true })).toBeVisible();
 });
 
-test("an oversized finished edit warns only after shrinking to the fallback size", async ({ page }) => {
+test("an oversized message stays editable without rendering past its page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cards?template=card-bd-08-v1");
   await page.getByRole("navigation", { name: "Card panels" }).getByRole("button", { name: "Inside right", exact: true }).click();
   const layer = page.locator(".editor-stage button[data-layer-id=message]");
   await layer.click();
   const message = page.getByRole("textbox", { name: "Your message", exact: true });
-  await message.fill("Too much writing for one card. ".repeat(165));
+  await message.fill("Happy birthday!");
+  await message.fill("W\n".repeat(300));
+  await expect(page.getByText("This page is full", { exact: true })).toBeVisible();
+  await expect(message).toHaveValue("Happy birthday!");
   await message.press("Control+Enter");
-  await expect(page.getByText("Text doesn’t fit.")).toBeVisible();
-  await expect(layer).toHaveAttribute("data-overflow", "");
-  const fit = await layer.evaluate(element => {
-    const defaultSize = Number((element as HTMLElement).style.fontSize.match(/([\d.]+)cqw/)![1]);
-    const coverWidth = element.closest(".design-canvas")!.getBoundingClientRect().width;
-    return { actual: parseFloat(getComputedStyle(element).fontSize), floor: .52 * defaultSize * coverWidth / 100 };
-  });
-  expect(fit.actual).toBeCloseTo(fit.floor, 1);
+  await expect(layer).toHaveText("Happy birthday!");
 });

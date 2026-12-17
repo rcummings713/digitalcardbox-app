@@ -1,7 +1,10 @@
+import type { PopUpLayer } from "./OpenEffect";
 import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
+import { findCardConcept } from "../modules/media/card-concepts";
+import { cardCategory } from "../modules/media/card-occasions";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
 import { HomeComparison } from "./HomeComparison";
@@ -20,7 +23,7 @@ const questions = [
   ["Is my card box private?", "Your card box is never listed in a public directory. Share your link with the people you want to invite."],
   ["Can I use it without a QR code?", "Yes. The private link opens the same card box as the QR code."],
   ["How long can guests send cards?", "Dated card boxes accept cards through 90 days after the event. Wedding gifts can stay open for up to 12 months when enabled."],
-  ["What is a keepsake book?", "It’s a digital album of cards their senders agreed to include. Choose Editorial or Collage."],
+  ["What is a keepsake book?", "It gathers eligible guest cards into one keepsake to read, download and print."],
   ["Can I print the cards?", "You can print a downloaded keepsake book from your browser."],
 ] as const;
 
@@ -35,11 +38,11 @@ export const occasionLinks = [
     "Collect the words your guests write between the ceremony and the last dance. Put a QR sign by the guest book and share the same link with friends who can’t attend.",
     "Can I use the QR code at the reception?", "Yes. Print a sign for the welcome table, place settings or guest book.",
     "Can guests leave a wedding gift later?", "You can keep enabled wedding gift services open for up to 12 months."],
-  ["Bridal shower", "/bridal-shower-card-box", "bridal-shower", "Bridal shower", "Wedding", "Cards for a bridal shower",
+  ["Bridal shower", "/bridal-shower-card-box", "bridal-shower", "Bridal shower", "Bridal shower", "Cards for a bridal shower",
     "Invite guests to share advice, favorite stories and good wishes for the bride. She can come back to their words long after the shower.",
     "Can a friend organize the card box?", "Yes. The organizer can create the box and manage who receives the private link.",
     "How do I share it with guests?", "Add the private link to a free invitation or put a QR sign beside the favors."],
-  ["Baby shower", "/baby-shower-cards", "baby-shower", "Baby shower", "Baby", "Baby shower cards and wishes",
+  ["Baby shower", "/baby-shower-cards", "baby-shower", "Baby shower", "Baby shower", "Baby shower cards and wishes",
     "Give friends and family a place to welcome the baby, share encouragement and write notes the family can read together later.",
     "Can family send notes from out of town?", "Yes. They can write a card from the private link on their phone.",
     "Can I open a box before we’ve chosen a name?", "Yes. Give the card box a title such as Welcome, baby and personalize the design when you’re ready."],
@@ -51,14 +54,14 @@ export const occasionLinks = [
     "Collect stories, jokes and birthday wishes in one place. For a single birthday greeting, send a Personal Card by text.",
     "Can the card box be a surprise?", "Yes. Share the private link with guests and save the cards for the reveal.",
     "Can I send just one card?", "Yes. Send a $2.99 Personal Card without opening a card box."],
-  ["Sweet 16 & quinceañera", "/milestone-birthday-cards", "milestone", "Sweet 16", "Birthday", "Sweet 16 and quinceañera cards",
+  ["Sweet 16 & quinceañera", "/milestone-birthday-cards", "milestone", "Sweet 16", "Sweet 16", "Sweet 16 and quinceañera cards",
     "Save messages from the people who have watched them grow. Share the link with family, friends and guests who are celebrating from far away.",
     "Can I set up a quinceañera card box?", "Yes. Choose Quinceañera from More occasions and customize the title and design.",
     "Can guests write in Spanish?", "Yes. Guests write their own messages and can use the language they prefer."],
-  ["Retirement", "/retirement-cards", "retirement", "Retirement", "Everyday", "Retirement cards and farewell wishes",
+  ["Retirement", "/retirement-cards", "retirement", "Retirement", "Retirement", "Retirement cards and farewell wishes",
     "Gather thank-yous, favorite memories and good wishes for what comes next. Share the private box with former colleagues and the people at the farewell.",
     "Can a team collect cards together?", "Yes. One organizer can share the same private link with colleagues.",
-    "Can senders choose whether their card goes in the book?", "Yes. Each sender chooses whether their card can appear in the keepsake book."],
+    "Who chooses the cards for the keepsake?", "You choose which eligible guest cards to include."],
   ["Celebration of life", "/sympathy-cards", "remembrance", "Wake / Celebration of Life", "Remembrance", "Sympathy cards and memorial card boxes",
     "Give family and friends a quiet place to share a memory or a few words of comfort. Keep their notes together to revisit whenever you’re ready.",
     "Can we collect memories without enabling gifts?", "Yes. Leave gift services off and guests will see the card option.",
@@ -138,10 +141,12 @@ function HeroMedia() {
       <div className="audit-hero-card" aria-hidden="true" inert>
         <DesignCanvas face="front" value={createDesign("card", "Wedding", "studio-rosewater-v1")} />
       </div>
-      {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop
+      {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop poster="/images/wedding-walkthrough.webp"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        aria-label="A guest scans the welcome sign to open a wedding card box">
+        aria-label="TheDigitalCardBox walkthrough">
+        <source src="/images/wedding-walkthrough.webm" type="video/webm" />
         <source src="/images/wedding-walkthrough.mp4" type="video/mp4" />
+        <track kind="captions" src="/images/wedding-walkthrough.vtt" srcLang="en" label="English" />
       </video>}
       <button className="secondary audit-video-toggle" type="button" onClick={toggle}>
         {playing ? "Pause walkthrough" : "Play walkthrough"}
@@ -188,9 +193,9 @@ export function AuditHome() {
       </Section>
       <Section>
         <h2>Open a card</h2>
-        <div className="audit-product-split">
-          <DesignCanvas face="front" value={sampleDesign(0)} />
-          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed label="Open the sample card" />
+        <div className="audit-home-envelope">
+          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed envelopeTile openFromTile
+            label="Open sample envelope for Maya & Alex" toolbarTitle="Sample card" />
         </div>
       </Section>
       <Section className="audit-desktop">
@@ -203,7 +208,7 @@ export function AuditHome() {
       </Section>
       <Section className="audit-desktop">
         <h2>Read them again in your Card Vault.</h2>
-        <p>Bring the cards guests chose to share into an Editorial or Collage keepsake book. Albums are $15, $30 or $79 based on your card count.</p>
+        <p>Choose cards for your keepsake. The one-time price is $15, $30 or $79 based on your card count.</p>
         <SampleCards />
         <Link to="/sample-card-box" className="secondary">Explore the sample vault</Link>
       </Section>
@@ -252,16 +257,42 @@ const sampleTemplates = ["studio-rosewater-v1", "studio-porcelain-v1", "studio-r
 function sampleDesign(index: number) {
   const [name, note] = sampleMessages[index]!;
   const design = cardDesignWithNote(createDesign("card", "Wedding", sampleTemplates[index % sampleTemplates.length]), note);
-  const images = index === 0 ? [{ id: "sample-photo", source: "flowers" as const, alt: "Wedding flowers", x: 60, y: 7, width: 28, height: 24, fit: "cover" as const }] : undefined;
-  return { ...design, images, blocks: design.blocks.map(block => block.id === "signature" ? { ...block, text: name } : block) };
+  return { ...design, blocks: design.blocks.map(block => block.id === "signature" ? { ...block, text: name } : block) };
 }
+
+const samplePopUp: readonly PopUpLayer[] = [
+  { src: "/templates/inside/rosewater-peony.svg", depth: .22, anchor: "fold" },
+  { src: "/templates/inside/rosewater-peony.svg", depth: .48, anchor: "base" },
+];
 
 function SampleCards({ count = 3, canOpen = false }: { count?: number; canOpen?: boolean }) {
   return <div className="audit-sample-grid">{sampleMessages.slice(0, count).map(([name], index) =>
-    <article key={name}><DesignCanvas face="front" value={sampleDesign(index)} /><h3>From {name}</h3>
-      {canOpen && <CardViewer design={sampleDesign(index)} sender={name} recipient="Maya & Alex" label={`Open card from ${name}`} sealed />}
+    <article key={name}>
+      {canOpen ? <CardViewer design={sampleDesign(index)} sender={name} recipient="Maya & Alex" sealed
+        label={`Open card from ${name}`} toolbarTitle={`From ${name}`} popup={index === 0 ? samplePopUp : undefined}
+        tile={<DesignCanvas face="front" value={sampleDesign(index)} still />} />
+        : <DesignCanvas face="front" value={sampleDesign(index)} still />}
+      <h3>From {name}</h3>
     </article>
   )}</div>;
+}
+
+export function CardExamples() {
+  const examples = [
+    ["Wedding", "studio-rosewater-v1"],
+    ["New baby", "studio-little-meadow-v1"],
+    ["Graduation", "studio-laurel-v1"],
+    ["Birthday", "studio-cherry-v1"],
+  ] as const;
+  return <div className="audit-sample-grid audit-example-grid" aria-label="Card examples">
+    {examples.map(([occasion, template]) => {
+      const design = createDesign("card", occasion, template);
+      return <article key={template}>
+        <CardViewer design={design} sealed openFromTile label={`Open ${occasion.toLowerCase()} card example`} toolbarTitle={`${occasion} card`}
+          tile={<DesignCanvas face="front" value={design} still />} />
+      </article>;
+    })}
+  </div>;
 }
 
 function KeepsakeTiers() {
@@ -276,40 +307,34 @@ function SampleFold({ index }: { index: number }) {
   const [sender, note] = sampleMessages[index]!;
   const design = sampleDesign(index);
   return <article className="audit-sample-fold">
-    <DesignCanvas face="front" value={design} />
+    <CardViewer design={design} sender={sender} recipient="Maya & Alex" label={`Open card from ${sender}`} toolbarTitle={`From ${sender}`}
+      tile={<DesignCanvas face="front" value={design} still />} sealed />
     <div className="audit-sample-fold-inside">
       <DesignCanvas face="insideRight" value={design} noteOverride={note} sender={sender} />
       <p>From {sender}</p>
-      <CardViewer design={design} sender={sender} recipient="Maya & Alex" label={`Open card from ${sender}`} sealed />
     </div>
   </article>;
 }
 
 export function SampleCardBox() {
   const [view, setView] = useState("Guest view");
-  const [layout, setLayout] = useState("Editorial");
   return (
     <section className="audit-section audit-reading audit-sample">
       <p className="eyebrow">Sample card box</p>
       <h1>Maya &amp; Alex</h1><p>June 12, 2027</p>
       <div className="audit-filters" role="group" aria-label="Sample view">
-        {["Guest view", "Card Vault", "Keepsake book"].map(item =>
+        {["Guest view", "Card Vault", "Keepsake"].map(item =>
           <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>{item}</button>
         )}
       </div>
       {view === "Card Vault" ? <>
         <h2>12 cards</h2>
         <SampleCards count={12} canOpen />
-      </> : view === "Keepsake book" ? <>
+      </> : view === "Keepsake" ? <>
         <h2>Maya &amp; Alex’s keepsake book</h2>
-        <div className="audit-filters" role="group" aria-label="Book layout">
-          {["Editorial", "Collage"].map(item =>
-            <button key={item} type="button" aria-pressed={layout === item} onClick={() => setLayout(item)}>{item}</button>
-          )}
-        </div>
-        {layout === "Editorial" ? <div className="audit-book-editorial">
+        <div className="audit-book-editorial">
           <SampleFold index={0} />
-        </div> : <div className="audit-book-collage">{[0, 1, 2, 3].map(index => <SampleFold key={index} index={index} />)}</div>}
+        </div>
         <h3>One-time keepsake price</h3>
         <KeepsakeTiers />
       </> : <>
@@ -327,9 +352,11 @@ export function OccasionPage({ path }: { path: string }) {
   const occasion = occasionLinks.find(([, to]) => to === path);
   if (!occasion) return null;
   const [title, , image, eventType, category, heading, intro, question, answer, secondaryQuestion, secondaryAnswer] = occasion;
-  const cards = cardTemplates.filter(card => card.category === category && !("archived" in card));
-  const supportingCards = cardTemplates.filter(card => card.category === "Everyday" && card.id !== "blank");
-  const designs = [...cards, ...supportingCards].slice(0, 6);
+  const filter = cardCategory(category);
+  const names = path === "/milestone-birthday-cards" ? [filter, "Quinceañera"] : [filter];
+  const namesOccasion = (id: string) => Number(findCardConcept(id)?.front.toLowerCase().includes(filter.toLowerCase()) ?? false);
+  const cards = cardTemplates.filter(card => card.id !== "blank" && names.includes(cardCategory(card.category)))
+    .sort((left, right) => namesOccasion(right.id) - namesOccasion(left.id));
   return (
     <div className="audit-reading audit-occasion-page">
       <section className="audit-hero">
@@ -343,10 +370,13 @@ export function OccasionPage({ path }: { path: string }) {
         <img src={`/images/occasion-${image}.webp`} alt="" width="435" height="435" fetchPriority="high" />
       </section>
       <Section><h2>{title} designs</h2>
-        <div className="audit-sample-grid">{designs.map(card => (
-          <article key={card.id} aria-label={card.name}><DesignCanvas face="front" value={createDesign("card", eventType, card.id)} /></article>
+        <div className="audit-sample-grid">{cards.slice(0, 6).map(card => (
+          <article key={card.id}><Link className="occasion-design-tile" aria-label={card.name} to={`/cards?template=${encodeURIComponent(card.id)}`}>
+            <DesignCanvas face="front" value={createDesign("card", card.category, card.id)} still />
+          </Link></article>
         ))}</div>
-        <Link to={`/cards?category=${encodeURIComponent(category)}`}>Browse more card designs</Link>
+        {cards.length < 4 && <p>More designs are on the way.</p>}
+        {cards.length > 0 && <Link to={`/cards?occasion=${encodeURIComponent(filter)}`}>See all {cards.length} {filter.toLowerCase()} designs</Link>}
       </Section>
       <Section className="audit-faq"><h2>Frequently asked questions</h2>
         <details><summary>{question}</summary><p>{answer}</p></details>

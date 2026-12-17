@@ -1,6 +1,65 @@
 import { test, expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
+test("sample card tiles open a body-level viewer whose artwork fills the face", async ({ page }) => {
+  await page.goto("/sample-card-box");
+  await page.getByRole("button", { name: "Card Vault", exact: true }).click();
+  const tile = page.getByRole("button", { name: "Open card from Jordan", exact: true });
+  await expect(tile.locator(".design-canvas")).toBeVisible();
+  await tile.focus();
+  await tile.press("Enter");
+  const viewer = page.getByRole("dialog", { name: "From Jordan" });
+  await expect(page.locator("body > .card-viewer[open]")).toHaveCount(1);
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  const front = viewer.getByRole("article", { name: "Front", exact: true });
+  await expect(front).toBeVisible();
+  const sizeDelta = await front.evaluate(face => {
+    const outer = face.getBoundingClientRect();
+    const canvas = face.querySelector(".design-canvas")!.getBoundingClientRect();
+    return [Math.abs(outer.width - canvas.width), Math.abs(outer.height - canvas.height)];
+  });
+  expect(Math.max(...sizeDelta)).toBeLessThanOrEqual(2);
+  await page.keyboard.press("Escape");
+  await expect(tile).toBeFocused();
+});
+
+test("envelope page keeps the studio geometry and fits the recipient's full name", async ({ page }) => {
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const strip = editor.getByRole("navigation", { name: "Card panels" });
+  const rail = editor.getByRole("navigation", { name: "Design tools" });
+  const boxes = () => Promise.all([strip.boundingBox(), rail.boundingBox(), editor.locator(".editor-toolbar").boundingBox(), editor.locator(".editor-stage").boundingBox()]);
+  const front = await boxes();
+  for (const name of ["Back", "Envelope", "Front"]) {
+    await strip.getByRole("button", { name, exact: true }).click();
+    const after = await boxes();
+    for (let index = 0; index < after.length; index++) {
+      for (const dimension of ["x", "y", "width", "height"] as const)
+        expect(Math.abs(after[index]![dimension] - front[index]![dimension]), `${name} ${index} ${dimension}`).toBeLessThanOrEqual(1);
+    }
+  }
+  await strip.getByRole("button", { name: "Envelope", exact: true }).click();
+  await expect(rail.getByRole("button")).toHaveCount(5);
+  await rail.getByRole("button", { name: "To", exact: true }).click();
+  const input = editor.getByRole("textbox", { name: "To", exact: true });
+  await expect(input).toHaveAttribute("maxlength", "32");
+  for (const name of ["Mia", "Tom Johnson", "Grandma & Grandpa Rodriguez", "W".repeat(32)]) {
+    await input.fill(name);
+    const address = editor.locator(".viewer-envelope-address");
+    await expect(address).toHaveText("For " + name);
+    await expect.poll(() => address.evaluate(line => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const envelope = line.closest(".viewer-envelope")!.getBoundingClientRect();
+      const seal = line.closest(".viewer-envelope")!.querySelector(".viewer-envelope-seal")!.getBoundingClientRect();
+      const rects = [...range.getClientRects()];
+      const rows = new Set(rects.map(rect => Math.round(rect.top)));
+      return rows.size <= 2 && rects.every(rect =>
+        rect.left >= envelope.left && rect.right <= envelope.right && rect.top >= seal.bottom && rect.bottom <= envelope.bottom);
+    })).toBe(true);
+  }
+});
+
 test("editor, tools, folded viewer and public pages fit the viewport", async ({ page }, info) => {
   const fitsViewport = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const fullControl = (locator: Locator) => expect(locator).toBeInViewport({ ratio: 0.98 });

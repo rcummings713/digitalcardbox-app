@@ -1,4 +1,6 @@
 import { CardViewer } from "./CardViewer";
+import { textLimits } from "../modules/limits";
+import { FieldLimit } from "./FieldLimit";
 import { reconstructStoredCard } from "../modules/design/contracts";
 import { TableSign } from "./TableSign";
 import { EventStationery } from "./EventStationery";
@@ -58,7 +60,7 @@ export function Workspace() {
                   <p className="eyebrow">{event.type}</p>
                   <Status>{eventWindow(event)}</Status>
                 </div>
-                <h2>{event.title}</h2>
+                <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
                 <p>{formatDate(event.date)}</p>
                 <div className="event-counts">
                   <span>
@@ -95,6 +97,10 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       "Wedding",
   );
   const [hostNames, setHostNames] = useState(event?.hosts || "");
+  const [title, setTitle] = useState(event?.title || "");
+  const [eventLocation, setEventLocation] = useState(event?.location || "");
+  const [welcome, setWelcome] = useState(event?.welcome ||
+    "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead.");
   const [hasStarted, setHasStarted] = useState(false);
   const [previewDate, setPreviewDate] = useState(event?.date || "");
   const [mood, setMood] = useState(event?.cover || "celebration");
@@ -194,7 +200,10 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
   if (startWithoutAccount && !hasStarted) {
     return <section className="audit-reading audit-start-first">
       <Heading title="What are we celebrating?" />
-      <form className="panel form-panel" onSubmit={e => { e.preventDefault(); if (hostNames.trim()) setHasStarted(true); }}>
+      <form className="panel form-panel" onSubmit={e => {
+        e.preventDefault();
+        if (hostNames.trim()) { setTitle(hostNames); setHasStarted(true); }
+      }}>
         {startWithoutAccount && (
           <div className="audit-filters" role="group" aria-label="Featured occasions">
             {["Wedding", "Bridal shower", "Baby shower", "Graduation", "Birthday", "Sweet 16", "Retirement", "Wake / Celebration of Life"].map(occasion => (
@@ -212,8 +221,10 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           </select>
         </details>
         <label htmlFor="audit-start-name">Host name or names</label>
-        <input id="audit-start-name" autoComplete="name" required maxLength={100} value={hostNames}
+        <input id="audit-start-name" autoComplete="name" required maxLength={textLimits.hostNames} value={hostNames}
+          aria-describedby="start-host-name-limit"
           onChange={e => setHostNames(e.target.value)} />
+        <FieldLimit id="start-host-name-limit" limit={textLimits.hostNames} value={hostNames} />
         <button className="primary">Continue</button>
       </form>
     </section>;
@@ -231,8 +242,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
 
         {!event && <p>Cards cost guests $2.99. Invitations are free.</p>}
         <div className="form-grid">
-          <details open={!event && !startWithoutAccount}>
-            <summary>{startWithoutAccount ? "More occasions" : "Occasion options"}</summary>
+          <div>
             <label htmlFor="event-type">Occasion</label>
             <select
               id="event-type"
@@ -245,17 +255,20 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
                 <option key={t}>{t}</option>
               ))}
             </select>
-          </details>
+          </div>
           <div>
             <label htmlFor="event-title">Card box title</label>
             <input
               id="event-title"
               name="title"
               required
-              maxLength={100}
-              defaultValue={event?.title || (startWithoutAccount ? hostNames : undefined)}
+              maxLength={textLimits.eventTitle}
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              aria-describedby="event-title-limit"
               placeholder="Alex & Maya"
             />
+            <FieldLimit id="event-title-limit" value={title} limit={textLimits.eventTitle} />
           </div>
           <div>
             <label htmlFor="event-hosts">Host name or names</label>
@@ -263,11 +276,13 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               id="event-hosts"
               name="hosts"
               required
-              maxLength={100}
+              maxLength={textLimits.hostNames}
               value={hostNames}
+              aria-describedby="event-hosts-limit"
               onChange={e => setHostNames(e.target.value)}
               placeholder="How guests know you"
             />
+            <FieldLimit id="event-hosts-limit" value={hostNames} limit={textLimits.hostNames} />
           </div>
           <div>
             <label htmlFor="event-date">
@@ -284,8 +299,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               aria-describedby={locked ? "locked-date" : undefined}
             />
           </div>
-          <details open={!event && !startWithoutAccount}>
-            <summary>Event time zone</summary>
+          <div>
             <label htmlFor="event-timezone">Event time zone</label>
             <select
               id="event-timezone"
@@ -297,7 +311,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
                 <option key={zone}>{zone}</option>
               ))}
             </select>
-          </details>
+          </div>
           <div>
             <label htmlFor="event-location">
               Location <span className="optional">optional</span>
@@ -305,9 +319,12 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
             <input
               id="event-location"
               name="location"
-              maxLength={160}
-              defaultValue={event?.location}
+              maxLength={textLimits.eventLocation}
+              value={eventLocation}
+              onChange={e => setEventLocation(e.target.value)}
+              aria-describedby="event-location-limit"
             />
+            <FieldLimit id="event-location-limit" value={eventLocation} limit={textLimits.eventLocation} />
           </div>
         </div>
         {locked && (
@@ -321,12 +338,12 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           id="event-welcome"
           name="welcome"
           rows={4}
-          maxLength={800}
-          defaultValue={
-            event?.welcome ||
-            "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead."
-          }
+          maxLength={textLimits.welcomeNote}
+          value={welcome}
+          onChange={e => setWelcome(e.target.value)}
+          aria-describedby="event-welcome-limit"
         />
+        <FieldLimit id="event-welcome-limit" value={welcome} limit={textLimits.welcomeNote} />
         {startWithoutAccount ? (
           <fieldset className="audit-mood-swatches">
             <legend>Set the mood</legend>
@@ -417,7 +434,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           ← All card boxes
         </Link>
         <p className="eyebrow">{event.type}</p>
-        <h2>{event.title}</h2>
+        <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
         <nav aria-label="Manage event">
           {tabs.map(([slug, title]) => (
             <Link
@@ -490,6 +507,8 @@ function Overview({ event }: { event: Occasion }) {
   const entries = data.entries.filter((x) => x.eventId === event.id);
   const gifts = data.gifts.filter((x) => x.eventId === event.id);
   const base = `/workspace/events/${event.id}`;
+  const giftReady = event.destinations.some(destination => destination.enabled && destination.confirmed);
+  const stepsReady = 1 + Number(!!event.welcome) + Number(!!event.invitation) + Number(giftReady);
   return (
     <>
       <Heading
@@ -502,7 +521,7 @@ function Overview({ event }: { event: Occasion }) {
       <div className="stat-grid">
         <div>
           <strong>{entries.length}</strong>
-          <span>Cards & notes</span>
+          <span>Cards</span>
         </div>
         <div>
           <strong>{entries.filter((x) => x.photo).length}</strong>
@@ -515,53 +534,34 @@ function Overview({ event }: { event: Occasion }) {
           <span>Gifts to check</span>
         </div>
       </div>
+      <div className="dashboard-split overview-panels">
       {event.status === "draft" && (
-        <section className="panel">
+        <section className="panel overview-checklist">
           <h2>Before you publish</h2>
+          <p>{stepsReady} of 4 ready</p>
           <ul>
+            <li>Card box details added</li>
             <li>{event.welcome ? "Welcome note added" : "Add a welcome note"}</li>
             <li>{event.invitation ? "Invitation design saved" : "Choose an invitation design (optional)"}</li>
-            <li>{event.destinations.some(destination => destination.enabled && destination.confirmed)
-              ? "Gift service enabled" : "Gift setup is optional"}</li>
-            <li><Link to="/sample-card-box">See a sample guest card</Link></li>
+            <li>{giftReady ? "Gift service enabled" : "Gift setup is optional"}</li>
           </ul>
-          <button type="button" className="primary" disabled={busy} onClick={async () => {
-            if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
-          }}>Publish card box</button>
-        </section>
-      )}
-      <div className="dashboard-split">
-        <section className="panel">
-
-          <h2>Manage your card box</h2>
-          <div className="action-list">
-            <Link to={base + "/edit"}>
-
-              <div>
-                <strong>Perfect the details</strong>
-                <p className="audit-desktop">Edit event details</p>
-              </div>
-
-            </Link>
-            <Link to={base + "/share"}>
-
-              <div>
-                <strong>Invite your people</strong>
-                <p className="audit-desktop">Share your link</p>
-              </div>
-
-            </Link>
-            <Link to={base + "/book"}>
-
-              <div>
-                <strong>Open your event book</strong>
-                <p className="audit-desktop">View both layouts</p>
-              </div>
-
-            </Link>
+          <div className="overview-checklist-actions">
+            <Link to="/sample-card-box">See a sample guest card</Link>
+            <button type="button" className="primary" disabled={busy} onClick={async () => {
+              if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
+            }}>Publish card box</button>
           </div>
         </section>
-        <section className="panel audit-desktop">
+      )}
+        <section className="panel">
+          <h2>Manage your card box</h2>
+          <div className="action-list">
+            <Link to={base + "/edit"}>Edit details <span aria-hidden="true">›</span></Link>
+            <Link to={base + "/share"}>Share your link <span aria-hidden="true">›</span></Link>
+            <Link to={base + "/book"}>Open your keepsake <span aria-hidden="true">›</span></Link>
+          </div>
+        </section>
+        <section className="panel">
           <p className="eyebrow">The latest kind words</p>
           {entries.length ? (
             <>
@@ -974,6 +974,10 @@ function CardsInbox({ event }: { event: Occasion }) {
                       onClick={() => actions.moderateCard(entry.id, entry.hidden ? "restore" : "hide")}>
                       {entry.hidden ? "Restore to keepsake" : "Host only"}
                     </button>}
+                    <button type="button" className="text-link" onClick={() => {
+                      try { sessionStorage.setItem("dcb-thank-you-name", entry.name); } catch { /* The sender can enter the name. */ }
+                      go("/send");
+                    }}>Write a thank-you card</button>
                     <button type="button" className="text-link danger" disabled={busy} onClick={async () => {
                       if (window.confirm("Remove this card? This cannot be undone.") && await actions.moderateCard(entry.id, "remove"))
                         notify("The card was removed.");

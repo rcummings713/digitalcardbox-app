@@ -1,3 +1,4 @@
+import { textLimits } from "../modules/limits";
 import {
   getStationery,
   postStationery,
@@ -200,7 +201,8 @@ export function DesignStudio({
           <TemplateGallery
             eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
             value={value}
-            defaultOccasion={new URLSearchParams(location.search).get("category") || ""}
+            defaultOccasion={new URLSearchParams(location.search).get("occasion") ||
+              new URLSearchParams(location.search).get("category") || ""}
             onChoose={(next) => {
               if (!event) {
                 if (composition.unsaved) setCandidate(next);
@@ -241,6 +243,11 @@ export function DesignStudio({
             onChange={next => { setValue(next); if (!event) composition.save(next); }}
             artUrl={designArtworkUrl(value, undefined, !!event)}
             allowGif={false}
+            nextAction={!event && kind === "card" && (
+              <Link className="primary" to="/send?from=studio" state={selectedDraft ? { draftId: selectedDraft } : undefined} onClick={transferDesign}>
+                Continue
+              </Link>
+            )}
           />
           {event ? (
             <div className="stationery-save">
@@ -249,7 +256,7 @@ export function DesignStudio({
                   Design name
                   <input
                     value={name}
-                    maxLength={80}
+                    maxLength={textLimits.designName}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={
                       selectedVariant ? "Save the date" : "Invitation"
@@ -265,11 +272,7 @@ export function DesignStudio({
                 {saving ? "Saving…" : "Save design"}
               </button>
             </div>
-          ) : kind === "card" ? (
-            <Link className="primary" to="/send?from=studio" state={selectedDraft ? { draftId: selectedDraft } : undefined} onClick={transferDesign}>
-              Continue · $2.99
-            </Link>
-          ) : (
+          ) : kind !== "card" && (
             <Link
               className="primary"
               onClick={transferDesign}

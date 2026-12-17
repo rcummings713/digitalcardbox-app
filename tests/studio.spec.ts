@@ -228,6 +228,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   expect(await image.evaluate(depth)).toBeGreaterThan(await punchline.evaluate(depth));
   await editor.getByRole("button", { name: "Done", exact: true }).click();
   await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+  await editor.getByRole("button", { name: "Liner", exact: true }).click();
   await editor.getByRole("group", { name: "Liner", exact: true }).getByRole("button", { name: "Gingham", exact: true }).click();
   await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "gingham");
   await editor.getByRole("button", { name: "Preview as recipient" }).click();

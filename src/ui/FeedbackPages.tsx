@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { textLimits } from "../modules/limits";
 import type { FormEvent } from "react";
 import { request } from "./api";
 import { useStore } from "./state";
@@ -149,7 +150,7 @@ export function FeedbackPage() {
         <textarea
           id="feedback-message"
           minLength={10}
-          maxLength={2000}
+          maxLength={textLimits.feedback}
           rows={4}
           required
           value={message}

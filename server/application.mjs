@@ -1,4 +1,5 @@
 import { keepsakeActions } from "../src/modules/cards/keepsake.ts";
+import { textLimits } from "../src/modules/limits.ts";
 import { paymentServices } from "../src/modules/gifts/public.ts";
 import { storedCardDesign } from "../src/modules/design/contracts.ts";
 import {
@@ -10,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { consume } from "./media-service.mjs";
 import { hash, secret, publicHost } from "./domain/identity.mjs";
 import {
+  checkTextLimit,
   fail,
   keys,
   text,
@@ -314,7 +316,7 @@ export class ReviewApplication {
       if (previous && !draftEdition) {
         if (previous.delivery_state === "draft")
           fail(409, "Use the premium card send action after checkout.");
-        const candidate = validateCard(input, { ...flags, gifs: true }, this.includeNewCards);
+        const candidate = validateCard(input, { ...flags, gifs: true }, this.includeNewCards, previous);
         if (
           !["name", "note", "style", "gif"].every(
             (k) => candidate[k] === previous[k],
@@ -336,7 +338,7 @@ export class ReviewApplication {
       }
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
-      const value = validateCard(input, flags, this.includeNewCards);
+      const value = validateCard(input, flags, this.includeNewCards, draftEdition ? previous : undefined);
       if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,
@@ -645,6 +647,7 @@ export class ReviewApplication {
       fail(422, "Choose a profile setting to save.");
     if (input.reducedMotion !== undefined && typeof input.reducedMotion !== "boolean")
       fail(422, "Choose a motion preference.");
+    checkTextLimit(input.name, "the display name", textLimits.accountName, host.name);
     return publicHost(
       this.repo.saveProfile(host.id, {
         name: input.name === undefined ? undefined : text(input.name, "name", 80),

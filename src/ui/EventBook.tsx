@@ -1,5 +1,5 @@
 import { FoldedCard3D } from "./FoldedCard3D";
-import { groupChapters, KeepsakeBox } from "./KeepsakeViews";
+import { groupChapters } from "./KeepsakeViews";
 import { PurchasePanel } from "./Billing";
 import { cardArchive } from "../modules/media/archive";
 import { GifCredit } from "./GifCredit";
@@ -14,12 +14,10 @@ export function EventBook({ event }: { event: Occasion }) {
   const { data, notify, configuration } = useStore();
   const layout = event.bookLayout || "editorial";
   const [spread, setSpread] = useState(0);
-  const [box, setBox] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const chapters = groupChapters(bookEntries(data, event.id), event);
   const entries = chapters.flatMap(chapter => chapter.entries);
-  const privateEntries = data.entries.filter(entry => entry.eventId === event.id);
   const favoriteEntries = entries.filter(entry => entry.favorite).slice(0, 12);
   const pages = Math.ceil(entries.length / 2) + 1;
   const safeSpread = Math.min(spread, pages - 1);
@@ -32,7 +30,7 @@ export function EventBook({ event }: { event: Occasion }) {
     ["closed", "gift-only"].includes(eventWindow({ ...event, status: "published" }));
   if (!data.flags.books)
     return (
-      <Empty title="Event books are taking a little pause">
+      <Empty title="Keepsakes are taking a little pause">
         <p>Your cards remain in your Card Vault.</p>
       </Empty>
     );
@@ -43,12 +41,6 @@ export function EventBook({ event }: { event: Occasion }) {
       >
         <p className="audit-desktop">Your guests’ cards, gathered into one story to keep.</p>
       </Heading>
-      <div className="keepsake-controls">
-        <button type="button" className="secondary" aria-pressed={box} onClick={() => setBox(!box)}>
-          {box ? "Return to book" : "Open the box"}
-        </button>
-      </div>
-      {box ? <KeepsakeBox event={event} entries={privateEntries} /> : <>
       {!entries.length ? (
         <Empty title="Your story is still gathering">
           <p>
@@ -58,7 +50,7 @@ export function EventBook({ event }: { event: Occasion }) {
       ) : (
         <section
           className={`book-stage book-${layout}`}
-          aria-label="Event book"
+          aria-label="Keepsake"
         >
           <div className="keepsake-book-stage" aria-live="polite">
             <FoldedCard3D page={safeSpread * 2 + 1} wide book faces={[
@@ -178,7 +170,6 @@ export function EventBook({ event }: { event: Occasion }) {
       {favoriteEntries.length > 0 && <details className="keepsake-index"><summary>Favorite words</summary>
         {favoriteEntries.map(entry => <blockquote key={entry.id}>{entry.note}<footer>{entry.name}</footer></blockquote>)}
       </details>}
-      </>}
       <div className="book-summary">
         <section>
           <h2>Keep your cards</h2>

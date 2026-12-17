@@ -1,4 +1,6 @@
 import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
+import { textLimits } from "../modules/limits";
+import { FieldLimit } from "./FieldLimit";
 import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
@@ -1162,26 +1164,15 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         onChange={next => { setDesign(next); drafts.save(next); }}
                         artUrl={designArtworkUrl(design)}
                         allowGif={false}
+                        nextAction={<button type="button" className="primary"
+                          disabled={!session.configuration.smsReady || !session.configuration.available}
+                          onClick={() => {
+                            setStep("details");
+                            window.scrollTo({ top: 0, behavior: "instant" });
+                          }}>Continue</button>}
                       />
                     </>
                   )}
-                  <p>
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={
-                        !editing ||
-                        !session.configuration.smsReady ||
-                        !session.configuration.available
-                      }
-                      onClick={() => {
-                        setStep("details");
-                        window.scrollTo({ top: 0, behavior: "instant" });
-                      }}
-                    >
-                      Continue
-                    </button>
-                  </p>
                 </section>
               )}
               {step === "details" && (
@@ -1206,10 +1197,12 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                           id="direct-sender-name"
                           autoComplete="name"
                           required
-                          maxLength={120}
+                          maxLength={textLimits.sender}
+                          aria-describedby="direct-sender-name-limit"
                           value={senderName}
                           onChange={(e) => setSenderName(e.target.value)}
                         />
+                        <FieldLimit id="direct-sender-name-limit" value={senderName} limit={textLimits.sender} />
                       </div>
                       <div>
                         <label htmlFor="direct-sender-email">
@@ -1239,9 +1232,11 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                           id="direct-recipient-name"
                           required
                           maxLength={envelopeRecipientLimit}
+                          aria-describedby="direct-recipient-name-limit"
                           value={recipientName}
                           onChange={(e) => updateRecipientName(e.target.value)}
                         />
+                        <FieldLimit id="direct-recipient-name-limit" value={recipientName} limit={envelopeRecipientLimit} />
                       </div>
                       <div>
                         <label htmlFor="direct-recipient-phone">

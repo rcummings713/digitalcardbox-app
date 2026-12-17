@@ -91,6 +91,7 @@ test.describe("Round 14 card editor journey", () => {
         }
       }
       await panels.getByRole("button", { name: "Envelope", exact: true }).click();
+      await editor.getByRole("button", { name: "To", exact: true }).click();
       await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "plain");
       await page.screenshot({ path: info.outputPath("round14-tool-envelope.png") });
       await editor.getByRole("button", { name: "Done", exact: true }).click();
@@ -329,7 +330,8 @@ for (const [path, kind] of [
       await input.press("Control+Enter");
       if (path.startsWith("/send")) {
         await editor.getByRole("button", { name: "Envelope", exact: true }).click();
-        await editor.getByLabel("To", { exact: true }).fill("Kim");
+        await editor.getByRole("button", { name: "To", exact: true }).click();
+        await editor.getByRole("textbox", { name: "To", exact: true }).fill("Kim");
       }
       await expect(editor.getByRole("status").filter({ hasText: /Saved/ })).toBeVisible();
       const [id] = await drafts();
@@ -341,7 +343,8 @@ for (const [path, kind] of [
       expect(await drafts()).toEqual([id]);
       if (path.startsWith("/send")) {
         await editor.getByRole("button", { name: "Envelope", exact: true }).click();
-        await expect(editor.getByLabel("To", { exact: true })).toHaveValue("Kim");
+        await editor.getByRole("button", { name: "To", exact: true }).click();
+        await expect(editor.getByRole("textbox", { name: "To", exact: true })).toHaveValue("Kim");
         await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toContainText("Kim");
         await editor.getByRole("button", { name: "Front", exact: true }).click();
       }

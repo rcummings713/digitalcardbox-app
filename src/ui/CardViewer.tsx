@@ -1,6 +1,8 @@
 import { findCardConcept } from "../modules/media/card-concepts";
 import { OpenEffect, PopUpLayers } from "./OpenEffect";
+import type { PopUpLayer } from "./OpenEffect";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { palettes } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
@@ -14,7 +16,7 @@ import { useReducedMotion } from "./KeepsakeCard";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
-  nativeFullscreen = false, artworkLayers, onOpen, label = "Preview your card", triggerText = label, toolbarTitle = label, tile, actions, onViewing, onBrowse, position,
+  nativeFullscreen = false, popup, onOpen, label = "Preview your card", triggerText = label, toolbarTitle = label, tile, actions, onViewing, onBrowse, position, openFromTile = false, envelopeTile = false,
 }: {
   design: DesignDocument;
   artUrl?: string;
@@ -26,12 +28,14 @@ export function CardViewer({
   children?: ReactNode;
   sealed?: boolean;
   nativeFullscreen?: boolean;
-  artworkLayers?: readonly string[];
+  popup?: readonly PopUpLayer[];
   onOpen?: () => void;
   label?: string;
   triggerText?: string;
   toolbarTitle?: string;
   tile?: ReactNode;
+  openFromTile?: boolean;
+  envelopeTile?: boolean;
   actions?: ReactNode;
   onViewing?: (open: boolean) => void;
   onBrowse?: (direction: -1 | 1) => void;
@@ -64,6 +68,15 @@ export function CardViewer({
   const reduced = useReducedMotion();
   const card = foldCard(design);
   const palette = palettes[design.palette];
+  const colors = {
+    "--viewer-seal": card.envelope.sealColor || palette.accent,
+    "--viewer-address-font": fontFamily(design.font),
+    "--viewer-backdrop": card.envelope.backdrop,
+    "--viewer-paper": design.background || palette.paper,
+    "--viewer-ink": palette.ink,
+    "--viewer-accent": palette.accent,
+    "--viewer-envelope": card.envelope.color || palette.paper,
+  } as CSSProperties;
   const senderName = sender?.trim() || "";
   const previewOnly = label.startsWith("Preview");
   const message = note ?? card.pages.insideRight.text;
@@ -163,7 +176,7 @@ export function CardViewer({
     setActive(true);
     onViewing?.(true);
   }
-  async function reveal() {
+  async function reveal(openInside = false) {
     if (phase !== "sealed" || transition.current) return;
     const leaf = stack.current;
     const pocket = envelope.current;
@@ -177,9 +190,13 @@ export function CardViewer({
     onOpen?.();
     const goal = (leaf.querySelector(".card-viewer-front") ?? leaf).getBoundingClientRect();
     const start = pocket.getBoundingClientRect();
-    if (!goal.width || reduced || !leaf.animate) {
+    function finishOpening() {
+      if (openInside) showPage(spread && !skipLeft ? 1 : 2);
       setPhase("pages");
-      if (leaf.animate) leaf.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 180 });
+    }
+    if (!goal.width || reduced || !leaf.animate) {
+      finishOpening();
+      if (leaf.animate) leaf.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 200 });
       return;
     }
     const scale = Math.min(.88, start.width * .60 / goal.width);
@@ -198,11 +215,19 @@ export function CardViewer({
     try {
       await motion.finished;
       if (opening !== sequence.current) return;
-      setPhase("pages");
+      finishOpening();
       requestAnimationFrame(() => motion.cancel());
     } catch { /* The viewer closed during opening. */ }
     finally { if (opening === sequence.current) transition.current = null; }
   }
+  useEffect(() => {
+    if (!active || !sealed || !openFromTile) return;
+    let begin = 0;
+    const paint = requestAnimationFrame(() => {
+      begin = requestAnimationFrame(() => void reveal(true));
+    });
+    return () => { cancelAnimationFrame(paint); cancelAnimationFrame(begin); };
+  }, [active, sealed, openFromTile]);
   function close() {
     interrupt();
     if (document.fullscreenElement === dialog.current) void document.exitFullscreen().catch(() => {});
@@ -257,8 +282,12 @@ export function CardViewer({
     }
   }
   return <>
-    <button ref={trigger} type="button" className={tile ? "card-viewer-trigger vault-cover" : "secondary card-viewer-trigger"} aria-label={label} onClick={open}>{tile ?? triggerText}</button>
-    <dialog ref={dialog} aria-label={label} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
+    <button ref={trigger} type="button" className={tile || envelopeTile ? "card-viewer-trigger vault-cover" : "secondary card-viewer-trigger"} aria-label={label} onClick={open}>
+      {envelopeTile ? <span className="studio-envelope-preview envelope-sample" data-liner={card.envelope.liner} style={colors} aria-hidden="true">
+        <span className="viewer-envelope"><EnvelopeFace envelope={card.envelope} recipient={recipient ?? card.envelope.to} preview /></span>
+      </span> : tile ?? triggerText}
+    </button>
+    {typeof document !== "undefined" && createPortal(<dialog ref={dialog} aria-label={previewOnly ? label : toolbarTitle} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
       onTouchStart={event => {
         if (event.target instanceof Element && !event.target.closest("button, .card3d-face")) {
           const point = event.touches[0];
@@ -272,8 +301,7 @@ export function CardViewer({
             Math.abs(point.clientX - start.x) < point.clientY - start.y) dialog.current?.close();
         backdropTouch.current = null;
       }}
-      data-reduced={reduced} style={{ "--viewer-seal": card.envelope.sealColor || palette.accent,
-        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop, "--viewer-paper": design.background || palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
+      data-reduced={reduced} style={colors}>
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
           <span>{toolbarTitle}</span>
@@ -299,7 +327,8 @@ export function CardViewer({
               pointer.current = {x: event.clientX, y: event.clientY};
             }} onPointerUp={swipe}
             onClick={event => {
-              if (zoom || swiped.current || event.detail !== 1 || window.getSelection()?.toString()) return;
+              if (zoom || swiped.current || event.detail !== 1 || window.getSelection()?.toString() ||
+                (event.target instanceof Element && event.target.closest("a, button"))) return;
               const bounds = event.currentTarget.getBoundingClientRect();
               const fraction = (event.clientX - bounds.left) / bounds.width;
               if (fraction < 1 / 3) step(-1);
@@ -314,8 +343,8 @@ export function CardViewer({
                     still={phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
                     animate={phase === "pages" && visibleAtRest(index)} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
                     noteOverride={panel.content} sender={senderName} sentAt={sentAt} label={panel.label} />
-                  {index === 2 && artworkLayers && <PopUpLayers layers={artworkLayers}
-                    open={phase === "pages" && settledPage === page && visibleAtRest(index)} />}
+                  {index === 2 && popup && <PopUpLayers layers={popup}
+                    open={phase === "pages" && visibleAtRest(index)} />}
                 </>,
               }))} />
               {showEffect && !reduced && phase === "pages" && page > 0 && page < panels.length - 1 && <OpenEffect description={effect} />}
@@ -338,6 +367,6 @@ export function CardViewer({
             </>}
           </div>
       </div>}
-    </dialog>
+    </dialog>, document.body)}
   </>;
 }

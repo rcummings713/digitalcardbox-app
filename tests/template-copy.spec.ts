@@ -5,7 +5,7 @@ import { createDesign, validateDesign } from "../src/modules/design/contracts";
 import { cardCategory } from "../src/modules/media/card-occasions";
 import { contrastRatio } from "../src/modules/design/contrast";
 import { letteringPresets, readableFoil } from "../src/modules/design/lettering";
-import { foldCard, textPanel } from "../src/modules/design/folded-card";
+import { foldCard, paperFinishes, textPanel } from "../src/modules/design/folded-card";
 
 test("the launch catalog retains 101 concepts, with only the 35 lettering designs available", () => {
   expect(cardConcepts).toHaveLength(101);
@@ -97,4 +97,12 @@ test("lettering palettes provide readable foil stops and distinct adjacent layou
   expect(size).toBeGreaterThanOrEqual(2 * Math.max(...birthday.blocks.filter(block => block.panel === "front" && block.text !== "30,").map(block => block.size)));
   expect(letteringPresets["XM-04"].layout).toBe("list");
   expect(letteringPresets["NY-02"].accent).toBe("clock");
+});
+
+test("paper finishes round-trip through the shared validator without altering other faces", () => {
+  const card = foldCard(createDesign("card", "Wedding", "studio-black-tie-v1"));
+  for (const paper of Object.keys(paperFinishes) as (keyof typeof paperFinishes)[]) {
+    const updated = { ...card, pages: { ...card.pages, front: { ...card.pages.front, paper } } };
+    expect(validateDesign(updated, "card")?.pages).toEqual(updated.pages);
+  }
 });
