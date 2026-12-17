@@ -1265,8 +1265,7 @@ html[data-motion="reduce"] .star-baby {
 }
 
 .contact-addresses a {
-  display: inline-flex;
-  align-items: center;
+  display: block;
   min-height: 44px;
   overflow-wrap: anywhere;
 }
