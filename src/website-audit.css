@@ -460,7 +460,12 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 }
 .card-viewer-scroll[data-zoom="true"] .card-viewer-pages { inline-size: min(170cqw, 1200px); }
 
-.card3d-viewport { position: relative; overflow: clip; isolation: isolate; aspect-ratio: 5 / 7; }
+.card3d-viewport {
+  --card-turn-duration: 700ms;
+  /* The turn easing reaches the edge-on midpoint at 285 ms. */
+  --card-edge-time: 285ms;
+  position: relative; overflow: clip; isolation: isolate; aspect-ratio: 5 / 7;
+}
 .card3d-viewport[data-wide="true"] { aspect-ratio: 10 / 7; }
 .card3d { position: absolute; inset: 0 auto 0 0; inline-size: 200%; transform-style: preserve-3d;
   transform: translateX(var(--card-shift, 0%)); }
@@ -470,14 +475,23 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .card3d-viewport[data-wide="true"] .card3d[data-view="left"] { --card-shift: 25%; }
 .card3d-leaf { position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 50%;
   transform-origin: left center; transform-style: preserve-3d;
-  transform: rotateY(0deg) translateZ(var(--leaf-depth)); }
+  transform: rotateY(0deg) translateZ(var(--leaf-depth)); z-index: var(--front-stack); }
 @media (prefers-reduced-motion: no-preference) {
   .card3d-viewport[data-motion="true"] :is(.card3d, .card3d-leaf) {
-    transition: transform 700ms cubic-bezier(.5, 0, .25, 1);
+    transition: transform var(--card-turn-duration) cubic-bezier(.5, 0, .25, 1);
   }
+  .card3d-viewport[data-motion="true"] .card3d-leaf {
+    transition-property: transform, z-index;
+    transition-duration: var(--card-turn-duration), 0s;
+    transition-delay: 0s, var(--card-edge-time);
+  }
+  .card3d-viewport[data-motion="true"] .card3d-face { transition: visibility 0s var(--card-edge-time); }
   .card3d-viewport[data-motion="true"] .card3d[data-slide="true"] { transition-duration: 350ms; }
 }
-.card3d-leaf[data-turned="true"] { transform: rotateY(-180deg) translateZ(var(--leaf-depth)); }
+.card3d-leaf[data-turned="true"] { transform: rotateY(-180deg) translateZ(var(--leaf-depth)); z-index: var(--back-stack); }
+/* Keep the reverse side out of the paint order on engines that flatten nested 3D layers. */
+.card3d-leaf[data-turned="false"] > [data-side="back"],
+.card3d-leaf[data-turned="true"] > [data-side="front"] { visibility: hidden; }
 .card3d-face { position: absolute; inset: 0; background: var(--viewer-paper, var(--surface));
   backface-visibility: hidden; }
 .card3d-face[data-side="back"] { transform: rotateY(180deg); }

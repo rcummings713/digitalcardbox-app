@@ -38,7 +38,11 @@ export function FoldedCard3D({ faces, page, wide, book = false }: {
       data-state={turned === 0 ? "closed-front" : turned === count ? "closed-back" : "open"}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="card3d-leaf" data-turned={index < turned}
-          style={{ "--leaf-depth": `${(count - index) * 0.25}px` } as CSSProperties}>
+          style={{
+            "--leaf-depth": `${(count - index) * 0.25}px`,
+            "--front-stack": count - index,
+            "--back-stack": index + 1,
+          } as CSSProperties}>
           {padded.slice(index * 2, index * 2 + 2).map((face, side) => {
             const position = index * 2 + side;
             const visible = view === "spread" ? position === turned * 2 - 1 || position === turned * 2 : position === active;

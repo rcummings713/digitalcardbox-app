@@ -22,6 +22,9 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
       expect(await page.evaluate(() => (window as typeof window & { sameFaces?: () => boolean }).sameFaces?.())).toBe(true);
     }
     await expect(viewer.getByRole("article", { name: "Front", exact: true })).toBeVisible();
+    await expect(card.locator('.card3d-leaf').first().locator('[data-side="back"]')).toHaveCSS("visibility", "hidden");
+    await expect(card.locator('.card3d-leaf').first()).toHaveCSS("z-index", "2");
+    await expect(card.locator('.card3d-leaf').last()).toHaveCSS("z-index", "1");
   });
 }
 
