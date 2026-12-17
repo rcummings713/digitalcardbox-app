@@ -1,3 +1,4 @@
+import { FoldedCard3D } from "./FoldedCard3D";
 import { groupChapters, KeepsakeBox, KeepsakeSlideshow } from "./KeepsakeViews";
 import { PurchasePanel } from "./Billing";
 import { cardArchive } from "../modules/media/archive";
@@ -24,7 +25,6 @@ export function EventBook({ event }: { event: Occasion }) {
   const favoriteEntries = entries.filter(entry => entry.favorite).slice(0, 12);
   const pages = Math.ceil(entries.length / 2) + 1;
   const safeSpread = Math.min(spread, pages - 1);
-  const visible = entries.slice((safeSpread - 1) * 2, (safeSpread - 1) * 2 + 2);
   const payToKeep = configuration.billing.payToKeep;
   const count = payToKeep
     ? data.entries.filter(entry => entry.eventId === event.id && !entry.hidden).length
@@ -124,9 +124,10 @@ export function EventBook({ event }: { event: Occasion }) {
           className={`book-stage book-${layout}`}
           aria-label="Event book"
         >
-          <div className="book-spread keepsake-book-turn" data-spread={safeSpread} aria-live="polite">
-            {safeSpread === 0 ? (
-              <>
+          <div className="keepsake-book-stage" aria-live="polite">
+            <FoldedCard3D page={safeSpread * 2 + 1} wide book faces={[
+              { label: "", content: null },
+              { label: "Book cover", content:
                 <div className="book-cover" key="cover">
                   <Botanical />
                   <p className="eyebrow audit-desktop">A collection of love</p>
@@ -135,6 +136,8 @@ export function EventBook({ event }: { event: Occasion }) {
                   <p>{formatDate(event.date)}</p>
                   <span className="script-accent audit-desktop">the words we’ll keep</span>
                 </div>
+              },
+              { label: "Dedication", content:
                 <div className="book-opening audit-desktop">
                   <p className="eyebrow">Our people. Our beginning.</p>
                   <h3>
@@ -155,9 +158,8 @@ export function EventBook({ event }: { event: Occasion }) {
                   </p>
                   <span className="book-folio">i</span>
                 </div>
-              </>
-            ) : (
-              visible.map((entry, i) => (
+              },
+              ...entries.map((entry, i) => ({ label: `Book page ${i + 1}`, content:
                 <div
                   className={
                     "book-page " + (!entry.photo ? "book-page-words" : "")
@@ -197,11 +199,13 @@ export function EventBook({ event }: { event: Occasion }) {
                     </>
                   )}
                   <span className="book-folio">
-                    {(safeSpread - 1) * 2 + i + 1}
+                    {i + 1}
                   </span>
                 </div>
-              ))
-            )}
+              })),
+              ...(entries.length % 2 ? [{ label: "", content: null }] : []),
+              { label: "Back cover", content: null },
+            ]} />
           </div>
           <div className="book-pagination">
             <button

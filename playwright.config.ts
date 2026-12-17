@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: "./tests",
   outputDir: "test-results/ui",
   projects: [
-    { name: "ui", testMatch: "ui.spec.ts" },
+    { name: "ui", testMatch: ["ui.spec.ts", "card-turn.spec.ts", "template-copy.spec.ts"] },
     ...[
       [320, 568], [360, 780], [382, 580], [385, 571], [390, 844],
       [430, 932], [594, 368], [669, 867], [768, 1024], [844, 390],

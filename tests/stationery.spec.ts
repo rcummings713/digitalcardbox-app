@@ -4,7 +4,7 @@ test("selected template retains editable text, finite effects and keyboard undo"
   page,
 }) => {
   await page.goto("/invitations");
-  await page.locator(".template-gallery > button").nth(1).click();
+  await page.locator(".template-gallery .template-choice").nth(1).click();
   await page.locator('[data-layer-id="message"]').click();
   await page
     .locator(".design-inline-input")

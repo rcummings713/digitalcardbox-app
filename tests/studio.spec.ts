@@ -8,15 +8,15 @@ for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(route);
       await expect(
-        page.locator(".template-gallery > button").first(),
+        page.locator(".template-gallery :is(.blank-template, .template-choice)").first(),
       ).toHaveText(/Create blank/);
       await expect(
-        page.locator(".template-gallery > button").nth(4),
+        page.locator(".template-gallery :is(.blank-template, .template-choice)").nth(4),
       ).toBeVisible();
       await page
         .getByLabel("Search templates", { exact: true })
         .fill("zzzz-no-matching-template");
-      await expect(page.locator(".template-gallery > button")).toHaveCount(1);
+      await expect(page.locator(".template-gallery :is(.blank-template, .template-choice)")).toHaveCount(1);
       await page.getByLabel("Search templates", { exact: true }).fill("");
       await page
         .getByRole("button", { name: "Create blank", exact: true })

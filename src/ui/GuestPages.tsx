@@ -1,3 +1,4 @@
+import { findCardConcept } from "../modules/media/card-concepts";
 import { envelopeRecipientLimit } from "../modules/design/folded-card";
 import { isHumorTemplate } from "../modules/media/studio-collection";
 import { relationships, type Relationship } from "../modules/cards/keepsake";
@@ -76,7 +77,7 @@ function guestTemplate(design: DesignDocument, paid: boolean, sender = "") {
     ...design,
     premiumEdition: paid ? "gilded" : undefined,
     blocks: design.blocks.map(block => block.id === "message" ? { ...block, text: "" }
-      : block.id === "signature" && sender && !isHumorTemplate(design.template) ? { ...block, text: "With love,\n" + sender } : block),
+      : block.id === "signature" && sender && !findCardConcept(design.template) && !isHumorTemplate(design.template) ? { ...block, text: "With love,\n" + sender } : block),
   });
 }
 function loadDraft(token: string): Draft {
@@ -362,7 +363,7 @@ function GuestJourney({
           blocks: next.design.blocks.map((block) =>
             block.id === "message" && Object.hasOwn(value, "note")
               ? { ...block, text: next.note }
-              : block.id === "signature" && Object.hasOwn(value, "name") && !isHumorTemplate(next.design!.template)
+              : block.id === "signature" && Object.hasOwn(value, "name") && !findCardConcept(next.design!.template) && !isHumorTemplate(next.design!.template)
                 ? { ...block, text: "With love,\n" + next.name }
                 : block,
           ),

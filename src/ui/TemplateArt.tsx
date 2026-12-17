@@ -1,8 +1,20 @@
+import { ElementArtwork } from "./ElementArtwork";
+import type { PanelElement } from "../modules/design/folded-card";
 import { studioArtwork } from "../modules/media/studio-art";
 import { StationeryArt } from "./StationeryArt";
 import { useId } from "react";
 import type { TemplateId } from "../modules/media/catalog";
 import { templates } from "../modules/media/catalog";
+
+const accents: Record<string, PanelElement["style"]> = {
+  "BD-06": "stars", "BD-08": "border", "BD-14": "stars", "XM-04": "heart", "XM-06": "stars",
+  "NY-02": "stars", "NY-03": "rectangle", "VD-03": "heart", "MD-03": "daisy", "FD-02": "divider",
+  "FD-04": "circle", "J4-02": "sparkler", "TG-02": "botanical", "HK-01": "candle", "SP-01": "clover",
+  "LN-01": "balloons", "DW-01": "candle", "ED-01": "crescent", "GR-01": "graduation", "GR-04": "graduation",
+  "WD-02": "rings", "WD-05": "daisy", "AN-04": "heart", "BB-03": "stars", "SY-05": "candle",
+  "GW-03": "balloons", "GW-04": "stars", "EN-01": "stars", "TY-04": "botanical", "CG-02": "stars",
+  "CG-03": "stars", "RT-02": "stars", "RT-03": "botanical", "FR-02": "heart", "NH-02": "stamp",
+};
 
 export function TemplateArt({
   id,
@@ -22,6 +34,14 @@ export function TemplateArt({
   const gradient = useId();
   const design = templates.find((item) => item.id === id)!;
   if (id === "blank") return null;
+  if ("concept" in design) {
+    const mark = accents[design.concept.id] ?? "stars";
+    return <span className="lettering-accent" aria-hidden="true">
+      {["border", "rectangle", "divider", "circle"].includes(mark) ? <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2">
+        {mark === "circle" ? <circle cx="32" cy="32" r="19" /> : mark === "divider" ? <><path d="M10 32h44" /><path d="M10 32h29" strokeWidth="5" /></> : <rect x="10" y="15" width="44" height="34" rx="4" />}
+      </svg> : <ElementArtwork type={mark} />}
+    </span>;
+  }
   if ("collection" in design && design.medium === "vector")
     return (
       <img

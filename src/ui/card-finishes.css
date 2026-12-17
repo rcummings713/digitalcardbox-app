@@ -1,0 +1,52 @@
+.design-canvas[data-lettering] {
+  --foil-light: #fff0bd;
+  --foil-mid: #946026;
+  --foil-dark: #62411e;
+}
+.design-canvas[data-foil="rose-gold"] { --foil-light: #ffdfcc; --foil-mid: #a35e49; --foil-dark: #714031; }
+.design-canvas[data-foil="silver"] { --foil-light: #f5f5ef; --foil-mid: #737e88; --foil-dark: #414b56; }
+.design-canvas[data-foil="copper"] { --foil-light: #ffc692; --foil-mid: #9a542a; --foil-dark: #6b351c; }
+.design-canvas[data-foil="red"] { --foil-light: #ffc9bb; --foil-mid: #a1333b; --foil-dark: #722434; }
+.design-canvas[data-foil="green"] { --foil-light: #d2dfac; --foil-mid: #536e43; --foil-dark: #2d482d; }
+.design-canvas[data-foil="blue"] { --foil-light: #c8e5fc; --foil-mid: #446e98; --foil-dark: #2f4567; }
+.design-canvas[data-foil][data-card-face="front"] [data-layer-id="heading"]:not(textarea):not(.is-selected) {
+  background: linear-gradient(115deg, var(--foil-dark) 25%, var(--foil-mid) 39%, var(--foil-light) 50%, var(--foil-mid) 61%, var(--foil-dark) 75%);
+  background-size: 245% 100%;
+  background-position: var(--foil-light-position, 40%) center;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.design-canvas[data-relief="emboss"] .lettering-accent { filter: drop-shadow(-1px -1px 0 #fff9) drop-shadow(1px 1px 0 #39271f60); }
+.design-canvas[data-relief="deboss"] .lettering-accent { filter: drop-shadow(1px 1px 0 #fff9) drop-shadow(-1px -1px 0 #39271f60); }
+.lettering-accent { position: absolute; inset-inline-start: 38%; inset-block-start: 63%; inline-size: 24%; color: var(--design-accent); }
+.lettering-accent svg { display: block; inline-size: 100%; }
+.lettering-sparkles { position: absolute; inset: 0; pointer-events: none; color: var(--foil-mid); }
+.lettering-sparkles span { position: absolute; font-size: 8px; opacity: .5; }
+.design-canvas[data-motion-enabled="true"] .lettering-sparkles span { animation: foil-twinkle 2s ease-in-out both; }
+.card-open-effect { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: clip; color: var(--viewer-accent); }
+.card-open-effect span { position: absolute; inset-inline-start: var(--sprite-x); inset-block-start: var(--sprite-y);
+  opacity: 0; font-size: clamp(12px, 2cqw, 26px); animation: card-sprite-fall 1.75s var(--sprite-delay) ease-out both; }
+.card-open-effect[data-effect="float"] span { animation-name: card-sprite-float; }
+.card-open-effect[data-effect="burst"] span { animation-name: card-sprite-burst; }
+.card-open-effect[data-effect="glow"] span { animation-name: foil-twinkle; }
+.card-open-effect[data-effect="snow"] span { color: #fff; text-shadow: 0 0 4px #8b9daa; }
+.card-open-effect[data-paused="true"] span { animation-play-state: paused; }
+.card-popup { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.card-popup > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  transform-origin: center 75%; transform: rotateX(-90deg); transition: transform 650ms ease-out; }
+.card-popup[data-open="true"] > img { transform: rotateX(0deg) translateZ(var(--layer-depth)); }
+@keyframes card-sprite-fall { 20% { opacity: .85; } to { opacity: 0; transform: translate(var(--sprite-drift), 80px) rotate(65deg); } }
+@keyframes card-sprite-float { 30% { opacity: .85; } to { opacity: 0; transform: translate(var(--sprite-drift), -72px) scale(1.35); } }
+@keyframes card-sprite-burst { 30% { opacity: .95; } to { opacity: 0; transform: translate(var(--sprite-drift), -24px) scale(2.5); } }
+@keyframes foil-twinkle { 40% { opacity: .9; transform: scale(1.25); } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .card-open-effect { display: none; }
+  .card-popup > img { transition: none; }
+  .lettering-sparkles span { animation: none !important; }
+}
+@media (forced-colors: active) {
+  .design-canvas[data-foil][data-card-face="front"] [data-layer-id="heading"]:not(textarea):not(.is-selected) {
+    background: none; color: CanvasText; -webkit-text-fill-color: CanvasText;
+  }
+}

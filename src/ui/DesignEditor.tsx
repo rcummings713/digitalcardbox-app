@@ -1,3 +1,5 @@
+import { findCardConcept } from "../modules/media/card-concepts";
+import { TemplateFavorite } from "./TemplateFavorite";
 import { CardInteriorArt } from "./CardInteriorArt";
 import { fontFamily, fontGroups } from "../modules/design/fonts";
 import { contrastRatio } from "../modules/design/contrast";
@@ -157,6 +159,11 @@ export function DesignCanvas({
   useEffect(() => setSpeed(value.motionSpeed || "standard"), [value.motionSpeed]);
   const template = templates.find((item) => item.id === value.template)!;
   const imported = "artwork" in template;
+  const concept = value.kind === "card" ? findCardConcept(value.template) : undefined;
+  const finishDescription = concept && "finish" in concept ? concept.finish.toLowerCase() : "";
+  const foil = finishDescription.includes("foil") ? /rose.gold|silver|copper|red|green|blue/.exec(finishDescription)?.[0].replace(" ", "-") ?? "gold" : undefined;
+  const relief = /deboss|emboss/.exec(finishDescription)?.[0];
+  const glitter = finishDescription.includes("glitter");
   const palette =
       imported && value.palette === template.palette
         ? {
@@ -353,6 +360,14 @@ export function DesignCanvas({
         role="group"
         data-design-kind={value.kind}
         data-card-face={face}
+        data-lettering={concept?.tier === "lettering" ? "" : undefined}
+        data-foil={foil}
+        data-relief={relief}
+        data-motion-enabled={!still && !reduced && !isEditable || undefined}
+        onPointerMove={foil && face === "front" && !isEditable && (!still || animate) && !reduced ? event => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--foil-light-position", `${Math.round((event.clientX - bounds.left) / bounds.width * 100)}%`);
+        } : undefined}
         aria-label={
           label ||
           `${value.variant ? "Save-the-date" : value.kind === "invitation" ? "Invitation" : "Card"} design preview`
@@ -389,6 +404,9 @@ export function DesignCanvas({
             />
           )}
         </div>}
+        {glitter && face === "front" && <span className="lettering-sparkles" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, index) => <span key={index} style={{ left: `${7 + index * 17 % 88}%`, top: `${8 + index * 29 % 84}%` }}>✦</span>)}
+        </span>}
         {protectCover && <svg className="cover-mask" aria-hidden="true"><defs>
           <mask id={coverMask} maskContentUnits="objectBoundingBox">
             <rect width="1" height="1" fill="white" />
@@ -425,6 +443,7 @@ export function DesignCanvas({
         {faceBlocks.filter(item => !item.hidden).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
           const displayText = block.id === "message" ? noteOverride ?? block.text
+            : block.id === "signature" && sender && concept && block.text === concept.signoff ? `${block.text}\n${sender}`
             : block.id === "signature" && sender ? /Your name/i.test(block.text) ? block.text.replace(/Your name/gi, sender) : block.text || sender : block.id === "signature" && /Your name/i.test(block.text) ? "" : block.text;
           const style = {
             left: `${block.x}%`,
@@ -866,9 +885,10 @@ export function DesignEditor({
       <div className="editor-toolbar">
         <div className="editor-title">
           {onTemplates && <button type="button" className="secondary editor-back" aria-label="All templates" onClick={onTemplates}>
-            <span aria-hidden="true">‹</span><span className="editor-back-label"> All templates</span>
+            <span aria-hidden="true">‹</span><span className="editor-back-label"><span> All templates</span><span className="editor-back-short"> Templates</span></span>
           </button>}
           <strong>{template?.name || "Blank"}</strong>
+          {template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
           {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? `Saved at ${savedTime}` : undefined}>
             {savedTime ? <>
               <span aria-hidden="true">Saved<span className="editor-save-time"> · {savedTime}</span></span>

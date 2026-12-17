@@ -91,6 +91,9 @@ export function spacingReport(page: Page, scope: string) {
     const rects = controls.map(e => ({ e, r: e.getBoundingClientRect() }));
     const gaps = rects.flatMap(({e, r}, index) => rects.slice(index + 1).flatMap(({e: b, r: s}) => {
       if (e.contains(b) || b.contains(e) || e.closest(".design-canvas") || b.closest(".design-canvas")) return [];
+      // The favorite button and its own tile share a corner by design.
+      if (e.closest(".template-tile") && e.closest(".template-tile") === b.closest(".template-tile") &&
+          (e.matches(".template-favorite") || b.matches(".template-favorite"))) return [];
       // FAQ summaries are stacked full-width rows with a visible divider as their separator.
       if (e.matches(".audit-faq > details > summary") && b.matches(".audit-faq > details > summary") &&
           e.closest(".audit-faq") === b.closest(".audit-faq") && r.height >= 44 && s.height >= 44 &&

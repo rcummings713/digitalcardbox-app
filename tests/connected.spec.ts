@@ -178,11 +178,11 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(page.getByText("1 of 2 opened")).toBeVisible();
     await page.getByRole("button", { name: "Return to book" }).click();
     await page.getByRole("button", { name: /Next/ }).click();
-    await expect(page.locator(".book-spread blockquote")).toContainText(longNote.trim());
+    await expect(page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] blockquote")).toContainText(longNote.trim());
     await page.getByRole("button", { name: "The Collage", exact: true }).click();
     for (const [width, height] of [[390, 844], [1440, 900]]) {
       await page.setViewportSize({ width, height });
-      const bookNote = page.locator(".book-spread .card-inside-message p");
+      const bookNote = page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] .card-inside-message p");
       await expect(bookNote).toBeVisible();
       expect(await bookNote.textContent()).toBe(longNote);
       expect(await bookNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);

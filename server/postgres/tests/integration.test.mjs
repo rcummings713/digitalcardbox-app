@@ -5,7 +5,7 @@ import { card, Agent } from "../../tests/helpers.mjs";
 import { stripeFixture } from "../../tests/billing-fixture.mjs";
 import { migrate } from "../migrate.mjs";
 import { authFixture } from "../../tests/auth-fixture.mjs";
-import { createDesign } from "../../../src/modules/design/contracts.ts";
+import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
 import { PrivateArtwork } from "../artwork.mjs";
 import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
@@ -358,7 +358,7 @@ test("PostgreSQL standalone card uses durable scoped OTP/outbox and private rece
     requestKey: crypto.randomUUID(),
     sender: { name: "Fictional Sender", email: "sender@example.test" },
     recipient: { name: "Fictional Recipient", phone: "+12025550122" },
-    design: createDesign("card", "Birthday", "studio-cherry-v1"),
+    design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
     gift: null,
     privacyConsent: true,
     personalDelivery: true,

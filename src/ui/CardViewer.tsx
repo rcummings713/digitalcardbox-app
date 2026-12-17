@@ -1,10 +1,12 @@
-import { flushSync } from "react-dom";
+import { findCardConcept } from "../modules/media/card-concepts";
+import { OpenEffect, PopUpLayers } from "./OpenEffect";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { palettes } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { foldCard, panelLabels, splitCardNote } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
+import { FoldedCard3D } from "./FoldedCard3D";
 import { EnvelopeFace } from "./EnvelopeFace";
 import { fontFamily } from "../modules/design/fonts";
 import { DesignCanvas } from "./DesignEditor";
@@ -12,7 +14,7 @@ import { useReducedMotion } from "./KeepsakeCard";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
-  nativeFullscreen = false, onOpen, label = "Preview your card", triggerText = label, previewSender = false,
+  nativeFullscreen = false, artworkLayers, onOpen, label = "Preview your card", triggerText = label, previewSender = false,
 }: {
   design: DesignDocument;
   artUrl?: string;
@@ -24,6 +26,7 @@ export function CardViewer({
   children?: ReactNode;
   sealed?: boolean;
   nativeFullscreen?: boolean;
+  artworkLayers?: readonly string[];
   onOpen?: () => void;
   label?: string;
   triggerText?: string;
@@ -38,7 +41,6 @@ export function CardViewer({
   const transition = useRef<Animation | null>(null);
   const sequence = useRef(0);
   const currentPage = useRef(0);
-  const queuedPage = useRef<number | undefined>(undefined);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const [active, setActive] = useState(false);
@@ -46,6 +48,12 @@ export function CardViewer({
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [settledPage, setSettledPage] = useState(-1);
+  const [showEffect, setShowEffect] = useState(false);
+  const effectPlayed = useRef(false);
+  const concept = findCardConcept(design.template);
+  const effect = concept && "on_open" in concept ? concept.on_open : "";
 
   const [spread, setSpread] = useState(false);
   const reduced = useReducedMotion();
@@ -89,7 +97,6 @@ export function CardViewer({
   }, [active, card.envelope.color, palette.paper]);
   function interrupt() {
     sequence.current += 1;
-    queuedPage.current = undefined;
     transition.current?.cancel();
     transition.current = null;
   }
@@ -102,83 +109,45 @@ export function CardViewer({
     setZoom(false);
     scrollArea.current?.scrollTo(0, 0);
   }
-  async function go(next: number) {
+  function go(next: number) {
+    if (!ready || phase !== "pages") return;
     const target = Math.min(Math.max(0, next), panels.length - 1);
-    const leaf = stack.current;
-    if (transition.current) { queuedPage.current = target; return; }
     if (target === currentPage.current) return;
-    if (reduced || !leaf?.animate || zoom) return showPage(target);
-    const turn = ++sequence.current;
-    const direction = target > currentPage.current ? -1 : 1;
-    const current = currentPage.current;
-    const last = panels.length - 1;
-    const outside = [0, last].includes(current) ? current : target;
-    const inside = outside === current ? target : current;
-    const isFold = spread && (outside === 0 || outside === last) && (inside === 1 || inside === 2);
-    if (isFold) {
-      const cover = leaf.children[outside];
-      const lining = leaf.children[outside === 0 ? 1 : 2];
-      const overlay = document.createElement("div");
-      overlay.className = "viewer-hinged-leaf";
-      overlay.dataset.edge = outside === 0 ? "right" : "left";
-      overlay.setAttribute("aria-hidden", "true");
-      overlay.inert = true;
-      for (const face of [cover, lining]) {
-        const copy = face.cloneNode(true) as HTMLElement;
-        copy.hidden = false;
-        copy.removeAttribute("aria-label");
-        overlay.append(copy);
-      }
-      if (current === outside) flushSync(() => showPage(target));
-      leaf.append(overlay);
-      const end = outside === 0 ? -180 : 180;
-      const motion = overlay.animate(
-        [{ transform: "rotateY(0deg)" }, { transform: `rotateY(${end}deg)` }],
-        { duration: 560, direction: current === outside ? "normal" : "reverse", easing: "ease-in-out", fill: "both" },
-      );
-      transition.current = motion;
-      try {
-        await motion.finished;
-        if (turn === sequence.current && current !== outside) flushSync(() => showPage(target));
-      } catch { /* The viewer closed while the leaf was turning. */ }
-      finally {
-        overlay.remove();
-        if (turn === sequence.current) finishTurn();
-      }
-      return;
-    }
-    leaf.style.transformOrigin = direction < 0 ? "left center" : "right center";
-    const exit = leaf.animate(
-      [{ transform: "rotateY(0deg)" }, { transform: `rotateY(${direction * 90}deg)` }],
-      { duration: 210, easing: "ease-in", fill: "forwards" },
-    );
-    transition.current = exit;
-    try {
-      await exit.finished;
-      if (turn !== sequence.current) return;
-      flushSync(() => showPage(target));
-      exit.cancel();
-      const enter = leaf.animate(
-        [{ transform: `rotateY(${direction * -90}deg)` }, { transform: "rotateY(0deg)" }],
-        { duration: 260, easing: "ease-out" },
-      );
-      transition.current = enter;
-      await enter.finished;
-    } catch { /* The viewer closed during the turn. */ }
-    finally {
-      if (turn === sequence.current) {
-        finishTurn();
-      }
-    }
+    showPage(target);
+    if (reduced) stack.current?.animate([{ opacity: .82 }, { opacity: 1 }], { duration: 150 });
   }
-  function finishTurn() {
-    transition.current = null;
-    const queued = queuedPage.current;
-    queuedPage.current = undefined;
-    if (queued !== undefined) void go(queued);
-  }
+  useEffect(() => {
+    if (!active || !stack.current) return;
+    let mounted = true;
+    const node = stack.current;
+    for (const image of node.querySelectorAll("img")) image.loading = "eager";
+    void imagesReady(node).then(() => { if (mounted) setReady(true); });
+    return () => { mounted = false; };
+  }, [active, design.template, artUrl, fallbackArtUrl]);
+  useEffect(() => {
+    if (!active || phase !== "pages") return;
+    const timer = window.setTimeout(() => setSettledPage(page), reduced ? 0 : 720);
+    return () => window.clearTimeout(timer);
+  }, [active, phase, page, reduced]);
+  useEffect(() => {
+    if (reduced || !active || phase !== "pages" || page === 0 || page >= panels.length - 1 || !effect || effectPlayed.current) return;
+    const timer = window.setTimeout(() => {
+      effectPlayed.current = true;
+      setShowEffect(true);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [active, phase, page, reduced, effect, panels.length]);
+  useEffect(() => {
+    if (!showEffect) return;
+    const timer = window.setTimeout(() => setShowEffect(false), 2350);
+    return () => window.clearTimeout(timer);
+  }, [showEffect]);
   function open() {
     interrupt();
+    effectPlayed.current = false;
+    setShowEffect(false);
+    setReady(false);
+    setSettledPage(-1);
     onOpen?.();
     showPage(0);
     setPhase(sealed ? "sealed" : "pages");
@@ -200,7 +169,7 @@ export function CardViewer({
       void element.requestFullscreen().catch(() => {});
     await imagesReady(leaf);
     if (opening !== sequence.current) return;
-    const goal = leaf.getBoundingClientRect();
+    const goal = (leaf.querySelector(".card-viewer-front") ?? leaf).getBoundingClientRect();
     const start = pocket.getBoundingClientRect();
     if (!goal.width || reduced || !leaf.animate) {
       setPhase("pages");
@@ -223,8 +192,8 @@ export function CardViewer({
     try {
       await motion.finished;
       if (opening !== sequence.current) return;
-      flushSync(() => setPhase("pages"));
-      motion.cancel();
+      setPhase("pages");
+      requestAnimationFrame(() => motion.cancel());
     } catch { /* The viewer closed or skipped the opening. */ }
     finally { if (opening === sequence.current) transition.current = null; }
   }
@@ -241,9 +210,20 @@ export function CardViewer({
     else if (event.key === "End") go(panels.length - 1);
     else step(event.key === "ArrowRight" ? 1 : -1);
   }
-  const insideSpread = spread && [1, 2].includes(page);
+  const last = panels.length - 1;
+  const insideSpread = spread && page > 0 && page < last;
+  function visibleAtRest(index: number) {
+    const left = page % 2 ? page : page - 1;
+    return insideSpread ? index === left || index === left + 1 : index === page;
+  }
   function step(direction: -1 | 1) {
-    go(insideSpread ? (direction < 0 ? 0 : 3) : page + direction);
+    const current = currentPage.current;
+    if (spread && current > 0 && current < last) {
+      const left = current % 2 ? current : current - 1;
+      go(direction < 0 ? Math.max(0, left - 2) : Math.min(last, left + 2));
+    } else if (spread && direction < 0 && current === last) {
+      go(last % 2 ? last - 2 : last - 1);
+    } else go(current + direction);
   }
   function swipe(event: PointerEvent) {
     const start = pointer.current;
@@ -255,7 +235,6 @@ export function CardViewer({
       step(delta < 0 ? 1 : -1);
     }
   }
-  const visiblePanel = (index: number) => insideSpread ? index === 1 || index === 2 : index === page;
   return <>
     <button ref={trigger} type="button" className="secondary card-viewer-trigger" aria-label={label} onClick={open}>{triggerText}</button>
     <dialog ref={dialog} aria-labelledby={headingId} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
@@ -288,24 +267,30 @@ export function CardViewer({
               if (fraction < 1 / 3) step(-1);
               else if (fraction > 2 / 3) step(1);
             }}>
-            <div ref={stack} className="card-viewer-pages" data-spread={insideSpread}>
-              {panels.map((panel, index) => (
-                <article key={index} hidden={!visiblePanel(index)} aria-label={panel.label}
-                  className={index === 0 ? "card-viewer-front" : "card-viewer-face"}>
-                  <DesignCanvas value={card} face={panel.face} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
+            <div ref={stack} className="card-viewer-pages" data-wide={spread}>
+              <FoldedCard3D page={page} wide={spread} faces={panels.map((panel, index) => ({
+                label: panel.label,
+                className: index === 0 ? "card-viewer-front" : "card-viewer-face",
+                content: <>
+                  <DesignCanvas value={card} face={panel.face}
+                    still={phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
+                    animate={phase === "pages" && visibleAtRest(index)} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
                     noteOverride={panel.content} sender={senderName} sentAt={sentAt} label={panel.label} />
-                </article>
-              ))}
+                  {index === 2 && artworkLayers && <PopUpLayers layers={artworkLayers}
+                    open={phase === "pages" && settledPage === page && visibleAtRest(index)} />}
+                </>,
+              }))} />
+              {showEffect && !reduced && phase === "pages" && page > 0 && page < panels.length - 1 && <OpenEffect description={effect} />}
             </div>
           </div>
           <nav inert={phase !== "pages"} className="card-viewer-navigation" aria-label="Card pages">
-            <button type="button" className="secondary" disabled={page === 0} onClick={() => step(-1)}>Previous</button>
+            <button type="button" className="secondary" disabled={!ready || page === 0} onClick={() => step(-1)}>Previous</button>
             <div className="card-viewer-dots">{panels.map((panel, index) => <button key={index} type="button"
-              aria-label={panel.label + ", page " + (index + 1)} aria-current={page === index ? "page" : undefined}
+              disabled={!ready} aria-label={panel.label + ", page " + (index + 1)} aria-current={page === index ? "page" : undefined}
               onClick={() => go(index)} />)}</div>
-            <button type="button" className="secondary" disabled={page === panels.length - 1} onClick={() => step(1)}>Next</button>
+            <button type="button" className="secondary" disabled={!ready || page === panels.length - 1} onClick={() => step(1)}>Next</button>
           </nav>
-          <p className="sr-only" aria-live="polite">{insideSpread ? "Inside, pages 2 and 3" : `${panels[page]!.label}, page ${page + 1} of ${panels.length}`}</p>
+          <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[page]!.label}, page ${page + 1} of ${panels.length}`}</p>
           <div inert={phase !== "pages"} className="card-viewer-actions">
             <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>
             {sealed && page === panels.length - 1 && <>

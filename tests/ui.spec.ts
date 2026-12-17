@@ -259,3 +259,58 @@ test("a guest card opened directly from a template link restores edits without a
     expect(await count()).toBe(1);
   }
 });
+
+test("the card gallery restores filters and the selected tile and shares local favorites", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards?occasion=Birthday&tone=Funny&q=fire");
+  const tone = page.getByLabel("Tone", { exact: true });
+  const occasion = page.getByLabel("Occasion", { exact: true });
+  const search = page.getByLabel("Search templates", { exact: true });
+  await expect(occasion).toHaveValue("Birthday");
+  await expect(tone).toHaveValue("Funny");
+  await expect(search).toHaveValue("fire");
+  const tile = page.getByRole("button", { name: "Fire Department on Standby", exact: true });
+  const save = page.getByRole("button", { name: "Save Fire Department on Standby to favorites", exact: true });
+  await tile.focus();
+  await page.keyboard.press("Tab");
+  await expect(save).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Remove Fire Department on Standby from favorites", exact: true })).toBeFocused();
+  const second = await context.newPage();
+  await second.goto("/cards?occasion=Favorites");
+  await expect(second.getByRole("button", { name: "Fire Department on Standby", exact: true })).toBeVisible();
+  await tile.click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await expect(editor.getByRole("button", { name: "Remove Fire Department on Standby from favorites" })).toHaveAttribute("aria-pressed", "true");
+  await editor.getByRole("button", { name: "All templates", exact: true }).click();
+  await expect(tile).toBeFocused();
+  await expect(occasion).toHaveValue("Birthday");
+  await expect(tone).toHaveValue("Funny");
+  await expect(search).toHaveValue("fire");
+  await tile.click();
+  await page.goBack();
+  await expect(tile).toBeFocused();
+  await page.reload();
+  await expect(search).toHaveValue("fire");
+  await expect(tone).toHaveValue("Funny");
+  await page.getByRole("button", { name: "Remove Fire Department on Standby from favorites", exact: true }).click();
+  await expect(second.getByRole("button", { name: "Fire Department on Standby", exact: true })).toHaveCount(0);
+  await second.close();
+});
+
+test("a gallery return restores expanded results and focuses the opened card", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards");
+  const more = page.getByRole("button", { name: /^Show \d+ more$/ });
+  await more.first().click();
+  await more.first().click();
+  const tiles = page.locator(".template-choice");
+  const number = await tiles.count();
+  const tile = tiles.nth(44);
+  const label = await tile.getAttribute("aria-label");
+  await tile.click();
+  await page.getByRole("button", { name: "All templates", exact: true }).click();
+  await expect(tiles).toHaveCount(number);
+  await expect(page.getByRole("button", { name: label!, exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: label!, exact: true })).toBeInViewport();
+});

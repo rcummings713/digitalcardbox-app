@@ -311,7 +311,7 @@ export function DraftsRow({ library, onResume }: {
         ?.text.trim().split(/\s+/).slice(0, 7).join(" ");
       const label = row.name || firstWords || template;
       return <li key={row.id}>
-        <button type="button" className="draft-thumbnail" aria-label={row.design.kind === "card" ? "Resume saved card" : "Resume saved design"}
+        <button type="button" className="draft-thumbnail" data-gallery-anchor={row.id} aria-label={row.design.kind === "card" ? "Resume saved card" : "Resume saved design"}
           aria-describedby={"draft-caption-" + row.id} onClick={() => onResume(row)}>
           <span className="draft-picture" aria-hidden="true" inert>
           <DesignCanvas value={row.design} still face={row.design.kind === "card" ? "front" : undefined}

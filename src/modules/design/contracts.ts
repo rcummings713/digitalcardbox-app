@@ -1,9 +1,10 @@
-import { greetingIllustrations } from "../media/greeting-illustrations.ts";
+import { findCardConcept } from "../media/card-concepts.ts";
+import { studioCardCopy } from "../media/studio-card-copy.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
 import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
 import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
-import { isHumorTemplate, studioCollection } from "../media/studio-collection.ts";
+import { studioCollection } from "../media/studio-collection.ts";
 import { studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
 import type { PremiumEdition } from "../cards/premium.ts";
@@ -384,7 +385,7 @@ function createBaseDesign(
 ): DesignDocument {
   const safe = eventTypes.includes(occasion) ? occasion : "Wedding";
   const studio = studioCollection.find((item) => item.id === template);
-  if (studio)
+  if (studio && kind === "invitation")
     return {
       version: 1,
       kind,
@@ -551,7 +552,7 @@ export function createDesign(
   value = applyTemplate(value, template);
   const item = templates.find((item) => item.id === template)!;
   const recipe =
-    "collection" in item
+    kind === "card" ? undefined : "collection" in item
       ? studioTextBlocks(kind, sampleOccasion, item.composition, item.key)
       : "textLayouts" in item
         ? item.textLayouts?.[kind]
@@ -578,29 +579,29 @@ export function createDesign(
             : b,
       ),
     };
-  if (kind === "card" && "greeting" in item) {
-    const note = value.blocks.find(block => block.id === "message");
-    const humor = isHumorTemplate(template);
-    const illustrated = value.template.endsWith("-v3");
-    const scene = value.template.endsWith("-v4") ? greetingIllustrations[item.key.slice(0, -6)] : undefined;
-    const cover = scene?.layout === "caption"
-      ? { x: 9, y: 65, width: 82, height: 26, size: 38, align: "center" as const }
-      : scene?.layout === "split"
-        ? { x: 9, y: 18, width: 54, height: 28, size: 38, align: "left" as const }
-        : { x: 10, y: illustrated ? 12 : 10, width: 80, height: illustrated ? 36 : 34, size: scene || illustrated ? 40 : 32, align: "center" as const };
-    value = foldCard({
-      ...value,
-      blocks: [
-        { id: "heading", label: "Cover greeting", text: item.greeting, ...cover,
-          ...(scene || illustrated ? {} : { y: 34, height: 28 }), font: "serif", bold: scene || illustrated ? true : undefined },
-        { id: "punchline", label: "Printed sentiment", text: item.punchline, panel: "insideRight", x: 10, y: humor ? 29 : 12,
-          width: 80, height: 22, size: 28, align: "center", font: "serif" },
-        ...(note ? [{
-          ...note, panel: "insideRight" as const, x: 10, width: 80,
-          ...(humor ? { y: 56, height: 21, text: "", align: "center" as const } : { y: 37, height: 38 }),
-        }] : []),
-      ],
-    });
+  if (kind === "card" && template !== "blank") {
+    const concept = findCardConcept(template);
+    const legacy = studioCardCopy[template];
+    const illustrated = "greeting" in item;
+    if (concept || legacy || illustrated) {
+      const front = concept?.front ?? legacy?.[0] ?? (illustrated ? item.greeting : "");
+      const payoff = concept?.inside_right ?? legacy?.[1] ?? (illustrated ? item.punchline : "");
+      const signoff = concept?.signoff ?? "";
+      const left = concept && "inside_left" in concept && !concept.inside_left.startsWith("(art)") ? concept.inside_left : "";
+      const coverSize = front.length > 64 ? 28 : front.length > 42 ? 34 : 40;
+      value = foldCard({ ...value, blocks: [
+        { id: "heading", label: "Cover greeting", text: front, panel: "front", x: 9, y: illustrated ? 18 : 12,
+          width: 82, height: 30, size: coverSize, align: "center", font: "serif", bold: !!concept },
+        ...(left ? [{ id: "inside-sentiment", label: "Inside left sentiment", text: left, panel: "insideLeft" as const,
+          x: 12, y: 32, width: 76, height: 32, size: 24, align: "center" as const }] : []),
+        { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
+          width: 80, height: 24, size: 25, align: "center", font: "serif" },
+        { id: "message", label: "Your message", text: "", panel: "insideRight", x: 10, y: 51,
+          width: 80, height: 27, size: 19, align: "center" },
+        { id: "signature", label: "Signature", text: signoff, panel: "insideRight", x: 12, y: 81,
+          width: 76, height: 14, size: 18, align: "center", font: "script" },
+      ] });
+    }
   }
   if (template === "blank") value = { ...value, ...(kind === "card" ? { background: "#ffffff" } : {}), blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
   return recipe && variant ? fitAnnouncement(value) : value;

@@ -198,3 +198,15 @@ and reload each twice, checking that the same draft retains the content and
 envelope addressee. At 320, 360, 390, and 430 pixels wide, check that the typing
 hint stays within the card and clears without moving the page tabs. Compare FAQ
 dividers and tap targets, compact save labels, and solid paper behind blank text.
+
+## Round 17 card collection and viewer
+
+Check the 35 available lettering editions against their versioned copy. Confirm
+the front and inside-right payoff are distinct, the personal note starts empty,
+and saved legacy cards retain their edited words. Verify zero listed concepts
+that still require art. Test holiday and recipient filters, all result batches,
+and return focus through All templates and Back. Save a favorite in one tab and
+check it in the editor and a second tab. Exercise forward and reverse turns,
+continuation pages, dot jumps and reduced motion in the card preview. Confirm
+the keepsake book keeps its pages mounted while a leaf turns. Check that the
+opening effect plays once and is removed within 2.5 seconds.

@@ -196,3 +196,47 @@ The typing hint appears in available space on the card, leaves the page tabs in
 place, and disappears after the first input or four seconds. Compact toolbars
 show “Saved” with the exact time available as a tooltip and live announcement.
 A blank card uses plain paper behind its title until artwork is added.
+
+## Round 17 card launch collection
+
+The launch deck records 101 versioned concepts, with 35 lettering cards available
+for selection. The remaining concepts carry their supplied art briefs until
+approved artwork is available. Studio and imported template IDs remain readable
+for earlier saved cards and drafts. The gallery lists designs with individual
+copy and removes invitation artwork that has never received card-specific copy.
+The existing note and folded-panel schemas carry the editable text.
+
+Write one idea per card. The cover should give the reader a hook in 15 words
+or fewer. The payoff should change how the hook reads, in 25 words or fewer.
+Give the art a role in the idea. Use a recognizable detail and name the
+recipient when that changes the words. Leave room below the payoff for a
+personal message and a signature. Sympathy and get-well copy should respect
+the loss or illness. Use American spelling and public-domain Scripture with a
+reference when appropriate. Use original copy and rights-cleared art.
+
+The gallery remembers its filters, result count and opening tile across Back
+and All templates. Explicit holiday filters show seasonal designs year-round.
+The default results include a seasonal design within 45 days of its holiday.
+The Coming up spot gives priority to Christmas, New Year, Valentine’s Day,
+and Easter when they are within that window. The maintained observance dates
+use the U.S. calendar presented by Berkeley’s Civic Arts Commission for 2027.
+
+Favorites store up to 200 immutable template IDs in the current browser.
+The gallery and editor share those preferences and receive changes from other
+tabs on the same origin. Favorites and saved compositions have separate controls.
+
+Card previews and the Event Book use persistent two-sided leaves. Blueprint
+art for dimensional concepts can use two to five transparent SVG or PNG layers
+named under `public/templates/cards/<template-id>/`. The renderer can lift
+those layers once a card’s inside is open. The lettering cards use existing
+vector accents, still finishes in the editor and bounded opening effects in the
+viewer. Reduced motion removes the moving effects.
+
+### Account favorites proposal
+
+Add an account-scoped `template_favorites` table keyed by account and immutable template ID.
+Use authenticated `GET /api/template-favorites` and CSRF-checked `PUT /api/template-favorites`. Merge existing browser
+favorites once at sign-in, preserve a 200-design cap, and use an account revision
+to serialize edits and deletions across devices. Store only IDs and timestamps.
+Include account deletion, export and cross-account authorization tests. Record
+the retention and merge decisions in ADR 0032 after approval.

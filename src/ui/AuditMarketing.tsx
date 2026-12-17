@@ -248,7 +248,7 @@ const sampleMessages = [
   ["Cameron", "All my love for the road ahead, wherever it takes you."],
   ["Priya", "Cheers to the two of you and the life you’re choosing together."],
 ];
-const sampleTemplates = ["studio-rosewater-v1", "studio-vows-film-v1", "studio-ribbon-v1", "studio-black-tie-v1", "studio-hydrangea-vows-v1", "studio-silk-whisper-v1"] as const;
+const sampleTemplates = ["studio-rosewater-v1", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1", "studio-pearl-v1", "studio-citrus-v1"] as const;
 function sampleDesign(index: number) {
   const [name, note] = sampleMessages[index]!;
   const design = cardDesignWithNote(createDesign("card", "Wedding", sampleTemplates[index % sampleTemplates.length]), note);
