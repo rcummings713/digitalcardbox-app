@@ -28,6 +28,11 @@ const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     n / 100,
   );
+const formatUsPhone = (value: string) => {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length !== 10) return value;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+};
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Please try again.";
 async function directRequest<T>(
@@ -1109,7 +1114,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
               <h2>Review your card</h2>
               <div className="direct-stage-grid">
                 <div className="direct-review-summary">
-                  <p>For <strong>{recipientName}</strong> at {recipientPhone}.</p>
+                  <p>For <strong>{recipientName}</strong> at {formatUsPhone(recipientPhone)}.</p>
                   <p><strong>{money(session.configuration.premiumPriceMinor)}</strong> per card.</p>
                   {addGift && <p>Optional gift via {service} stays separate.</p>}
                   <button type="button" className="text-link direct-step-link" onClick={() => setStep("details")}>Edit delivery details</button>

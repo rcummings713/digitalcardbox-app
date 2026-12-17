@@ -26,7 +26,7 @@ async function verify(page: import("@playwright/test").Page, phone: string, next
     }),
   ).toBeEnabled();
 }
-async function address(page: import("@playwright/test").Page, name = "Sam", paidCollection = false) {
+async function address(page: import("@playwright/test").Page, name = "Sam", paidCollection = false, phone = "+12025550122") {
   await page.getByLabel("Your full name", { exact: true }).fill("Alex Rivera");
   await page
     .getByLabel("Your email for customer support", { exact: true })
@@ -34,7 +34,7 @@ async function address(page: import("@playwright/test").Page, name = "Sam", paid
   await page.getByLabel("Recipient’s name", { exact: true }).fill(name);
   await page
     .getByLabel("Recipient’s US mobile number", { exact: true })
-    .fill("+12025550122");
+    .fill(phone);
   if (paidCollection) {
     await page.getByLabel(/I checked their number and have permission/).check();
   } else {
@@ -160,8 +160,11 @@ test("a premium standalone draft shows its price before delivery and cannot be s
     .getByRole("button", { name: /^Continue · \$/ })
     .click();
   await expect(page.getByLabel("Your mobile number", { exact: true })).toHaveCount(0);
-  await address(page, "Jordan", true);
+  await address(page, "Jordan", true, "2125550124");
   await page.getByRole("button", { name: "Review my card", exact: true }).click();
+  await expect(page.locator(".direct-review-summary")).toContainText(
+    "For Jordan at (212) 555-0124.",
+  );
   await expect(page.getByRole("heading", { name: "Review your card" })).toBeVisible();
   await verify(page, "+12025550131", "Continue to checkout");
   await page.getByRole("button", { name: "Continue to checkout" }).click();

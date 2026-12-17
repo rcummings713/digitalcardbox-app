@@ -78,7 +78,7 @@ export function letteringCover(text: string, preset: LetteringPreset): DesignBlo
   ];
   if (preset.layout === "clock") return [
     block("lettering-hook", "My resolution:", 10, 17, 47),
-    block("lettering-detail", "keep the best people close.", 72, 20, 34),
+    block("lettering-detail", "keep the best people close.", 62, 18, 34),
   ];
   const size = text.length > 65 ? 38 : text.length > 40 ? 45 : text.length > 25 ? 50 : 58;
   if (preset.layout === "editorial")
