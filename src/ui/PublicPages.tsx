@@ -337,8 +337,8 @@ export function Informational({ page }: { page: string }) {
       ],
     ],
     terms: [
-      "Using TheDigitalCardBox",
-      "A thoughtful place, used thoughtfully.",
+      "TheDigitalCardBox",
+      "Terms of Service",
       [
         "Share only words and images that you have permission to use. Keep payment credentials, financial documents and sensitive personal information out of notes.",
         "Send standalone cards only as personal, one-time messages to people you know and have permission to contact. A sender verification code authorizes transactional texts to that sender; it does not subscribe a recipient to marketing. Recipients can stop future card texts through the card’s opt-out control or, when supported, by replying STOP. A premium-card refund covers the platform purchase; gift money stays with the external payment service and its own refund process.",
