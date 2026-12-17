@@ -59,12 +59,14 @@ export function createApiHandler(
     reviewSessions = hosted,
     production = false,
     studioUploads = false,
+    compositionDrafts = !production,
     includeNewCards = false,
     publicSiteUrl = "",
   } = {},
 ) {
   const media = services.media ?? new MediaService(repository);
-  const studio = new StudioService(repository, media);
+  const studio = services.studio ?? new StudioService(repository, media);
+  const allowStudioUploads = studioUploads && (!production || !!repository.artworkStore);
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
@@ -212,7 +214,8 @@ export function createApiHandler(
         hosted,
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
-        studioUploads: studioUploads && !production,
+        studioUploads: allowStudioUploads,
+        compositionDrafts,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -261,8 +264,9 @@ export function createApiHandler(
         return send(200,invitations.smsStatus(path, await providerForm(request), request.headers["x-twilio-signature"]));
       }
       const compositionPath = path.match(/^\/api\/host\/composition-drafts(?:\/([a-f0-9-]{36}))?$/);
-      if (compositionPath && !production) {
+      if (compositionPath && compositionDrafts) {
         const host = app.requireHost(session);
+        if (production && !host.registered) fail(403, "Sign in with a verified account to save drafts.");
         const id = compositionPath[1];
         if (read && !id) return send(200, { drafts: composition.list(host.id), csrfToken: session.csrf_token });
         requireCsrf();
@@ -343,8 +347,8 @@ export function createApiHandler(
         return send(200, { csrfToken: value.csrfToken });
       }
       if (path === "/api/studio/photos" && method === "POST") {
-        if (!studioUploads || production) fail(404, "Photo uploads are unavailable.");
-        const value = studio.upload(
+        if (!allowStudioUploads) fail(404, "Photo uploads are unavailable.");
+        const value = await studio.upload(
           jar.dcb_studio,
           request.headers["x-csrf-token"] || "",
           await body(request, maxStudioUploadRequest),

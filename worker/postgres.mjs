@@ -207,6 +207,7 @@ export async function postgresScheduled(env) {
     runtime = await context(env);
     await runtime.direct.flushSms();
     await runtime.flushInvitations();
+    await runtime.studio.expirePhotos();
     await runtime.limiter.prune();
   } finally {
     if (runtime?.client) await runtime.client.end();

@@ -18,6 +18,10 @@ The existing `DCB_CARD_PRICE_MINOR=299` collection requires checkout for every g
 
 No table or provider change is required. The existing billable order fixes the tier amount and existing consented snapshot records freeze the book membership. Preview checkout needs the DEV sandbox bindings already documented for cards and books. This preview does not change the stable DEV, TEST or PROD deployment.
 
+The Round 22 production candidate sets `DCB_PAY_TO_KEEP=true`. It uses the
+same book tiers and existing entitlements. Guest book inclusion in production
+continues to use explicit consent and host moderation.
+
 ## Sixth website review
 
 The owner confirmed that each guest keeps the choice to include their card in the event book. Hosts can hide a card independently. The sealed box and thank-you tracker are private host views. The paid ZIP uses the same guarded snapshot as the HTML edition.

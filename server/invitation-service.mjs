@@ -7,8 +7,9 @@ import { SmsProvider } from "./sms-provider.mjs";
 
 export const invitationOptions = (env = {}) => ({
   emailMode:
-    env.DCB_INVITATION_EMAIL_MODE ||
-    (env.DCB_ENV === "prod" ? "off" : "outbox"),
+    env.DCB_ENV === "prod"
+      ? (env.DCB_INVITATION_EMAIL_MODE === "resend" ? "resend" : "off")
+      : (env.DCB_INVITATION_EMAIL_MODE || "outbox"),
   emailKey: env.RESEND_API_KEY || "",
   from: env.DCB_INVITATION_EMAIL_FROM || "",
   liveSms: env.DCB_INVITATION_SMS_ENABLED === "true",

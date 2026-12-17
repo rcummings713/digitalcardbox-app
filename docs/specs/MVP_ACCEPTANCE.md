@@ -113,6 +113,13 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 14 December redesign acceptance adds blank-first template search/filter, direct text editing and undo, fixed tool access on phones, event-bound invitation/save-the-date save, signed-in Card boxes navigation, and envelope-before-card presentation. Verify new $2.99 and scheduled promotion quotes on the server, missing/mismatched provider prices, unpaid-send rejection, and preservation of old order amounts/refunds through migration 012. Production photo uploads and actual new-price provider checkout remain separate evidence.
 
+For Round 22 production, use the matching $2.99 Stripe price and confirm both
+checkout settlement and refunds. Verify invitation email from the approved
+Resend sender with explicit Send and provider acceptance. Check production photo
+authorization, expired unclaimed cleanup and account drafts from two browsers
+before enabling their opt-ins. Verify the recovery receipt for the exact schema
+used by the candidate Worker.
+
 
 ## 14 December 2026 account billing acceptance
 

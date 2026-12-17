@@ -23,6 +23,11 @@ the author to attach the original photo again. The initial per-account limit is
 100 compositions. Production deployment and production retention review are
 separate from this preview.
 
+The production candidate connects the encrypted PostgreSQL draft store to
+verified signed-in accounts through `DCB_COMPOSITION_DRAFTS=true`. It keeps
+the same account scope, conditional revisions and explicit draft removal.
+Enable it after reviewing production retention and restored-draft behavior.
+
 Round 13 keeps the same table and encrypts the optional draft name with the
 design. The decoder accepts existing encrypted design-only records. Deleting a
 draft from the gallery checks its last saved revision. Undo restores a copy

@@ -98,43 +98,86 @@ export class StudioService {
       );
     return session;
   }
-  upload(cookieToken, csrf, input, ip) {
+  async upload(cookieToken, csrf, input, ip) {
     keys(input, ["kind", "image", "requestKey"]);
     if (!["card", "invitation"].includes(input.kind) ||
       typeof input.requestKey !== "string" || !/^[a-f0-9-]{36}$/.test(input.requestKey))
       fail(422, "Choose a card or invitation and a valid upload.");
     const bytes = studioImageBytes(input.image);
     const source = "photo:" + hash(bytes);
-    return this.repo.transaction(() => {
+    const store = this.repo.artworkStore;
+    const reservation = await this.repo.transaction(() => {
       const session = this.requireSession(cookieToken, csrf);
       const previous = this.repo.one(
-        "SELECT id,kind,choices FROM studio_jobs WHERE session_hash=? AND request_key=?",
+        "SELECT id,kind,choices,state FROM studio_jobs WHERE session_hash=? AND request_key=?",
         session.token_hash, input.requestKey,
       );
       if (previous) {
         if (previous.kind !== input.kind || previous.choices !== source)
           fail(409, "That upload reference belongs to a different image.");
-        return { artId: previous.id, repeated: true };
+        if (previous.state === "approved") return { artId: previous.id, repeated: true };
+        if (previous.state === "processing") fail(409, "Wait for your current photo upload to finish.");
       }
-      this.repo.run(
-        "DELETE FROM studio_jobs WHERE choices LIKE 'photo:%' AND event_id IS NULL AND direct_card_id IS NULL AND session_hash IN (SELECT token_hash FROM studio_sessions WHERE expires_at<=?)",
-        this.repo.now(),
-      );
+      if (!store) {
+        this.repo.run(
+          "DELETE FROM studio_jobs WHERE choices LIKE 'photo:%' AND event_id IS NULL AND direct_card_id IS NULL AND session_hash IN (SELECT token_hash FROM studio_sessions WHERE expires_at<=?)",
+          this.repo.now(),
+        );
+      }
       const size = this.repo.one(
-        "SELECT coalesce(sum(length(image)),0) AS n FROM studio_jobs WHERE choices LIKE 'photo:%'",
+        "SELECT coalesce(sum(length(image)),0) AS n FROM studio_jobs WHERE choices LIKE 'photo:%' AND id != ?",
+        previous?.id ?? "",
       ).n;
       if (size + bytes.length > 8 * 1024 * 1024)
-        fail(429, "The preview has reached its photo storage limit. Use a library image for now.");
+        fail(429, "The studio has reached its photo storage limit. Use a library image for now.");
       const period = dayInZone(this.repo.clock(), "America/New_York");
       consume(this.repo, "studio:upload-session:" + session.token_hash, period, 15);
       consume(this.repo, "studio:upload-ip:" + hash(this.repo.key.toString("hex") + ip), period, 40);
-      const id = randomUUID();
-      this.repo.run(
-        "INSERT INTO studio_jobs(id,session_hash,request_key,kind,choices,state,image,created_at) VALUES(?,?,?,?,?,'approved',?,?)",
-        id, session.token_hash, input.requestKey, input.kind, source, bytes, this.repo.now(),
-      );
-      return { artId: id, repeated: false };
+      const id = previous?.id ?? randomUUID();
+      const object = store?.prepare(bytes, id);
+      if (previous) {
+        this.repo.run("UPDATE studio_jobs SET state='processing',created_at=? WHERE id=?", this.repo.now(), id);
+      } else {
+        this.repo.run(
+          "INSERT INTO studio_jobs(id,session_hash,request_key,kind,choices,state,image,created_at) VALUES(?,?,?,?,?,?,?,?)",
+          id, session.token_hash, input.requestKey, input.kind, source,
+          object ? "processing" : "approved", object?.reference ?? bytes, this.repo.now(),
+        );
+      }
+      return { artId: id, repeated: false, object };
     });
+    const { artId, repeated, object } = reservation;
+    if (object) {
+      try {
+        await object.save();
+        await this.repo.transaction(() => {
+          this.requireSession(cookieToken, csrf);
+          this.repo.run("UPDATE studio_jobs SET state='approved' WHERE id=? AND state='processing'", artId);
+        });
+      } catch (error) {
+        await this.repo.run("UPDATE studio_jobs SET state='failed' WHERE id=? AND state='processing'", artId);
+        throw error;
+      }
+    }
+    return { artId, repeated };
+  }
+  async expirePhotos() {
+    const store = this.repo.artworkStore;
+    if (!store) return;
+    const cutoff = new Date(this.repo.clock().getTime() - 15 * 60000).toISOString();
+    const expired = await this.repo.transaction(() => {
+      const rows = this.repo.all(
+        "SELECT id,image FROM studio_jobs WHERE choices LIKE 'photo:%' AND event_id IS NULL AND direct_card_id IS NULL AND created_at<=? AND session_hash IN (SELECT token_hash FROM studio_sessions WHERE expires_at<=?) ORDER BY created_at LIMIT 16",
+        cutoff,
+        this.repo.now(),
+      );
+      for (const row of rows) this.repo.run("UPDATE studio_jobs SET state='failed' WHERE id=?", row.id);
+      return rows;
+    });
+    for (const row of expired) {
+      await store.remove(row.image);
+      await this.repo.run("DELETE FROM studio_jobs WHERE id=? AND state='failed'", row.id);
+    }
   }
   async generate(cookieToken, csrf, input, ip) {
     keys(input, [

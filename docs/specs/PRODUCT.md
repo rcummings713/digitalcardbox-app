@@ -193,3 +193,13 @@ The studio lists edited drafts in the template gallery and records the time
 of the last successful save. Anonymous drafts can reopen in the same browser.
 Signed-in customers can reopen their designs using their account. See
 [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+## Round 22 production implementation
+
+The production candidate uses the reviewed $2.99 card collection and the
+post-close keepsake policy. The private PostgreSQL runtime supports scheduled
+Resend invitation delivery, opted-in account drafts, and opted-in private
+photo uploads through encrypted object storage. Stripe, invitation email, and
+AI artwork require their environment's provider configuration. Production
+data retention and acceptance apply before activating the new draft and photo
+switches.

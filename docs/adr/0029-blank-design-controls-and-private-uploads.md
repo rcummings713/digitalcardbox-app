@@ -39,6 +39,14 @@ artwork authorization determines who can read a claimed picture.
 `DCB_STUDIO_UPLOADS=true` on the DEV preview enables the binary upload route.
 Production intake and private-media readiness are separate release gates.
 
+The production candidate supports the same opt-in with an encrypted private
+R2 binding. It reserves the artwork reference and bounded byte count before
+writing the object. A retry of the same image uses its original reference.
+The production schedule removes expired unclaimed uploads from the private
+bucket and deletes their rows after object deletion. Claimed images retain
+their established card and invitation authorization. Enable it after reviewing
+private-media recovery and retention.
+
 ## Folded-card preview extension
 
 Version 2 adds four bounded design panels and an envelope. Existing version 1

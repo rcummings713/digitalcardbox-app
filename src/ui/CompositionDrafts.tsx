@@ -24,8 +24,9 @@ function readLocal(key: string, scope: string): Draft[] {
 }
 
 export function useCompositionDrafts(scope: string, enabled = true, initialId?: string) {
-  const { account, mode, ready } = useStore();
-  const remote = enabled && mode === "server" && !!account && !scope.startsWith("guest-");
+  const { account, configuration, mode, ready } = useStore();
+  const remote = enabled && mode === "server" && !!account &&
+    configuration.compositionDrafts !== false && !scope.startsWith("guest-");
   const local = enabled && (scope.startsWith("guest-") || (ready && (!account || mode === "review")));
   const key = "dcb-composition-drafts:" + scope;
   const [records, setRecords] = useState<Draft[]>([]);
@@ -141,7 +142,10 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
       void flush();
       return;
     }
-    if (!local) return;
+    if (!local) {
+      if (enabled && account) setStatus("Draft is open in this tab");
+      return;
+    }
     try {
       const existing = readLocal(key, scope);
       const previous = existing.find(row => row.id === item.id);

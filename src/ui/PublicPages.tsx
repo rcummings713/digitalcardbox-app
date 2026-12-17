@@ -153,7 +153,7 @@ export function Start() {
 export function Informational({ page }: { page: string }) {
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [audience, setAudience] = useState("Host");
-  const { mode } = useStore();
+  const { mode, configuration } = useStore();
 
   if (page === "terms") return <TermsOfService />;
 
@@ -236,7 +236,17 @@ export function Informational({ page }: { page: string }) {
           ? "We use separate session cookies for hosts and guests. We store card box details and sent cards to provide the service. A checkout provider handles card purchases. Gift transfers take place in the selected payment service."
           : "This design workspace stores fictional records and the changes you make in your browser’s local storage. It does not create an account, upload a photo, send a note to a server, or connect a payment service. Use fictional information while reviewing it.",
         mode === "server"
-          ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Unsent guest names, messages and basic design choices can stay in this browser for up to seven days. Photos and checkout details stay out of that backup. Premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain stored with the card box; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion to ask about stored records. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
+          ? [
+              "Anonymous studio designs in your draft gallery are saved in this browser. You can remove them from the gallery or clear your browser storage.",
+              configuration.compositionDrafts
+                ? "Signed-in studio drafts are saved privately to your account. You can reopen them on another device or remove them from your draft gallery."
+                : "Signed-in studio drafts stay in this tab until sign-out.",
+              "Event designs are saved to the owned card box. The guest form backup can keep unsent names, messages and basic design choices for up to seven days and excludes checkout details and photo files. Premium card drafts are saved privately before Send.",
+              configuration.studioUploads
+                ? "Uploaded photos are kept in private storage. Unclaimed uploads are removed after the studio session expires. Saved photos follow the access rules of the card or invitation they belong to."
+                : "Private photo uploads are currently unavailable.",
+              "Host removal hides a card without immediately erasing its stored text or artwork. Contact support to ask about deletion of server records. Downloads remain on the device where you save them.",
+            ].join(" ")
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
         "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",

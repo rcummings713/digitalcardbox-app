@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { fixture } from "./helpers.mjs";
 import { card, Agent } from "../../tests/helpers.mjs";
 import { stripeFixture } from "../../tests/billing-fixture.mjs";
@@ -8,7 +9,7 @@ import { authFixture } from "../../tests/auth-fixture.mjs";
 import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
 import { PrivateArtwork } from "../artwork.mjs";
-import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, copyFile, writeFile, rm, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -291,6 +292,149 @@ test("PostgreSQL studio stores private artwork outside the database and serves f
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), image);
   assert([401, 404].includes((await fetch(f.base + path)).status));
 });
+
+test("production photos stay in private encrypted storage, survive retries and keep claimed images on expiry", async (t) => {
+  const objects = new Map();
+  let failUpload = true;
+  const bucket = {
+    async put(key, bytes) {
+      if (failUpload) {
+        failUpload = false;
+        throw Error("synthetic interrupted object write");
+      }
+      objects.set(key, Buffer.from(bytes));
+    },
+    async get(key) {
+      const bytes = objects.get(key);
+      return bytes ? { size: bytes.length, arrayBuffer: async () => bytes } : null;
+    },
+    async delete(key) { objects.delete(key); },
+  };
+  const provider = authFixture();
+  const f = await fixture(t, {
+    authOptions: provider.options,
+    productionRuntime: { env: { DCB_STUDIO_UPLOADS: "true", MEDIA: bucket } },
+  });
+  assert.equal((await f.guest.call("/api/config")).data.studioUploads, true);
+  const bytes = await readFile(new URL("../../../public/images/wedding-welcome-small.webp", import.meta.url));
+  const upload = { kind: "invitation", image: bytes.toString("base64"), requestKey: randomUUID() };
+  await f.host.call("/api/studio/session");
+  await f.other.call("/api/studio/session");
+  assert.equal((await f.host.call("/api/studio/photos", "POST", upload, { "x-csrf-token": "wrong" })).status, 403);
+  assert.equal((await f.host.call("/api/studio/photos", "POST", upload)).status, 500);
+  const reserved = await f.repo.one("SELECT id FROM studio_jobs WHERE request_key=?", upload.requestKey);
+  const saved = await f.host.call("/api/studio/photos", "POST", upload);
+  assert.equal(saved.status, 201, JSON.stringify(saved.data));
+  const { artId } = saved.data;
+  assert.equal(artId, reserved.id);
+  assert.equal((await f.host.call("/api/studio/photos", "POST", upload)).status, 200);
+  assert.equal((await f.host.call("/api/studio/photos", "POST", { ...upload, kind: "card" })).status, 409);
+  assert.equal((await f.other.call("/api/studio/art/" + artId)).status, 404);
+  const stored = await f.repo.one("SELECT image,length(image) bytes FROM studio_jobs WHERE id=?", artId);
+  assert.equal(stored.bytes, bytes.length);
+  assert(stored.image.subarray(0, 10).equals(Buffer.from("DCB_R2_V1:")));
+  assert(![...objects.values()][0].includes(bytes));
+
+  const orphan = await f.host.call("/api/studio/photos", "POST", { ...upload, requestKey: randomUUID() });
+  assert.equal(orphan.status, 201, JSON.stringify(orphan.data));
+  assert.equal(objects.size, 2);
+  const login = await f.host.call("/api/auth/login", "POST", { email: provider.initial.email, password: provider.initial.password });
+  assert.equal(login.status, 200, JSON.stringify(login.data));
+  const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const event = await f.host.call("/api/host/events", "POST", {
+    title: "Private photo acceptance", hosts: "Production fixture", type: "Wedding", date, timezone: "UTC",
+    invitation: {
+      ...createDesign("invitation", "Wedding", "blank"), artId,
+      images: [{ id: "image-photo", source: "upload", alt: "Fixture", x: 0, y: 0, width: 100, height: 100, fit: "contain" }],
+    },
+  });
+  assert.equal(event.status, 201, JSON.stringify(event.data));
+  const { session_hash: studioSession } = await f.repo.one("SELECT session_hash FROM studio_jobs WHERE id=?", artId);
+  await f.repo.run("UPDATE studio_sessions SET expires_at=? WHERE token_hash=?", "2000-01-01T00:00:00Z", studioSession);
+  await f.repo.run("UPDATE studio_jobs SET created_at=? WHERE session_hash=?", "1999-01-01T00:00:00Z", studioSession);
+  await f.production.studio.expirePhotos();
+  assert.equal(objects.size, 1);
+  assert.equal(await f.repo.one("SELECT id FROM studio_jobs WHERE id=?", orphan.data.artId), undefined);
+  const cookie = [...f.host.jar.values()].map(value => value.pair).join("; ");
+  const own = await fetch(f.base + "/api/host/studio-art/" + artId, { headers: { cookie } });
+  assert.equal(own.status, 200);
+  assert.equal(own.headers.get("cache-control"), "no-store");
+  assert.deepEqual(Buffer.from(await own.arrayBuffer()), bytes);
+});
+
+test("production account drafts are encrypted and invitation email uses the scheduled private outbox", async (t) => {
+  const provider = authFixture();
+  const messages = [];
+  const f = await fixture(t, {
+    authOptions: provider.options,
+    productionRuntime: {
+      env: {
+        DCB_COMPOSITION_DRAFTS: "true",
+        DCB_INVITATION_EMAIL_MODE: "resend",
+        RESEND_API_KEY: "re_test_production_fixture_only",
+        DCB_INVITATION_EMAIL_FROM: "TheDigitalCardBox <invitations@example.test>",
+      },
+      invitationFetcher: async (url, options) => {
+        messages.push({ url, options });
+        return Response.json({ id: randomUUID() });
+      },
+    },
+  });
+  const login = await f.host.call("/api/auth/login", "POST", { email: provider.initial.email, password: provider.initial.password });
+  assert.equal(login.status, 200, JSON.stringify(login.data));
+  assert.equal(login.data.account.registered, true);
+  const { id: hostId } = login.data.account;
+  const base = "/api/host/composition-drafts", id = randomUUID();
+  assert.equal((await f.other.call(base)).status, 401);
+  const label = "My private composition";
+  const draft = await f.host.call(base + "/" + id, "POST", {
+    scope: "card", name: label, design: createDesign("card", "Wedding", "blank"),
+  });
+  assert.equal(draft.status, 200, JSON.stringify(draft.data));
+  assert.equal(draft.data.draft.id, id);
+  const persisted = await f.repo.one("SELECT ciphertext FROM composition_drafts WHERE host_id=? AND id=?", hostId, id);
+  assert(!persisted.ciphertext.includes(label));
+  const secondBrowser = new Agent(f.base);
+  assert.equal((await secondBrowser.call("/api/auth/login", "POST", { email: provider.initial.email, password: provider.initial.password })).status, 200);
+  const reopened = await secondBrowser.call(base);
+  assert.equal(reopened.status, 200, JSON.stringify(reopened.data));
+  assert.equal(reopened.data.drafts[0].name, label);
+  const removed = await secondBrowser.call(base + "/" + id, "DELETE", undefined, { "if-match": String(draft.data.draft.savedAt) });
+  assert.equal(removed.status, 200, JSON.stringify(removed.data));
+  assert.equal(removed.data.removed, true);
+
+  const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const created = await f.host.call("/api/host/events", "POST", {
+    title: "Private invitation acceptance", hosts: "Production fixture", date, type: "Wedding", timezone: "UTC", status: "published",
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const { event } = created.data;
+  const stationery = "/api/host/events/" + event.id + "/stationery";
+  const design = createDesign("invitation", "Wedding");
+  const saved = await f.host.call(stationery, "POST", { name: "Release invitation", kind: "invitation", design });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal((await f.host.call(stationery + "/select", "POST", { designId: saved.data.id, designRevision: 1, eventRevision: event.revision })).status, 200);
+  const params = {
+    requestKey: randomUUID(), designId: saved.data.id, designRevision: 1, confirmed: true,
+    recipients: [{ name: "Fixture", email: "delivered@resend.dev", emailSelected: true }],
+  };
+  assert.equal((await f.host.call(stationery + "/send", "POST", params)).status, 202);
+  assert.equal(messages.length, 0);
+  await f.production.flushInvitations();
+  assert.equal((await f.host.call(stationery + "/send", "POST", params)).status, 200);
+  await f.production.flushInvitations();
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].url, "https://api.resend.com/emails");
+  assert.match(messages[0].options.headers["Idempotency-Key"], /^dcb-invitation-[a-f0-9-]{36}$/);
+  const email = JSON.parse(messages[0].options.body);
+  assert.deepEqual(email.to, ["delivered@resend.dev"]);
+  assert(email.text.includes("/g/" + event.token + "/stationery/"));
+  const delivery = (await f.host.call(stationery)).data.messages;
+  assert.equal(delivery[0].state, "accepted");
+  const row = await f.repo.one("SELECT recipient_ciphertext FROM invitation_messages WHERE event_id=?", event.id);
+  assert(!row.recipient_ciphertext.includes(email.to[0]));
+});
+
 test("PostgreSQL migrations repeat safely and runtime credentials cannot change schema, key identity or audit history", async (t) => {
   const f = await ready(t);
   await migrate(f.admin);

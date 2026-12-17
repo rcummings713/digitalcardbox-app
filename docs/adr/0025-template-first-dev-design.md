@@ -22,6 +22,11 @@ Additive SQLite migration 012 rebuilds price constraints, copying order and atte
 
 PostgreSQL migration 010 implements the same card amount bounds with constraint changes. It preserves historical amounts and keeps the book tier and target checks. Production rollout requires a verified recovery receipt for the new manifest and each environment needs its own matching Stripe price.
 
+The Round 22 production candidate sets `DCB_CARD_PRICE_MINOR=299`. The live
+Worker requires `STRIPE_PRICE_CARD_299` to identify an active, one-time USD
+299-cent price in the live Stripe account. Keep the prior price for historical
+orders and verify the revised checkout separately in the TEST sandbox.
+
 ## Remaining external setup
 
 Actual Stripe checkout at the new price requires its sandbox price binding. Personal-photo uploads need a private-media implementation before delivery. The inventory workbook records owner-reported costs and empty account fields awaiting invoices and password-manager references. No account credentials are read from the transcript.

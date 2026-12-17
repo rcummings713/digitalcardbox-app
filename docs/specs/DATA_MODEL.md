@@ -269,6 +269,12 @@ design. No schema migration or parallel media store is introduced. Uploaded
 bytes are bounded, and claims into existing event, guest and direct-card
 records retain those records' access checks.
 
+The Round 22 production upload uses the same artwork row and stores only a
+bounded reference in PostgreSQL. Private R2 stores the encrypted WebP. Upload
+reservations retain the reference so an expired unclaimed object can be removed
+even after an interrupted write. Scheduled cleanup preserves artwork claimed
+by an event or Personal Card.
+
 ### Folded card document
 
 Card design JSON accepts versions 1 and 2 through the shared validator. The
@@ -291,6 +297,10 @@ SQLite 016 and PostgreSQL 009 add encrypted, host-scoped composition records
 to Cards. An ID and save revision support conditional updates, with owner scope
 derived from the current identity session. These compositions are separate from
 checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+The production candidate uses this same table for opted-in, verified accounts.
+The adapter resolves reads, saves and deletions before responding. No schema
+change is required to enable the production composition endpoints.
 
 Round 15 adds an optional `envelope.to` string to version 2 folded card design JSON. The card validator bounds the value at 40 characters, discards surrounding whitespace, and rejects control characters. Draft and delivered design records retain the value through their existing storage paths. Earlier records without the field use contextual recipient names. See [ADR 0031](../adr/0031-envelope-addressee.md).
 

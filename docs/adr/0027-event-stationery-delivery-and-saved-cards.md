@@ -25,7 +25,13 @@ with unknown outcomes are recorded for review. DEV defaults to email and SMS
 outboxes. Real Resend and Twilio sending use their separate server
 configuration. Twilio status updates are signed and text recipients can opt out.
 
-The PostgreSQL Worker passes the same delivery configuration to the service and checks pending invitation work on its scheduled run. Production invitation email requires the explicit `resend` mode, `RESEND_API_KEY`, and a verified `DCB_INVITATION_EMAIL_FROM`. Hosted account confirmation mail is configured separately in Supabase.
+The PostgreSQL Worker stores the batch before responding and checks the private
+delivery queue on its scheduled run. Production invitation email uses `resend`
+mode with a sending-only `RESEND_API_KEY` and a verified
+`DCB_INVITATION_EMAIL_FROM`. Each recipient message has its own stable Resend
+idempotency key. An accepted API request records provider acceptance separately
+from inbox delivery. Hosted account confirmation mail is configured separately
+in Supabase and TEST can still exercise its isolated outbox.
 
 Account & preferences uses a Stripe Checkout setup session to add a card to a
 customer owned by the signed-in account. Stripe collects the card and makes it

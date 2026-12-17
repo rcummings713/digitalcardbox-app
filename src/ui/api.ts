@@ -206,6 +206,7 @@ export interface PublicConfiguration {
   publicSiteUrl: string;
   reviewSessions: boolean;
   studioUploads?: boolean;
+  compositionDrafts?: boolean;
   gifCount: number;
   ai: { available: boolean; dailyLimit: number; perGuest: number };
   feedback: boolean;
