@@ -7,7 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { createDesign } from "../../src/modules/design/contracts.ts";
+import { cardDesignWithNote, createDesign } from "../../src/modules/design/contracts.ts";
 import { Agent, card } from "../../server/tests/helpers.mjs";
 
 test(
@@ -238,7 +238,7 @@ test(
           requestKey: "worker-direct-card",
           sender: { name: "Alex Rivera", email: "alex@example.test" },
           recipient: { name: "Sam", phone: "+12025550122" },
-          design: createDesign("card", "Birthday", "studio-cherry-v1"),
+          design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
           gift: null,
           privacyConsent: true,
           personalDelivery: true,

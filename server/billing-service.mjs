@@ -3,7 +3,13 @@ import { randomUUID } from "node:crypto";
 import { BillingRepository } from "./billing-repository.mjs";
 import { StripeProvider } from "./stripe-provider.mjs";
 import { PayPalProvider } from "./paypal-provider.mjs";
-import { applyPayPalSession, capturePayPal, paypalWebhook, paypalEvents, validatePayPalSession } from "./paypal-billing.mjs";
+import {
+  applyPayPalSession,
+  capturePayPal,
+  paypalWebhook,
+  paypalEvents,
+  validatePayPalSession,
+} from "./paypal-billing.mjs";
 import { fail, keys, windowFor } from "./domain/events.mjs";
 import { hash } from "./domain/identity.mjs";
 import { consume } from "./media-service.mjs";
@@ -31,7 +37,12 @@ export class BillingService {
     {
       enabled = false,
       priceIds = {},
+      cardPriceMinor = 499,
+      baseCardPriceMinor = cardPriceMinor,
+      baseCardPriceId = priceIds["premium-card"],
+      cardPromotion = null,
       allowEarlyBooks = false,
+      payToKeep = false,
       paypal = {},
       ...providerOptions
     } = {},
@@ -46,7 +57,12 @@ export class BillingService {
     this.paypal = new PayPalProvider(paypal);
     this.enabled = enabled;
     this.priceIds = priceIds;
-    this.allowEarlyBooks = allowEarlyBooks;
+    this.cardPriceMinor = cardPriceMinor;
+    this.baseCardPriceMinor = baseCardPriceMinor;
+    this.baseCardPriceId = baseCardPriceId;
+    this.cardPromotion = cardPromotion;
+    this.payToKeep = payToKeep;
+    this.allowEarlyBooks = allowEarlyBooks && !payToKeep;
   }
   premiumCardStatus(id) {
     return !!this.records.entitlement("premium-card", id);
@@ -64,30 +80,80 @@ export class BillingService {
     return /^price_[A-Za-z0-9_]{3,200}$/.test(this.priceIds[key] || "");
   }
   configuration() {
-    const stripeCard = this.provider.configured && this.configuredPrice("premium-card");
-    const stripeBooks = this.provider.configured && ["book-small", "book-medium", "book-large"].every((key) => this.configuredPrice(key));
+    const promo = this.cardPromotion;
+    const now = Date.now();
+    const active =
+      promo &&
+      Number.isInteger(promo.amount) &&
+      promo.amount > 0 &&
+      promo.amount < this.baseCardPriceMinor &&
+      Date.parse(promo.start || "") <= now &&
+      now < Date.parse(promo.end || "");
+    this.cardPriceMinor = active ? promo.amount : this.baseCardPriceMinor;
+    this.priceIds = {
+      ...this.priceIds,
+      "premium-card": active ? promo.priceId : this.baseCardPriceId,
+    };
+    const stripeCard =
+      this.provider.configured && this.configuredPrice("premium-card");
+    const stripeBooks =
+      this.provider.configured &&
+      ["book-small", "book-medium", "book-large"].every((key) =>
+        this.configuredPrice(key),
+      );
     return {
       testMode: !(this.provider.liveMode || this.paypal.liveMode),
       configured: this.provider.configured || this.paypal.configured,
       enabled: !!this.available,
       premiumCards: !!this.available && (stripeCard || this.paypal.configured),
-      eventBooks:
-        !!this.available &&
-        (stripeBooks || this.paypal.configured),
-      checkoutProviders: { stripe: !!(stripeCard || stripeBooks), paypal: this.paypal.configured },
+      eventBooks: !!this.available && (stripeBooks || this.paypal.configured),
+      checkoutProviders: {
+        stripe: !!(stripeCard || stripeBooks),
+        paypal: this.paypal.configured,
+      },
       productProviders: {
-        "premium-card": { stripe: !!stripeCard, paypal: this.paypal.configured },
+        "premium-card": {
+          stripe: !!stripeCard,
+          paypal: this.paypal.configured,
+        },
         "event-book": { stripe: !!stripeBooks, paypal: this.paypal.configured },
       },
       methods: [
-        { id: "card", label: "Credit card", processor: "stripe", configured: !!(stripeCard || stripeBooks) },
-        { id: "apple_pay", label: "Apple Pay", processor: "stripe", configured: !!(stripeCard || stripeBooks) },
-        { id: "google_pay", label: "Google Pay", processor: "stripe", configured: !!(stripeCard || stripeBooks) },
-        { id: "amazon_pay", label: "Amazon Pay", processor: "stripe", configured: !!(stripeCard || stripeBooks) && this.provider.amazonPayEnabled },
-        { id: "paypal", label: "PayPal", processor: "paypal", configured: this.paypal.configured },
+        {
+          id: "card",
+          label: "Credit card",
+          processor: "stripe",
+          configured: !!(stripeCard || stripeBooks),
+        },
+        {
+          id: "apple_pay",
+          label: "Apple Pay",
+          processor: "stripe",
+          configured: !!(stripeCard || stripeBooks),
+        },
+        {
+          id: "google_pay",
+          label: "Google Pay",
+          processor: "stripe",
+          configured: !!(stripeCard || stripeBooks),
+        },
+        {
+          id: "amazon_pay",
+          label: "Amazon Pay",
+          processor: "stripe",
+          configured:
+            !!(stripeCard || stripeBooks) && this.provider.amazonPayEnabled,
+        },
+        {
+          id: "paypal",
+          label: "PayPal",
+          processor: "paypal",
+          configured: this.paypal.configured,
+        },
       ],
       earlyBookPreview: this.allowEarlyBooks,
-      prices,
+      payToKeep: this.payToKeep,
+      prices: { ...prices, "premium-card": this.cardPriceMinor },
     };
   }
   assertAvailable(product) {
@@ -98,7 +164,7 @@ export class BillingService {
     )
       fail(
         503,
-        "Checkout is not available yet. Your free cards and CardVault still work.",
+        "Checkout is unavailable right now.",
         "billing_unavailable",
       );
   }
@@ -119,6 +185,119 @@ export class BillingService {
       fail(403, "Refresh your workspace before continuing.", "csrf_failed");
     return { hostId: host.id };
   }
+  accountHistory(actor, cursor) {
+    if (!actor.hostId) fail(403, "Sign in to view account purchases.");
+    let boundary;
+    if (cursor) {
+      if (!/^[a-f0-9-]{36}$/.test(cursor))
+        fail(422, "Invalid purchase history page.");
+      boundary = this.repo.one(
+        "SELECT created_at,id FROM billing_orders WHERE buyer_host_id=? AND id=?",
+        actor.hostId,
+        cursor,
+      );
+      if (!boundary) fail(404, "Purchase history page not found.");
+    }
+    const rows = this.repo.all(
+      `SELECT o.id,o.status,o.created_at,i.product,i.amount_minor,i.currency
+      FROM billing_orders o JOIN billing_order_items i ON i.order_id=o.id
+      WHERE o.buyer_host_id=? ${boundary ? "AND (o.created_at<? OR (o.created_at=? AND o.id<?))" : ""}
+      ORDER BY o.created_at DESC,o.id DESC LIMIT 26`,
+      actor.hostId,
+      ...(boundary
+        ? [boundary.created_at, boundary.created_at, boundary.id]
+        : []),
+    );
+    return {
+      transactions: rows
+        .slice(0, 25)
+        .map((row) => ({
+          id: row.id,
+          status: row.status,
+          createdAt: row.created_at,
+          product: row.product,
+          amount: row.amount_minor,
+          currency: row.currency,
+        })),
+      nextCursor: rows.length > 25 ? rows[24].id : null,
+      paymentMethodsAvailable: this.enabled && this.provider.configured,
+      testMode: !this.provider.liveMode,
+    };
+  }
+  accountCustomer(actor) {
+    if (!actor.hostId) fail(403, "Sign in to manage payment methods.");
+    return this.repo.one(
+      "SELECT * FROM billing_customers WHERE host_id=? AND mode=?",
+      actor.hostId,
+      this.provider.liveMode ? "live" : "test",
+    );
+  }
+  async accountPaymentMethods(app, session, actor) {
+    app.requireRecentAuthentication(session);
+    const customer = this.accountCustomer(actor);
+    if (!this.enabled || !this.provider.configured)
+      fail(503, "Secure payment management is unavailable right now.");
+    return {
+      cards: customer?.customer_id
+        ? await this.provider.accountCards(customer.customer_id)
+        : [],
+    };
+  }
+  async ensureAccountCustomer(app, session, actor) {
+    app.requireRecentAuthentication(session);
+    if (!actor.hostId) fail(403, "Sign in to manage payment methods.");
+    if (!this.enabled || !this.provider.configured)
+      fail(503, "Secure payment management is unavailable right now.");
+    const mode = this.provider.liveMode ? "live" : "test";
+    let record = this.repo.transaction(() => {
+      this.repo.run(
+        "INSERT INTO billing_customers(host_id,mode,operation_key,created_at) VALUES(?,?,?,?) ON CONFLICT(host_id,mode) DO NOTHING",
+        actor.hostId,
+        mode,
+        randomUUID(),
+        this.repo.now(),
+      );
+      return this.accountCustomer(actor);
+    });
+    if (!record.customer_id) {
+      // Stripe's retry guarantee expires after 24h. Preserve an ambiguous
+      // reservation for operator reconciliation rather than creating duplicates.
+      if (
+        this.repo.clock().getTime() - Date.parse(record.created_at) >=
+        23 * 3600000
+      )
+        fail(
+          409,
+          "Payment setup needs support review before retrying.",
+          "billing_customer_reconciliation_required",
+        );
+      const id = await this.provider.accountCustomer(record.operation_key);
+      record = this.repo.transaction(() => {
+        this.repo.run(
+          "UPDATE billing_customers SET customer_id=coalesce(customer_id,?) WHERE host_id=? AND mode=?",
+          id,
+          actor.hostId,
+          mode,
+        );
+        const saved = this.accountCustomer(actor);
+        if (saved.customer_id !== id)
+          fail(409, "Payment setup needs support review.");
+        return saved;
+      });
+    }
+    // Recheck authentication after provider work, before issuing a private session.
+    app.requireRecentAuthentication(session);
+    return record.customer_id;
+  }
+  async accountPortal(app, session, actor) {
+    const customer = await this.ensureAccountCustomer(app, session, actor);
+    return {url: await this.provider.accountPortal(customer)};
+  }
+  async accountSetup(app, session, actor, requestKey) {
+    if (!/^[a-f0-9-]{36}$/.test(requestKey || "")) fail(422, "Refresh the payment method form before continuing.");
+    const customer = await this.ensureAccountCustomer(app, session, actor);
+    return {url: await this.provider.accountSetup(customer, requestKey)};
+  }
   owned(actor, id) {
     const order = this.records.order(id);
     if (
@@ -133,7 +312,9 @@ export class BillingService {
   }
   validateTarget(app, session, actor, order) {
     if (order.product === "premium-card") {
-      const currentEvent = actor.revalidate ? actor.revalidate().event : actor.event;
+      const currentEvent = actor.revalidate
+        ? actor.revalidate().event
+        : actor.event;
       if (
         !actor.guestId ||
         !["open", "gift-only"].includes(
@@ -228,7 +409,8 @@ export class BillingService {
         const entries = app.book(session, eventId).entries;
         const snapshot = this.records.snapshot(eventId, entries, bookPreview);
         snapshotId = snapshot.id;
-        key = priceKey(snapshot.included_count);
+        const count = this.payToKeep ? this.repo.exportableCardCount(eventId) : snapshot.included_count;
+        key = priceKey(count);
       }
       const order = this.records.create(
         actor,
@@ -238,7 +420,7 @@ export class BillingService {
           product: input.product,
           cardId,
           snapshotId,
-          amount: prices[key],
+          amount: key === "premium-card" ? this.cardPriceMinor : prices[key],
           priceId: this.priceIds[key] || "",
         },
         input.requestKey,
@@ -267,7 +449,9 @@ export class BillingService {
       amountMinor: order.amount_minor,
       currency: order.currency,
       status: order.status,
-      testMode: !(attempt?.provider === "paypal" ? this.paypal.liveMode : this.provider.liveMode),
+      testMode: !(attempt?.provider === "paypal"
+        ? this.paypal.liveMode
+        : this.provider.liveMode),
       entitled: !!entitlement && entitlement.item_id === order.item_id,
       refundedMinor: this.records.refundTotal(order.id),
       createdAt: order.created_at,
@@ -277,12 +461,21 @@ export class BillingService {
     };
   }
   async checkout(app, session, actor, id, provider = "stripe") {
-    if (!["stripe", "paypal"].includes(provider)) fail(422, "Choose a supported checkout provider.");
+    if (!["stripe", "paypal"].includes(provider))
+      fail(422, "Choose a supported checkout provider.");
     this.assertAvailable(this.owned(actor, id).product);
     const processor = provider === "paypal" ? this.paypal : this.provider;
     const selectedOrder = this.owned(actor, id);
-    if (!processor.configured || (provider === "stripe" && !/^price_[A-Za-z0-9_]{3,200}$/.test(selectedOrder.price_id)))
-      fail(503, "This payment option needs the site owner's private provider setup.", "billing_unavailable");
+    if (
+      !processor.configured ||
+      (provider === "stripe" &&
+        !/^price_[A-Za-z0-9_]{3,200}$/.test(selectedOrder.price_id))
+    )
+      fail(
+        503,
+        "This payment option needs the site owner's private provider setup.",
+        "billing_unavailable",
+      );
     const { order, attempt } = this.repo.transaction(() => {
       const order = this.owned(actor, id);
       this.validateTarget(app, session, actor, order);
@@ -296,8 +489,15 @@ export class BillingService {
           "Check the existing purchase before starting another payment.",
         );
       let attempt = this.records.attempt(id);
-      if (attempt && ["creating", "open"].includes(attempt.state) && (attempt.provider || "stripe") !== provider)
-        fail(409, "An existing checkout is still open. Return to that checkout before choosing another provider.");
+      if (
+        attempt &&
+        ["creating", "open"].includes(attempt.state) &&
+        (attempt.provider || "stripe") !== provider
+      )
+        fail(
+          409,
+          "An existing checkout is still open. Return to that checkout before choosing another provider.",
+        );
       if (attempt?.state === "paid")
         fail(409, "This checkout was already paid.");
       if (!attempt || ["expired", "failed"].includes(attempt.state)) {
@@ -310,11 +510,16 @@ export class BillingService {
             429,
             "Please contact the site owner before another checkout attempt.",
           );
-        attempt = this.records.newAttempt(id, provider);
+        const mappedCustomer = provider === "stripe" && actor.hostId
+          ? this.accountCustomer(actor)?.customer_id : null;
+        const customer = order.customer_id && order.customer_id !== mappedCustomer
+          ? null : mappedCustomer;
+        attempt = this.records.newAttempt(id, provider, customer ?? null);
       }
       if (
         attempt.state === "creating" &&
-        this.repo.clock() - new Date(attempt.created_at) > (provider === "paypal" ? 5 : 23) * 3600000
+        this.repo.clock() - new Date(attempt.created_at) >
+          (provider === "paypal" ? 5 : 23) * 3600000
       )
         fail(
           409,
@@ -328,8 +533,13 @@ export class BillingService {
         order: this.view(order),
         url: this.repo.decrypt(attempt.checkout_ciphertext),
       };
-    const result = await processor.create(order, attempt);
-    if (provider === "paypal") validatePayPalSession(this, order, attempt, result);
+    const customer = attempt.host_customer_id;
+    const result = await processor.create(
+      customer ? { ...order, hostCustomerId: customer } : order,
+      attempt,
+    );
+    if (provider === "paypal")
+      validatePayPalSession(this, order, attempt, result);
     return this.repo.transaction(() => {
       // No provider/network work is inside the database transaction.
       const fresh = this.owned(actor, id);
@@ -348,8 +558,10 @@ export class BillingService {
   validateSession(order, attempt, value) {
     const item = value.line_items?.data?.[0];
     if (
-      (attempt.provider || "stripe") !== "stripe" || value.livemode !== this.provider.liveMode ||
+      (attempt.provider || "stripe") !== "stripe" ||
+      value.livemode !== this.provider.liveMode ||
       value.mode !== "payment" ||
+      (attempt.host_customer_id && value.customer !== attempt.host_customer_id) ||
       value.client_reference_id !== order.id ||
       value.metadata?.dcb_order_id !== order.id ||
       value.metadata?.dcb_attempt_id !== attempt.id ||
@@ -417,14 +629,29 @@ export class BillingService {
   async status(actor, id, refresh = true) {
     let order = this.owned(actor, id);
     const attempt = this.records.attempt(id);
-    if (refresh && this.paypal.configured && attempt?.provider === "paypal" && attempt.provider_session_id) {
+    if (
+      refresh &&
+      this.paypal.configured &&
+      attempt?.provider === "paypal" &&
+      attempt.provider_session_id
+    ) {
       const value = await this.paypal.session(attempt.provider_session_id);
-      this.repo.transaction(() => applyPayPalSession(this, this.records.order(id), attempt, value));
-      return { ...this.view(this.records.order(id)), canCapture: value.status === "APPROVED" && !["paid", "partially_refunded", "refunded", "disputed"].includes(this.records.order(id).status) };
+      this.repo.transaction(() =>
+        applyPayPalSession(this, this.records.order(id), attempt, value),
+      );
+      return {
+        ...this.view(this.records.order(id)),
+        canCapture:
+          value.status === "APPROVED" &&
+          !["paid", "partially_refunded", "refunded", "disputed"].includes(
+            this.records.order(id).status,
+          ),
+      };
     }
     if (
       refresh &&
-      this.provider.configured && (attempt?.provider || "stripe") === "stripe" &&
+      this.provider.configured &&
+      (attempt?.provider || "stripe") === "stripe" &&
       attempt?.provider_session_id &&
       ["created", "pending", "failed"].includes(order.status)
     ) {
@@ -452,6 +679,8 @@ export class BillingService {
     )
       return { received: true, repeated: true };
     const object = event.data.object;
+    if (event.type.startsWith("checkout.session.") && object.mode === "setup" &&
+        object.metadata?.dcb_account_payment_setup === "1") return {received:true,setup:true};
     let attempt,
       order,
       value,
@@ -460,7 +689,8 @@ export class BillingService {
     if (supportedEvents.has(event.type)) {
       if (event.type.startsWith("checkout.session.")) {
         attempt = this.records.bySession(object.id);
-        if (attempt && (attempt.provider || "stripe") !== "stripe") attempt = undefined;
+        if (attempt && (attempt.provider || "stripe") !== "stripe")
+          attempt = undefined;
         if (!attempt && object.metadata?.dcb_attempt_id)
           attempt = this.repo.one(
             `SELECT * FROM ${this.tables.attempts} WHERE id=? AND provider_session_id IS NULL AND provider='stripe'`,
@@ -621,6 +851,18 @@ export class BillingService {
         : null,
     };
   }
+  requireKeepsakeExport(event) {
+    if (!this.payToKeep) return;
+    if (!this.repo.flags().books)
+      fail(409, "Keepsake exports are paused.");
+    const closed = event.status !== "draft" && ["closed", "gift-only"].includes(
+      windowFor({ ...event, status: "published" }, this.repo.clock()),
+    );
+    if (!closed)
+      fail(409, "You can unlock downloads when cards close.", "book_not_final");
+    if (!this.records.entitlement("event-book", event.id))
+      fail(402, "Unlock your keepsake before downloading cards.", "keepsake_required");
+  }
   book(app, session, actor, id) {
     const order = this.owned(actor, id);
     if (
@@ -630,6 +872,8 @@ export class BillingService {
     )
       fail(403, "This digital edition needs a confirmed product purchase.");
     app.requireRecentAuthentication(session);
+    const event = app.ownedEvent(session, order.event_id);
+    this.requireKeepsakeExport(event);
     const current = app.book(session, order.event_id);
     const ids = this.repo.all(
       "SELECT card_id FROM book_snapshot_entries WHERE snapshot_id=? ORDER BY position",
@@ -655,12 +899,19 @@ export class BillingService {
   }
   async inspectSetup(app, session) {
     app.requireOperator(session);
-    return { ...(await inspectStripeSetup(this, [...supportedEvents])), paypal: this.inspectPayPalSetup() };
+    return {
+      ...(await inspectStripeSetup(this, [...supportedEvents])),
+      paypal: this.inspectPayPalSetup(),
+    };
   }
   inspectPayPalSetup() {
     return {
-      configured: this.paypal.configured, environment: this.paypal.liveMode ? "live" : "sandbox", requiredEvents: [...paypalEvents],
-      verifiedWebhookCount: this.repo.one("SELECT count(*) AS n FROM billing_provider_events WHERE provider='paypal'").n,
+      configured: this.paypal.configured,
+      environment: this.paypal.liveMode ? "live" : "sandbox",
+      requiredEvents: [...paypalEvents],
+      verifiedWebhookCount: this.repo.one(
+        "SELECT count(*) AS n FROM billing_provider_events WHERE provider='paypal'",
+      ).n,
       // Presence and signed receipts do not prove a successful merchant sale.
       merchantConfigured: !!this.paypal.merchantId,
       webhookRegistered: null,

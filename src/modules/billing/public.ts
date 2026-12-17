@@ -26,6 +26,7 @@ export interface BillingConfiguration {
   premiumCards: boolean;
   eventBooks: boolean;
   earlyBookPreview: boolean;
+  payToKeep?: boolean;
   prices: Record<string, number>;
   methods: Array<{
     id: "card" | "apple_pay" | "google_pay" | "amazon_pay" | "paypal";

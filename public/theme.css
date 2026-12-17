@@ -1,9 +1,8 @@
-@import url("/brand-font.css");
+@import url("/tokens.css");
 /* Margot: https://support.17thavenuedesigns.com/article/625-margot-color-font-guide */
-@font-face { font-family: "Forum"; src: url("/fonts/forum.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hankengrotesk.ttf") format("truetype"); font-weight: 400 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Montserrat"; src: url("/fonts/montserrat.ttf") format("truetype"); font-weight: 400 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "La Belle Aurore"; src: url("/fonts/labelleaurore.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Forum"; src: url("/fonts/forum.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hankengrotesk.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "La Belle Aurore"; src: url("/fonts/labelleaurore.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 :root {
   --blush: #f9f3f2;
   --pink-light: #eadcd9;
@@ -13,8 +12,8 @@
   --muted: #6e5f5c;
   --font-heading: "Forum", Georgia, serif;
   --font-body: "Hanken Grotesk", Arial, sans-serif;
-  --font-label: "Montserrat", Arial, sans-serif;
-  --font-script: "Miss Noteworthy", "La Belle Aurore", cursive;
+  --font-label: var(--font-body);
+  --font-script: "La Belle Aurore", cursive;
   font-family: var(--font-body);
   color: var(--ink);
   background: var(--blush);

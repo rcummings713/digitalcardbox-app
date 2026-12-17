@@ -81,6 +81,28 @@ export async function billingHttp({
     };
   }
   const operation = guest ? guest[2] : path.slice("/api/billing".length);
+  if (!guest && operation === "/account" && method === "GET")
+    return {
+      value: billing.accountHistory(
+        actor,
+        new URL(request.url, "https://local.invalid").searchParams.get(
+          "cursor",
+        ),
+      ),
+    };
+  if (!guest && operation === "/account/payment-methods" && method === "GET")
+    return { value: await billing.accountPaymentMethods(app, session, actor) };
+  if (!guest && operation === "/account/setup" && method === "POST") {
+    const input = await readBody(request);
+    keys(input, ["requestKey"]);
+    throttle("billing-setup:" + actor.hostId, 6);
+    return {value: await billing.accountSetup(app, session, actor, input.requestKey)};
+  }
+  if (!guest && operation === "/account/portal" && method === "POST") {
+    keys(await readBody(request), []);
+    throttle("billing-portal:" + actor.hostId, 6);
+    return { value: await billing.accountPortal(app, session, actor) };
+  }
   if (operation === "/quotes" && method === "POST")
     return {
       status: 201,

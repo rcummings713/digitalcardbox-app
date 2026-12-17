@@ -26,15 +26,16 @@ class DirectBillingRecords {
       id,
     );
   }
-  newAttempt(id, provider = "stripe") {
+  newAttempt(id, provider = "stripe", customer = null) {
     const now = this.repo.now();
     this.repo.run(
-      "INSERT INTO billing_direct_attempts(id,order_id,state,created_at,updated_at,provider) VALUES(?,?,'creating',?,?,?)",
+      "INSERT INTO billing_direct_attempts(id,order_id,state,created_at,updated_at,provider,host_customer_id) VALUES(?,?,'creating',?,?,?,?)",
       randomUUID(),
       id,
       now,
       now,
       provider,
+      customer,
     );
     return this.attempt(id);
   }
@@ -127,11 +128,12 @@ export class DirectBillingService extends BillingService {
         const id = randomUUID(),
           now = this.repo.now();
         this.repo.run(
-          "INSERT INTO billing_direct_orders(id,session_id,card_id,item_id,amount_minor,currency,price_id,status,buyer_ciphertext,created_at,updated_at) VALUES(?,?,?,?,499,'usd',?,'created',?,?,?)",
+          "INSERT INTO billing_direct_orders(id,session_id,card_id,item_id,amount_minor,currency,price_id,status,buyer_ciphertext,created_at,updated_at) VALUES(?,?,?,?,?,'usd',?,'created',?,?,?)",
           id,
           card.session_id,
           card.id,
           randomUUID(),
+          this.cardPriceMinor,
           this.priceIds["premium-card"] || "",
           card.sender_ciphertext,
           now,
@@ -181,7 +183,7 @@ export class DirectBillingService extends BillingService {
     if (o.status === "refunded") return this.view(o);
     if (!["paid", "partially_refunded"].includes(o.status))
       fail(409, "Review this purchase in Stripe before refunding.");
-    const remaining = 499 - this.records.refundTotal(id);
+    const remaining = o.amount_minor - this.records.refundTotal(id);
     this.repo.audit(
       hostSession.host.id,
       "Standalone premium-card refund requested: " + id,

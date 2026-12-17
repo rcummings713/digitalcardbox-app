@@ -5,7 +5,7 @@ import { card, Agent } from "../../tests/helpers.mjs";
 import { stripeFixture } from "../../tests/billing-fixture.mjs";
 import { migrate } from "../migrate.mjs";
 import { authFixture } from "../../tests/auth-fixture.mjs";
-import { createDesign } from "../../../src/modules/design/contracts.ts";
+import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
 import { PrivateArtwork } from "../artwork.mjs";
 import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
@@ -173,14 +173,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "006-failing.sql"),
+    join(directory, "010-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -203,7 +203,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "5",
+    "9",
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -268,7 +268,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "5",
+    "9",
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
@@ -358,7 +358,7 @@ test("PostgreSQL standalone card uses durable scoped OTP/outbox and private rece
     requestKey: crypto.randomUUID(),
     sender: { name: "Fictional Sender", email: "sender@example.test" },
     recipient: { name: "Fictional Recipient", phone: "+12025550122" },
-    design: createDesign("card", "Birthday", "studio-cherry-v1"),
+    design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
     gift: null,
     privacyConsent: true,
     personalDelivery: true,
@@ -581,4 +581,62 @@ test("PostgreSQL standalone PayPal uses its own buyer/order/refund records and p
  assert.equal((await paypal.webhook(f.base,"PAYMENT.CAPTURE.COMPLETED",resource)).status,200);
  assert.equal((await f.host.call(path)).data.card.order.entitled,false);
  assert.equal((await f.repo.one("SELECT count(*) n FROM billing_direct_refunds")).n,1);
+});
+
+test("PostgreSQL account billing persists one customer reference and scopes history to its host", async (t) => {
+  const stripe = stripeFixture();
+  const customers = new Map();
+  const fetcher = async (url, init = {}) => {
+    const path = new URL(url).pathname,
+      params = new URLSearchParams(init.body);
+    if (path === "/v1/customers") {
+      const key = init.headers["Idempotency-Key"];
+      if (!customers.has(key))
+        customers.set(key, "cus_pgaccount" + customers.size);
+      return Response.json({ id: customers.get(key), livemode: false });
+    }
+    if (path === "/v1/billing_portal/sessions")
+      return Response.json({
+        customer: params.get("customer"),
+        livemode: false,
+        url: "https://billing.stripe.com/p/session/test_private",
+      });
+    if (path === "/v1/payment_methods")
+      return Response.json({ data: [], has_more: false });
+    return stripe.fetcher(url, init);
+  };
+  const f = await ready(t, { billingOptions: { ...stripe.options, fetcher } });
+  const history = await f.host.call("/api/billing/account");
+  assert.equal(history.status, 200, JSON.stringify(history.data));
+  assert.deepEqual(history.data.transactions, []);
+  for (let n = 0; n < 2; n++) {
+    const result = await f.host.call("/api/billing/account/portal", "POST", {});
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+  }
+  assert.equal(customers.size, 1);
+  assert.equal(
+    (await f.repo.one("SELECT count(*) n FROM billing_customers")).n,
+    1,
+  );
+  assert.deepEqual(
+    (await f.host.call("/api/billing/account/payment-methods")).data.cards,
+    [],
+  );
+  assert.equal((await f.other.call("/api/billing/account")).status, 401);
+});
+
+test("PostgreSQL stores and serves the selected stationery send snapshot", async (t) => {
+  const f = await ready(t);
+  const path = "/api/host/events/" + f.event.id + "/stationery";
+  const design = createDesign("invitation", f.event.type);
+  const saved = await f.host.call(path, "POST", {name:"Garden invitation",kind:"invitation",design});
+  assert.equal(saved.status,200,JSON.stringify(saved.data));
+  const chosen = await f.host.call(path+"/select","POST",{designId:saved.data.id,designRevision:1,eventRevision:f.event.revision});
+  assert.equal(chosen.status,200,JSON.stringify(chosen.data));
+  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
+  assert.equal(queued.status,202,JSON.stringify(queued.data));
+  assert.equal((await f.host.call(path)).data.messages[0].state,"test-queued");
+  const delivery = await f.guest.call(f.path+"/stationery/"+queued.data.batchId);
+  assert.equal(delivery.status,200,JSON.stringify(delivery.data));
+  assert.equal(delivery.data.design.template,design.template);
 });

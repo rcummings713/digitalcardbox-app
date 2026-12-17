@@ -1,0 +1,53 @@
+.design-canvas[data-foil][data-card-face="front"] :is([data-layer-id="heading"], [data-layer-id^="lettering-"]):not(textarea, .is-selected, [data-custom-ink]) {
+  background: linear-gradient(115deg, var(--foil-dark) 38%, var(--foil-mid) 47%, var(--foil-light) 50%, var(--foil-mid) 53%, var(--foil-dark) 62%);
+  background-size: 245% 100%;
+  background-position: var(--foil-light-position, 40%) center;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.design-canvas[data-relief="emboss"] .lettering-accent { filter: drop-shadow(-1px -1px 0 #fff9) drop-shadow(1px 1px 0 #39271f60); }
+.design-canvas[data-relief="deboss"] .lettering-accent { filter: drop-shadow(1px 1px 0 #fff9) drop-shadow(-1px -1px 0 #39271f60); }
+.lettering-accent { position: absolute; inset-inline-start: 38%; inset-block-start: 63%; inline-size: 24%; color: var(--design-accent); }
+.lettering-accent svg { display: block; inline-size: 100%; }
+.lettering-sparkles { position: absolute; inset: 0; pointer-events: none; color: var(--foil-mid); }
+.lettering-sparkles span { position: absolute; font-size: 8px; opacity: .5; }
+.design-canvas[data-motion-enabled="true"] .lettering-sparkles span { animation: foil-twinkle 2s ease-in-out both; }
+.card-open-effect { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: clip; color: var(--viewer-accent); }
+.card-open-effect span { position: absolute; inset-inline-start: var(--sprite-x); inset-block-start: var(--sprite-y);
+  opacity: 0; font-size: clamp(12px, 2cqw, 26px); animation: card-sprite-fall 1.75s var(--sprite-delay) ease-out both; }
+.card-open-effect[data-effect="float"] span { animation-name: card-sprite-float; }
+.card-open-effect[data-effect="burst"] span { animation-name: card-sprite-burst; }
+.card-open-effect[data-effect="glow"] span { animation-name: foil-twinkle; }
+.card-open-effect[data-effect="snow"] span { color: #fff; text-shadow: 0 0 4px #8b9daa; }
+.card-open-effect[data-paused="true"] span { animation-play-state: paused; }
+.card-popup { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.card-popup > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  transform-origin: center 75%; transform: rotateX(-90deg); transition: transform 650ms ease-out; }
+.card-popup[data-open="true"] > img { transform: rotateX(0deg) translateZ(var(--layer-depth)); }
+@keyframes card-sprite-fall { 20% { opacity: .85; } to { opacity: 0; transform: translate(var(--sprite-drift), 80px) rotate(65deg); } }
+@keyframes card-sprite-float { 30% { opacity: .85; } to { opacity: 0; transform: translate(var(--sprite-drift), -72px) scale(1.35); } }
+@keyframes card-sprite-burst { 30% { opacity: .95; } to { opacity: 0; transform: translate(var(--sprite-drift), -24px) scale(2.5); } }
+@keyframes foil-twinkle { 40% { opacity: .9; transform: scale(1.25); } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .card-open-effect { display: none; }
+  .card-popup > img { transition: none; }
+  .lettering-sparkles span { animation: none !important; }
+}
+.lettering-accent[data-layout="clock"] { inset: 30% auto auto 22%; inline-size: 56%; }
+.lettering-accent[data-layout="list"] { inset: 62% auto auto 62%; inline-size: 17%; transform: rotate(-13deg); }
+.lettering-accent[data-layout="numeral"] { inset: 81% auto auto 41%; inline-size: 18%; }
+.lettering-accent[data-layout="numeral"][data-accent="filigree"] { inset: 24% auto auto 21%; inline-size: 58%; opacity: .33; }
+.lettering-accent[data-layout="editorial"] { inset: 59% auto auto 47%; inline-size: 37%; }
+.lettering-accent[data-layout="display"] { inset: 66% auto auto 34%; inline-size: 32%; }
+.design-canvas .lettering-accent[data-layout][data-inside] { inset: 55% auto auto 31%; inline-size: 38%; opacity: .12; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .design-canvas[data-foil][data-card-face="front"] :is([data-layer-id="heading"], [data-layer-id^="lettering-"]):not(textarea, .is-selected, [data-custom-ink]) {
+    background: none; color: var(--foil-mid); -webkit-text-fill-color: var(--foil-mid);
+  }
+}
+@media (forced-colors: active) {
+  .design-canvas[data-foil][data-card-face="front"] :is([data-layer-id="heading"], [data-layer-id^="lettering-"]):not(textarea, .is-selected, [data-custom-ink]) {
+    background: none; color: CanvasText; -webkit-text-fill-color: CanvasText;
+  }
+}

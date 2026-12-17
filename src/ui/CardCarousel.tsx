@@ -37,7 +37,7 @@ const examples: {
     gif: "graduate",
   },
 ];
-export function CardCarousel() {
+export function CardCarousel({ onDemandAnimation = false }: { onDemandAnimation?: boolean } = {}) {
   const [active, setActive] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
@@ -110,6 +110,7 @@ export function CardCarousel() {
               name={example.name}
               note={example.note}
               gif={example.gif}
+              onDemandAnimation={onDemandAnimation}
             />
           </div>
         ))}

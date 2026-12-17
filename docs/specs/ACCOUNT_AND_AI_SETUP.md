@@ -111,3 +111,11 @@ The saved public card design carries its requested premium edition into the invi
 
 
 15 November DEV verification evidence: [sanitized email workflow report](../email-templates/dev-email-verification.json). One empty, clearly labeled QA host account remains; no events were created, and temporary credentials were removed after sign-out. Keep story #8 OPEN / In Progress for owner review and the remaining provider/production acceptance.
+
+## Named DEV preview email sign-in
+
+Cloudflare named previews have their own bindings. Set `SUPABASE_URL` and
+`SUPABASE_PUBLISHABLE_KEY` on the named DEV preview and verify that
+`GET /api/config` reports `auth.configured` and `auth.email` true. The December
+occasion-first preview uses the existing DEV project. Branded confirmation and
+reset templates using `SiteURL` still open the project's configured DEV site.

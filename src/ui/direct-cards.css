@@ -196,3 +196,49 @@
   border-color: #725144;
   font-weight: 700;
 }
+
+.direct-stage-grid {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+  grid-template-areas: "summary" "card" "verify";
+}
+.direct-review-summary { grid-area: summary; }
+.direct-review-verify { grid-area: verify; min-inline-size: 0; }
+.direct-review-card {
+  grid-area: card;
+  justify-self: center;
+  inline-size: max(140px, min(260px, 64vw, calc((100dvh - 300px) * 5 / 7)));
+}
+.direct-review-card > button, .direct-details-preview > button { margin-block-start: var(--space-3); }
+.direct-details-preview, .direct-preview { max-inline-size: var(--card-preview-w); }
+.direct-details-preview { justify-self: end; inline-size: 100%; }
+.direct-details-preview > p { max-inline-size: none; }
+.direct-intro { text-align: start; margin-inline: 0; }
+.direct-stepper { justify-content: flex-start; flex-wrap: wrap; }
+.direct-review-verify input, .direct-panel .direct-inline input { --field-max: 24rem; }
+.direct-panel p { max-inline-size: var(--body-measure, min(65ch, 36em)); }
+@media (min-width: 768px), (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .direct-stage-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "summary card" "verify card";
+    column-gap: var(--space-6);
+  }
+  .direct-review-card { justify-self: end; position: sticky; inset-block-start: var(--space-5); }
+}
+@media (min-width: 768px) {
+  .direct-review-card { inline-size: max(160px, min(300px, 34vw, calc((100dvh - 260px) * 5 / 7))); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .direct-review-card { inline-size: max(140px, min(260px, 34vw, calc((100dvh - 120px) * 5 / 7))); }
+}
+
+@media (orientation: portrait) and (max-height: 600px) {
+  .direct-page.is-composing { padding: 0 0 var(--space-5); }
+  .is-composing .direct-panel { margin-block-start: 0; padding: 0; border: 0; }
+}
+
+.direct-page button.direct-step-link { font-size: 14px; }
+@media (max-width: 767px) {
+  .direct-page button.direct-step-link { min-block-size: 44px; }
+}

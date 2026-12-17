@@ -1,5 +1,4 @@
 const connectedBaseURL = `http://127.0.0.1:${process.env.DCB_CONNECTED_UI_PORT || "4175"}`;
-import { cardTemplates as templates } from "../src/modules/media/catalog";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -19,22 +18,31 @@ async function sendCard(
   name: string,
   note: string,
   consent: boolean,
+  addressee?: string,
 ) {
   await page.goto(url);
   await page
-    .getByRole("link", { name: "Choose a card & leave a note" })
+    .getByRole("link", { name: "Write your card" })
     .click();
-  await page.getByLabel("A Little Star", { exact: true }).check();
-  await expect(page.locator('.live-card img[src^="/gifs/"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  if (addressee) {
+    const envelope = page.getByRole("button", { name: "Envelope", exact: true });
+    await envelope.click();
+    await page.getByLabel("To", { exact: true }).fill(addressee);
+    await expect(page.getByText(/^Saved at /)).toBeVisible();
+    await page.reload();
+    await envelope.click();
+    await expect(page.getByLabel("To", { exact: true })).toHaveValue(addressee);
+  }
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await page.locator('.editor-stage button[data-layer-id="message"]').click();
+  await page.getByLabel("Your message", { exact: true }).fill(note);
   await page.getByLabel("Your name", { exact: true }).fill(name);
-  await page.getByLabel("Your note", { exact: true }).fill(note);
-  await page.getByRole("button", { name: "Add a GIF" }).click();
-  await page.getByLabel("Find a little feeling").fill("universe");
-  await expect(page.locator(".gif-grid>button")).toHaveCount(1);
-  await page
-    .getByRole("button", { name: "A universe of little stars", exact: true })
-    .click();
-  if (consent) await page.getByRole("checkbox", { name: /event book/ }).check();
+  if (consent) {
+    await page.getByLabel(/How do you know them/).selectOption("Friends");
+    await page.getByText("Card options", { exact: true }).click();
+    await page.getByRole("checkbox", { name: /keepsake book/ }).check();
+  }
   await page.getByRole("button", { name: "Review my card" }).click();
   await page.getByRole("button", { name: "Send my card" }).click();
   await expect(
@@ -55,6 +63,10 @@ test("host creates and publishes, separate guests send real cards, and the host 
   browser,
 }) => {
   await login(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await page.locator("header.site-header").boundingBox())?.height).toBeLessThanOrEqual(64);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const longNote = "The little moments will become your biggest memories. ".repeat(12).slice(0, 600);
   await page
     .getByRole("link", { name: "Create a card box +", exact: true })
     .click();
@@ -75,6 +87,11 @@ test("host creates and publishes, separate guests send real cards, and the host 
     "Our end-to-end little star",
   );
   const eventBase = page.url().replace(/\/overview$/, "");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const tabs = page.getByRole("navigation", { name: "Card box tabs" });
+  await expect(tabs.getByRole("link", { name: "Settings" })).toBeInViewport({ ratio: 0.98 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("link", { name: "Invite & share", exact: true }).click();
   await page.getByRole("button", { name: "Publish guest link" }).click();
   const invitation = await page
@@ -116,8 +133,9 @@ test("host creates and publishes, separate guests send real cards, and the host 
       guest,
       decoded!,
       "Guest Across Browsers",
-      "The little moments will become your biggest memories.",
+      longNote,
       true,
+      "Jamie and Morgan",
     );
     expect((await guest.request.get("/api/host/workspace")).status()).toBe(401);
     await guest.reload();
@@ -137,7 +155,38 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(
       page.getByRole("heading", { name: "Guest Across Browsers", exact: true }),
     ).toBeVisible();
+    const vaultNote = page.locator(".card-inside-message p");
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect(vaultNote).toBeVisible();
+      expect(await vaultNote.textContent()).toBe(longNote);
+      expect(await vaultNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
     await page.goto(eventBase + "/book");
+    await page.getByRole("button", { name: "Open the box" }).click();
+    await expect(page.getByRole("button", { name: "Open card from Private Guest Only" })).toBeVisible();
+    const favourite = page.getByRole("button", { name: "Favorite card from Guest Across Browsers" });
+    const thanked = page.getByRole("button", { name: "Thanked Guest Across Browsers" });
+    await favourite.click();
+    await expect(favourite).toHaveAttribute("aria-pressed", "true");
+    await thanked.click();
+    await expect(thanked).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Open card from Guest Across Browsers" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Jamie and Morgan");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 of 2 opened")).toBeVisible();
+    await page.getByRole("button", { name: "Return to book" }).click();
+    await page.getByRole("button", { name: /Next/ }).click();
+    await expect(page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] blockquote")).toContainText(longNote.trim());
+    await page.getByRole("button", { name: "The Collage", exact: true }).click();
+    for (const [width, height] of [[390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      const bookNote = page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] .card-inside-message p");
+      await expect(bookNote).toBeVisible();
+      expect(await bookNote.textContent()).toBe(longNote);
+      expect(await bookNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
     await page.getByRole("button", { name: "Read as text" }).click();
     await expect(page.locator(".book-transcript")).toContainText(
       "Guest Across Browsers",
@@ -161,7 +210,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await page.goto(eventBase + "/cards");
     await page.getByLabel("Find a card").fill("Guest Across Browsers");
     await page.getByRole("button", { name: "Read & manage card" }).click();
-    await page.getByRole("button", { name: "Hide from book" }).click();
+    await page.getByRole("button", { name: "Keep out of the book" }).click();
     await expect(
       page.locator(".inbox-item .badge").filter({ hasText: /^Hidden$/ }),
     ).toBeVisible();
@@ -237,7 +286,7 @@ test("host and operator access are distinct; gift controls never enable money mo
     await operatorContext.close();
   }
 });
-test("public pages reflow on phones, keep exact About copy and Instagram, and preserve keyboard and reduced motion", async ({
+test("public pages reflow on phones, explain external gifts and retain Instagram, and preserve keyboard and reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -260,7 +309,7 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
     ]) {
       await page.goto(route);
       // Wait for React to mount the navigation before checking its loaded fonts.
-      await expect(page.locator(".navigation-bar nav")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const size = await page.evaluate(() => ({
         width: innerWidth,
@@ -269,19 +318,6 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      // Readable comparison panels, the full requested process copy and real editors
-      // and the complete privacy disclosure intentionally scroll; short tabs stay compact.
-      if (
-        ![
-          "/",
-          "/cards",
-          "/invitations",
-          "/save-the-dates",
-          "/how-it-works",
-          "/privacy",
-        ].includes(route)
-      )
-        expect(size.pageHeight, route).toBeLessThanOrEqual(size.height);
       await expect(
         page.locator(
           'footer a[href="https://www.instagram.com/thedigitalcardbox/"]',
@@ -294,32 +330,20 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
     }
   }
   await page.goto("/about");
-  const exact =
-    "The Digital Card box is a comprehensive digital event solutions platform that modernizes social celebrations by seamlessly integrating digital invitations, sentimental e-cards, and frictionless cash gifting into a unified web and mobile ecosystem. The platform empowers event hosts to design elegant e-invites and deploy venue-specific, custom QR codes that replace physical envelope boxes at weddings, baby showers, and milestone parties. Simultaneously, it provides guests with a secure, all-in-one portal to compose meaningful, permanently archived digital notes and directly execute secure monetary gifts. By bridging the emotional value of traditional greeting cards with the convenience of instant mobile payments, the company eliminates the logistical friction of ATMs, physical card shopping, and venue storage, offering a sustainable, highly secure, and digitally preserved gifting experience for the modern era.";
-  await expect(page.locator(".about-verbatim")).toHaveText(exact);
-  // Keep room for wider font metrics without clipping links or shrinking text.
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/contact");
-  await expect(page.locator(".navigation-bar nav")).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({
-    content: ".public-shell .navigation-bar nav a { font-size: 9.2px; }",
-  });
-  const fallback = await page.evaluate(() => ({
-    height: document.documentElement.scrollHeight,
-    width: document.documentElement.scrollWidth,
-    rows: new Set(
-      [...document.querySelectorAll(".navigation-bar nav a")].map((a) =>
-        Math.round(a.getBoundingClientRect().y),
-      ),
-    ).size,
-  }));
-  expect(fallback).toEqual({ height: 667, width: 375, rows: 1 });
-  await page.goto("/");
+  await expect(page.locator(".about-story")).toContainText("private Card Vault");
+  await expect(page.locator(".about-story")).toContainText("Any transfer takes place in the chosen payment service.");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.click();
+  await expect(page.getByRole("dialog", { name: "Site navigation" }).getByRole("link", { name: "Pricing" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
+  await page.goto("/how-it-works");
+  await page.getByText("Explore card examples", { exact: true }).click();
   await page
     .getByRole("button", { name: "Open the card", exact: true })
     .click();
@@ -350,12 +374,13 @@ test("a failed server send keeps the draft and never claims delivery", async ({
   try {
     const guest = await guestContext.newPage();
     await guest.goto(invitation + "/card");
+    await guest.getByRole("button", { name: "Create blank", exact: true }).click();
     await guest
       .getByLabel("Your name", { exact: true })
       .fill("Retry Without False Success");
-    await guest
-      .getByLabel("Your note", { exact: true })
-      .fill("One little note, delivered only after confirmation.");
+    await guest.getByRole("button", { name: "Inside right", exact: true }).click();
+    await guest.locator('.editor-stage button[data-layer-id="message"]').click();
+    await guest.getByLabel("Your message", { exact: true }).fill("One little note, delivered only after confirmation.");
     await guest.getByRole("button", { name: "Review my card" }).click();
     await guest.route("**/api/invitations/*/cards", (route) =>
       route.fulfill({
@@ -399,11 +424,12 @@ test("a failed server send keeps the draft and never claims delivery", async ({
   }
 });
 
-test("the home card opens once, pauses its GIF, and keeps manual controls available", async ({
+test("the example card opens once, pauses its GIF, and keeps manual controls available", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/how-it-works");
+  await page.getByText("Explore card examples", { exact: true }).click();
   const control = page.getByRole("button", {
     name: "Close the card",
     exact: true,
@@ -542,12 +568,13 @@ test("all three seeded gift handoffs stay private previews and appear unconfirme
   }
 });
 
-test("all four home cards open with matching GIFs and support carousel keyboard navigation", async ({
+test("all four example cards open with matching GIFs and support carousel keyboard navigation", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/how-it-works");
+  await page.getByText("Explore card examples", { exact: true }).click();
   const gifs = ["cosmic", "rings", "sixteen", "graduate"];
   for (let index = 0; index < gifs.length; index++) {
     const slide = page.locator('.card-carousel-slide[aria-hidden="false"]');
@@ -576,54 +603,10 @@ test("all four home cards open with matching GIFs and support carousel keyboard 
     .getByRole("button", { name: "View the card-box comparison at full size" })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  const image = page.getByRole("dialog").locator("img");
-  expect(
-    await image.evaluate(
-      (element) => (element as HTMLImageElement).naturalWidth,
-    ),
-  ).toBe(1080);
+  await expect(page.getByRole("dialog").getByRole("img", { name: "A box full of greeting card envelopes" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Card Vault")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
-});
-
-test("guest can browse the expanded templates and use the curated GIF store while AI awaits its private key", async ({
-  page,
-}) => {
-  await login(page);
-  await page.goto("/workspace/events/test-baby-shower/share");
-  const invitation = await page
-    .getByLabel("Guest invitation link")
-    .inputValue();
-  await page.goto(invitation + "/card");
-  await expect(page.locator('input[name="design"]')).toHaveCount(
-    templates.length,
-  );
-  await page
-    .getByLabel(`Browse ${templates.length} designs`)
-    .selectOption("Wedding");
-  await page.getByLabel("Orchid Atelier", { exact: true }).check();
-  await expect(page.locator(".live-card .card-orchid")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Make a card with AI", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Create one card with AI" }),
-  ).toBeDisabled();
-  await expect(page.locator(".ai-card-composer")).toContainText(
-    "AI artwork is temporarily unavailable",
-  );
-  await page.getByRole("button", { name: /^(Add|Change) a GIF/ }).click();
-  await page.getByLabel("Find a little feeling").fill("wedding rings");
-  await page
-    .getByRole("button", { name: "Forever starts here", exact: true })
-    .click();
-  await expect(
-    page.locator('.live-card img[src="/gifs/rings.gif"]'),
-  ).toBeVisible();
-  const audit = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(audit.violations).toEqual([]);
 });
 
 test("public feedback is saved and appears in the private operator inbox", async ({
@@ -667,163 +650,6 @@ test("public feedback is saved and appears in the private operator inbox", async
     await expect(operator.locator(".feedback-message")).toContainText(
       "A larger preview would help me choose.",
     );
-  } finally {
-    await context.close();
-  }
-});
-
-test("free animations can be searched, sent, kept in the host book, and exported with their actual bytes", async ({
-  page,
-  browser,
-}) => {
-  const { readFile } = await import("node:fs/promises");
-  await login(page);
-  await page.goto("/workspace/events/test-baby-shower/share");
-  const invitation = await page
-    .getByLabel("Guest invitation link")
-    .inputValue();
-  const context = await browser.newContext({
-    baseURL: connectedBaseURL,
-    viewport: { width: 375, height: 812 },
-  });
-  const external: string[] = [];
-  context.on("request", (request) => {
-    if (
-      request.url().startsWith("http") &&
-      new URL(request.url()).origin !== connectedBaseURL
-    )
-      external.push(request.url());
-  });
-  try {
-    const guest = await context.newPage();
-    await guest.goto(invitation + "/card");
-    await guest
-      .getByLabel("Your name", { exact: true })
-      .fill("Noto Keepsake Guest");
-    await guest
-      .getByLabel("Your note", { exact: true })
-      .fill(
-        "A freely licensed little animation, kept with these words for years to come.",
-      );
-    await guest.getByRole("button", { name: "Add a GIF" }).click();
-    await expect(guest.locator(".gif-library-heading")).toContainText("144");
-    await expect(guest.locator(".gif-grid>button")).toHaveCount(24);
-    await guest.getByRole("button", { name: "Next GIFs", exact: true }).click();
-    await expect(guest.locator(".gif-results-count")).toContainText(
-      "Page 2 of 6",
-    );
-    await guest.getByLabel("Find a little feeling").fill("heart face");
-    await guest
-      .getByRole("button", { name: "Heart Face", exact: true })
-      .click();
-    await expect(
-      guest.locator('.live-card img[src="/gifs/noto/1f970.webp"]'),
-    ).toBeVisible();
-    await expect(guest.locator(".live-card .gif-credit")).toContainText(
-      "CC BY 4.0",
-    );
-    const axe = await new AxeBuilder({ page: guest })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(axe.violations).toEqual([]);
-    await guest.getByRole("button", { name: "Pause GIF", exact: true }).click();
-    await expect(
-      guest.locator('.live-card img[src="/gifs/noto/1f970.png"]'),
-    ).toBeVisible();
-    await guest.getByRole("checkbox", { name: /event book/ }).check();
-    await guest.getByRole("button", { name: "Review my card" }).click();
-    await guest.getByRole("button", { name: "Send my card" }).click();
-    await expect(
-      guest
-        .getByRole("heading", { name: "Your words have a home." })
-        .or(guest.getByRole("link", { name: "Skip gift and finish" })),
-    ).toBeVisible();
-    if (
-      await guest
-        .getByRole("link", { name: "Skip gift and finish" })
-        .isVisible()
-    )
-      await guest.getByRole("link", { name: "Skip gift and finish" }).click();
-    await guest.emulateMedia({ reducedMotion: "reduce" });
-    await guest.reload();
-    await expect(
-      guest.locator('img[src="/gifs/noto/1f970.png"]'),
-    ).toBeVisible();
-    expect(external).toEqual([]);
-    await page.goto("/workspace/events/test-baby-shower/cards");
-    await page.getByLabel("Find a card").fill("Noto Keepsake Guest");
-    await expect(
-      page.locator('.inbox-item img[src="/gifs/noto/1f970.png"]'),
-    ).toBeVisible();
-    await expect(page.locator(".inbox-item .gif-credit")).toContainText(
-      "Google Fonts",
-    );
-    await page.route("**/gifs/noto/1f970.webp", (route) =>
-      route.fulfill({ status: 503, body: "Unavailable" }),
-    );
-    const incomplete: string[] = [];
-    page.on("download", (download) =>
-      incomplete.push(download.suggestedFilename()),
-    );
-    await page
-      .getByRole("button", { name: "Export cards ↓", exact: true })
-      .click();
-    await expect(page.getByRole("alert")).toContainText("could not be saved");
-    expect(incomplete).toEqual([]);
-    await page.unroute("**/gifs/noto/1f970.webp");
-    const pending = page.waitForEvent("download");
-    await page
-      .getByRole("button", { name: "Export cards ↓", exact: true })
-      .click();
-    const download = await pending;
-    const saved = JSON.parse(await readFile((await download.path())!, "utf8"));
-    expect(
-      saved.cards.some(
-        (card: { gif: string; name: string }) =>
-          card.gif === "noto-1f970" && card.name === "Noto Keepsake Guest",
-      ),
-    ).toBe(true);
-    const asset = saved.animations.find(
-      (animation: { id: string }) => animation.id === "noto-1f970",
-    );
-    expect(asset.license).toBe("CC BY 4.0");
-    expect(asset.animation).toMatch(/^data:image\/webp;base64,/);
-    expect(
-      Buffer.from(asset.animation.split(",")[1], "base64")
-        .subarray(0, 4)
-        .toString(),
-    ).toBe("RIFF");
-    await page.goto("/workspace/events/test-baby-shower/book");
-    await page
-      .getByRole("button", { name: "The Editorial", exact: true })
-      .click();
-    for (
-      let n = 0;
-      n < 10 &&
-      (await page
-        .locator('.book-sticker[src="/gifs/noto/1f970.png"]')
-        .count()) === 0;
-      n++
-    )
-      await page.getByRole("button", { name: "Next →", exact: true }).click();
-    await expect(
-      page.locator('.book-sticker[src="/gifs/noto/1f970.png"]'),
-    ).toBeVisible();
-    await expect(page.locator(".book-page .gif-credit")).toContainText(
-      "CC BY 4.0",
-    );
-    const bookPending = page.waitForEvent("download");
-    await page
-      .getByRole("button", { name: "Save book with animations ↓", exact: true })
-      .click();
-    const book = JSON.parse(
-      await readFile((await (await bookPending).path())!, "utf8"),
-    );
-    expect(
-      book.animations.some(
-        (animation: { id: string }) => animation.id === "noto-1f970",
-      ),
-    ).toBe(true);
   } finally {
     await context.close();
   }

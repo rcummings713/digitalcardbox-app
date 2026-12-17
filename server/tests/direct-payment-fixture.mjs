@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createDesign} from "../../src/modules/design/contracts.ts";
+import {cardDesignWithNote, createDesign} from "../../src/modules/design/contracts.ts";
 export async function verifiedSender(agent) {
   await agent.call("/api/direct/session");
   const value = await agent.call("/api/direct/verification", "POST", {phone:"+12025550121",smsConsent:true});
@@ -8,4 +8,4 @@ export async function verifiedSender(agent) {
   const code=messages.find(x=>x.kind==="verification").body.match(/code: (\d{6})/)[1];
   assert.equal((await agent.call("/api/direct/verification/confirm","POST",{challengeId:value.data.challengeId,code})).status,200);
 }
-export const directPayload=(extra={})=>({requestKey:crypto.randomUUID(),sender:{name:"Fixture Sender",email:"sender@example.test"},recipient:{name:"Fixture Recipient",phone:"+12025550122"},design:{...createDesign("card","Birthday","studio-cherry-v1"),premiumEdition:"gilded"},gift:null,privacyConsent:true,personalDelivery:true,...extra});
+export const directPayload=(extra={})=>({requestKey:crypto.randomUUID(),sender:{name:"Fixture Sender",email:"sender@example.test"},recipient:{name:"Fixture Recipient",phone:"+12025550122"},design:{...cardDesignWithNote(createDesign("card","Birthday","studio-cherry-v1"), "A few personal words from the test sender."),premiumEdition:"gilded"},gift:null,privacyConsent:true,personalDelivery:true,...extra});

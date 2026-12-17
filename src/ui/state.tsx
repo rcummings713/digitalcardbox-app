@@ -1,3 +1,4 @@
+import type { KeepsakeAction } from "../modules/cards/keepsake";
 import {
   createContext,
   useCallback,
@@ -57,9 +58,9 @@ interface Actions {
   rotateLink: (id: string) => Promise<Occasion | undefined>;
   moderateCard: (
     id: string,
-    action: "hide" | "restore" | "remove",
+    action: "hide" | "restore" | "remove" | KeepsakeAction,
   ) => Promise<boolean>;
-  saveProfile: (profile: Store["profile"]) => Promise<boolean>;
+  saveProfile: (profile: Partial<Store["profile"]>) => Promise<boolean>;
   setFlag: (key: Feature, enabled: boolean) => Promise<boolean>;
   loadInvitation: (token: string) => Promise<InvitationResponse>;
   submitCard: (
@@ -419,7 +420,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             action === "remove"
               ? d.entries.filter((e) => e.id !== id)
               : d.entries.map((e) =>
-                  e.id === id ? { ...e, hidden: action === "hide" } : e,
+                  e.id !== id ? e : {
+                    ...e,
+                    ...(action === "hide" || action === "restore" ? { hidden: action === "hide" } : {}),
+                    ...(action === "open" ? { openedAt: e.openedAt || new Date().toISOString() } : {}),
+                    ...(action === "favorite" || action === "unfavorite" ? { favorite: action === "favorite" } : {}),
+                    ...(action === "thank" || action === "unthank" ? { thanked: action === "thank" } : {}),
+                  },
                 ),
         }));
         return true;
@@ -439,7 +446,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     async saveProfile(profile) {
       if (dataMode === "review") {
-        setData((d) => ({ ...d, profile }));
+        setData((d) => ({ ...d, profile: { ...d.profile, ...profile } }));
         return true;
       }
       return !!(await perform(async () => {
@@ -608,6 +615,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               artId: entry.artId ?? null,
               gif: entry.gif ?? null,
               consent: entry.consent,
+              relationship: entry.relationship,
               design: entry.design ?? null,
             }),
           },

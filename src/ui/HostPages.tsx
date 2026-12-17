@@ -1,3 +1,7 @@
+import { CardViewer } from "./CardViewer";
+import { reconstructStoredCard } from "../modules/design/contracts";
+import { TableSign } from "./TableSign";
+import { EventStationery } from "./EventStationery";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
 import { readDesignDraft } from "./DesignEditor";
@@ -9,7 +13,6 @@ import {
   eventTypes,
   eventWindow,
   formatDate,
-  initialStore,
   uid,
 } from "./model";
 import type { Destination, Entry, Occasion, Service } from "./model";
@@ -32,11 +35,12 @@ import { EventBook } from "./EventBook";
 
 export function Workspace() {
   const { data } = useStore();
+  const name = data.profile.name.trim().split(/\s+/)[0];
   return (
     <>
       <Heading
-        eyebrow="Your CardVault"
-        title={`A little hello, ${data.profile.name}.`}
+        eyebrow="Your Card Vault"
+        title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
         action={
           <Link to="/workspace/new" className="primary">
             Create a card box +
@@ -62,7 +66,7 @@ export function Workspace() {
                     {data.entries.filter((x) => x.eventId === event.id).length}{" "}
                     cards
                   </span>
-                  <span>Open card box ↗</span>
+                  <span>Open card box</span>
                 </div>
               </div>
             </Link>
@@ -79,13 +83,22 @@ export function Workspace() {
     </>
   );
 }
-export function EventForm({ event }: { event?: Occasion }) {
-  const { data, actions, notify, busy } = useStore();
+export function EventForm({ event, startWithoutAccount = false }: { event?: Occasion; startWithoutAccount?: boolean }) {
+  const { data, actions, notify, busy, account } = useStore();
+  const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const timezones = [...new Set([localTimezone, "America/New_York", "America/Chicago",
+    "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris",
+    "Asia/Tokyo", "Australia/Sydney", "UTC", ...(event ? [event.timezone] : [])])];
+
   const [type, setType] = useState(
     event?.type ||
       new URLSearchParams(location.search).get("occasion") ||
       "Wedding",
   );
+  const [hostNames, setHostNames] = useState(event?.hosts || "");
+  const [hasStarted, setHasStarted] = useState(false);
+  const [previewDate, setPreviewDate] = useState(event?.date || "");
+  const [mood, setMood] = useState(event?.cover || "celebration");
   const [error, setError] = useState("");
   const locked =
     !!event &&
@@ -158,6 +171,7 @@ export function EventForm({ event }: { event?: Occasion }) {
             ),
           };
       }
+    if (startWithoutAccount && !account && !(await actions.startReview())) return;
     const saved = await actions.saveEvent(created);
     if (!saved) return;
     notify(
@@ -178,17 +192,48 @@ export function EventForm({ event }: { event?: Occasion }) {
         </Link>
       </Empty>
     );
+  if (startWithoutAccount && !hasStarted) {
+    return <section className="audit-reading audit-start-first">
+      <Heading title="What are we celebrating?" />
+      <form className="panel form-panel" onSubmit={e => { e.preventDefault(); if (hostNames.trim()) setHasStarted(true); }}>
+        {startWithoutAccount && (
+          <div className="audit-filters" role="group" aria-label="Featured occasions">
+            {["Wedding", "Bridal shower", "Baby shower", "Graduation", "Birthday", "Sweet 16", "Retirement", "Wake / Celebration of Life"].map(occasion => (
+              <button key={occasion} type="button" aria-pressed={type === occasion} onClick={() => setType(occasion)}>
+                {occasion === "Wake / Celebration of Life" ? "Celebration of life" : occasion}
+              </button>
+            ))}
+          </div>
+        )}
+        <details>
+          <summary>More occasions</summary>
+          <label htmlFor="audit-start-type">Occasion</label>
+          <select id="audit-start-type" value={type} onChange={e => setType(e.target.value)}>
+            {eventTypes.map(occasion => <option key={occasion}>{occasion}</option>)}
+          </select>
+        </details>
+        <label htmlFor="audit-start-name">Host name or names</label>
+        <input id="audit-start-name" autoComplete="name" required maxLength={100} value={hostNames}
+          onChange={e => setHostNames(e.target.value)} />
+        <button className="primary">Continue</button>
+      </form>
+    </section>;
+  }
   return (
     <>
       <Heading
-        eyebrow={event ? "Make it yours" : "Let’s begin"}
+        eyebrow={event ? "Event details" : undefined}
         title={
-          event ? "The details, thoughtfully." : "What are we celebrating?"
+          event || startWithoutAccount ? "Card box details" : "What are we celebrating?"
         }
       />
+      <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
       <form className="panel form-panel" onSubmit={submit}>
+
+        {!event && <p>Cards cost guests $2.99. Invitations are free.</p>}
         <div className="form-grid">
-          <div>
+          <details open={!event && !startWithoutAccount}>
+            <summary>{startWithoutAccount ? "More occasions" : "Occasion options"}</summary>
             <label htmlFor="event-type">Occasion</label>
             <select
               id="event-type"
@@ -201,7 +246,7 @@ export function EventForm({ event }: { event?: Occasion }) {
                 <option key={t}>{t}</option>
               ))}
             </select>
-          </div>
+          </details>
           <div>
             <label htmlFor="event-title">Card box title</label>
             <input
@@ -209,7 +254,7 @@ export function EventForm({ event }: { event?: Occasion }) {
               name="title"
               required
               maxLength={100}
-              defaultValue={event?.title}
+              defaultValue={event?.title || (startWithoutAccount ? hostNames : undefined)}
               placeholder="Alex & Maya"
             />
           </div>
@@ -220,7 +265,8 @@ export function EventForm({ event }: { event?: Occasion }) {
               name="hosts"
               required
               maxLength={100}
-              defaultValue={event?.hosts}
+              value={hostNames}
+              onChange={e => setHostNames(e.target.value)}
               placeholder="How guests know you"
             />
           </div>
@@ -234,33 +280,25 @@ export function EventForm({ event }: { event?: Occasion }) {
               type="date"
               required
               disabled={locked}
-              defaultValue={event?.date}
+              value={previewDate}
+              onChange={e => setPreviewDate(e.target.value)}
               aria-describedby={locked ? "locked-date" : undefined}
             />
           </div>
-          <div>
+          <details open={!event && !startWithoutAccount}>
+            <summary>Event time zone</summary>
             <label htmlFor="event-timezone">Event time zone</label>
             <select
               id="event-timezone"
               name="timezone"
               disabled={locked}
-              defaultValue={event?.timezone || "America/New_York"}
+              defaultValue={event?.timezone || localTimezone}
             >
-              {[
-                "America/New_York",
-                "America/Chicago",
-                "America/Denver",
-                "America/Los_Angeles",
-                "Europe/London",
-                "Europe/Paris",
-                "Asia/Tokyo",
-                "Australia/Sydney",
-                "UTC",
-              ].map((zone) => (
+              {timezones.map((zone) => (
                 <option key={zone}>{zone}</option>
               ))}
             </select>
-          </div>
+          </details>
           <div>
             <label htmlFor="event-location">
               Location <span className="optional">optional</span>
@@ -290,6 +328,15 @@ export function EventForm({ event }: { event?: Occasion }) {
             "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead."
           }
         />
+        {startWithoutAccount ? (
+          <fieldset className="audit-mood-swatches">
+            <legend>Set the mood</legend>
+            {([["celebration", "Candlelit"], ["flowers", "Soft blooms"], ["tea", "Quiet"]] as const).map(([value, name]) => (
+              <label key={value}><input type="radio" name="cover" value={value} checked={mood === value}
+                onChange={() => setMood(value)} /><img src={`/images/${value}.jpg`} alt="" />{name}</label>
+            ))}
+          </fieldset>
+        ) : <>
         <label htmlFor="event-cover">Set the mood</label>
         <select
           name="cover"
@@ -300,14 +347,15 @@ export function EventForm({ event }: { event?: Occasion }) {
           <option value="flowers">Soft blooms</option>
           <option value="tea">Quiet moments</option>
         </select>
-        <p className="small">
+        </>}
+        <p className="small audit-desktop">
           {type === "One-off occasion"
             ? "Your page accepts contributions until the closing date, within 90 days of publishing."
             : "Cards and photos close 90 days after your event. " +
               (type === "Wedding"
                 ? "Wedding gifts can stay open for 12 months."
                 : "Gifts close with contributions.")}{" "}
-          Your CardVault remains available to you.
+          Your Card Vault remains available to you.
         </p>
         {error && (
           <p role="alert" className="field-error">
@@ -330,6 +378,16 @@ export function EventForm({ event }: { event?: Occasion }) {
           </Link>
         </div>
       </form>
+      {startWithoutAccount && (
+        <aside className="panel audit-create-preview" aria-label="Guest landing preview">
+          <img src={`/images/${mood}.jpg`} alt="" width="450" height="240" />
+          <p className="eyebrow">Leave a card for</p>
+          <h2>{hostNames || "Your host names"}</h2>
+          {previewDate && <p>{formatDate(previewDate)}</p>}
+          <p>Cards are $2.99 each.</p>
+        </aside>
+      )}
+      </div>
     </>
   );
 }
@@ -346,8 +404,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
   const tabs = [
     ["overview", "Overview"],
     ["edit", "Event details"],
-    ["invitation", "Design invitation"],
-    ["save-the-date", "Save the date"],
+    ["invitation", "Design template"],
     ["share", "Invite & share"],
     ["cards", "Cards & notes"],
     ["gifts", "Gift matching"],
@@ -382,7 +439,21 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           </p>
         </div>
       </aside>
+      <nav className="audit-phone audit-workspace-tabs" aria-label="Card box tabs">
+        {([["overview", "Overview"], ["cards", "Cards"], ["share", "Share"], ["settings", "Settings"]] as const).map(([slug, label]) => (
+          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}>{label}</Link>
+        ))}
+      </nav>
       <div className="workspace-content">
+        <details className="audit-phone audit-host-tools">
+          <summary>Card box tools</summary>
+          <nav aria-label="More card box tools">
+            <Link to="/workspace">All card boxes</Link>
+            {tabs.filter(([slug]) => !["overview", "cards", "share", "settings"].includes(slug)).map(([slug, title]) => (
+              <Link key={slug} to={`${base}/${slug}`}>{title}</Link>
+            ))}
+          </nav>
+        </details>
         {tab === "overview" ? (
           <Overview event={event} />
         ) : tab === "edit" ? (
@@ -416,7 +487,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
   );
 }
 function Overview({ event }: { event: Occasion }) {
-  const { data } = useStore();
+  const { data, actions, busy } = useStore();
   const entries = data.entries.filter((x) => x.eventId === event.id);
   const gifts = data.gifts.filter((x) => x.eventId === event.id);
   const base = `/workspace/events/${event.id}`;
@@ -427,7 +498,7 @@ function Overview({ event }: { event: Occasion }) {
         title={event.title}
         action={<Status>{eventWindow(event)}</Status>}
       >
-        <p>A place for all the love coming your way.</p>
+        <p className="audit-desktop">A place for all the love coming your way.</p>
       </Heading>
       <div className="stat-grid">
         <div>
@@ -446,43 +517,52 @@ function Overview({ event }: { event: Occasion }) {
         </div>
       </div>
       {event.status === "draft" && (
-        <Notice>
-          Your card box is a draft. Review your details, then publish from
-          Invite & share.
-        </Notice>
+        <section className="panel">
+          <h2>Before you publish</h2>
+          <ul>
+            <li>{event.welcome ? "Welcome note added" : "Add a welcome note"}</li>
+            <li>{event.invitation ? "Invitation design saved" : "Choose an invitation design (optional)"}</li>
+            <li>{event.destinations.some(destination => destination.enabled && destination.confirmed)
+              ? "Gift service enabled" : "Gift setup is optional"}</li>
+            <li><Link to="/sample-card-box">See a sample guest card</Link></li>
+          </ul>
+          <button type="button" className="primary" disabled={busy} onClick={async () => {
+            if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
+          }}>Publish card box</button>
+        </section>
       )}
       <div className="dashboard-split">
         <section className="panel">
-          <p className="eyebrow">Your next little steps</p>
-          <h2>Make it feel like you.</h2>
+
+          <h2>Manage your card box</h2>
           <div className="action-list">
             <Link to={base + "/edit"}>
-              <span>01</span>
+
               <div>
                 <strong>Perfect the details</strong>
-                <p>Add your welcome and set the mood.</p>
+                <p className="audit-desktop">Edit event details</p>
               </div>
-              <span>↗</span>
+
             </Link>
             <Link to={base + "/share"}>
-              <span>02</span>
+
               <div>
                 <strong>Invite your people</strong>
-                <p>One event link. One beautiful gathering.</p>
+                <p className="audit-desktop">Share your link</p>
               </div>
-              <span>↗</span>
+
             </Link>
             <Link to={base + "/book"}>
-              <span>03</span>
+
               <div>
                 <strong>Open your event book</strong>
-                <p>Watch your memories find their place.</p>
+                <p className="audit-desktop">View both layouts</p>
               </div>
-              <span>↗</span>
+
             </Link>
           </div>
         </section>
-        <section className="panel">
+        <section className="panel audit-desktop">
           <p className="eyebrow">The latest kind words</p>
           {entries.length ? (
             <>
@@ -491,7 +571,7 @@ function Overview({ event }: { event: Occasion }) {
               </blockquote>
               <p className="small">— {entries[0].name}</p>
               <Link to={base + "/cards"} className="text-link">
-                Open your CardVault ↗
+                Open your Card Vault
               </Link>
             </>
           ) : (
@@ -517,27 +597,22 @@ function Share({ event }: { event: Occasion }) {
       );
   }
   return (
-    <>
-      <Heading
-        eyebrow="Invite & share"
-        title="A little invitation. A lot of love."
-      />
+    <div className="audit-host-share">
+      <Heading title="Invite & share" />
       <section className="panel">
-        <h2>Your guests start here.</h2>
+        <h2>Guest link and QR</h2>
+        <p>Cards cost guests $2.99. Invitations are free.</p>
         <Link
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
         >
-          Design or edit your invitation ↗
+          Preview guest design
         </Link>
-        <p>
-          Share your link directly with the people you want to hear from. Your
-          event isn’t in a public directory.
-        </p>
+        <p className="audit-desktop">Share this private link directly with your guests.</p>
         {event.status === "draft" ? (
           <>
             <Notice>
-              Review the event details before making your invitation available.
+              Publish to share your link.
             </Notice>
             <button className="primary" onClick={publish} disabled={busy}>
               Publish guest link
@@ -553,9 +628,6 @@ function Share({ event }: { event: Occasion }) {
               </button>
             </div>
             <div className="buttons">
-              <Link className="secondary" to={"/g/" + event.token}>
-                See what guests see ↗
-              </Link>
               <button
                 type="button"
                 className="secondary"
@@ -599,12 +671,13 @@ function Share({ event }: { event: Occasion }) {
             <div className="share-qr">
               <QR url={url} />
               <div>
-                <h3>At the table. On the invitation.</h3>
-                <p>
+                <h3>Table sign</h3>
+                <TableSign event={event} url={url} />
+                <p className="audit-desktop">
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
                 </p>
-                <p className="small">
+                <p className="small audit-desktop">
                   {mode === "server"
                     ? configuration.hosted
                       ? "This live invitation opens on another phone or browser. The QR contains the same private guest link; it never contains a payment identifier."
@@ -616,9 +689,10 @@ function Share({ event }: { event: Occasion }) {
           </>
         )}
       </section>
+      <EventStationery key={event.id} event={event} />
       <section className="panel save-the-date-share">
         <h2>Save the date</h2>
-        <p>
+        <p className="audit-desktop">
           Give your guests time to plan. Your save-the-date belongs to this
           event and uses the same private, revocable invitation link.
         </p>
@@ -626,7 +700,7 @@ function Share({ event }: { event: Occasion }) {
           className="text-link"
           to={`/workspace/events/${event.id}/save-the-date`}
         >
-          Design or edit your save-the-date ↗
+          Edit save-the-date
         </Link>
         {event.saveTheDate && event.status === "published" ? (
           <>
@@ -649,7 +723,7 @@ function Share({ event }: { event: Occasion }) {
                 className="secondary"
                 to={`/g/${event.token}/save-the-date`}
               >
-                Preview save-the-date ↗
+                Preview save-the-date
               </Link>
               <button
                 type="button"
@@ -689,11 +763,21 @@ function Share({ event }: { event: Occasion }) {
           </p>
         )}
       </section>
-    </>
+    </div>
   );
 }
 function CardsInbox({ event }: { event: Occasion }) {
-  const { data, actions, notify, busy, mode } = useStore();
+  const { data, actions, notify, busy, mode, configuration } = useStore();
+  const payToKeep = configuration.billing.payToKeep;
+  const [canExport, setCanExport] = useState(false);
+  useEffect(() => {
+    if (!payToKeep) return;
+    let active = true;
+    request<{ active: boolean }>(`/api/billing/access/${event.id}`)
+      .then(result => { if (active) setCanExport(result.active); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [payToKeep, event.id]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [opened, setOpened] = useState("");
@@ -746,7 +830,7 @@ function CardsInbox({ event }: { event: Occasion }) {
       }
       const saved = await cardArchive(event.title, cards);
       download(
-        "TheDigitalCardBox-CardVault.json",
+        "TheDigitalCardBox-Card Vault.json",
         JSON.stringify(saved, null, 2),
         "application/json",
       );
@@ -766,9 +850,10 @@ function CardsInbox({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Your CardVault"
-        title="Every word, kept close."
-        action={
+        title="Card Vault"
+        action={payToKeep && !canExport ? (
+          <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Explore keepsake options</Link>
+        ) : (
           <button
             className="secondary"
             disabled={exporting}
@@ -776,7 +861,7 @@ function CardsInbox({ event }: { event: Occasion }) {
           >
             {exporting ? "Saving animations…" : "Export cards ↓"}
           </button>
-        }
+        )}
       />
       {exportError && <p role="alert">{exportError}</p>}
       <div className="filter-bar">
@@ -834,6 +919,11 @@ function CardsInbox({ event }: { event: Occasion }) {
                       : "The sender chose host-only visibility. This card is excluded from the event book."}
                   </p>
                   <div className="buttons">
+                    <CardViewer design={entry.design || reconstructStoredCard(event.type, entry.style === "ai-art" ? "blank" : entry.style)}
+                      sender={entry.name} recipient={event.hosts} sentAt={entry.createdAt} note={entry.note}
+                      artUrl={entry.artId && entry.style === "ai-art" ? `/api/host/art/${entry.artId}`
+                        : entry.design?.artId ? `/api/host/studio-art/${entry.design.artId}` : undefined}
+                      sealed label="Open full screen" />
                     <button
                       className="secondary"
                       disabled={busy}
@@ -844,7 +934,7 @@ function CardsInbox({ event }: { event: Occasion }) {
                         )
                       }
                     >
-                      {entry.hidden ? "Restore card" : "Hide from book"}
+                      {entry.hidden ? "Restore card" : "Keep out of the book"}
                     </button>
                     <button
                       className="text-link danger"
@@ -896,8 +986,7 @@ function Gifts({ event }: { event: Occasion }) {
         title="A name. A note. A clearer connection."
       />
       <Notice>
-        Check your own payment account before marking receipt. Guest details and
-        reference codes help you match a gift; they do not verify a transfer.
+        Check your payment app before marking a gift received.
       </Notice>
       <div className="filter-bar">
         <div>
@@ -1023,8 +1112,8 @@ function Gifts({ event }: { event: Occasion }) {
           </Empty>
         )}
       </div>
-      <section className="panel">
-        <h2>When two guests share a name.</h2>
+      <details className="panel">
+        <summary>When two guests share a name</summary>
         <p>
           Compare the guest’s full name, their payment-app name, the intended
           amount and the DCB reference in the payment memo. Open their linked
@@ -1034,7 +1123,7 @@ function Gifts({ event }: { event: Occasion }) {
           Provider transaction imports are not connected. No transaction is
           automatically matched or marked received.
         </p>
-      </section>
+      </details>
     </>
   );
 }
@@ -1171,7 +1260,7 @@ function DestinationForm({
           }}
         />
         <span>
-          Preview only: keep this fictional recipient inside the website.
+          Preview only for fictional recipients.
         </span>
       </label>
       <p className="small">
@@ -1222,15 +1311,11 @@ function EventSettings({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        eyebrow="Event settings"
-        title="Thoughtful control, in your hands."
+        title="Card box settings"
       />
       <section className="panel">
         <h2>Guest access</h2>
-        <p>
-          Pause your invitation when you need a moment. Rotating the guest link
-          invalidates the previous link and QR.
-        </p>
+        <p className="audit-desktop">Pause access or replace the link and QR.</p>
         <div className="buttons">
           <button
             className="secondary"
@@ -1266,12 +1351,12 @@ function EventSettings({ event }: { event: Occasion }) {
       </section>
       <h2>Optional external gifts</h2>
       <p>
-        Choose the services you use. Keep fictional recipients in preview mode.
-        TheDigitalCardBox does not process or independently verify transfers.
+        Verify received gifts in your payment app.
       </p>
       {services.map((service) => (
+        <details key={service} className="audit-destination">
+          <summary>{service} settings</summary>
         <DestinationForm
-          key={service}
           event={event}
           destination={
             event.destinations.find((x) => x.service === service) || {
@@ -1285,142 +1370,8 @@ function EventSettings({ event }: { event: Occasion }) {
             }
           }
         />
+        </details>
       ))}
-    </>
-  );
-}
-export function Account() {
-  const { data, setData, actions, notify, mode, busy, account } = useStore();
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const name = String(f.get("name")).trim();
-    if (!name) {
-      notify("Please add a name.");
-      return;
-    }
-    if (
-      await actions.saveProfile({
-        ...data.profile,
-        name,
-        email: String(f.get("email")).trim(),
-      })
-    )
-      notify("Your preferences are saved.");
-  }
-  return (
-    <>
-      <Heading eyebrow="Account & preferences" title="Make yourself at home." />
-      <div className="two-column">
-        <form className="panel" onSubmit={save}>
-          <h2>Your details</h2>
-          <label htmlFor="profile-name">Name</label>
-          <input
-            id="profile-name"
-            name="name"
-            defaultValue={data.profile.name}
-            maxLength={80}
-            required
-          />
-          <label htmlFor="profile-email">Email</label>
-          <input
-            id="profile-email"
-            name="email"
-            defaultValue={data.profile.email}
-            type="email"
-            readOnly={mode === "server"}
-            required
-          />
-          <p className="small">
-            {mode === "server"
-              ? "Your name and motion preference are saved on the test server. This test account email cannot be changed."
-              : "Saved on this device. This does not create or update a connected account."}
-          </p>
-          <button className="primary" disabled={busy}>
-            Save preferences
-          </button>
-        </form>
-        <section className="panel">
-          <h2>A comfortable experience</h2>
-          <label className="check">
-            <input
-              type="checkbox"
-              disabled={busy}
-              checked={data.profile.reducedMotion}
-              onChange={(e) =>
-                actions.saveProfile({
-                  ...data.profile,
-                  reducedMotion: e.target.checked,
-                })
-              }
-            />
-            <span>Reduce motion and keep GIFs still</span>
-          </label>
-          <p>
-            Cards can always be read as text. Animations respect your motion
-            preference.
-          </p>
-          <Link className="text-link" to="/accessibility">
-            Accessibility statement ↗
-          </Link>
-          <hr />
-          {mode === "server" ? (
-            <>
-              <h3>Your test account</h3>
-              <p className="small">
-                Your events and accepted cards remain on this test server when
-                you sign out.
-              </p>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={async () => {
-                  await actions.logout();
-                  go("/start");
-                }}
-              >
-                Sign out
-              </button>
-              {account?.role === "operator" && (
-                <p>
-                  <Link to="/admin" className="text-link">
-                    Open administrator workspace ↗
-                  </Link>
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <h3>Design workspace</h3>
-              <p className="small">
-                All records are fictional and editable without signing in.
-                Resetting restores the original fictional events and removes
-                your local changes.
-              </p>
-              <button
-                className="secondary danger"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Reset all workspace changes on this device?",
-                    )
-                  ) {
-                    setData(initialStore());
-                    notify("The design workspace was reset.");
-                  }
-                }}
-              >
-                Reset workspace
-              </button>
-              <div className="buttons">
-                <Link to="/admin" className="text-link">
-                  Open administrator workspace ↗
-                </Link>
-              </div>
-            </>
-          )}
-        </section>
-      </div>
     </>
   );
 }

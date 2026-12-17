@@ -184,6 +184,7 @@ export interface PublicConfiguration {
   hosted: boolean;
   publicSiteUrl: string;
   reviewSessions: boolean;
+  studioUploads?: boolean;
   gifCount: number;
   ai: { available: boolean; dailyLimit: number; perGuest: number };
   feedback: boolean;

@@ -104,3 +104,160 @@ designs join the Studio collection (45 current designs). New arrivals filters
 them; earlier designs remain available. Photo, newspaper and split-panel text
 regions, editable monograms/milestones and GIF placement use the existing native
 document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provenance.
+
+## Event drafts and delivery
+
+Under **Design template**, save or duplicate named drafts for an invitation or
+save-the-date. Under **Invite & share**, choose the stationery type and select
+one saved design. Existing event stationery can be brought into the saved
+design list from the same selector. Select the updated revision when you edit
+a saved design you want to send. The guest's sent link preserves the design
+captured on that send.
+
+Add guests individually or upload a CSV with `name,email,phone`. Give phone
+numbers their international country code. Review the recipient list, choose
+email or text for each contact, and confirm that guests agreed to receive the
+message. Status shows test outbox, queued, accepted, delivered when confirmed,
+failed, cancelled or unknown. Each batch accepts up to 100 guests.
+
+DEV defaults to preview outboxes. Real email requires a verified Resend sender,
+`RESEND_API_KEY`, `DCB_INVITATION_EMAIL_FROM` and
+`DCB_INVITATION_EMAIL_MODE=resend`. Real SMS uses the approved Twilio Messaging
+Service, the existing inbound opt-out callback and `DCB_INVITATION_SMS_ENABLED=true`.
+Register the same public origin that the service signs and keep SMS enablement
+scoped to approved invitation traffic. Sent designs open in the browser using
+the private event link. See [ADR 0027](../adr/0027-event-stationery-delivery-and-saved-cards.md).
+
+## Tenth website review
+
+Cards use the same canvas on the cover, inside panels and back. Guests and Personal Card senders write their note directly on the inside-right panel or edit the selected text layer in the Text panel. The Layers inspector can reorder text, photos and decor together, and exposes visibility and lock controls. The Envelope tab previews the chosen liner, colors, seal, stamp and postmark. Card galleries can filter by tone. The first set of additional greetings reuses project artwork with new copy.
+
+Round 11 gives the public studio, Personal Cards and invitation guests a gallery history entry and a visible return button. Studio and Personal Card designs use the existing account-scoped browser draft store. Guest drafts stay scoped to their invitation. A different template requires confirmation while a draft exists. Blank cards start with white paper and editing prompts that stay out of the recipient view. The Animate panel previews page effects and effects on individual text, photo and decor layers.
+
+## Twelfth website review
+
+Edited compositions appear under Drafts with their last successful save time.
+Anonymous compositions can reopen in a new tab on the same browser. Signed-in
+compositions use the account service in the DEV preview. The in-app template
+prompt keeps the previous draft and lets the author start a separate card.
+See [ADR 0030](../adr/0030-private-composition-drafts.md) for storage and artwork.
+
+Inline typing places the caret at the tap point or selects a template's initial
+cover greeting. Text boxes grow downward within the available panel space.
+Phone tools open in a bottom sheet and the stage scales above it. Selected tools
+and choices share a visible pressed state. The card editor and recipient use
+one envelope face. Paper Parade and the 13 illustrated greetings have new
+template versions. Earlier covers stay available under their original IDs.
+
+## Thirteenth website review
+
+The sealed recipient preview gives its toolbar and envelope separate grid
+rows. Close and Signed as remain available before opening. Tablet tools sit
+alongside the card. Page labels shorten to fit their actual column, and the
+compact toolbar sits clear of the tabs. Animation replay stays visible while
+scrolling the picker. The envelope stamp sits below the liner and pale
+envelopes use a warm contrasting backdrop.
+
+The gallery shows a scrollable row of cover thumbnails, opening words or a
+custom name, and a friendly date. Rename, Delete, and Undo affect the draft
+only. When another tab saved first, the editor offers the newer version or a
+separate saved draft for the current edits. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+Thirteen illustrated greetings have new template versions and three cover
+layouts. Interior accents use vector paths selected for the cover style.
+Paper Parade shows its flourishes only where they clear the editable title.
+
+## Fourteenth website review
+
+A template address restores the named template on reload or browser history
+navigation before the first edit. New Funny, Witty and Cheeky cards open with
+art on the inside left and a centered punchline above the empty message on the
+inside right. Existing saved text is preserved.
+
+The card editor hides the site header on short landscape viewports and places
+page tabs beside the card. The compact portrait layout reserves room for the
+tools on entry. Drafts open from larger still cover previews. Rename and Delete
+sit in a More options menu, and See all expands the single draft row.
+
+## Round 15 envelope and preview changes
+
+The Envelope tab offers a To field. The guest editor starts with the event host name and retains a custom addressee in the saved draft and delivered card. Personal Cards uses one name for both the envelope and delivery Details. Details, Review, and receipts use a still cover. The Review’s Preview card action opens the sealed envelope and lets the sender turn through every page before verification. See [ADR 0031](../adr/0031-envelope-addressee.md).
+
+Opening a card face starts without a selected layer. Clicking outside the editing controls, pressing Escape, changing faces, and closing a tool clear the active layer. The inline typing hint leaves the tabs in place and appears once per phone session.
+
+## Round 16 template links and typing
+
+The first edit attaches the composition ID to the current history entry. Reload
+after a successful save restores the latest design from that entry. Opening or
+reloading a pristine template leaves the draft list empty. New transfers to
+Personal Cards carry the draft ID in browser history. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+The typing hint appears in available space on the card, leaves the page tabs in
+place, and disappears after the first input or four seconds. Compact toolbars
+show “Saved” with the exact time available as a tooltip and live announcement.
+A blank card uses plain paper behind its title until artwork is added.
+
+## Round 17 card launch collection
+
+The launch deck records 101 versioned concepts, with 35 lettering cards available
+for selection. The remaining concepts carry their supplied art briefs until
+approved artwork is available. Studio and imported template IDs remain readable
+for earlier saved cards and drafts. The gallery lists designs with individual
+copy and removes invitation artwork that has never received card-specific copy.
+The existing note and folded-panel schemas carry the editable text.
+
+Write one idea per card. The cover should give the reader a hook in 15 words
+or fewer. The payoff should change how the hook reads, in 25 words or fewer.
+Give the art a role in the idea. Use a recognizable detail and name the
+recipient when that changes the words. Leave room below the payoff for a
+personal message and a signature. Sympathy and get-well copy should respect
+the loss or illness. Use American spelling and public-domain Scripture with a
+reference when appropriate. Use original copy and rights-cleared art.
+
+The gallery remembers its filters, result count and opening tile across Back
+and All templates. Explicit holiday filters show seasonal designs year-round.
+The default results include a seasonal design within 45 days of its holiday.
+The Coming up spot gives priority to Christmas, New Year, Valentine’s Day,
+and Easter when they are within that window. The maintained observance dates
+use the U.S. calendar presented by Berkeley’s Civic Arts Commission for 2027.
+
+Favorites store up to 200 immutable template IDs in the current browser.
+The gallery and editor share those preferences and receive changes from other
+tabs on the same origin. Favorites and saved compositions have separate controls.
+
+Card previews and the Event Book use persistent two-sided leaves. Blueprint
+art for dimensional concepts can use two to five transparent SVG or PNG layers
+named under `public/templates/cards/<template-id>/`. The renderer can lift
+those layers once a card’s inside is open. The lettering cards use existing
+vector accents, still finishes in the editor and bounded opening effects in the
+viewer. Reduced motion removes the moving effects.
+
+### Account favorites proposal
+
+Add an account-scoped `template_favorites` table keyed by account and immutable template ID.
+Use authenticated `GET /api/template-favorites` and CSRF-checked `PUT /api/template-favorites`. Merge existing browser
+favorites once at sign-in, preserve a 200-design cap, and use an account revision
+to serialize edits and deletions across devices. Store only IDs and timestamps.
+Include account deletion, export and cross-account authorization tests. Record
+the retention and merge decisions in ADR 0032 after approval.
+
+## Round 18 card templates and gallery
+
+New cards use the catalog occasion and its envelope, with plain envelopes for
+sympathy and get-well cards and seasonal treatments for holiday cards. The
+inside left starts without printed words. The editor can add an empty text
+layer there. Photo templates also offer a second-page photo action. The phone
+viewer goes straight from the cover to the inside right when the left page
+contains neither visible words nor a photo. Older stored layouts keep their
+printed blocks and envelopes. Version 1 and style-only submissions retain
+their original default rendering.
+
+Occasion, For and Tone accept multiple choices. Matching uses OR within each
+group and AND across groups. The gallery stores comma-separated filter lists
+and the Favorites toggle in the URL. Older single-choice links still work.
+Each favorite control sits in a caption below the corresponding cover.
+
+Lettering templates use editable cover blocks and brief-specific accents.
+Foil stops aim for 4.5:1 contrast across paper colors and use solid ink when
+the gradient cannot meet that threshold. Reduced motion uses a solid finish
+and forced colors follow the browser's text color.
