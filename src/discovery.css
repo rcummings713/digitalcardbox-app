@@ -1270,6 +1270,7 @@ html[data-motion="reduce"] .star-baby {
   overflow-wrap: anywhere;
 }
 .legal-contact-link {
+  font-size: 14px;
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;

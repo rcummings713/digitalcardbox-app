@@ -12,6 +12,9 @@ test("public layout respects card preview and field limits", async ({ page }) =>
     await expect(page.locator("main")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(await sizeReport(page), path).toEqual([]);
+    if (page.viewportSize()!.width === 320 && ["/accessibility", "/privacy", "/terms"].includes(path)) {
+      await expect(page.getByRole("link", { name: /Get in touch/ })).toHaveCSS("font-size", "14px");
+    }
     const { width } = page.viewportSize()!;
     const spacing = await spacingReport(page, "body");
     expect(spacing.strayBorders, path).toEqual([]);

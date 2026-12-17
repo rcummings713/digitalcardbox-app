@@ -1334,7 +1334,7 @@ label.gallery-check {
   .template-browser:has(.gallery-mobile-controls) > .gallery-filter-controls { margin: 0; }
 }
 @media print {
-  body:has(.vault-print) :is(.audit-workspace-tabs, .audit-workspace-more) { display: none !important; }
+  body:has(.vault-print) :is(.audit-workspace-tabs, .audit-host-tools) { display: none !important; }
   body:has(.vault-print) .main-content { max-inline-size: none; }
 }
 
@@ -1343,4 +1343,3 @@ label.gallery-check {
   font-size: 14px; min-block-size: var(--control-h);
 }
 .host-optional-gifts { margin-block-start: var(--space-4); }
-.audit-legal a.text-link { font-size: 14px; }

@@ -289,7 +289,7 @@ export function Informational({ page }: { page: string }) {
           </details>
         )}
         <p>
-          <Link to="/contact">Get in touch ↗</Link>
+          <Link to="/contact" className="legal-contact-link">Get in touch ↗</Link>
         </p>
       </article>
     </>
