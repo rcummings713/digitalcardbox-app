@@ -1268,13 +1268,12 @@ html[data-motion="reduce"] .star-baby {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 .legal-contact-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  inline-size: fit-content;
 }
 details[data-accordion] {
   border-top: 1px solid var(--pink-light);
