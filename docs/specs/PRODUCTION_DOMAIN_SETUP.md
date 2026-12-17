@@ -1,5 +1,14 @@
 # Connect the customer PROD domain
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 <!-- dcb-prod-hosted-progress-2026-12-09 -->
 ## Current hosted progress — 9 December 2026
 
@@ -87,7 +96,7 @@ See [Supabase project setup](SUPABASE_UAT_PROD_SETUP.md) and [PROD provider setu
 - [ ] Complete DNS inventory reviewed; business mail and sender records preserved.
 - [ ] Cloudflare zone Active; apex custom domain attached to **digitalcardbox-app**; valid HTTPS.
 - [ ] `www` redirects only to the canonical apex, preserving path/query.
-- [ ] Reviewed PROD deployment approved through GitHub; its commit and domain behavior recorded.
+- [ ] Checked PROD deployment completed automatically through GitHub; its commit and domain behavior recorded (ADR 0006, 12 December policy).
 - [ ] Supabase signup/confirmation/sign-in/recovery and configured OAuth tested on the customer domain.
 - [ ] New checkout returns, webhook verification and SMS links/callbacks tested in their actual allowed modes; previous delivery paths reconciled.
 - [ ] DEV/UAT origins and data remain isolated; no production keys/records are replaced.

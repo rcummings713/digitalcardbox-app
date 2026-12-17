@@ -14,7 +14,7 @@ test("public layout respects card preview and field limits", async ({ page }) =>
     await expect(page.locator("main")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(await sizeReport(page), path).toEqual([]);
-    if (page.viewportSize()!.width === 320 && ["/accessibility", "/privacy", "/terms"].includes(path)) {
+    if (page.viewportSize()!.width === 320 && ["/accessibility", "/privacy"].includes(path)) {
       await expect(page.getByRole("link", { name: /Get in touch/ })).toHaveCSS("font-size", "14px");
     }
     const { width } = page.viewportSize()!;
@@ -94,7 +94,7 @@ test("the public FAQ, contact and legal controls meet the audited spacing and si
     expect((await page.getByText("Looking for an event or a gift?", { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.goto("/feedback");
     expect((await page.locator(".feedback-contact summary").boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    for (const path of ["/accessibility", "/privacy", "/terms"]) {
+    for (const path of ["/accessibility", "/privacy"]) {
       await page.goto(path);
       expect((await page.getByRole("link", { name: /Get in touch/ }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

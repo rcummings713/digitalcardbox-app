@@ -1,5 +1,14 @@
 # Production persistence and recovery
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 5 December 2026 · [ADR 0019](../adr/0019-production-postgresql.md). Stories
 #54/#56/#62–65 remain open; the owner reviews/closes them.
 
@@ -200,7 +209,7 @@ replication in this initial implementation.
    damaged store and take a current backup if possible. Record time/commit,
    latest successful backup/bookmark and incident scope without private payloads.
 2. Determine whether code rollback alone fixes the issue. Roll back code through
-   master/CI/owner approval without deleting or renaming storage. Do not apply
+   the checked master/CI deployment path without deleting or renaming storage. Do not apply
    destructive down migrations to customer records.
 3. For data damage, select a pre-incident Cloudflare PITR bookmark within its
    recovery window or a verified encrypted snapshot. The ordinary `drill` tests

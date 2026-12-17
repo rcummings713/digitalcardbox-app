@@ -7,6 +7,7 @@ import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
 import { AuditHome, CardExamples, GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
+import { TermsOfService } from "./TermsOfService";
 
 export const Home = AuditHome;
 
@@ -154,6 +155,8 @@ export function Informational({ page }: { page: string }) {
   const [audience, setAudience] = useState("Host");
   const { mode } = useStore();
 
+  if (page === "terms") return <TermsOfService />;
+
   if (page === "pricing")
     return (
       <div className="audit-reading audit-pricing">
@@ -239,18 +242,6 @@ export function Informational({ page }: { page: string }) {
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",
       ],
     ],
-    terms: [
-      "Using TheDigitalCardBox",
-      "A thoughtful place, used thoughtfully.",
-      [
-        "Share only words and images that you have permission to use. Keep payment credentials, financial documents and sensitive personal information out of notes.",
-        "Send standalone cards only as personal, one-time messages to people you know and have permission to contact. A sender verification code authorizes transactional texts to that sender; it does not subscribe a recipient to marketing. Recipients can stop future card texts through the card’s opt-out control or, when supported, by replying STOP. A premium-card refund covers the platform purchase; gift money stays with the external payment service and its own refund process.",
-        "External gift activity is separate from a card. A guest report or an app handoff does not verify receipt. The host checks their own payment service before marking a gift as received.",
-        mode === "server"
-          ? "The price and currency appear at checkout. If you need help with a card or keepsake purchase, contact support with your purchase reference. Complete optional gifts in your chosen payment service."
-          : "This account-free design workspace does not process payments or purchases. Features that require connected accounts will be available after the corresponding services are implemented.",
-      ],
-    ],
     accessibility: [
       "Accessibility",
       "A place for everyone.",
@@ -262,31 +253,13 @@ export function Informational({ page }: { page: string }) {
     ],
   };
   const content = copyByPage[page];
-  const textCardTerms =
-    page === "terms"
-      ? content[2].filter(
-          (p) =>
-            p.startsWith("Send standalone cards") ||
-            p.startsWith("External gift activity"),
-        )
-      : [];
   return (
     <>
       <Heading eyebrow={content[0]} title={content[1]} />
       <article className="panel reading-width">
-        {content[2]
-          .filter((p) => !textCardTerms.includes(p))
-          .map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        {textCardTerms.length > 0 && (
-          <details data-accordion>
-            <summary>Card texts, gift services and refunds</summary>
-            {textCardTerms.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-          </details>
-        )}
+        {content[2].map((p) => (
+          <p key={p}>{p}</p>
+        ))}
         <p>
           <Link to="/contact" className="legal-contact-link">Get in touch ↗</Link>
         </p>

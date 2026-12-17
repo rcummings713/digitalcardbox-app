@@ -2,6 +2,15 @@
 
 12 December 2026 account-verification correction: Google and Apple customers confirm sensitive actions through their sign-in provider, without creating an app password. The same-account, session/CSRF-bound provider flow preserves the pending form and fifteen-minute security window. Ordinary login callbacks and token refresh do not extend it. See [ADR 0025](../adr/0025-provider-account-verification.md).
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 
 ## Owner free-tier verification stage — 9 December 2026
 
@@ -14,7 +23,7 @@ fills full `recovery_verified_at`. The actual 41-table PROD export/isolated loca
 PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
 unchanged. Auth/media/deletion-aware full recovery and scheduled independent
 exports remain unverified. Preserve keys, data, authorization, fixed live
-prices, signed callbacks, explicit Send and the owner's deployment approval.
+prices, signed callbacks, explicit Send and required deployment checks.
 Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
 Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
 

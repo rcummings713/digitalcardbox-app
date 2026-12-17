@@ -378,6 +378,10 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
+      if (route === "/terms") {
+        await expect(page.getByRole("heading", { name: "Terms of Service", level: 1 })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "SMS Terms", level: 2 })).toBeVisible();
+      }
       await expect(
         page.locator(
           'footer a[href="https://www.instagram.com/thedigitalcardbox/"]',

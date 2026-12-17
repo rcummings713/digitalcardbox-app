@@ -1,5 +1,13 @@
 # Deployment environments and solo release workflow
 
+**Current policy — 12 December 2026:** the owner removed required PROD deployment
+reviewers for now. Checked `master` builds deploy automatically; retain the
+master PR/Build checks, master-only environment rule, stale-commit check and
+environment credentials. [ADR 0006](../docs/adr/0006-deployment-environments.md)
+supersedes older per-deployment approval instructions below. Restore reviewers
+only at a later explicit owner request; other feature/recovery/provider gates
+remain in effect.
+
 4 December: connected UI/API builds now promote through DEV → TEST → guarded PROD, with separate durable namespaces and unchanged owner approval. [Production setup](../docs/specs/PRODUCTION_SETUP.md) and [ADR 0018](../docs/adr/0018-environment-promotion-and-recovery.md) supersede the historical static-only/no-PROD-authorization statements below. Production customer intake remains gated; the original DEV namespace/key are preserved. New R2 provisioning needs owner activation and a private app-specific bucket; do not broaden CI tokens without a concrete API permission failure.
 
 The setup follows [ADR 0006](../docs/adr/0006-deployment-environments.md). Both the stable `dev` branch and feature DEV routes build the connected UI and deploys `wrangler.dev.jsonc` with a private SQLite-backed Durable Object under ADR 0009. TEST/PROD retain their previous static review route; their production backend/identity decisions are not part of this DEV change. `npm run dev` retains the Node SQLite adapter for local review.
@@ -42,7 +50,7 @@ On 13 October 2026 the owner installed the three Worker-specific tokens. Retryin
 2. Merge your feature PR into `develop` after checks pass. The stable TEST site updates automatically.
 3. Create `release/<version>` from `develop`. Push candidate fixes and review its TEST preview. A release branch never publishes PROD directly.
 4. Open a release PR into `master`. You can merge your own PR once the required Build check passes; no approval from another person is required.
-5. In Actions, use **Review deployments** to approve your own PROD deployment. Self-review is enabled. If master moved while the run was waiting, approve the newer run instead.
+5. Watch the automatic PROD deployment after Build succeeds. If master moved while a job was queued, use the newest checked master run; stale deployments fail. Confirm the recorded commit and live website after deployment.
 6. Merge release fixes back into `develop` so they are retained for the next feature.
 
 Use Actions **Re-run jobs** after adding missing credentials or resolving a transient deployment failure. A manual workflow run uses the selected branch's route; choosing a release branch still deploys TEST.

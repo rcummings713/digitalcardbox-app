@@ -250,7 +250,7 @@ for (const provider of ["google", "apple"] as const) {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/workspace/events/test-baby-shower/settings");
-  await page.getByText("PayPal settings", { exact: true }).click();
+    await page.getByText("PayPal settings", { exact: true }).click();
     const form = page.locator(".destination-form").filter({ has: page.getByRole("heading", { name: "PayPal", exact: true }) });
     await form.getByLabel("Recipient shown in the service", { exact: true }).fill(`Synthetic ${provider} host`);
     await form.getByLabel("PayPal.Me handle (letters and numbers only)", { exact: true }).fill(`Dcb${provider}Verify`);

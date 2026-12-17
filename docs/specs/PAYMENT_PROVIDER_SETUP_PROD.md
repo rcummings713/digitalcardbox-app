@@ -1,5 +1,14 @@
 # PROD payment-provider preparation and release
 
+**Deployment policy — 12 December 2026:** at the owner's explicit request,
+checked `master` builds now deploy to PROD automatically, with no required
+reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
+per-deployment approval references. Master PR/Build checks, the master-only
+PROD environment rule, separate credentials/data, and feature/provider/recovery
+acceptance remain required. Restore deployment reviewers only on a later owner
+request.
+
+
 <!-- dcb-prod-hosted-progress-2026-12-09 -->
 ## Current hosted progress — 9 December 2026
 
@@ -54,7 +63,7 @@ DEV/UAT acceptance exposed and fixed the actual Stripe Refund shape (`livemode` 
 | Canonical customer origin (DNS connection pending) | `https://thedigitalcardbox.com` |
 | Branch / GitHub environment | `master` / `PROD` |
 | Worker / configuration | `digitalcardbox-app` / `wrangler.jsonc`, `env.prod` |
-| Release approval | Owner approves the GitHub PROD deployment after required checks |
+| Code deployment | Checked master build deploys automatically under the owner's 12 December policy (ADR 0006); provider/feature acceptance remains separate |
 | Merchant accounts | Activated US Stripe live account and verified US PayPal Business account/live REST app |
 
 The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it consistently in application returns, Supabase Site URL/redirects and new provider webhooks. [Connect the production domain](PRODUCTION_DOMAIN_SETUP.md) before live acceptance; editing a Supabase URL does not attach DNS or deploy the Worker.
@@ -238,7 +247,7 @@ Before a host publishes a real gift route, enter its identifier twice, review th
 ## 5. Owner — approve and verify the live release
 
 - [ ] Confirm account activation, UAT acceptance, production safeguards and the exact release commit.
-- [ ] Merge the checked release through the existing PR process, then approve its GitHub **PROD** deployment. [Deployment workflow](../../planning/ENVIRONMENTS.md).
+- [ ] Merge the checked release through the existing PR process, then verify its automatic GitHub **PROD** deployment. [Deployment workflow](../../planning/ENVIRONMENTS.md).
 - [ ] With the developer, verify the deployed production origin, expected modes and private webhook delivery, using an explicitly agreed live verification/refund exercise. Real charges belong only in this approved stage.
 - [ ] Confirm each requested method's actual device/account availability; record failures instead of treating a method label as acceptance.
 - [ ] Confirm receipts, premium card Send, purchased book retrieval, refunds, alerts and accounting/reconciliation ownership.
