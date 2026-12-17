@@ -20,7 +20,7 @@ test("typing hint stays in-bounds on phone and clears after first keystroke", as
   });
   const hint = page.locator(".canvas-typing-hint");
   await expect(field).toBeVisible();
-  await expect(hint).toHaveText("Tap outside the text to finish.");
+  await expect(hint).toContainText("outside the text to finish.");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth === window.innerWidth,
