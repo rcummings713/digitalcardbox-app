@@ -7,6 +7,7 @@ import { BillingService } from "../postgres-runtime/billing-service.mjs";
 import { MediaService } from "../postgres-runtime/media-service.mjs";
 import { billingOptions } from "../billing-options.mjs";
 import { smsOptions } from "../sms-provider.mjs";
+import { invitationOptions } from "../postgres-runtime/invitation-service.mjs";
 import { PostgresDatabase } from "./database.mjs";
 import { PrivateArtwork } from "./artwork.mjs";
 import { migrations } from "../postgres-runtime/schema-manifest.mjs";
@@ -80,6 +81,7 @@ export async function postgresRuntime(
     services.billing || new BillingService(repo, billingOptions(env));
   const auth = services.auth || new AuthService(repo, authOptions(env));
   let direct;
+  let flushInvitations;
   const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
     hosted,
@@ -93,11 +95,18 @@ export async function postgresRuntime(
       billing,
       auth,
       smsOptions: smsOptions(env, hosted),
+      invitationOptions: invitationOptions(env),
+      registerInvitations(flush) {
+        flushInvitations = flush;
+      },
       smsWake: async () => {},
       registerDirect(value) {
         direct = value;
       },
     },
   });
-  return { repo, db, handler, direct, auth, billing, media, deployment, limiter, schemaManifestDigest: manifestDigest(migrations) };
+  return {
+    repo, db, handler, direct, flushInvitations, auth, billing, media,
+    deployment, limiter, schemaManifestDigest: manifestDigest(migrations),
+  };
 }

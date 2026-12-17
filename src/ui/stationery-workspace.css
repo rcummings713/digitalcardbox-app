@@ -772,9 +772,10 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
   .design-editor[data-design-kind="card"] .design-dock-options { display: grid; }
   .design-editor[data-design-kind="card"] .design-bottom-tools { min-block-size: calc(6 * 52px + 5 * var(--space-2) + 6px); }
 }
-@media (width < 600px) {
+@media (width < 600px) and (orientation: portrait), (width < 600px) and (height > 500px) {
   .shell:has(.studio-next-action) {
     --next-bar-h: calc(60px + env(safe-area-inset-bottom));
+    --editor-header-room: 350px;
   }
   .design-editor[data-next-action="true"][data-tools-open] {
     padding-block-end: calc(var(--next-bar-h) + var(--space-4));
@@ -793,7 +794,7 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
     padding-block-end: calc(var(--next-bar-h) + var(--space-4));
   }
   .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="false"] .editor-stage > .design-presentation {
-    inline-size: min(100%, 420px, max(144px, calc((100dvh - 350px - var(--next-bar-h) - var(--space-2)) * 5 / 7)));
+    inline-size: min(100%, 420px, max(144px, calc((100dvh - var(--editor-header-room) - var(--next-bar-h) - var(--space-2)) * 5 / 7)));
   }
   .design-editor[data-next-action="true"][data-tools-open="true"] .editor-inspector {
     inset-block-end: calc(var(--dock-h) + var(--next-bar-h) + var(--space-2));
@@ -802,10 +803,12 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
     inset-block-end: var(--next-bar-h);
   }
   .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .editor-stage > .design-presentation {
-    inline-size: min(100%, 420px, max(86px, calc((100dvh - 218px - var(--dock-h) - var(--tools-h) - var(--next-bar-h)) * 5 / 7)));
+    inline-size: min(100%, 420px, max(144px, calc((100dvh - 218px - var(--dock-h) - var(--tools-h) - var(--next-bar-h)) * 5 / 7)));
   }
 }
 @media (width <= 370px) {
+  .shell:has(.studio-next-action) { --editor-header-room: 374px; }
+  .design-editor[data-design-kind="card"][data-next-action="true"] { --tools-h: min(27dvh, 218px); }
   .design-editor[data-design-kind="card"] .design-dock-options button { block-size: 44px; }
   .canvas-typing-hint { padding: 2px var(--space-1); inset-inline: var(--space-1); }
 }

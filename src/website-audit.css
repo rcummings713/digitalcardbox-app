@@ -373,7 +373,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .audit-book-editorial { padding: clamp(1rem, 3vw, 2.5rem); background: var(--paper, #fffaf4); }
 .audit-book-editorial blockquote { margin-inline: 0; }
 .audit-sample-gift { padding: 1rem; border: 1px solid #cfbdab; border-radius: .75rem; }
-.audit-step-example { width: min(100%, 280px); margin: auto; }
+.audit-step-example { width: min(100%, 280px, 64dvh); margin: auto; }
 .audit-home .keepsake-controls button, .audit-home .carousel-arrow,
 .audit-home .comparison-switch button, .audit-home .audit-video-toggle { min-height: 44px; min-width: 44px; font-size: .875rem; }
 .direct-details-preview { position: sticky; top: 6rem; }
@@ -931,7 +931,7 @@ html { background-color: #fff; }
 .public-shell .contact-layout > .contact-form { padding-inline-start: 0; }
 .audit-sample-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,185px),240px)); }
 .audit-sample-grid > article > .design-presentation,
-.audit-sample-grid > article > button { max-inline-size: 260px; }
+.audit-sample-grid > article > button { max-inline-size: min(260px, 64dvh); }
 .public-shell main > .about-story,
 .public-shell main > .reading-width { margin-inline: 0; padding-inline: 0; }
 .public-shell main > .reading-width { border-inline: 0; background: transparent; }
@@ -962,14 +962,10 @@ html { background-color: #fff; }
   .audit-sample-fold { grid-template-columns: minmax(0, 1fr); }
 }
 
-.audit-sample-fold > .design-presentation:has([data-design-kind="card"]) {
-  max-inline-size: min(300px, 64dvh);
-  margin-inline: auto;
-}
-@media (max-width: 767px) {
-  .audit-sample-fold > .design-presentation:has([data-design-kind="card"]) {
-    max-inline-size: min(260px, 64dvh);
-  }
+.audit-sample-fold > .card-viewer-trigger,
+.audit-sample-fold-inside > .design-presentation {
+  inline-size: min(100%, var(--card-preview-w));
+  justify-self: center;
 }
 .card-viewer .design-presentation { max-inline-size: none; inline-size: 100%; }
 .workspace-sync-status:not(:empty) { margin-block-end: var(--space-3); font-size: 14px; }

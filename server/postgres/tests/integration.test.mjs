@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fixture } from "./helpers.mjs";
 import { card, Agent } from "../../tests/helpers.mjs";
 import { stripeFixture } from "../../tests/billing-fixture.mjs";
-import { migrate } from "../migrate.mjs";
+import { migrate, migrationManifest } from "../migrate.mjs";
 import { authFixture } from "../../tests/auth-fixture.mjs";
 import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
@@ -68,6 +68,35 @@ test("PostgreSQL PayPal capture, verified replay and refund retain one durable e
   const saved = await f.repo.one("SELECT status FROM billing_orders WHERE id=?", q.data.order.id);
   assert.equal(saved.status, "refunded");
   assert.equal((await f.repo.one("SELECT count(*) n FROM billing_refunds")).n, 1);
+});
+
+test("PostgreSQL fixes the new guest and personal card quotes at $2.99 without allowing unpaid delivery", async (t) => {
+  const stripe = stripeFixture({ cardPriceMinor: 299 });
+  const f = await ready(t, {
+    billingOptions: { ...stripe.options, cardPriceMinor: 299, fetcher: stripe.fetcher },
+    smsOptions: { mode: "outbox" },
+  });
+  const input = card("pg-collection-guest-card");
+  const design = cardDesignWithNote(createDesign("card", f.event.type, "blank"), input.note);
+  const payload = { ...input, gif: undefined, style: "blank", design };
+  assert.equal((await f.guest.call(f.path + "/cards", "POST", payload)).status, 402);
+  const draft = await f.guest.call(f.path + "/card-drafts", "POST", { ...payload, premiumEdition: "gilded" });
+  assert.equal(draft.status, 201, JSON.stringify(draft.data));
+  const quote = await f.guest.call(f.path + "/billing/quotes", "POST", {
+    product: "premium-card",
+    cardId: draft.data.entry.id,
+    requestKey: "pg-collection-guest-quote",
+  });
+  assert.equal(quote.status, 201, JSON.stringify(quote.data));
+  assert.equal(quote.data.order.amountMinor, 299);
+  await verifiedSender(f.host);
+  const personal = await f.host.call("/api/direct/cards", "POST", directPayload());
+  assert.equal(personal.status, 201, JSON.stringify(personal.data));
+  const personalPath = "/api/direct/cards/" + personal.data.card.id;
+  const personalQuote = await f.host.call(personalPath + "/quote", "POST", {});
+  assert.equal(personalQuote.status, 200, JSON.stringify(personalQuote.data));
+  assert.equal(personalQuote.data.order.amountMinor, 299);
+  assert.equal((await f.host.call(personalPath + "/send", "POST", { confirmed: true })).status, 402);
 });
 
 test("every canonical SQLite application table and column has a PostgreSQL migration counterpart", async (t) => {
@@ -173,14 +202,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "010-failing.sql"),
+    join(directory, "011-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -203,7 +232,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "9",
+    String(migrationManifest().length),
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -268,7 +297,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "9",
+    String(migrationManifest().length),
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",

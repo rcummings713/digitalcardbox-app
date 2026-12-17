@@ -20,6 +20,8 @@ A promotion requires DCB_CARD_PROMOTION_PRICE_MINOR, DCB_CARD_PROMOTION_START an
 
 Additive SQLite migration 012 rebuilds price constraints, copying order and attempt IDs, row ordering, ciphertext, totals and entitlement relationships. DEV preview uses the existing namespace and keys. PostgreSQL and customer production promotion require their corresponding migration and acceptance before adopting the new collection.
 
+PostgreSQL migration 010 implements the same card amount bounds with constraint changes. It preserves historical amounts and keeps the book tier and target checks. Production rollout requires a verified recovery receipt for the new manifest and each environment needs its own matching Stripe price.
+
 ## Remaining external setup
 
 Actual Stripe checkout at the new price requires its sandbox price binding. Personal-photo uploads need a private-media implementation before delivery. The inventory workbook records owner-reported costs and empty account fields awaiting invoices and password-manager references. No account credentials are read from the transcript.
