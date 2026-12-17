@@ -95,7 +95,7 @@ test("the public FAQ, contact and legal controls meet the audited spacing and si
   }
 });
 
-test("gallery facets and captions fit phone, tablet and desktop widths", async ({ page }) => {
+test("gallery facets and tile overlays fit phone, tablet and desktop widths", async ({ page }) => {
   const { width } = page.viewportSize()!;
   test.skip(![320, 390, 768, 1440].includes(width));
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
@@ -108,10 +108,32 @@ test("gallery facets and captions fit phone, tablet and desktop widths", async (
   const invalidTiles = await gallery.locator(".template-tile").evaluateAll(tiles => tiles.filter(item => {
     const cover = item.querySelector(".design-canvas")!.getBoundingClientRect();
     const heart = item.querySelector(".template-favorite")!.getBoundingClientRect();
-    const caption = getComputedStyle(item.querySelector(".template-caption > span")!);
-    return heart.top - cover.bottom < 7.75 || heart.height < 44 || heart.width < 44 || parseFloat(caption.fontSize) < 14;
+    const circle = item.querySelector<HTMLElement>(".template-favorite [data-heart-circle]")!.getBoundingClientRect();
+    const outside =
+      circle.left < cover.left ||
+      circle.right > cover.right ||
+      circle.top < cover.top ||
+      circle.bottom > cover.bottom;
+    const visibleOutside = [...item.querySelectorAll<HTMLElement>("*")]
+      .some(element => {
+        if (!element.textContent?.trim() || element.children.length) return false;
+        const style = getComputedStyle(element);
+        if (style.visibility === "hidden" || parseFloat(style.opacity || "1") <= 0) return false;
+        const rect = element.getBoundingClientRect();
+        return rect.bottom > cover.bottom + 0.5;
+      });
+    return outside || heart.height < 44 || heart.width < 44 || visibleOutside;
   }).map(item => item.textContent));
   expect(invalidTiles).toEqual([]);
+  if (width === 1440) {
+    const first = gallery.locator(".template-tile").first();
+    await first.locator(".template-choice").hover();
+    await page.waitForTimeout(350);
+    await expect(first.locator(".template-name-pill")).toBeVisible();
+  }
+  if (width === 390) {
+    await expect(gallery.locator(".template-name-pill:visible")).toHaveCount(0);
+  }
   if (width < 768) {
     const trigger = gallery.getByRole("button", { name: /^Filters/ });
     await trigger.click();

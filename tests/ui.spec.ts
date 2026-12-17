@@ -334,6 +334,8 @@ test("card facets combine in the URL and recover from an empty result", async ({
   const tone = gallery.getByRole("button", { name: "Tone", exact: true });
   await tone.click();
   const panel = gallery.getByRole("region", { name: "Tone filters" });
+  const rows = await panel.locator("label.gallery-check span").allTextContents();
+  expect(rows.every(text => !/\d/.test(text))).toBe(true);
   await panel.getByRole("checkbox", { name: /^Funny/ }).check();
   await page.keyboard.press("Escape");
   await expect(gallery.getByRole("button", { name: "Tone (1)" })).toBeFocused();

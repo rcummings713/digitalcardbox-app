@@ -19,6 +19,17 @@ type Facet = keyof typeof facetNames;
 const facets = Object.keys(facetNames) as Facet[];
 const freshFilters = { occasions: [], recipients: [], tones: [], favorites: false };
 const toneNames: Record<string, string> = { Witty: "Funny", Cheeky: "Funny", Cute: "Sweet" };
+const recipientMap: Record<string, string[]> = {
+  "Sister (Brother variant)": ["Sibling"],
+  Grandma: ["Grandparent"],
+  "New mom": ["New parents"],
+  Parents: ["Mom", "Dad"],
+  "From parents": ["Kid"],
+  Her: ["Partner"],
+  Him: ["Partner"],
+  "Friend (Galentine's)": ["Friend"],
+};
+const recipientKeywords = new Set(["Turning 30", "Turning 40", "Turning 50", "Belated", "Pet loss", "After surgery", "New job", "Graduate"]);
 const designCount = (total: number) => `${total} design${total === 1 ? "" : "s"}`;
 
 export function TemplateGallery({
@@ -53,12 +64,45 @@ export function TemplateGallery({
   ).map(item => {
     const concept = findCardConcept(item.id);
     const tone = "tone" in item ? item.tone : "Heartfelt";
-    return { item, concept, occasion: cardCategory(item.category), tone: toneNames[tone] ?? tone };
+    const mappedRecipients = new Set<string>();
+    const mappedKeywords = new Set<string>();
+    for (const value of concept?.for ?? []) {
+      if (value === "Anyone") {
+        mappedRecipients.add(value);
+        continue;
+      }
+      const aliases = recipientMap[value];
+      if (aliases?.length) {
+        aliases.forEach(name => mappedRecipients.add(name));
+        if (value === "From parents") mappedKeywords.add(value);
+        continue;
+      }
+      if (recipientKeywords.has(value)) {
+        mappedKeywords.add(value);
+        continue;
+      }
+      if (recipients.includes(value as typeof recipients[number])) mappedRecipients.add(value);
+      else mappedKeywords.add(value);
+    }
+    if (!mappedRecipients.size) mappedRecipients.add("Anyone");
+    const conceptKeywords =
+      concept && "keywords" in concept && Array.isArray(concept.keywords)
+        ? concept.keywords
+        : [];
+    return {
+      item,
+      concept,
+      occasion: cardCategory(item.category),
+      tone: toneNames[tone] ?? tone,
+      recipients: [...mappedRecipients],
+      keywords: [...new Set([...conceptKeywords, ...mappedKeywords])],
+    };
   });
   const occasions = [...new Set(options.map(option => option.occasion))].sort();
   const actual = query.trim().toLowerCase();
-  const searchable = options.filter(({ item, concept }) =>
-    [item.name, item.description, concept?.voice, concept?.id, concept?.inside_right].join(" ").toLowerCase().includes(actual));
+  const searchable = options.filter(({ item, concept, keywords }) =>
+    [item.name, item.description, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
+      .join(" ").toLowerCase().includes(actual));
   function results(selection: typeof filters, facet?: Facet, candidate?: string) {
     const lists = { ...selection, ...(facet && candidate ? { [facet]: [candidate] } : {}) };
     return searchable.filter(option => {
@@ -66,7 +110,7 @@ export function TemplateGallery({
         : lists.favorites || !holidayNames.has(option.occasion) || seasons.has(option.occasion);
       return selectedOccasion &&
         (!lists.tones.length || lists.tones.includes(option.tone)) &&
-        (!lists.recipients.length || lists.recipients.some(name => (option.concept?.for as readonly string[] | undefined)?.includes(name))) &&
+        (!lists.recipients.length || lists.recipients.some(name => option.recipients.includes(name))) &&
         (!lists.favorites || favorites.includes(option.item.id));
     });
   }
@@ -84,7 +128,12 @@ export function TemplateGallery({
     ["Holidays", occasions.filter(occasion => holidayNames.has(occasion))],
   ] as const;
   const quick = [...new Set([featured?.name, ...quickOccasions])].filter((name): name is string => !!name && occasions.includes(name));
-  const recipientOptions = [...new Set([...recipients, ...options.flatMap(option => option.concept?.for ?? [])])].filter(name => name !== "Anyone");
+  const recipientOptions = recipients.filter(name =>
+    options.some(option => option.recipients.includes(name)));
+  const facetVisibleCount = (facet: Facet) => {
+    const names = facet === "occasions" ? occasions : facet === "tones" ? tones : recipientOptions;
+    return names.filter(name => filters[facet].includes(name) || results(filters, facet, name).length > 0).length;
+  };
 
   useEffect(() => {
     if (!popover) return;
@@ -163,12 +212,16 @@ export function TemplateGallery({
     onChoose(design);
   }
   function checkboxes(facet: Facet, names: readonly string[]) {
-    return <div className="gallery-checkboxes">{names.map(name => {
+    const visible = names.filter(name => {
+      if (filters[facet].includes(name)) return true;
+      return results(filters, facet, name).length > 0;
+    });
+    return <div className="gallery-checkboxes">{visible.map(name => {
       const total = results(filters, facet, name).length;
       const checked = filters[facet].includes(name);
       return <label key={name} className="gallery-check">
         <input type="checkbox" checked={checked} disabled={!total && !checked} onChange={() => toggle(facet, name)} />
-        <span>{name}</span><span aria-label={designCount(total)} className="gallery-option-count">{total}</span>
+        <span>{name}</span>
       </label>;
     })}</div>;
   }
@@ -184,7 +237,8 @@ export function TemplateGallery({
 
   const favoritesButton = () => <button type="button" className="secondary gallery-favorites-toggle"
     aria-pressed={filters.favorites} onClick={() => setFilter({ favorites: !filters.favorites })}>
-    <span aria-hidden="true">♥</span> Favorites {favoriteCount}
+    <span aria-hidden="true" className="gallery-favorites-heart">♥</span>
+    <span>Favorites {favoriteCount}</span>
   </button>;
 
   return (
@@ -204,7 +258,7 @@ export function TemplateGallery({
       </div> : <>
         <div className="gallery-filter-controls" ref={controls}>
           <div className="gallery-filter-bar">
-            {facets.map(facet => <div className="gallery-facet" key={facet}>
+            {facets.filter(facet => facet !== "recipients" || facetVisibleCount("recipients") >= 2).map(facet => <div className="gallery-facet" key={facet}>
               <button type="button" className="secondary" data-facet-trigger aria-expanded={popover === facet} aria-controls={popover === facet ? filterId + facet : undefined}
                 onClick={event => {
                   returnFocus.current = event.currentTarget;
@@ -236,7 +290,7 @@ export function TemplateGallery({
             <button type="button" className="secondary" aria-label="Close filters" onClick={() => sheet.current?.close()}>×</button>
           </header>
           <div className="gallery-sheet-content">
-            {facets.map(facet => <section className="gallery-sheet-facet" key={facet} aria-label={facetNames[facet]}>
+            {facets.filter(facet => facet !== "recipients" || facetVisibleCount("recipients") >= 2).map(facet => <section className="gallery-sheet-facet" key={facet} aria-label={facetNames[facet]}>
               <div className="gallery-facet-heading"><strong>{facetNames[facet]}</strong>
                 <button type="button" className="text-link" disabled={!filters[facet].length}
                   onClick={() => setFilter({ [facet]: [] })}>Clear {facetNames[facet].toLowerCase()}</button></div>
@@ -266,10 +320,14 @@ export function TemplateGallery({
             filters.tones.join(" or "), filters.favorites && "in Favorites",
           ].filter(Boolean).join(" ")}.` : "No matching templates. Try another search or create a blank design."}</p>
         <div className="audit-filters">
-          {applied.map(({ facet, label }) => <button type="button" key={facet + label} onClick={() => toggle(facet, label)}>
-            Remove {label} ({designCount(results({ ...filters, [facet]: toggled(facet, label) }).length)})
-          </button>)}
-          {filters.favorites && <button type="button" onClick={() => setFilter({ favorites: false })}>
+          {applied.map(({ facet, label }) => {
+            const total = results({ ...filters, [facet]: toggled(facet, label) }).length;
+            if (!total) return null;
+            return <button type="button" key={facet + label} onClick={() => toggle(facet, label)}>
+              Remove {label} ({designCount(total)})
+            </button>;
+          })}
+          {filters.favorites && results({ ...filters, favorites: false }).length > 0 && <button type="button" onClick={() => setFilter({ favorites: false })}>
             Remove Favorites ({designCount(results({ ...filters, favorites: false }).length)})
           </button>}
         </div>
@@ -286,11 +344,9 @@ export function TemplateGallery({
               <span className="template-thumbnail" aria-hidden="true" inert>
                 <DesignCanvas face={card ? "front" : undefined} still value={designFor(item.id, eventDetails ? value.occasion : item.category)} />
               </span>
+              <span className="template-name-pill" aria-hidden="true">{item.name}</span>
             </button>
-            <div className="template-caption">
-              <span title={item.name}>{item.name}</span>
-              <TemplateFavorite id={item.id} name={item.name} />
-            </div>
+            <TemplateFavorite id={item.id} name={item.name} />
           </li>
         ))}
       </ul>
