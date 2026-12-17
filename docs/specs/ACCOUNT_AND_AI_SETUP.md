@@ -95,7 +95,7 @@ Reference: [Supabase Apple setup](https://supabase.com/docs/guides/auth/social-s
 
 ## 5. Enable bounded AI artwork
 
-1. Open https://platform.openai.com/ in the business owner's account. Create/select a dedicated DEV project, enable API billing with a small initial balance, and create a project API key. Confirm access to `gpt-image-2-2026-04-21` and `omni-moderation-latest`; complete any verification OpenAI requests.
+1. Open https://platform.openai.com/ in the business owner's account. Create/select a dedicated DEV project, enable API billing with a small initial balance, and create a project API key. Confirm access to `gpt-image-2.6-flare` and `omni-moderation-latest`; complete any verification OpenAI requests.
 2. In Cloudflare's main **digitalcardbox-app-dev** deployment add **Secret** `OPENAI_API_KEY`, paste the key privately there and click **Deploy**. The repository already sets `AI_CARDS_ENABLED=true`.
 3. In the site administrator's feature controls enable AI artwork/assistance if paused. After the new application release is deployed, try one invitation and one invited-guest card. Choose the generated result explicitly; it does not overwrite your words automatically.
 4. The app accepts fixed occasion/palette/style/motif choices, never arbitrary prompts, models, sizes, image counts or external URLs. It makes one low-quality portrait request, moderates input and output, keeps results private, and shares daily quotas across public and guest studios: 20 application-wide, 2 per guest/studio session, 4 per IP, and 10 per event. Failed/ambiguous attempts consume a slot and are not automatically retried.
