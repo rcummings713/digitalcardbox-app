@@ -5,7 +5,7 @@ import { textLimits } from "../src/modules/limits.ts";
 import { hash, secret } from "./domain/identity.mjs";
 
 export const AI_POLICY = Object.freeze({
-  model: "gpt-image-2-2026-04-21",
+  model: "gpt-image-2.6-flare",
   quality: "low",
   size: "1024x1536",
   maxPerGuest: 2,
