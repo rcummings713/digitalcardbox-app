@@ -199,7 +199,12 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await page.getByRole("searchbox", { name: "Search names or words" }).fill("Guest Across Browsers");
     const tile = page.locator(".vault-card").filter({ hasText: "From Guest Across Browsers" });
     await expect(tile.locator('.design-canvas[data-card-face="front"]')).toBeVisible();
-    await tile.getByRole("button", { name: "Favorite card from Guest Across Browsers" }).click();
+    const vaultFavorite = tile.getByRole("button", { name: "Favorite card from Guest Across Browsers" });
+    await expect(vaultFavorite).toHaveAttribute("aria-pressed", "true");
+    await vaultFavorite.click();
+    await expect(vaultFavorite).toHaveAttribute("aria-pressed", "false");
+    await vaultFavorite.click();
+    await expect(vaultFavorite).toHaveAttribute("aria-pressed", "true");
     await page.getByLabel("Show", { exact: true }).selectOption("favorites");
     await expect(tile).toBeVisible();
     await page.getByRole("button", { name: "Select", exact: true }).click();
