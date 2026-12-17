@@ -1,8 +1,45 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TermsOfService } from "./src/ui/TermsOfService";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "public-terms-html",
+      apply: "build",
+      generateBundle: {
+        order: "post",
+        handler(_options, bundle) {
+          const index = bundle["index.html"];
+          const root = '<div id="root"></div>';
+          if (
+            index?.type !== "asset" ||
+            typeof index.source !== "string" ||
+            !index.source.includes(root)
+          ) {
+            throw new Error("The Terms page needs the built HTML app shell.");
+          }
+          const terms = renderToStaticMarkup(
+            createElement("main", null, createElement(TermsOfService)),
+          );
+          this.emitFile({
+            type: "asset",
+            fileName: "terms.html",
+            source: index.source
+              .replace(
+                /<title>.*?<\/title>/,
+                "<title>Terms of Service · TheDigitalCardBox</title>",
+              )
+              .replace(/\s*<meta name="robots"[^>]*>/, "")
+              .replace(root, () => `<div id="root">${terms}</div>`),
+          });
+        },
+      },
+    },
+  ],
   server: {
     host: "127.0.0.1",
     // The dev server exposes the project root: private API files must never be assets.
