@@ -3,6 +3,31 @@ import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
 
+test("the account entry waits for hosted sign-in options", async ({ page }) => {
+  let resume!: () => void;
+  const waiting = new Promise<void>(resolve => { resume = resolve; });
+  await page.route("**/api/session", async route => {
+    await waiting;
+    const session = await (await route.fetch()).json();
+    await route.fulfill({ json: {
+      ...session,
+      configuration: {
+        ...session.configuration,
+        hosted: true, reviewSessions: false,
+        auth: { configured: true, email: true, google: true, apple: true },
+      },
+    } });
+  });
+  await page.goto("/start");
+  try {
+    await expect(page.getByText("Loading sign-in options…", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /continue with test host/i })).toHaveCount(0);
+  } finally {
+    resume();
+  }
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+});
+
 test("managed account actions fit and clear the preceding field on phones and desktops", async ({ page }) => {
   await page.route("**/api/session", async route => {
     const session = await (await route.fetch()).json();
