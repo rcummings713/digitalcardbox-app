@@ -269,8 +269,7 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      // Readable comparison panels, the full requested process copy and real editors
-      // and the complete privacy disclosure intentionally scroll; short tabs stay compact.
+      // Long-form content remains readable and may scroll on short screens.
       if (
         ![
           "/",
@@ -279,9 +278,14 @@ test("public pages reflow on phones, keep exact About copy and Instagram, and pr
           "/save-the-dates",
           "/how-it-works",
           "/privacy",
+          "/terms",
         ].includes(route)
       )
         expect(size.pageHeight, route).toBeLessThanOrEqual(size.height);
+      if (route === "/terms") {
+        await expect(page.getByRole("heading", { name: "Terms of Service", level: 1 })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "SMS Terms", level: 2 })).toBeVisible();
+      }
       await expect(
         page.locator(
           'footer a[href="https://www.instagram.com/thedigitalcardbox/"]',
