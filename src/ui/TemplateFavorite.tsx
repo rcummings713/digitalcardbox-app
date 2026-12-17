@@ -12,6 +12,7 @@ export function TemplateFavorite({ id, name }: { id: string; name: string }) {
   return <>
     <button type="button" className="secondary template-favorite" aria-pressed={favorite}
       aria-label={favorite ? `Remove ${name} from favorites` : `Save ${name} to favorites`}
+      data-spacing-exempt
       onClick={() => {
         const saved = toggleTemplateFavorite(id);
         setNotice(saved === undefined ? "Favorites are unavailable in this browser" : saved ? "Saved to favorites" : "Removed from favorites");
