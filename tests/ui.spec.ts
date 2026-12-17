@@ -392,3 +392,22 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await gallery.getByRole("button", { name: "Remove Mom (2 designs)" }).click();
   await expect(gallery.getByText("2 Christmas designs", { exact: true })).toBeVisible();
 });
+
+test("an oversized finished edit warns only after shrinking to the fallback size", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards?template=card-bd-08-v1");
+  await page.getByRole("navigation", { name: "Card panels" }).getByRole("button", { name: "Inside right", exact: true }).click();
+  const layer = page.locator(".editor-stage button[data-layer-id=message]");
+  await layer.click();
+  const message = page.getByRole("textbox", { name: "Your message", exact: true });
+  await message.fill("Too much writing for one card. ".repeat(165));
+  await message.press("Control+Enter");
+  await expect(page.getByText("Text doesn’t fit.")).toBeVisible();
+  await expect(layer).toHaveAttribute("data-overflow", "");
+  const fit = await layer.evaluate(element => {
+    const defaultSize = Number((element as HTMLElement).style.fontSize.match(/([\d.]+)cqw/)![1]);
+    const coverWidth = element.closest(".design-canvas")!.getBoundingClientRect().width;
+    return { actual: parseFloat(getComputedStyle(element).fontSize), floor: .52 * defaultSize * coverWidth / 100 };
+  });
+  expect(fit.actual).toBeCloseTo(fit.floor, 1);
+});

@@ -100,6 +100,8 @@ export function DesignCanvas({
   const note = value.kind === "card" ? value.blocks.find(block => block.id === "message")?.text || "" : "";
   const [needsInside, setNeedsInside] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; text: string; original: string; height: number } | null>(null);
+  const editingLayer = editing?.id;
   const longNote = note.length > 180;
   const inside = !face && value.kind === "card" && fitMessage && (longNote || needsInside);
   useEffect(() => {
@@ -135,7 +137,7 @@ export function DesignCanvas({
     observer.observe(canvas);
     void document.fonts.ready.then(resize);
     return () => { active = false; observer.disconnect(); };
-  }, [value, noteOverride, sender, face, fitMessage, motionPreview]);
+  }, [value, noteOverride, sender, face, fitMessage, motionPreview, editingLayer]);
   const drag = useRef<{
     block: DesignBlock;
     x: number;
@@ -149,8 +151,7 @@ export function DesignCanvas({
   const typing = useRef(false);
   const placement = useRef<[number, number] | null>(null);
   const touchedDefaults = useRef(new Set<string>());
-  const [moving, setMoving] = useState<DesignBlock | null>(null),
-    [editing, setEditing] = useState<{ id: string; text: string; original: string; height: number } | null>(null);
+  const [moving, setMoving] = useState<DesignBlock | null>(null);
   const [failedArtwork, setFailedArtwork] = useState<string[]>([]),
     [motionPlaying, setMotionPlaying] = useState(false),
     [replay, setReplay] = useState(0);
