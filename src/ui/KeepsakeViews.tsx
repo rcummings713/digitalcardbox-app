@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { relationships } from "../modules/cards/keepsake";
-import { createDesign } from "../modules/design/contracts";
+import { reconstructStoredCard } from "../modules/design/contracts";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas, designArtworkUrl } from "./DesignEditor";
 import type { Entry, Occasion } from "./model";
@@ -26,7 +26,7 @@ export function groupChapters(entries: Entry[], event: Occasion) {
 }
 
 function cardDesign(entry: Entry, event: Occasion) {
-  return entry.design || createDesign("card", event.type, entry.style === "ai-art" ? "blank" : entry.style);
+  return entry.design || reconstructStoredCard(event.type, entry.style === "ai-art" ? "blank" : entry.style);
 }
 
 function artwork(entry: Entry) {

@@ -2,7 +2,7 @@ import { envelopeRecipientLimit, envelopeLiners, envelopeSeals, envelopeStamps }
 import type { Envelope, PanelElement } from "../modules/design/folded-card";
 import { ElementArtwork } from "./ElementArtwork";
 
-const names: Record<string, string> = { wax: "Wax seal", none: "None" };
+const names: Record<string, string> = { wax: "Wax seal", none: "None", midnight: "Midnight stars", silver: "Blue and silver", gold: "Gold" };
 const nameOf = (value: string) => names[value] || value[0].toUpperCase() + value.slice(1);
 
 export function EnvelopeOptions({ value, recipient, colors, onChange }: {
@@ -47,7 +47,7 @@ export function EnvelopeOptions({ value, recipient, colors, onChange }: {
             aria-pressed={(value[key] || "stamp") === choice} onClick={() => onChange({ [key]: choice })}>
             {key === "liner" ? <span className="liner-sample" data-liner={choice} aria-hidden="true" />
               : choice === "none" ? <span aria-hidden="true">−</span>
-                : <span aria-hidden="true"><ElementArtwork type={(choice === "wax" ? "seal" : choice) as PanelElement["style"]} /></span>}
+                : <span aria-hidden="true"><ElementArtwork type={(choice === "wax" ? "seal" : choice) as PanelElement["style"] | "snowflake"} /></span>}
             {nameOf(choice)}
           </button>)}
         </div>

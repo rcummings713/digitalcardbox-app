@@ -189,7 +189,7 @@
   max-width: none;
   scrollbar-width: thin;
 }
-.design-canvas:where(:has(.design-artwork-layer :is(img, svg), .studio-image-layer, .card-interior-art)) .design-text-layer {
+.design-canvas:where(:has(.design-artwork-layer :is(img, svg), .studio-image-layer)) .design-text-layer {
   background: radial-gradient(ellipse, var(--design-paper) 40%, transparent 85%);
 }
 .design-font-sans .design-text-layer {
@@ -1272,3 +1272,6 @@ html[data-motion="reduce"] .little-star-cover {
   align-items: center;
   min-height: 32px;
 }
+
+.studio-left-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+.studio-left-actions > button { min-height: 44px; font-size: 14px; }

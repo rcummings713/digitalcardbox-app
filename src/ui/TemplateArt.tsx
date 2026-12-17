@@ -1,3 +1,4 @@
+import { letteringPresets } from "../modules/design/lettering";
 import { ElementArtwork } from "./ElementArtwork";
 import type { PanelElement } from "../modules/design/folded-card";
 import { studioArtwork } from "../modules/media/studio-art";
@@ -23,6 +24,7 @@ export function TemplateArt({
   ink,
   eager = false,
   omitAccents = false,
+  lettering = false,
 }: {
   id: TemplateId;
   accent?: string;
@@ -30,11 +32,13 @@ export function TemplateArt({
   ink?: string;
   eager?: boolean;
   omitAccents?: boolean;
+  lettering?: boolean;
 }) {
   const gradient = useId();
   const design = templates.find((item) => item.id === id)!;
   if (id === "blank") return null;
   if ("concept" in design) {
+    if (lettering) return <LetteringAccent id={design.concept.id} />;
     const mark = accents[design.concept.id] ?? "stars";
     return <span className="lettering-accent" aria-hidden="true">
       {["border", "rectangle", "divider", "circle"].includes(mark) ? <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2">
@@ -404,4 +408,38 @@ export function TemplateArt({
       )}
     </svg>
   );
+}
+
+const lineAccents = {
+  clock: <><circle cx="32" cy="32" r="25" /><circle cx="32" cy="32" r="22" strokeDasharray="1 5" /><path d="M32 14v18l-4-15M32 32h.01" /></>,
+  filigree: <path d="M32 8C22 29 8 7 12 27s25 5 20 29c-5-24 16-9 20-29S42 29 32 8ZM9 42q8 11 16 6m30-6q-8 11-16 6" />,
+  foliage: <path d="M12 54 51 11M21 45Q6 40 11 26q17 2 18 11m0 0q-4-19 11-25 4 12-3 18m0 0q14-15 20-4-3 12-26 12" />,
+  books: <path d="M10 40h41v12H10zM15 28h40v12H15zm-5-12h40v12H10zm8 6h6m-4 12h25m-28 12h12" />,
+  calendar: <path d="M13 18h39v33H13zM23 12v12m18-12v12M13 28h39m-31 6 6 6m0-6-6 6m13-6 6 6m0-6-6 6" />,
+  menorah: <path d="M22 55h20M32 55V11M7 19v10q0 18 25 18t25-18V19M14 19v9q0 13 18 13t18-13v-9M21 19v8q0 8 11 8t11-8v-8M27 19v8q0 3 5 3t5-3v-8" />,
+  lantern: <path d="M32 5v8m-8 1h16v5H24zM19 20q13-9 26 0 20 15 0 26-13 9-26 0-20-11 0-26Zm7 0q-12 14 0 26m12-26q12 14 0 26m-14 3h16m-8 0v11" />,
+  rangoli: <><circle cx="32" cy="32" r="17" /><path d="M32 3q5 24 29 29-24 5-29 29-5-24-29-29 24-5 29-29ZM17 32q15 13 30 0H17zm15 0q-8-7 0-15 8 8 0 15" /></>,
+  bandage: <><rect x="8" y="23" width="48" height="18" rx="8" transform="rotate(-30 32 32)" /><path d="m22 28 9 16m2-22 9 16m-14-6h.01m8 2h.01" /></>,
+  sunrise: <path d="M9 44h46M17 44a15 15 0 0 1 30 0M32 12v9M12 24l6 6m34-6-6 6M19 51h26" />,
+  pencil: <path d="M30 29q10-9 15 1 13-9 11 8-5 18-15 12-8 6-13-6M44 30q-1-10 7-13M9 45l3-12L35 10l8 8-23 23Zm3-12 8 8m10-26 8 8" />,
+  wreath: <path d="M14 56V8h36v48zm23-12h5M37 26a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z" />,
+  dove: <path d="M5 37q13-3 14-11 14 11 19 2-6-5-7-16 11 1 17 12 3-5 11-1l-5 6q-9 19-30 13l-8 5-3-5Zm38 4 15 12m-4-10v7m-7 0h7" />,
+  children: <><circle cx="19" cy="21" r="7" /><circle cx="45" cy="23" r="6" /><path d="M9 50V37q10-10 20 0v13M37 50V38q8-8 16 0v12M25 41l13-1" /></>,
+  town: <path d="M32 5v17m-8-9h16M5 51h54m-50 0V38l10-7 10 7v13m1 0V30l8-8 8 8v21m0-10 7-6 6 6v10M16 51v-8h6v8" />,
+  tool: <path d="M13 47 43 17m-30 8 26 26M8 24l6-6 6 6-6 6zm3 27 6-6m27-31 7 7m-9 30-6 6" />,
+  padlock: <path d="M20 31V20a12 12 0 0 1 24 0v11M13 35q4-11 19-2 15-9 19 2 7 11-19 24-26-13-19-24Zm19 7v7" />,
+};
+
+export function LetteringAccent({ id, inside = false }: { id: string; inside?: boolean }) {
+  const preset = letteringPresets[id];
+  const accent = preset?.accent;
+  if (!accent) return null;
+  return <span className="lettering-accent" data-accent={accent} data-layout={preset.layout}
+    data-inside={inside || undefined} aria-hidden="true">
+    {Object.hasOwn(lineAccents, accent) ? <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">{lineAccents[accent as keyof typeof lineAccents]}</svg>
+      : accent === "divider" ? <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="5" y="28" width="54" height="8" rx="4" /><path d="M10 32h30" strokeWidth="4" />
+      </svg> : <ElementArtwork type={accent as PanelElement["style"]} />}
+  </span>;
 }

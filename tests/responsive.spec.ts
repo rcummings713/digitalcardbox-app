@@ -76,14 +76,14 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
     element.scrollWidth <= element.clientWidth + 1);
   expect(await fitsStage()).toBe(true);
   await next.click();
-  const inside = viewer.getByRole("article", { name: "Inside left" });
+  const inside = viewer.getByRole("article", { name: "Inside right" });
   await fullControl(inside);
   expect(await fitsStage()).toBe(true);
   if (page.viewportSize()!.width === 669) {
     await expect(viewer.getByRole("article", { name: "Inside right" })).toBeVisible();
     await page.setViewportSize({ width: 382, height: 580 });
-    await expect(viewer.getByRole("article", { name: "Inside right" })).toBeHidden();
-    await fullControl(inside);
+    await expect(inside).toBeHidden();
+    await fullControl(viewer.getByRole("article", { name: "Inside left" }));
     await page.setViewportSize({ width: 669, height: 867 });
     await expect(viewer.getByRole("article", { name: "Inside right" })).toBeVisible();
   }

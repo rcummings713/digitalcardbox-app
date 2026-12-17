@@ -1,7 +1,7 @@
 import { designPhotos } from "../modules/design/contracts";
 import type { PanelElement } from "../modules/design/folded-card";
 
-export function ElementArtwork({ type, weight = 2 }: { type: PanelElement["style"]; weight?: number }) {
+export function ElementArtwork({ type, weight = 2 }: { type: PanelElement["style"] | "snowflake"; weight?: number }) {
   if (Object.hasOwn(designPhotos, type)) {
     const photo = designPhotos[type as keyof typeof designPhotos];
     return <img src={photo.url} alt="" draggable={false} loading="lazy" />;
@@ -10,6 +10,7 @@ export function ElementArtwork({ type, weight = 2 }: { type: PanelElement["style
     botanical: <><path d="M16 55q19-8 32-45M26 49q14-5 31-7" /><path fill="currentColor" fillOpacity=".32" d="M23 51Q6 45 9 25q17 1 18 21m4-5q-9-11-7-27 14 6 13 20m2-3q1-17 14-22 3 13-10 24m-3 13q8-13 22-8-4 11-22 8" /></>,
     balloons: <><path d="M21 36q-8 11 0 23m13-16q10 9 3 17m10-29q8 13 2 26" /><ellipse cx="20" cy="23" rx="13" ry="16" fill="currentColor" fillOpacity=".25" /><ellipse cx="36" cy="29" rx="12" ry="15" fill="currentColor" fillOpacity=".4" /><ellipse cx="48" cy="17" rx="10" ry="13" fill="currentColor" fillOpacity=".15" /></>,
     rings: <><circle cx="24" cy="38" r="16" /><circle cx="43" cy="35" r="16" /><path d="m35 17 4-7h8l4 7m0 0-8 6-8-6m4-7 4 13 4-13" /></>,
+    snowflake: <path d="M32 5v54M9 18l46 28M9 46l46-28M24 11l8 8 8-8M24 53l8-8 8 8M10 27l11-3-3-11m28 38-3-11 11-3M10 37l11 3-3 11m28-38-3 11 11 3" />,
     stars: <><path fill="currentColor" fillOpacity=".3" d="M32 7q3 20 20 25-17 5-20 25-4-20-20-25Q28 27 32 7Z" /><path d="M13 12v10m-5-5h10m34 25v11m-6-5h12" /></>,
     graduation: <><path fill="currentColor" fillOpacity=".25" d="m5 23 27-13 27 13-27 13Z"/><path d="M16 30v13q15 13 32 0V30m10-7v20m-3 4h6l-3-6Z" /></>,
     candle: <><path d="M14 54h36m-25-5V24h14v25m-14-17 14 7m-14-1 14 7"/><path fill="currentColor" fillOpacity=".4" d="M32 22c-11-5-2-12 1-19 1 7 8 14-1 19Z" /></>,

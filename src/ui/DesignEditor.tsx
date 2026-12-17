@@ -35,7 +35,8 @@ import type {
   MotionSpeed,
 } from "../modules/design/contracts";
 import { findGif, templates } from "../modules/media/catalog";
-import { TemplateArt } from "./TemplateArt";
+import { LetteringAccent, TemplateArt } from "./TemplateArt";
+import { readableFoil } from "../modules/design/lettering";
 import { GifCredit } from "./GifCredit";
 import { useReducedMotion } from "./KeepsakeCard";
 export { readDesignDraft } from "../modules/design/drafts";
@@ -325,7 +326,7 @@ export function DesignCanvas({
         start = caret?.offset ?? range?.startOffset ?? start;
     }
     const seed = createDesign(value.kind, value.occasion, value.template, value.variant).blocks.find(item => item.id === block.id);
-    const firstDefault = (block.id === "cover-greeting" || block.id === "heading") && seed?.text === block.text && !touchedDefaults.current.has(block.id);
+    const firstDefault = (["cover-greeting", "heading", "lettering-hook"].includes(block.id)) && seed?.text === block.text && !touchedDefaults.current.has(block.id);
     if (firstDefault) touchedDefaults.current.add(block.id);
     placement.current = firstDefault ? [0, block.text.length] : [start, start];
     onSelect?.(block.id);
@@ -350,6 +351,9 @@ export function DesignCanvas({
     !coverBoxes.some(block => x >= block.x - 4 && x <= block.x + block.width + 4 &&
       y >= block.y - 3 && y <= block.y + block.height + 3));
   const coverMask = useId();
+  const lettering = !!concept && value.blocks.some(block => block.id === "lettering-hook");
+  const paper = value.background || palette.paper;
+  const stops = foil ? readableFoil(foil, paper) : undefined;
   const protectCover = isCover && "key" in template && template.key.endsWith("-scene") && coverBoxes.length > 0;
   return (
     <div className="design-presentation">
@@ -374,7 +378,8 @@ export function DesignCanvas({
         }
         style={
           {
-            "--design-paper": value.background || palette.paper,
+            "--design-paper": paper,
+            ...(stops ? { "--foil-dark": stops[0], "--foil-mid": stops[1], "--foil-light": stops[2] } : {}),
             "--design-ink": palette.ink,
             "--design-accent": palette.accent,
             "--design-wash": "collection" in template && template.medium === "painted" && template.palette !== value.palette
@@ -390,6 +395,7 @@ export function DesignCanvas({
             id={value.template}
             eager={label === "Front"}
             omitAccents={paperParade}
+            lettering={lettering}
             accent={palette.accent}
             paper={palette.paper}
             ink={palette.ink}
@@ -419,7 +425,8 @@ export function DesignCanvas({
             transform={`translate(${x} ${y * 1.4})`} />)}
         </svg>}
         {value.template !== "blank" && face && face !== "front" && face !== "back" && (
-          <CardInteriorArt template={value.template} right={face === "insideRight"} paper={palette.paper} />
+          lettering ? face === "insideLeft" && concept && <LetteringAccent id={concept.id} inside />
+            : <CardInteriorArt template={value.template} right={face === "insideRight"} paper={palette.paper} />
         )}
 
         {face === "back" && <div className="canvas-colophon"><CardColophon design={value} sentAt={sentAt} /></div>}
@@ -475,6 +482,7 @@ export function DesignCanvas({
             <textarea
               key={block.id}
               data-layer-id={block.id}
+              data-custom-ink={block.color ? "" : undefined}
               className="design-text-layer design-inline-input"
               style={style}
               aria-label={block.id === "message" && face ? "Your message" : `Type ${block.label} on design`}
@@ -514,6 +522,7 @@ export function DesignCanvas({
               className={`design-text-layer${selected === block.id ? " is-selected" : ""}`}
               key={block.id}
               data-layer-id={block.id}
+              data-custom-ink={block.color ? "" : undefined}
               style={style}
               aria-label={`Edit ${block.label}`}
               aria-pressed={selected === block.id}
@@ -571,6 +580,7 @@ export function DesignCanvas({
               className="design-text-layer"
               key={block.id}
               data-layer-id={block.id}
+              data-custom-ink={block.color ? "" : undefined}
               style={inside && block.id === "message" ? { ...style, visibility: "hidden" } : style}
               aria-hidden={inside && block.id === "message" ? true : undefined}
             >
@@ -754,6 +764,8 @@ export function DesignEditor({
   const editorRef = useRef<HTMLElement>(null);
   const activeTool = useRef<HTMLButtonElement | null>(null);
   const inspectorId = useId();
+  const noteInput = useRef<HTMLTextAreaElement>(null);
+  const focusNewNote = useRef(false);
   useLayoutEffect(() => {
     if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches)
       editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -780,6 +792,9 @@ export function DesignEditor({
     (selected ? currentBlocks.find(item => item.id === selected) : undefined);
   const blockLimit = folded ? 20 : 6;
   const pageAttributes = folded ? { panel: page } : {};
+  const leftNoteAvailable = folded && page === "insideLeft" && currentBlocks.length === 0 && value.blocks.length < blockLimit;
+  const leftPhotoAvailable = folded && page === "insideLeft" && template && "style" in template && template.style === "Photographic" &&
+    !value.images?.some(image => image.panel === "insideLeft");
   useEffect(() => {
     if (JSON.stringify(seen.current) === JSON.stringify(value)) return;
     const previous = seen.current;
@@ -807,6 +822,23 @@ export function DesignEditor({
         elements: panel.elements.map(item => item.id === element.id ? element : item) } },
     }),
   } : undefined;
+  useLayoutEffect(() => {
+    if (focusNewNote.current && noteInput.current) {
+      focusNewNote.current = false;
+      noteInput.current.focus({ preventScroll: true });
+    }
+  }, [selected, toolsOpen]);
+
+  function addText(text: string, label: string) {
+    const id = "text-" + crypto.randomUUID().slice(0, 8);
+    commit({
+      ...value,
+      blocks: [...value.blocks, { id, label, ...pageAttributes, text, x: 15, y: 42,
+        width: 70, height: 12, size: 18, align: "center" }],
+    });
+    setSelected(id);
+  }
+
   function clearSelection() {
     setSelected("");
     setImageSelection("");
@@ -1041,6 +1073,21 @@ export function DesignEditor({
               <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope
             </button>
           </nav>}
+          {!toolsOpen && (leftNoteAvailable || leftPhotoAvailable) && <div className="studio-left-actions">
+              {leftNoteAvailable && <button type="button" className="secondary" onClick={event => {
+                activeTool.current = event.currentTarget;
+                focusNewNote.current = true;
+                addText("", "Inside left note");
+                setTool("Text");
+                setToolsOpen(true);
+              }}>Add a note on this page</button>}
+              {leftPhotoAvailable &&
+                <button type="button" className="secondary" onClick={event => {
+                  activeTool.current = event.currentTarget;
+                  setTool("Images");
+                  setToolsOpen(true);
+                }}>Add a photo on this page</button>}
+            </div>}
           {layerCount >= 8 && <p className="small">Lost something? Open Layers.</p>}
           {value.gif && (
             <button
@@ -1092,7 +1139,9 @@ export function DesignEditor({
             <button type="button" className="secondary" aria-label="Done" title="Close tools" onClick={() => {
               setToolsOpen(false);
               clearSelection();
-              activeTool.current?.focus({ preventScroll: true });
+              const target = activeTool.current?.isConnected ? activeTool.current
+                : editorRef.current?.querySelector<HTMLButtonElement>(`.design-dock-options button[aria-label="${tool === "Images" ? "Add" : tool}"]`);
+              target?.focus({ preventScroll: true });
             }}>×</button>
           </div>
           {folded && tool === "Layers" && <DesignLayers value={folded} page={page} onChange={commit} onSelect={layer => {
@@ -1212,28 +1261,7 @@ export function DesignEditor({
               type="button"
               className="secondary full"
               disabled={value.blocks.length >= blockLimit}
-              onClick={() => {
-                const id = "text-" + crypto.randomUUID().slice(0, 8);
-                commit({
-                  ...value,
-                  blocks: [
-                    ...value.blocks,
-                    {
-                      id,
-                      label: "Extra text",
-                      ...pageAttributes,
-                      text: "Your words here",
-                      x: 15,
-                      y: 42,
-                      width: 70,
-                      height: 12,
-                      size: 18,
-                      align: "center",
-                    },
-                  ],
-                });
-                setSelected(id);
-              }}
+              onClick={() => addText("Your words here", "Extra text")}
             >
               + Add text
             </button>
@@ -1372,6 +1400,7 @@ export function DesignEditor({
             )}
             <label htmlFor={`layer-text-${value.kind}`}>{block.id === "message" && folded ? "Selected message text" : block.label}</label>
             <textarea
+              ref={noteInput}
               id={`layer-text-${value.kind}`}
               rows={4}
               maxLength={block.id === "message" ? 5000 : 200}
@@ -1385,7 +1414,7 @@ export function DesignEditor({
                   id={`text-size-${value.kind}`}
                   type="range"
                   min="12"
-                  max="40"
+                  max={block.id.startsWith("lettering-") ? 120 : Math.max(40, block.size)}
                   value={block.size}
                   onChange={(e) =>
                     changeBlock({ size: Number(e.target.value) })

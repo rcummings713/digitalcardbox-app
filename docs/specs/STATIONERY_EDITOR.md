@@ -240,3 +240,24 @@ favorites once at sign-in, preserve a 200-design cap, and use an account revisio
 to serialize edits and deletions across devices. Store only IDs and timestamps.
 Include account deletion, export and cross-account authorization tests. Record
 the retention and merge decisions in ADR 0032 after approval.
+
+## Round 18 card templates and gallery
+
+New cards use the catalog occasion and its envelope, with plain envelopes for
+sympathy and get-well cards and seasonal treatments for holiday cards. The
+inside left starts without printed words. The editor can add an empty text
+layer there. Photo templates also offer a second-page photo action. The phone
+viewer goes straight from the cover to the inside right when the left page
+contains neither visible words nor a photo. Older stored layouts keep their
+printed blocks and envelopes. Version 1 and style-only submissions retain
+their original default rendering.
+
+Occasion, For and Tone accept multiple choices. Matching uses OR within each
+group and AND across groups. The gallery stores comma-separated filter lists
+and the Favorites toggle in the URL. Older single-choice links still work.
+Each favorite control sits in a caption below the corresponding cover.
+
+Lettering templates use editable cover blocks and brief-specific accents.
+Foil stops aim for 4.5:1 contrast across paper colors and use solid ink when
+the gradient cannot meet that threshold. Reduced motion uses a solid finish
+and forced colors follow the browser's text color.

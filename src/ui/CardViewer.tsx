@@ -63,6 +63,9 @@ export function CardViewer({
   const senderName = sender?.trim() || (previewSender ? previewName.trim() : "");
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
+  const skipLeft = !spread && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
+    !card.images?.some(image => image.panel === "insideLeft" && !image.hidden);
+  const currentNumber = (index: number) => index + 1 - (skipLeft && index > 1 ? 1 : 0);
   const panels: { face: PanelName; label: string; content?: string }[] = [
     { face: "front", label: panelLabels.front },
     { face: "insideLeft", label: panelLabels.insideLeft },
@@ -223,7 +226,10 @@ export function CardViewer({
       go(direction < 0 ? Math.max(0, left - 2) : Math.min(last, left + 2));
     } else if (spread && direction < 0 && current === last) {
       go(last % 2 ? last - 2 : last - 1);
-    } else go(current + direction);
+    } else {
+      const next = current + direction;
+      go(skipLeft && next === 1 ? next + direction : next);
+    }
   }
   function swipe(event: PointerEvent) {
     const start = pointer.current;
@@ -285,12 +291,12 @@ export function CardViewer({
           </div>
           <nav inert={phase !== "pages"} className="card-viewer-navigation" aria-label="Card pages">
             <button type="button" className="secondary" disabled={!ready || page === 0} onClick={() => step(-1)}>Previous</button>
-            <div className="card-viewer-dots">{panels.map((panel, index) => <button key={index} type="button"
-              disabled={!ready} aria-label={panel.label + ", page " + (index + 1)} aria-current={page === index ? "page" : undefined}
+            <div className="card-viewer-dots">{panels.map((panel, index) => skipLeft && index === 1 ? null : <button key={index} type="button"
+              disabled={!ready} aria-label={panel.label + ", page " + currentNumber(index)} aria-current={page === index ? "page" : undefined}
               onClick={() => go(index)} />)}</div>
             <button type="button" className="secondary" disabled={!ready || page === panels.length - 1} onClick={() => step(1)}>Next</button>
           </nav>
-          <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[page]!.label}, page ${page + 1} of ${panels.length}`}</p>
+          <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[page]!.label}, page ${currentNumber(page)} of ${currentNumber(last)}`}</p>
           <div inert={phase !== "pages"} className="card-viewer-actions">
             <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>
             {sealed && page === panels.length - 1 && <>

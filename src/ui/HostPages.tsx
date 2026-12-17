@@ -1,5 +1,5 @@
 import { CardViewer } from "./CardViewer";
-import { createDesign } from "../modules/design/contracts";
+import { reconstructStoredCard } from "../modules/design/contracts";
 import { TableSign } from "./TableSign";
 import { EventStationery } from "./EventStationery";
 import { paymentServices } from "../modules/gifts/public";
@@ -919,7 +919,7 @@ function CardsInbox({ event }: { event: Occasion }) {
                       : "The sender chose host-only visibility. This card is excluded from the event book."}
                   </p>
                   <div className="buttons">
-                    <CardViewer design={entry.design || createDesign("card", event.type, entry.style === "ai-art" ? "blank" : entry.style)}
+                    <CardViewer design={entry.design || reconstructStoredCard(event.type, entry.style === "ai-art" ? "blank" : entry.style)}
                       sender={entry.name} recipient={event.hosts} sentAt={entry.createdAt} note={entry.note}
                       artUrl={entry.artId && entry.style === "ai-art" ? `/api/host/art/${entry.artId}`
                         : entry.design?.artId ? `/api/host/studio-art/${entry.design.artId}` : undefined}

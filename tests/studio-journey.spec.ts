@@ -91,7 +91,7 @@ test.describe("Round 14 card editor journey", () => {
       await viewer.getByRole("button", { name: /Tap to open/ }).click();
       await expect(viewer.getByRole("article", { name: "Front", exact: true })).toContainText("A front cover worth keeping");
       await viewer.getByRole("button", { name: "Next", exact: true }).click();
-      await expect(viewer.getByRole("article", { name: "Inside left", exact: true })).toBeVisible();
+      await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toBeVisible();
       await page.screenshot({ path: info.outputPath("round14-viewer.png") });
       await viewer.getByRole("button", { name: "Close" }).click();
       await editor.getByRole("button", { name: /All templates/ }).click();
@@ -101,11 +101,11 @@ test.describe("Round 14 card editor journey", () => {
       await expect(page.getByRole("dialog", { name: "Start a new card?" })).toHaveCount(0);
       await expect(panels.getByRole("button", { name: "Front", exact: true })).toHaveAttribute("aria-pressed", "true");
       await panels.getByRole("button", { name: "Inside left", exact: true }).click();
-      await editor.getByRole("button", { name: "Edit Printed sentiment", exact: true }).click();
-      await editor.locator(".design-inline-input").fill("Make a wish.");
-      await editor.locator(".design-inline-input").press("Control+Enter");
+      await editor.getByRole("button", { name: "Add a note on this page" }).click();
+      await editor.getByLabel("Inside left note", { exact: true }).fill("Make a wish.");
+      await editor.getByRole("button", { name: "Done", exact: true }).click();
       await expect(editor.locator(".design-canvas")).toContainText("Make a wish.");
-      await editor.getByRole("button", { name: "Edit Printed sentiment", exact: true }).click();
+      await editor.getByRole("button", { name: "Edit Inside left note", exact: true }).click();
       const sentiment = editor.locator(".design-inline-input");
       const originalHeight = (await sentiment.boundingBox())!.height;
       await sentiment.fill("One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight\nNine\nTen");

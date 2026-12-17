@@ -202,7 +202,10 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/cards");
-  await page.getByLabel("Tone", { exact: true }).selectOption("Funny");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filter templates" });
+  await filters.getByRole("checkbox", { name: /^Funny/ }).check();
+  await filters.getByRole("button", { name: /^Show .* designs/ }).click();
   await page.getByRole("button", { name: "Fire Department on Standby", exact: true }).click();
   const editor = page.getByRole("region", { name: "Personalize your design" });
   const front = editor.locator('[data-card-face="front"]');

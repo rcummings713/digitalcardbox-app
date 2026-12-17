@@ -17,7 +17,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     });
     expect(stamp).toBe(4);
     for (const action of ["Next", "Previous", "Back, page 4", "Front, page 1"]) {
-      await viewer.getByRole("button", { name: action, exact: true }).click();
+      await viewer.getByRole("button", { name: action === "Back, page 4" ? /^Back, page [34]$/ : action, exact: true }).click();
       expect(await card.evaluate(node => node.querySelectorAll("[hidden]").length)).toBe(0);
       expect(await page.evaluate(() => (window as typeof window & { sameFaces?: () => boolean }).sameFaces?.())).toBe(true);
     }
@@ -88,4 +88,47 @@ test("opening finishes play once and respect reduced motion", async ({ page }) =
   await viewer.getByRole("button", { name: "Next", exact: true }).click();
   await expect(viewer.locator(".card3d-leaf").first()).toHaveCSS("transition-duration", "0s");
   await expect(effect).toHaveCount(0);
+});
+
+test("phone previews skip blank left panels and retain a sender's left note", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cards?template=card-bd-06-v1");
+  const preview = page.getByRole("button", { name: "Preview as recipient" });
+  const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  await preview.click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toContainText("Good news:");
+  await expect(viewer.getByRole("article", { name: "Inside left", exact: true })).toHaveCount(0);
+  await expect(viewer.locator('[data-layer-id="punchline"]')).toHaveCSS("background-image", "none");
+  const canvas = viewer.getByRole("article", { name: "Inside right", exact: true }).locator(".design-canvas");
+  const paper = await canvas.evaluate(node => getComputedStyle(node).getPropertyValue("--design-paper").trim());
+  const coverBox = (await canvas.boundingBox())!;
+  const payoffBox = (await canvas.locator('[data-layer-id="punchline"]').boundingBox())!;
+  const png = (await canvas.screenshot({ scale: "css" })).toString("base64");
+  const actual = await page.evaluate(async ({ png, x, y }) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + png;
+    await image.decode();
+    const sample = document.createElement("canvas");
+    sample.width = sample.height = 1;
+    const context = sample.getContext("2d")!;
+    context.drawImage(image, x, y, 1, 1, 0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  }, { png, x: Math.floor(coverBox.width / 2), y: Math.floor(payoffBox.y - coverBox.y - 10) });
+  const expected = [1, 3, 5].map(start => parseInt(paper.slice(start, start + 2), 16));
+  expect(Math.max(...actual.map((color, channel) => Math.abs(color - expected[channel])))).toBeLessThanOrEqual(2);
+  await viewer.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Inside left", exact: true }).click();
+  await page.getByRole("button", { name: "Add a note on this page" }).click();
+  const note = page.getByLabel("Inside left note", { exact: true });
+  await expect(note).toBeFocused();
+  await expect(note).toHaveValue("");
+  await note.fill("See you at the party!");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await preview.click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(viewer.getByRole("article", { name: "Inside left", exact: true })).toContainText("See you at the party!");
 });

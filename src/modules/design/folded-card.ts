@@ -31,9 +31,9 @@ export type CardPanel = {
   text: string;
   elements: PanelElement[];
 };
-export const envelopeLiners = ["plain", "stripes", "botanical", "gingham", "confetti"] as const;
+export const envelopeLiners = ["plain", "stripes", "botanical", "gingham", "confetti", "christmas", "midnight", "silver", "gold"] as const;
 export const envelopeSeals = ["wax", "stamp", "ribbon", "none"] as const;
-export const envelopeStamps = ["stamp", "botanical", "stars", "rings", "balloons", "none"] as const;
+export const envelopeStamps = ["stamp", "botanical", "stars", "rings", "balloons", "snowflake", "heart", "none"] as const;
 export const envelopeRecipientLimit = 40;
 export type Envelope = {
   to?: string;
@@ -67,7 +67,7 @@ export function validateLayerPlacement(value: Record<string, unknown>, allowPane
   };
 }
 
-export function foldCard(design: DesignDocument) {
+export function foldCard(design: DesignDocument, creating = false) {
   const page = (): CardPanel => ({ paper: "plain", text: "", elements: [] });
   const pages = design.pages ?? { front: page(), insideLeft: page(), insideRight: page(), back: page() };
   const message = design.blocks.find(block => block.id === "message");
@@ -95,7 +95,7 @@ export function foldCard(design: DesignDocument) {
     blocks.push({ id, label, text: pages[face].text, panel: face, x: 12, y: 32,
       width: 76, height: 31, size: 24, align: "center" });
   }
-  if (design.template !== "blank" && !isHumorTemplate(design.template) && !blocks.some(block => textPanel(block) === "insideLeft")) {
+  if (!creating && design.version !== 2 && design.template !== "blank" && !isHumorTemplate(design.template) && !blocks.some(block => textPanel(block) === "insideLeft")) {
     const sentiment = /wedding|anniversary/i.test(design.occasion) ? "To a lifetime of little joys, together."
       : /birthday/i.test(design.occasion) ? "Here’s to a day as wonderful as you."
       : /baby/i.test(design.occasion) ? "A little life, a whole world of love."
@@ -110,13 +110,28 @@ export function foldCard(design: DesignDocument) {
     version: 2 as const,
     pages: { ...pages, insideLeft: { ...pages.insideLeft, text: "" },
       insideRight: { ...pages.insideRight, text: note }, back: { ...pages.back, text: "" } },
-    envelope: design.envelope ?? matchedEnvelope(design),
+    envelope: design.envelope ?? matchedEnvelope(design, creating),
   };
 }
 
-function matchedEnvelope(design: DesignDocument): Envelope {
+const seasonalEnvelopes: Record<string, Envelope> = {
+  Christmas: { color: "#f0e3cd", liner: "christmas", seal: "ribbon", sealColor: "#8f3848", stamp: "snowflake" },
+  "New Year": { color: "#263b50", liner: "midnight", seal: "stamp", sealColor: "#84612b", stamp: "stars" },
+  "Valentine's Day": { color: "#f9e7e4", liner: "plain", seal: "ribbon", sealColor: "#8f3848", stamp: "heart" },
+  Hanukkah: { color: "#e5ebf4", liner: "silver", seal: "stamp", sealColor: "#5a6781", stamp: "stars" },
+  Diwali: { color: "#fff4df", liner: "gold", seal: "ribbon", sealColor: "#84612b", stamp: "stars" },
+  Eid: { color: "#fff4df", liner: "gold", seal: "ribbon", sealColor: "#84612b", stamp: "stars" },
+  "Lunar New Year": { color: "#fff4df", liner: "gold", seal: "ribbon", sealColor: "#9a3434", stamp: "stars" },
+};
+
+function matchedEnvelope(design: DesignDocument, creating: boolean): Envelope {
   if (design.template === "blank")
     return { color: "#ffffff", liner: "plain", seal: "none", stamp: "none" };
+  if (creating) {
+    if (/sympathy|get well|remembrance|celebration of life/i.test(design.occasion))
+      return { liner: "plain", seal: "none", stamp: "none" };
+    if (Object.hasOwn(seasonalEnvelopes, design.occasion)) return { ...seasonalEnvelopes[design.occasion] };
+  }
   if (/birthday|baby|congratulat/i.test(design.occasion))
     return { liner: "confetti", seal: "ribbon", stamp: "balloons" };
   if (/wedding|anniversary/i.test(design.occasion))

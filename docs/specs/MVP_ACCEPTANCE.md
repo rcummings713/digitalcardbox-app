@@ -210,3 +210,18 @@ check it in the editor and a second tab. Exercise forward and reverse turns,
 continuation pages, dot jumps and reduced motion in the card preview. Confirm
 the keepsake book keeps its pages mounted while a leaf turns. Check that the
 opening effect plays once and is removed within 2.5 seconds.
+
+## Round 18 gallery, lettering and panels
+
+Open the full catalog and confirm each card's saved occasion, a clear inside
+left and the matching envelope. Open a stored version 1 card and a version 2
+card with previously printed text. Add a left-panel note and verify that the
+phone viewer includes it, then verify the empty panel is skipped on another
+card. Measure foil contrast against each paper, check the 30th birthday
+numeral, Christmas list and New Year clock, and inspect the inside-right paper
+around the printed payoff.
+
+Exercise multi-select facet counts, quick chips, empty-result recovery,
+URL restoration and keyboard focus after closing the popover and phone sheet.
+Measure the height of the controls, caption and favorite targets at phone,
+tablet and desktop widths, including the two-row signed-in header at 768px.

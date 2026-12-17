@@ -1123,7 +1123,7 @@ function GuestJourney({
             }} onStart={() => openDesign(candidate)} />}
             <TemplateGallery
               guest
-              value={createDesign("card", event.type)}
+              value={createDesign("card", event.type, "blank")}
               defaultOccasion={/baby|gender reveal|sip and see/i.test(event.type) ? "Baby"
                 : /wedding|bridal|engagement/i.test(event.type) ? "Wedding"
                 : /birthday|sweet 16|quince/i.test(event.type) ? "Birthday"

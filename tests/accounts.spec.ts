@@ -325,8 +325,14 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await account.getByRole("link", { name: "Purchases", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Purchases", exact: true })).toBeVisible();
   await expect(page.getByText("No purchases yet", { exact: true })).toBeVisible();
-  for (const width of [320, 390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 });
+    if (width === 768) {
+      const nav = (await page.locator(".site-header .audit-main-nav").boundingBox())!;
+      const logo = (await page.locator(".site-header .navigation-logo").boundingBox())!;
+      const profile = (await trigger.boundingBox())!;
+      expect(nav.y - Math.max(logo.y + logo.height, profile.y + profile.height)).toBeGreaterThanOrEqual(8);
+    }
     await trigger.click();
     expect(
       await page.evaluate(

@@ -1,4 +1,6 @@
 import { findCardConcept } from "../media/card-concepts.ts";
+import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
+import { letteringCover, letteringPresets } from "./lettering.ts";
 import { studioCardCopy } from "../media/studio-card-copy.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
@@ -198,7 +200,7 @@ export function validateDesign(
     (value.version === 1 && (value.pages !== undefined || value.envelope !== undefined)) ||
     !["card", "invitation"].includes(String(value.kind)) ||
     (kind && value.kind !== kind) ||
-    !eventTypes.includes(String(value.occasion)) ||
+    (!eventTypes.includes(String(value.occasion)) && !(value.kind === "card" && cardOccasions.has(String(value.occasion)))) ||
     !templates.some((t) => t.id === value.template) ||
     !Object.hasOwn(palettes, String(value.palette)) ||
     !Object.hasOwn(fontChoices, String(value.font)) ||
@@ -268,7 +270,7 @@ export function validateDesign(
       b.x + b.width > 97.1 ||
       b.y + b.height > 97.1 ||
       b.size < 12 ||
-      b.size > 40
+      b.size > (value.version === 2 && b.panel === "front" && b.id.startsWith("lettering-") ? 120 : 40)
     )
       return invalid();
     return {
@@ -383,7 +385,7 @@ function createBaseDesign(
   occasion = "Wedding",
   template: TemplateId = "botanical",
 ): DesignDocument {
-  const safe = eventTypes.includes(occasion) ? occasion : "Wedding";
+  const safe = eventTypes.includes(occasion) || (kind === "card" && cardOccasions.has(occasion)) ? occasion : kind === "card" ? "Thinking of you" : "Wedding";
   const studio = studioCollection.find((item) => item.id === template);
   if (studio && kind === "invitation")
     return {
@@ -546,11 +548,23 @@ export function createDesign(
   template: TemplateId = "botanical",
   variant?: DesignVariant,
 ): DesignDocument {
+  return buildDesign(kind, occasion, template, variant);
+}
+
+// A submission that predates the layout payload has only its occasion and style.
+export function reconstructStoredCard(occasion: string, template: TemplateId) {
+  return buildDesign("card", occasion, template, undefined, true);
+}
+
+function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, variant?: DesignVariant, legacyCard = false): DesignDocument {
   const sampleOccasion = templateSampleOccasions[occasion] || occasion;
-  const validOccasion = eventTypes.includes(sampleOccasion) ? sampleOccasion : sampleOccasion === occasion ? "Wedding" : "Other dated event";
+  const item = templates.find((item) => item.id === template)!;
+  const concept = kind === "card" ? findCardConcept(template) : undefined;
+  const validOccasion = kind === "card" && !legacyCard
+    ? template === "blank" ? cardCategory(occasion) : concept?.occasion ?? cardCategory(item.category)
+    : eventTypes.includes(sampleOccasion) ? sampleOccasion : sampleOccasion === occasion ? "Wedding" : "Other dated event";
   let value = createBaseDesign(kind, validOccasion, template);
   value = applyTemplate(value, template);
-  const item = templates.find((item) => item.id === template)!;
   const recipe =
     kind === "card" ? undefined : "collection" in item
       ? studioTextBlocks(kind, sampleOccasion, item.composition, item.key)
@@ -580,30 +594,32 @@ export function createDesign(
       ),
     };
   if (kind === "card" && template !== "blank") {
-    const concept = findCardConcept(template);
     const legacy = studioCardCopy[template];
     const illustrated = "greeting" in item;
     if (concept || legacy || illustrated) {
       const front = concept?.front ?? legacy?.[0] ?? (illustrated ? item.greeting : "");
       const payoff = concept?.inside_right ?? legacy?.[1] ?? (illustrated ? item.punchline : "");
       const signoff = concept?.signoff ?? "";
-      const left = concept && "inside_left" in concept && !concept.inside_left.startsWith("(art)") ? concept.inside_left : "";
       const coverSize = front.length > 64 ? 28 : front.length > 42 ? 34 : 40;
-      value = foldCard({ ...value, blocks: [
-        { id: "heading", label: "Cover greeting", text: front, panel: "front", x: 9, y: illustrated ? 18 : 12,
-          width: 82, height: 30, size: coverSize, align: "center", font: "serif", bold: !!concept },
-        ...(left ? [{ id: "inside-sentiment", label: "Inside left sentiment", text: left, panel: "insideLeft" as const,
-          x: 12, y: 32, width: 76, height: 32, size: 24, align: "center" as const }] : []),
+      const lettering = !legacyCard && concept ? letteringPresets[concept.id] : undefined;
+      value = { ...value, ...(lettering?.palette ? { palette: lettering.palette } : {}), blocks: [
+        ...(lettering ? letteringCover(front, lettering) : [{
+          id: "heading", label: "Cover greeting", text: front, panel: "front" as const, x: 9, y: illustrated ? 18 : 12,
+          width: 82, height: 30, size: coverSize, align: "center" as const, font: "serif" as const, bold: !!concept,
+        }]),
         { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
           width: 80, height: 24, size: 25, align: "center", font: "serif" },
         { id: "message", label: "Your message", text: "", panel: "insideRight", x: 10, y: 51,
           width: 80, height: 27, size: 19, align: "center" },
         { id: "signature", label: "Signature", text: signoff, panel: "insideRight", x: 12, y: 81,
           width: 76, height: 14, size: 18, align: "center", font: "script" },
-      ] });
+      ] };
     }
   }
   if (template === "blank") value = { ...value, ...(kind === "card" ? { background: "#ffffff" } : {}), blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
+  if (kind === "card") return legacyCard
+    ? (concept || studioCardCopy[template] || "greeting" in item ? foldCard(value) : value)
+    : foldCard(value, true);
   return recipe && variant ? fitAnnouncement(value) : value;
 }
 function fitAnnouncement(value: DesignDocument): DesignDocument {

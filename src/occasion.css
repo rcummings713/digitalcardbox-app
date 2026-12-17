@@ -393,7 +393,7 @@
   text-align: left;
   font: 400 14px var(--font-body);
 }
-.template-gallery button > span:last-child {
+.template-gallery button > span:last-child:not(.template-thumbnail) {
   padding: 8px;
 }
 .template-thumbnail {

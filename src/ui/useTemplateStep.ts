@@ -19,20 +19,26 @@ export function designFromTemplateAddress(
 }
 
 export type GallerySnapshot = {
-  query: string; occasion: string; tone: string; recipient: string; shown: number;
+  query: string; occasions: string[]; tones: string[]; recipients: string[]; favorites: boolean; shown: number;
   anchor?: string; scrollY?: number;
 };
 
 const galleryKey = () => "dcb-gallery:" + location.pathname;
 
+type LegacyGallery = { occasion?: string; tone?: string; recipient?: string };
+
 export function readGallery(defaultOccasion = ""): GallerySnapshot {
   const url = new URLSearchParams(location.search);
-  const saved = history.state?.gallery as GallerySnapshot | undefined;
+  const saved = history.state?.gallery as (GallerySnapshot & LegacyGallery) | undefined;
+  const list = (key: string, fallback?: string[], legacy = "") =>
+    [...new Set((url.has(key) ? url.get(key)!.split(",") : fallback ?? legacy.split(",")).filter(Boolean))];
+  const occasions = list("occasion", saved?.occasions, saved?.occasion ?? defaultOccasion);
   return {
     query: url.get("q") ?? saved?.query ?? "",
-    occasion: url.get("occasion") ?? saved?.occasion ?? defaultOccasion,
-    tone: url.get("tone") ?? saved?.tone ?? "",
-    recipient: url.get("for") ?? saved?.recipient ?? "",
+    occasions: occasions.filter(occasion => occasion !== "Favorites"),
+    tones: list("tone", saved?.tones, saved?.tone),
+    recipients: list("for", saved?.recipients, saved?.recipient),
+    favorites: (url.has("fav") ? url.get("fav") === "1" : saved?.favorites) ?? occasions.includes("Favorites"),
     shown: saved?.shown ?? 24, anchor: saved?.anchor, scrollY: saved?.scrollY,
   };
 }
@@ -40,7 +46,10 @@ export function readGallery(defaultOccasion = ""): GallerySnapshot {
 export function saveGallery(snapshot: GallerySnapshot) {
   const url = new URL(location.href);
   if (url.searchParams.has("template")) return;
-  for (const [key, value] of Object.entries({ q: snapshot.query, occasion: snapshot.occasion, tone: snapshot.tone, for: snapshot.recipient })) {
+  for (const [key, value] of Object.entries({
+    q: snapshot.query, occasion: snapshot.occasions.join(","), tone: snapshot.tones.join(","),
+    for: snapshot.recipients.join(","), fav: snapshot.favorites ? "1" : "",
+  })) {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   }

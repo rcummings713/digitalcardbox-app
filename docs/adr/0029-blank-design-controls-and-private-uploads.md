@@ -63,3 +63,12 @@ vector paths, raster paper textures, and existing reviewed photos.
 Folded cards use one page canvas for editing and reading. The version 2 document assigns text and image layers to a panel, and all three layer kinds share an optional bounded stacking order. The legacy reader projects messages and signatures onto the inside right and turns stored inside-left and back text into positioned layers. The canonical message remains the delivered note. The compatibility step runs when old designs are read and the resulting layout is stored on the next save.
 
 The envelope preview and visitor opening share the same face. Envelope settings use bounded colors and catalog patterns, seals and stamps. The preview adds original Studio illustrations and greeting copy. Additional external assets require a reviewed source record before integration.
+
+## Round 18 template defaults
+
+The version 2 card layout accepts card catalog occasions in addition to
+the earlier event values and allows current catalog stamps and liners.
+Lettering cover blocks may use sizes up to 120 in the existing design
+coordinate system. Other layers retain their existing bounds. New cards
+start without the legacy inside-left line. The reader preserves earlier
+stored panel text and reconstructs the stock line for version 1.

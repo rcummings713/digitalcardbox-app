@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardDesignWithNote, createDesign, storedCardDesign, validateDesign } from "../../src/modules/design/contracts.ts";
+import { cardDesignWithNote, createDesign, reconstructStoredCard, storedCardDesign, validateDesign } from "../../src/modules/design/contracts.ts";
 import { foldCard, splitCardNote } from "../../src/modules/design/folded-card.ts";
 
 test("folded cards keep the original note and support version-one designs", () => {
   const note = "Here is a memory we will never forget. ".repeat(20).slice(0, 600);
-  const legacy = cardDesignWithNote(createDesign("card", "Wedding", "blank"), note);
+  const legacy = cardDesignWithNote(reconstructStoredCard("Wedding", "blank"), note);
   assert.equal(validateDesign(legacy, "card").version, 1);
   const folded = validateDesign(foldCard(legacy), "card");
   assert.equal(folded.version, 2);
