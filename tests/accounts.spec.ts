@@ -3,6 +3,37 @@ import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
 
+test("managed account actions fit and clear the preceding field on phones and desktops", async ({ page }) => {
+  await page.route("**/api/session", async route => {
+    const session = await (await route.fetch()).json();
+    await route.fulfill({ json: {
+      ...session,
+      configuration: {
+        ...session.configuration,
+        hosted: true, reviewSessions: true,
+        auth: { configured: true, email: true, google: true, apple: true },
+      },
+    } });
+  });
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const [path, action] of [["/workspace", "Sign in"], ["/auth/register", "Create my account"]]) {
+      await page.goto(path);
+      const panel = page.locator(".managed-account-panel");
+      await expect(panel.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+      const button = panel.getByRole("button", { name: action, exact: true });
+      const skip = panel.getByRole("button", { name: "Continue without signing in" });
+      const password = panel.getByLabel("Password", { exact: true });
+      expect((await button.boundingBox())!.width).toBeLessThanOrEqual(420);
+      expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(420);
+      if (action === "Sign in") {
+        const [field, submit] = await Promise.all([password.boundingBox(), button.boundingBox()]);
+        expect(submit!.y - field!.y - field!.height).toBeGreaterThanOrEqual(7.75);
+      }
+    }
+  }
+});
+
 // Presentation fixtures only. auth.test.mjs verifies the real backend's managed
 // credentials, cookies, identity scope, PKCE, recovery and revocation handling.
 test("mobile account creation, confirmed login, provider cancellation and recovery have usable customer screens", async ({

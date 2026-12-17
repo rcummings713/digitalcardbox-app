@@ -102,7 +102,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   await expect(panel).toBeVisible();
   await fullControl(canvas);
   expect((await canvas.boundingBox())!.width).toBeGreaterThanOrEqual(140);
-  for (const [first, second] of [[canvas, panel], [panel, dock]]) {
+  for (const [first, second] of [[canvas, panel], [tabs, panel], [panel, dock]]) {
     const a = (await first.boundingBox())!, b = (await second.boundingBox())!;
     expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 ||
       a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);

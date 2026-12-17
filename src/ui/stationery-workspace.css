@@ -814,8 +814,28 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
 }
 @media (width < 600px) and (orientation: portrait) and (height <= 600px) {
   .design-editor[data-design-kind="card"][data-next-action="true"] { --tools-h: min(18dvh, 110px); }
+  .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .editor-toolbar {
+    margin-block-end: var(--space-2);
+  }
+  .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .studio-page-strip {
+    margin-block-start: var(--space-1);
+  }
+  .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .studio-page-strip > button {
+    padding-block: 2px;
+    row-gap: 1px;
+  }
   .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .editor-stage > .design-presentation {
     inline-size: min(100%, 144px);
+  }
+}
+@media (width <= 370px) and (orientation: portrait) and (height <= 600px) {
+  .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] { --dock-h: 58px; }
+  .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .design-dock-options {
+    display: flex;
+    overflow-x: auto;
+  }
+  .design-editor[data-design-kind="card"][data-next-action="true"][data-tools-open="true"] .design-dock-options button {
+    flex: 1 0 56px;
   }
 }
 @media (orientation: portrait) and (height <= 600px), (orientation: landscape) and (height <= 500px) {

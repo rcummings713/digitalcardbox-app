@@ -670,6 +670,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .panel-decor[data-editable="true"][data-paper="deckled"] { mask: none; }
 .design-canvas .studio-image-layer.editable-design-layer { overflow: visible; }
 
+.public-shell .footer-redesign .footer-layout { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) {
   .shell .site-footer.footer-redesign { padding: 36px max(32px, calc((100vw - 1200px) / 2)) 20px; }
   .shell .footer-redesign .footer-layout { grid-template-columns: minmax(165px, 1fr) 3fr; }
@@ -1352,6 +1353,8 @@ label.gallery-check {
 
 .sign-in-panel .provider-list, .managed-account-panel .buttons { max-inline-size: 400px; }
 .sign-in-panel .provider-button { white-space: normal; min-inline-size: 0; }
+.managed-account-panel :is(form, .account-skip) { max-inline-size: 420px; }
+.managed-account-panel form { gap: var(--space-2); }
 .managed-account-panel .buttons .text-link { font-size: 14px; min-block-size: var(--control-h); }
 
 .workspace-content :is(.form-grid,.stationery-selection) label { font-size: 14px; font-weight: 600; }
