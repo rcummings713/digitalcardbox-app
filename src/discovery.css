@@ -1271,9 +1271,10 @@ html[data-motion="reduce"] .star-baby {
   overflow-wrap: normal;
 }
 .legal-contact-link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: 44px;
+  min-block-size: 44px;
+  inline-size: fit-content;
 }
 details[data-accordion] {
   border-top: 1px solid var(--pink-light);
