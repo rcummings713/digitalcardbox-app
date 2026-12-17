@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import jsQR from "jsqr";
 import { readFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
+import { controlRowReport } from "./helpers/layout-checks";
 async function login(page: Page, email = "host@digitalcardbox.test") {
   await page.goto("/workspace");
   await page.getByLabel("Email address", { exact: true }).fill(email);
@@ -183,6 +184,10 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(page.locator(".keepsake-book-stage")).not.toContainText("Private Guest Only");
     await expect(page.getByRole("button", { name: /The (Editorial|Collage)/ })).toHaveCount(0);
     await page.goto(eventBase + "/cards");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.getByRole("searchbox", { name: "Search names or words" })).toBeVisible();
+    expect(await controlRowReport(page, ".vault-toolbar")).toEqual([]);
+    await page.setViewportSize({ width: 390, height: 844 });
     const download = page.getByLabel("Download", { exact: true });
     await download.click();
     const csvReady = page.waitForEvent("download");

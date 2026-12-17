@@ -1249,6 +1249,11 @@ label.gallery-check {
   margin-block: var(--space-4);
 }
 .vault-toolbar :is(input, select, button, summary, a) { min-height: var(--control-h); font-size: 14px; margin: 0; }
+.vault-toolbar > :is(input, select, button, a), .vault-download > summary {
+  block-size: var(--control-h);
+  padding-block: 0;
+  box-sizing: border-box;
+}
 .vault-toolbar select { max-inline-size: 100%; min-inline-size: 0; }
 .vault-download { position: relative; }
 .vault-download summary { cursor: pointer; list-style: none; }
