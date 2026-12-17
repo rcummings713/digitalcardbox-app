@@ -4,10 +4,10 @@ import { TableSign } from "./TableSign";
 import { EventStationery } from "./EventStationery";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
-import { readDesignDraft } from "./DesignEditor";
-import { cardArchive } from "../modules/media/archive";
+import { DesignCanvas, readDesignDraft } from "./DesignEditor";
+import { flushSync } from "react-dom";
 import { validIdentifier, fictionalIdentifier } from "../modules/gifts/routing";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   eventTypes,
@@ -19,7 +19,6 @@ import type { Destination, Entry, Occasion, Service } from "./model";
 import { request } from "./api";
 import type { SessionResponse } from "./api";
 import {
-  Card,
   Empty,
   Heading,
   Link,
@@ -406,9 +405,9 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
     ["edit", "Event details"],
     ["invitation", "Design template"],
     ["share", "Invite & share"],
-    ["cards", "Cards & notes"],
+    ["cards", "Cards"],
     ["gifts", "Gift matching"],
-    ["book", "Event book"],
+    ["book", "Keepsake"],
     ["settings", "Event settings"],
   ];
   return (
@@ -440,8 +439,8 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
         </div>
       </aside>
       <nav className="audit-phone audit-workspace-tabs" aria-label="Card box tabs">
-        {([["overview", "Overview"], ["cards", "Cards"], ["share", "Share"], ["settings", "Settings"]] as const).map(([slug, label]) => (
-          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}>{label}</Link>
+        {([["overview", "Overview", "⌂"], ["cards", "Cards", "▤"], ["share", "Share", "↗"], ["settings", "Settings", "⚙"]] as const).map(([slug, label, icon]) => (
+          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>
         ))}
       </nav>
       <div className="workspace-content">
@@ -602,13 +601,13 @@ function Share({ event }: { event: Occasion }) {
       <section className="panel">
         <h2>Guest link and QR</h2>
         <p>Cards cost guests $2.99. Invitations are free.</p>
+        <p className="audit-desktop">Share this private link directly with your guests.</p>
         <Link
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
         >
           Preview guest design
         </Link>
-        <p className="audit-desktop">Share this private link directly with your guests.</p>
         {event.status === "draft" ? (
           <>
             <Notice>
@@ -672,11 +671,11 @@ function Share({ event }: { event: Occasion }) {
               <QR url={url} />
               <div>
                 <h3>Table sign</h3>
-                <TableSign event={event} url={url} />
                 <p className="audit-desktop">
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
                 </p>
+                <TableSign event={event} url={url} />
                 <p className="small audit-desktop">
                   {mode === "server"
                     ? configuration.hosted
@@ -778,22 +777,58 @@ function CardsInbox({ event }: { event: Occasion }) {
       .catch(() => {});
     return () => { active = false; };
   }, [payToKeep, event.id]);
+  const [activeCard, setActiveCard] = useState<string>();
+  const vaultGrid = useRef<HTMLDivElement>(null);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  function cancelPress() {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  }
+  useEffect(() => () => { if (press.current) window.clearTimeout(press.current.timer); }, []);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const [opened, setOpened] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [anchor, setAnchor] = useState<string>();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const entries = data.entries.filter(
-    (x) =>
-      x.eventId === event.id &&
-      `${x.name} ${x.note}`.toLowerCase().includes(query.toLowerCase()) &&
-      (filter === "all" ||
-        (filter === "book" && x.consent && !x.hidden) ||
-        (filter === "hidden" && x.hidden)),
-  );
-  async function exportCards() {
+  const [printCards, setPrintCards] = useState<Entry[]>([]);
+  const [imagesOnly, setImagesOnly] = useState(false);
+  const matches: Record<string, (entry: Entry) => boolean> = {
+    all: () => true,
+    unread: entry => !entry.openedAt,
+    favorites: entry => !!entry.favorite,
+    book: entry => entry.consent && !entry.hidden,
+    private: entry => !entry.consent || entry.hidden,
+    thanks: entry => !entry.thanked,
+  };
+  const entries = data.entries.filter(entry => entry.eventId === event.id && (entry.id === activeCard || (
+    `${entry.name} ${entry.note}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) &&
+    matches[filter](entry)))).sort((a, b) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "relationship") return (a.relationship ?? "").localeCompare(b.relationship ?? "") || a.name.localeCompare(b.name);
+    return sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt);
+  });
+  const design = (entry: Entry) => entry.design || reconstructStoredCard(event.type, entry.style === "ai-art" ? "blank" : entry.style);
+  const artwork = (entry: Entry) => entry.artId && entry.style === "ai-art" ? `/api/host/art/${entry.artId}`
+    : entry.design?.artId ? `/api/host/studio-art/${entry.design.artId}` : undefined;
+  const date = (entry: Entry) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(entry.createdAt));
+  const toggleSelection = (id: string, range = false) => {
+    const first = entries.findIndex(entry => entry.id === anchor);
+    const last = entries.findIndex(entry => entry.id === id);
+    setSelected(current => range && first >= 0
+      ? [...new Set([...current, ...entries.slice(Math.min(first, last), Math.max(first, last) + 1).map(entry => entry.id)])]
+      : current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+    setAnchor(id);
+  };
+  async function organize(action: "hide" | "restore" | "favorite" | "thank", description: string) {
+    if (await actions.moderateCards(event.id, selected, action)) notify(`${selected.length} cards ${description}.`);
+  }
+  async function exportCards(format: "pdf" | "csv" | "zip") {
     setExporting(true);
     setExportError("");
+    let printing = false;
     try {
       let cards = data.entries.filter(
         (x) => x.eventId === event.id && !x.hidden,
@@ -828,15 +863,33 @@ function CardsInbox({ event }: { event: Occasion }) {
         if (cards.length !== expected)
           throw new Error("Your export is incomplete. Please try again.");
       }
-      const saved = await cardArchive(event.title, cards);
-      download(
-        "TheDigitalCardBox-Card Vault.json",
-        JSON.stringify(saved, null, 2),
-        "application/json",
-      );
-      notify(
-        "Your cards and animations are saved together. Keep the file somewhere private.",
-      );
+      if (format === "csv") {
+        const csv = (value: string) => '"' + (/^\s*[=+@-]|^[\t\r]/.test(value) ? "'" : "") + value.replaceAll('"', '""') + '"';
+        const rows = cards.map(entry => [
+          entry.name, entry.relationship ?? "", entry.createdAt.slice(0, 10),
+          data.gifts.some(gift => gift.eventId === event.id && gift.entryId === entry.id && gift.status === "host-confirmed") ? "yes" : "no",
+          entry.thanked ? "yes" : "no",
+        ].map(csv).join(","));
+        download("TheDigitalCardBox-thank-you-list.csv", ["Name,Relationship,Date sent,Gift recorded,Thanked", ...rows].join("\r\n"), "text/csv");
+      } else {
+        if (!cards.length) throw new Error("There are no cards to print.");
+        flushSync(() => { setImagesOnly(format === "zip"); setPrintCards(cards); });
+        await document.fonts.ready;
+        await Promise.allSettled([...document.querySelectorAll<HTMLImageElement>(".vault-print img")].map(image => image.decode()));
+        if (format === "pdf") {
+          window.addEventListener("afterprint", () => setPrintCards([]), { once: true });
+          window.print();
+          printing = true;
+        }
+        else {
+          const { saveCardImages } = await import("./card-image-export");
+          const faces = [...document.querySelectorAll<HTMLElement>(".vault-print [data-export-face]")].map(face => ({
+            canvas: face.querySelector<HTMLElement>(".design-canvas")!,
+            filename: face.dataset.exportFace!,
+          }));
+          await saveCardImages(faces);
+        }
+      }
     } catch (error) {
       setExportError(
         error instanceof Error
@@ -844,126 +897,127 @@ function CardsInbox({ event }: { event: Occasion }) {
           : "Your cards could not be exported. Please try again.",
       );
     } finally {
+      if (!printing) setPrintCards([]);
       setExporting(false);
     }
   }
-  return (
-    <>
-      <Heading
-        title="Card Vault"
-        action={payToKeep && !canExport ? (
-          <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Explore keepsake options</Link>
-        ) : (
-          <button
-            className="secondary"
-            disabled={exporting}
-            onClick={exportCards}
-          >
-            {exporting ? "Saving animations…" : "Export cards ↓"}
-          </button>
-        )}
-      />
-      {exportError && <p role="alert">{exportError}</p>}
-      <div className="filter-bar">
-        <div>
-          <label htmlFor="card-search">Find a card</label>
-          <input
-            id="card-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search names or words"
-          />
-        </div>
-        <div>
-          <label htmlFor="card-filter">Show</label>
-          <select
-            id="card-filter"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">All cards</option>
-            <option value="book">Included in book</option>
-            <option value="hidden">Hidden</option>
-          </select>
-        </div>
-      </div>
-      {entries.length ? (
-        <div className="inbox-grid">
-          {entries.map((entry) => (
-            <section className="inbox-item" key={entry.id}>
-              <Card small entry={entry} />
-              <div className="row-between">
-                <h3>{entry.name}</h3>
-                <Status>
-                  {entry.hidden
-                    ? "Hidden"
-                    : entry.consent
-                      ? "In event book"
-                      : "Host only"}
-                </Status>
-              </div>
-              <button
-                className="text-link"
-                onClick={() => setOpened(opened === entry.id ? "" : entry.id)}
-                aria-expanded={opened === entry.id}
-              >
-                Read & manage card {opened === entry.id ? "−" : "+"}
+  return <>
+    <Heading title="Cards">
+      <p>Every card your guests sent. Open one to read it; select several to organize them.</p>
+    </Heading>
+    {exportError && <p role="alert">{exportError}</p>}
+    <div className="vault-toolbar">
+      <input type="search" aria-label="Search names or words" placeholder="Search names or words" value={query}
+        onChange={event => setQuery(event.target.value)} />
+      <select aria-label="Show" value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="all">All</option><option value="unread">Unread</option><option value="favorites">Favorites</option>
+        <option value="book">In keepsake</option><option value="private">Host only</option><option value="thanks">Not thanked</option>
+      </select>
+      <select aria-label="Sort" value={sort} onChange={event => { setSort(event.target.value); setAnchor(undefined); }}>
+        <option value="newest">Newest</option><option value="oldest">Oldest</option>
+        <option value="name">Name A–Z</option><option value="relationship">Relationship</option>
+      </select>
+      <button type="button" className="secondary" aria-pressed={selecting} onClick={() => {
+        setSelecting(!selecting); setSelected([]); setAnchor(undefined);
+      }}>Select</button>
+      {payToKeep && !canExport ? <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Keepsake options</Link>
+        : <details className="vault-download">
+          <summary className="secondary" aria-label="Download"><span>Download</span><span aria-hidden="true">⋯</span></summary>
+          <div>
+            <button type="button" className="secondary" disabled={exporting} onClick={() => void exportCards("pdf")}>Cards (PDF)</button>
+            <button type="button" className="secondary" disabled={exporting} onClick={() => void exportCards("zip")}>Card images (ZIP)</button>
+            <button type="button" className="secondary" disabled={exporting} onClick={() => void exportCards("csv")}>Thank-you list (CSV)</button>
+          </div>
+        </details>}
+    </div>
+    {entries.length ? <div className="vault-grid" ref={vaultGrid}>
+      {entries.map((entry, index) => {
+        const front = <span className="vault-thumbnail" aria-hidden="true" inert>
+          <DesignCanvas value={design(entry)} face="front" artUrl={artwork(entry)} still />
+        </span>;
+        const favorite = () => actions.moderateCard(entry.id, entry.favorite ? "unfavorite" : "favorite");
+        const thanked = () => actions.moderateCard(entry.id, entry.thanked ? "unthank" : "thank");
+        return <article key={entry.id} className="vault-card" data-card-id={entry.id}
+          onPointerDown={event => {
+            if (selecting || event.pointerType !== "touch" || !(event.target instanceof Element) ||
+                !event.target.closest(".vault-cover")) return;
+            const { clientX: x, clientY: y } = event;
+            press.current = { x, y, timer: window.setTimeout(() => {
+              setSelected([entry.id]); setAnchor(entry.id); setSelecting(true); press.current = null;
+            }, 500) };
+          }}
+          onPointerMove={event => {
+            if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 12) cancelPress();
+          }}
+          onPointerUp={cancelPress} onPointerCancel={cancelPress}
+          onContextMenu={event => { if (press.current || selecting) event.preventDefault(); }}>
+          <div className="vault-cover-controls template-tile">
+            {selecting
+              ? <button type="button" className="vault-cover" aria-label={`Select card from ${entry.name}`}
+                  aria-pressed={selected.includes(entry.id)} onClick={event => toggleSelection(entry.id, event.shiftKey)}>
+                  {front}<span className="vault-selection" aria-hidden="true">{selected.includes(entry.id) ? "✓" : ""}</span>
+                </button>
+              : <CardViewer design={design(entry)} artUrl={artwork(entry)} sender={entry.name} recipient={entry.design?.envelope?.to ?? event.hosts}
+                  sentAt={entry.createdAt} note={entry.note} sealed={!entry.openedAt} label={`Open card from ${entry.name}`}
+                  toolbarTitle={`From ${entry.name}`} tile={front}
+                  onViewing={open => setActiveCard(open ? entry.id : undefined)}
+                  position={{ current: index + 1, total: entries.length }}
+                  onBrowse={direction => {
+                    const next = entries[index + direction];
+                    vaultGrid.current?.querySelector<HTMLButtonElement>(`[data-card-id="${CSS.escape(next.id)}"] .vault-cover`)?.click();
+                  }}
+                  onOpen={() => { if (!entry.openedAt) void actions.moderateCard(entry.id, "open"); }}
+                  actions={<>
+                    <button type="button" className="secondary" aria-pressed={!!entry.favorite} disabled={busy} onClick={favorite}>Favorite</button>
+                    <button type="button" className="secondary" aria-pressed={!!entry.thanked} disabled={busy} onClick={thanked}>Thanked</button>
+                    {entry.consent && <button type="button" className="secondary" disabled={busy}
+                      onClick={() => actions.moderateCard(entry.id, entry.hidden ? "restore" : "hide")}>
+                      {entry.hidden ? "Restore to keepsake" : "Host only"}
+                    </button>}
+                    <button type="button" className="text-link danger" disabled={busy} onClick={async () => {
+                      if (window.confirm("Remove this card? This cannot be undone.") && await actions.moderateCard(entry.id, "remove"))
+                        notify("The card was removed.");
+                    }}>Remove card</button>
+                  </>} />}
+            {!selecting && <>
+              <span className="vault-badges">
+                {!entry.openedAt && <span className="vault-unread"><span className="sr-only">Unread</span></span>}
+                {(!entry.consent || entry.hidden) && <span className="vault-private">Host only</span>}
+              </span>
+              <button type="button" className="secondary template-favorite" aria-label={`Favorite card from ${entry.name}`}
+                aria-pressed={!!entry.favorite} disabled={busy} onClick={favorite} data-spacing-exempt>
+                <span data-heart-circle aria-hidden="true">{entry.favorite ? "♥" : "♡"}</span>
               </button>
-              {opened === entry.id && (
-                <div className="card-management">
-                  <p>{entry.note}</p>
-                  <p className="small">
-                    {entry.consent
-                      ? "The sender agreed to include this card in the event book."
-                      : "The sender chose host-only visibility. This card is excluded from the event book."}
-                  </p>
-                  <div className="buttons">
-                    <CardViewer design={entry.design || reconstructStoredCard(event.type, entry.style === "ai-art" ? "blank" : entry.style)}
-                      sender={entry.name} recipient={event.hosts} sentAt={entry.createdAt} note={entry.note}
-                      artUrl={entry.artId && entry.style === "ai-art" ? `/api/host/art/${entry.artId}`
-                        : entry.design?.artId ? `/api/host/studio-art/${entry.design.artId}` : undefined}
-                      sealed label="Open full screen" />
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        actions.moderateCard(
-                          entry.id,
-                          entry.hidden ? "restore" : "hide",
-                        )
-                      }
-                    >
-                      {entry.hidden ? "Restore card" : "Keep out of the book"}
-                    </button>
-                    <button
-                      className="text-link danger"
-                      disabled={busy}
-                      onClick={async () => {
-                        if (
-                          window.confirm(
-                            "Remove this card? This cannot be undone.",
-                          ) &&
-                          (await actions.moderateCard(entry.id, "remove"))
-                        )
-                          notify("The card was removed.");
-                      }}
-                    >
-                      Remove card
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-          ))}
-        </div>
-      ) : (
-        <Empty title="No cards found">
-          <p>Try a different name or filter.</p>
-        </Empty>
-      )}
-    </>
-  );
+            </>}
+          </div>
+          <p className="vault-name">From {entry.name}</p>
+          <p className="vault-info">{[entry.relationship, date(entry)].filter(Boolean).join(" · ")}</p>
+        </article>;
+      })}
+    </div> : <Empty title="No cards found"><p>Try a different name or filter.</p></Empty>}
+    {selecting && <div className="vault-selection-bar" aria-label="Selected cards">
+      <strong aria-live="polite">{selected.length} selected</strong>
+      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("restore", "restored where guests agreed to inclusion")}>Restore</button>
+      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("hide", "set to Host only")}>Host only</button>
+      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("favorite", "favorited")}>Favorite</button>
+      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("thank", "marked thanked")}>Mark thanked</button>
+      <button type="button" className="secondary" onClick={() => setSelected(entries.slice(0, 300).map(entry => entry.id))}>Select {Math.min(300, entries.length)}</button>
+      <button type="button" className="secondary" onClick={() => { setSelecting(false); setSelected([]); }}>Done</button>
+    </div>}
+    {!!printCards.length && <div className="vault-print" aria-hidden="true">
+      {printCards.map((entry, index) => <article key={entry.id}>
+        <div>{(["front", "insideLeft", "insideRight", ...(imagesOnly ? ["back" as const] : [])] as const).map(face => {
+          const name = entry.name.normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "guest";
+          const label = { front: "front", insideLeft: "inside-left", insideRight: "inside-right", back: "back" }[face];
+          return <div key={face} data-export-face={`${String(index + 1).padStart(2, "0")}-${name}-${label}.png`}>
+            <DesignCanvas value={design(entry)} face={face} artUrl={artwork(entry)}
+              noteOverride={face === "insideRight" ? entry.note : undefined} sender={entry.name} still />
+          </div>;
+        })}</div>
+        <p>{["From " + entry.name, entry.relationship, date(entry)].filter(Boolean).join(" · ")}</p>
+      </article>)}
+    </div>}
+  </>;
 }
 function Gifts({ event }: { event: Occasion }) {
   const { data, actions, notify } = useStore();
@@ -1349,6 +1403,7 @@ function EventSettings({ event }: { event: Occasion }) {
           </button>
         </div>
       </section>
+      <section className="panel host-optional-gifts">
       <h2>Optional external gifts</h2>
       <p>
         Verify received gifts in your payment app.
@@ -1372,6 +1427,7 @@ function EventSettings({ event }: { event: Occasion }) {
         />
         </details>
       ))}
+      </section>
     </>
   );
 }

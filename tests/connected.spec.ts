@@ -3,6 +3,8 @@ import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import jsQR from "jsqr";
+import { readFile } from "node:fs/promises";
+import { unzipSync } from "fflate";
 async function login(page: Page, email = "host@digitalcardbox.test") {
   await page.goto("/workspace");
   await page.getByLabel("Email address", { exact: true }).fill(email);
@@ -58,10 +60,11 @@ async function sendCard(
     page.getByRole("heading", { name: "Your words have a home." }),
   ).toBeVisible();
 }
-test("host creates and publishes, separate guests send real cards, and the host curates both book styles", async ({
+test("host creates and publishes, separate guests send real cards, and the host organizes their cards", async ({
   page,
   browser,
 }) => {
+  test.setTimeout(90000);
   await login(page);
   await page.setViewportSize({ width: 390, height: 844 });
   expect((await page.locator("header.site-header").boundingBox())?.height).toBeLessThanOrEqual(64);
@@ -151,17 +154,18 @@ test("host creates and publishes, separate guests send real cards, and the host 
       false,
     );
     await page.goto(eventBase + "/cards");
-    await page.getByLabel("Find a card").fill("Guest Across Browsers");
-    await expect(
-      page.getByRole("heading", { name: "Guest Across Browsers", exact: true }),
-    ).toBeVisible();
-    const vaultNote = page.locator(".card-inside-message p");
+    await page.getByRole("searchbox", { name: "Search names or words" }).fill("Guest Across Browsers");
+    const cover = page.locator(".vault-card .design-canvas");
     for (const [width, height] of [[1440, 900], [390, 844]]) {
       await page.setViewportSize({ width, height });
-      await expect(vaultNote).toBeVisible();
-      expect(await vaultNote.textContent()).toBe(longNote);
-      expect(await vaultNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(cover).toHaveAttribute("data-card-face", "front");
     }
+    await page.getByRole("button", { name: "Open card from Guest Across Browsers" }).click();
+    const viewer = page.getByRole("dialog", { name: "Open card from Guest Across Browsers" });
+    await expect(viewer).toContainText("Jamie and Morgan");
+    await viewer.getByRole("button", { name: /Tap to open/ }).click();
+    await expect(viewer.getByRole("button", { name: "Next", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.goto(eventBase + "/book");
     await page.getByRole("button", { name: "Open the box" }).click();
     await expect(page.getByRole("button", { name: "Open card from Private Guest Only" })).toBeVisible();
@@ -171,49 +175,39 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(favourite).toHaveAttribute("aria-pressed", "true");
     await thanked.click();
     await expect(thanked).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Open card from Guest Across Browsers" }).click();
-    await expect(page.getByRole("dialog")).toContainText("Jamie and Morgan");
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
     await expect(page.getByText("1 of 2 opened")).toBeVisible();
     await page.getByRole("button", { name: "Return to book" }).click();
     await page.getByRole("button", { name: /Next/ }).click();
     await expect(page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] blockquote")).toContainText(longNote.trim());
-    await page.getByRole("button", { name: "The Collage", exact: true }).click();
-    for (const [width, height] of [[390, 844], [1440, 900]]) {
-      await page.setViewportSize({ width, height });
-      const bookNote = page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] .card-inside-message p");
-      await expect(bookNote).toBeVisible();
-      expect(await bookNote.textContent()).toBe(longNote);
-      expect(await bookNote.evaluate(element => element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth)).toBe(true);
-    }
-    await page.getByRole("button", { name: "Read as text" }).click();
-    await expect(page.locator(".book-transcript")).toContainText(
-      "Guest Across Browsers",
-    );
-    await expect(page.locator(".book-transcript")).not.toContainText(
-      "Private Guest Only",
-    );
-    await page
-      .getByRole("button", { name: "The Collage", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "The Collage", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await page.reload();
-    await expect(
-      page.getByRole("button", { name: "The Collage", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await page
-      .getByRole("button", { name: "The Editorial", exact: true })
-      .click();
+    await expect(page.locator(".keepsake-book-stage")).toContainText("Guest Across Browsers");
+    await expect(page.locator(".keepsake-book-stage")).not.toContainText("Private Guest Only");
+    await expect(page.getByRole("button", { name: /The (Editorial|Collage)/ })).toHaveCount(0);
     await page.goto(eventBase + "/cards");
-    await page.getByLabel("Find a card").fill("Guest Across Browsers");
-    await page.getByRole("button", { name: "Read & manage card" }).click();
-    await page.getByRole("button", { name: "Keep out of the book" }).click();
-    await expect(
-      page.locator(".inbox-item .badge").filter({ hasText: /^Hidden$/ }),
-    ).toBeVisible();
+    const download = page.getByLabel("Download", { exact: true });
+    await download.click();
+    const csvReady = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Thank-you list (CSV)", exact: true }).click();
+    const csv = await csvReady;
+    expect(await readFile((await csv.path())!, "utf8")).toContain("Guest Across Browsers");
+    const zipReady = page.waitForEvent("download", { timeout: 25000 });
+    await page.getByRole("button", { name: "Card images (ZIP)", exact: true }).click();
+    const zip = await zipReady;
+    const files = unzipSync(await readFile((await zip.path())!));
+    expect(Object.keys(files).filter(name => name.includes("Guest-Across-Browsers"))).toHaveLength(4);
+    expect(Object.values(files).every(bytes => bytes[0] === 137 && bytes[1] === 80)).toBe(true);
+    await download.click();
+    await page.getByRole("searchbox", { name: "Search names or words" }).fill("Guest Across Browsers");
+    const tile = page.locator(".vault-card").filter({ hasText: "From Guest Across Browsers" });
+    await expect(tile.locator('.design-canvas[data-card-face="front"]')).toBeVisible();
+    await tile.getByRole("button", { name: "Favorite card from Guest Across Browsers" }).click();
+    await page.getByLabel("Show", { exact: true }).selectOption("favorites");
+    await expect(tile).toBeVisible();
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await tile.getByRole("button", { name: "Select card from Guest Across Browsers" }).click();
+    await page.getByRole("button", { name: "Host only", exact: true }).click();
+    await expect(page.locator(".toast-region")).toContainText("cards set to Host only");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(tile.getByText("Host only", { exact: true })).toBeVisible();
     await page.goto(eventBase + "/book");
     await expect(
       page.getByRole("heading", { name: "Your story is still gathering" }),

@@ -172,7 +172,7 @@
 .design-text-layer {
   display: block;
   position: absolute;
-  padding: 1px 3px;
+  padding: 0.25cqw 0.75cqw;
   margin: 0;
   white-space: pre-wrap;
   overflow: visible;

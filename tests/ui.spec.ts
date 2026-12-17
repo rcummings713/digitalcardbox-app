@@ -177,7 +177,7 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
       await page.getByRole("button", { name: "Preview as recipient" }).click();
       const preview = page.getByRole("dialog", { name: "Preview as recipient" });
       await expect(preview).toBeVisible();
-      await preview.getByRole("button", { name: "Skip opening" }).click();
+      await preview.getByRole("button", { name: /Tap to open/ }).click();
       const scrollport = preview.locator(".card-viewer-scroll");
       await expect.poll(() => scrollport.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       const received = [];
@@ -316,16 +316,15 @@ test("a gallery return restores expanded results and focuses the opened card", a
   await expect(page.getByRole("button", { name: label!, exact: true })).toBeInViewport();
 });
 
-test("gallery chips fade only while more are offscreen and favorites appear after a save", async ({ page, browser, baseURL }) => {
+test("gallery has no quick chips and favorites appear after a save", async ({ page, browser, baseURL }) => {
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards");
-  const quick = page.getByRole("group", { name: "Quick occasions" });
   const favorites = page.getByRole("button", { name: /^Favorites \d+$/ });
   await expect(favorites).toHaveCount(0);
   for (const [width, height] of [[1440, 900], [768, 1024]]) {
     await page.setViewportSize({ width, height });
-    await expect(quick).toHaveCSS("mask-image", "none");
+    await expect(page.getByRole("group", { name: "Quick occasions" })).toHaveCount(0);
   }
   await page.locator(".template-favorite").first().click();
   await expect(favorites).toHaveText("♥Favorites 1");
@@ -341,10 +340,7 @@ test("gallery chips fade only while more are offscreen and favorites appear afte
     const mobile = await phone.newPage();
     await mobile.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
     await mobile.goto("/cards");
-    const mobileQuick = mobile.getByRole("group", { name: "Quick occasions" });
-    await expect(mobileQuick).toHaveAttribute("data-overflow", "end");
-    await mobileQuick.evaluate(row => { row.scrollLeft = row.scrollWidth; });
-    await expect(mobileQuick).toHaveCSS("mask-image", "none");
+    await expect(mobile.getByRole("group", { name: "Quick occasions" })).toHaveCount(0);
     const filterButton = mobile.getByRole("button", { name: /^Filters/ });
     const sheet = mobile.getByRole("dialog", { name: "Filter templates" });
     const mobileFavorites = sheet.getByRole("button", { name: /^Favorites \d+$/ });
@@ -371,15 +367,14 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
   const gallery = page.getByRole("region", { name: "Choose a template" });
-  const quick = gallery.getByRole("group", { name: "Quick occasions" });
-  const birthday = quick.getByRole("button", { name: "Birthday", exact: true });
   await expect(gallery.getByText("71 designs", { exact: true })).toBeVisible();
-  await birthday.click();
+  const occasion = gallery.getByRole("button", { name: "Occasion", exact: true });
+  await occasion.click();
+  const occasions = gallery.getByRole("region", { name: "Occasion filters" });
+  await occasions.getByRole("checkbox", { name: "Birthday", exact: true }).check();
   await expect(gallery.getByText("12 Birthday designs", { exact: true })).toBeVisible();
-  await birthday.click();
-  await expect(gallery.getByText("71 designs", { exact: true })).toBeVisible();
-  await birthday.click();
-  await quick.getByRole("button", { name: "Christmas · Dec 25" }).click();
+  await occasions.getByRole("checkbox", { name: "Christmas", exact: true }).check();
+  await page.keyboard.press("Escape");
   await expect(gallery.getByText("14 designs · Birthday, Christmas", { exact: true })).toBeVisible();
   const tone = gallery.getByRole("button", { name: "Tone", exact: true });
   await tone.click();

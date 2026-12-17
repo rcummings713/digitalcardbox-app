@@ -1179,7 +1179,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         window.scrollTo({ top: 0, behavior: "instant" });
                       }}
                     >
-                      {paidCollection ? "Continue · " + money(session.configuration.premiumPriceMinor) : "Continue to delivery details"}
+                      Continue
                     </button>
                   </p>
                 </section>

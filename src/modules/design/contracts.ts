@@ -1,6 +1,6 @@
 import { findCardConcept } from "../media/card-concepts.ts";
 import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
-import { letteringCover, letteringPresets } from "./lettering.ts";
+import { letteringCover, letteringPresets, printedSentimentSize } from "./lettering.ts";
 import { studioCardCopy } from "../media/studio-card-copy.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
@@ -608,7 +608,7 @@ function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, v
           width: 82, height: 30, size: coverSize, align: "center" as const, font: "serif" as const, bold: !!concept,
         }]),
         { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
-          width: 80, height: 24, size: 25, align: "center", font: "serif" },
+          width: 80, height: 24, size: printedSentimentSize(payoff), align: "center", font: "serif" },
         { id: "message", label: "Your message", text: "", panel: "insideRight", x: 10, y: 51,
           width: 80, height: 27, size: 19, align: "center" },
         { id: "signature", label: "Signature", text: signoff, panel: "insideRight", x: 12, y: 81,

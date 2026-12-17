@@ -13,7 +13,6 @@ import { readGallery, saveGallery } from "./useTemplateStep";
 const batch = 24;
 const tones = ["Funny", "Heartfelt", "Sweet", "Faith"];
 const recipients = ["Partner", "Mom", "Dad", "Grandparent", "Kid", "Friend", "Coworker", "Sibling", "Teacher", "Couple", "New parents"];
-const quickOccasions = ["Birthday", "Thank you", "Sympathy", "Get well", "Wedding"];
 const facetNames = { occasions: "Occasion", recipients: "For", tones: "Tone" } as const;
 type Facet = keyof typeof facetNames;
 const facets = Object.keys(facetNames) as Facet[];
@@ -50,12 +49,11 @@ export function TemplateGallery({
   const favorites = useTemplateFavorites();
   const [popover, setPopover] = useState<Facet>();
   const [announcement, setAnnouncement] = useState("");
-  const quickRow = useRef<HTMLDivElement>(null);
   const popoverPanel = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const filterId = useId();
-  const { upcoming, featured } = seasonalHolidays();
+  const { upcoming } = seasonalHolidays();
   const seasons = new Set(upcoming.map(holiday => holiday.name));
   const options = (card ? cardTemplates : templates).filter(item =>
     item.id !== "blank" && (!("archived" in item) || !item.archived) &&
@@ -128,8 +126,6 @@ export function TemplateGallery({
     ["Everyday", occasions.filter(occasion => !holidayNames.has(occasion))],
     ["Holidays", occasions.filter(occasion => holidayNames.has(occasion))],
   ] as const;
-  const quick = [...new Set([featured?.name, ...quickOccasions])].filter((name): name is string => !!name && occasions.includes(name));
-  const quickNames = quick.join("|");
   const recipientOptions = recipients.filter(name =>
     options.some(option => option.recipients.includes(name)));
   const facetVisibleCount = (facet: Facet) => {
@@ -186,25 +182,6 @@ export function TemplateGallery({
       });
     }
   }, [popover]);
-
-  useLayoutEffect(() => {
-    const row = quickRow.current;
-    if (!row) return;
-    const updateOverflow = () => {
-      if (row.scrollLeft + row.clientWidth < row.scrollWidth - 1) row.dataset.overflow = "end";
-      else delete row.dataset.overflow;
-    };
-    const observer = new ResizeObserver(updateOverflow);
-    observer.observe(row);
-    // Chip widths can change after fonts load while the row itself stays the same width.
-    for (const chip of row.children) observer.observe(chip);
-    row.addEventListener("scroll", updateOverflow, { passive: true });
-    updateOverflow();
-    return () => {
-      observer.disconnect();
-      row.removeEventListener("scroll", updateOverflow);
-    };
-  }, [card, quickNames]);
 
   useEffect(() => {
     const timer = setTimeout(() => saveGallery({ ...filters, query }), 250);
@@ -321,17 +298,12 @@ export function TemplateGallery({
             </div>)}
             {favoritesButton()}
           </div>
-          <div className="gallery-quick-row">
+          <div className="gallery-mobile-controls">
             <button type="button" className="secondary gallery-mobile-trigger" aria-haspopup="dialog" aria-controls={filterId}
               onClick={event => { returnFocus.current = event.currentTarget; sheet.current?.showModal(); }}>
               Filters{filterCount > 0 && ` (${filterCount})`}
             </button>
-            <div className="audit-filters gallery-quick" role="group" aria-label="Quick occasions" ref={quickRow}>
-              {quick.map(name => <button type="button" key={name} aria-pressed={filters.occasions.includes(name)}
-                onClick={() => toggle("occasions", name)}>
-                {name}{featured?.name === name && ` · ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(featured.day)}`}
-              </button>)}
-            </div>
+            {favoritesButton()}
           </div>
         </div>
         <dialog id={filterId} className="gallery-sheet" aria-label="Filter templates" ref={sheet} onClose={() => returnFocus.current?.focus()}>

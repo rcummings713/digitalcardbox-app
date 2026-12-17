@@ -114,19 +114,18 @@ export function DesignCanvas({
         element.style.removeProperty("--tuned-size");
         let size = Number.parseFloat(getComputedStyle(element).fontSize);
         const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
-        const overflowing = overflows();
-        if (element.tagName === "BUTTON") {
-          const hasText = element.dataset.placeholder !== "true";
-          element.toggleAttribute("data-overflow", hasText && overflowing);
-          editOverflow ||= hasText && overflowing;
-          continue;
-        }
         const min = Math.min(size, !face && fitMessage && element.dataset.layerId === "message" ? 14 : Math.max(4, size * .52));
         while (size > min && overflows()) {
           size = Math.max(min, size - .5);
           element.style.setProperty("--tuned-size", `${size}px`);
         }
-        if (element.dataset.layerId === "message") messageOverflow = overflows();
+        const overflow = overflows();
+        if (element.tagName === "BUTTON") {
+          const showWarning = element.dataset.placeholder !== "true" && overflow;
+          element.toggleAttribute("data-overflow", showWarning);
+          editOverflow ||= showWarning;
+        }
+        if (element.dataset.layerId === "message") messageOverflow = overflow;
       }
       setOverflowing(editOverflow);
       setNeedsInside(messageOverflow);
@@ -998,7 +997,7 @@ export function DesignEditor({
           </button>
         </details>
         {value.kind === "card"
-          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} previewSender sealed />
+          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} sealed toolbarTitle="Preview" />
           : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
           Preview
         </button>}
@@ -1013,7 +1012,6 @@ export function DesignEditor({
                 "--viewer-envelope": folded.envelope.color || selectedPalette.paper,
                 "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
                 "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
-                "--viewer-backdrop": folded.envelope.backdrop || "#f4ebe4",
                 "--viewer-address-font": fontFamily(value.font),
               } as CSSProperties}>
               <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} recipient={folded.envelope.to ?? recipient} preview /></div>
@@ -1099,10 +1097,10 @@ export function DesignEditor({
             </button>
           )}
         </div>
-      <nav className="design-bottom-tools" aria-label="Design tools">
+      {!(tool === "Envelope" && toolsOpen) && <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options">
-          {(tool === "Envelope" && toolsOpen ? [{ name: "Envelope", symbol: "✉" }] : [
+          {([
             {name:"Text",symbol:"Aa"},{name:"Styles",symbol:"◒"},
             ...(folded || enhanced ? [{name:"Images",symbol:"▧"}] : []), {name:"Animate",symbol:"✦"},
             ...(folded ? [{name:"Elements",symbol:"◇"},{name:"Layers",symbol:"▱"}] : []),
@@ -1125,7 +1123,7 @@ export function DesignEditor({
             </button>
           ))}
         </div>
-      </nav>
+      </nav>}
         <div
           className={"editor-inspector tool-" + tool}
           id={inspectorId}

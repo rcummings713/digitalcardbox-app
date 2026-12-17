@@ -50,7 +50,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/send");
   await page
-    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .getByRole("button", { name: "Continue", exact: true })
     .waitFor();
   await expect(
     page.getByRole("link", { name: "Create an account", exact: true }),
@@ -67,7 +67,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await expect(edit).toHaveCount(0);
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
   await verify(page, "+12025550121");
   await address(page);
@@ -117,7 +117,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   expect(decodeURIComponent((await email.getAttribute("href"))!)).toContain(href);
   expect(decodeURIComponent((await email.getAttribute("href"))!)).not.toContain("/sent/");
   const viewer = recipient.getByRole("dialog", { name: "Open your card" });
-  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toContainText("Happy birthday, Sam!");
   await viewer.getByRole("button", { name: "Close", exact: true }).click();
@@ -157,7 +157,7 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   await page.locator(".design-inline-input").press("Control+Enter");
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: /^Continue · \$/ })
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
   await expect(page.getByLabel("Your mobile number", { exact: true })).toHaveCount(0);
   await address(page, "Jordan", true, "2125550124");
@@ -245,7 +245,7 @@ test("Details and Review show only the cover and keep the complete preview avail
   await editor.locator('[data-layer-id="message"]').click();
   await editor.locator(".design-inline-input").fill("This belongs inside.");
   await editor.locator(".design-inline-input").press("Control+Enter");
-  await page.getByRole("button", { name: /^Continue · \$/ }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Sam");
   await address(page, "Jordan", true);
   const details = page.locator(".direct-details-preview .design-canvas");
@@ -287,7 +287,7 @@ test("Details and Review show only the cover and keep the complete preview avail
   const preview = page.getByRole("dialog", { name: "Preview card" });
   await expect(preview).toContainText("Jordan");
   await expect(preview).toContainText("Alex Rivera");
-  await preview.getByRole("button", { name: "Skip opening" }).click();
+  await preview.getByRole("button", { name: /Tap to open/ }).click();
   await preview.getByRole("button", { name: "Next" }).click();
   await expect(preview.getByRole("article", { name: "Inside right" })).toContainText("This belongs inside.");
   await expect(preview.getByRole("article", { name: "Inside left" })).not.toContainText("This belongs inside.");

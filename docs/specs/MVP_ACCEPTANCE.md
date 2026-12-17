@@ -225,3 +225,12 @@ Exercise multi-select facet counts, quick chips, empty-result recovery,
 URL restoration and keyboard focus after closing the popover and phone sheet.
 Measure the height of the controls, caption and favorite targets at phone,
 tablet and desktop widths, including the two-row signed-in header at 768px.
+
+## Round 21 audit preview
+
+Check editable and preview fit for the Christmas list, 50th birthday,
+Congratulations and New Year lettering templates on phone and desktop. Verify
+the viewer's sealed and open states, focus return, gift wording, and the phone
+host toolbar's clearance. Verify that a mixed-event bulk card selection is
+rejected before any card changes, the gallery never obscures the card artwork,
+and private downloads remain gated by the existing export authorization.

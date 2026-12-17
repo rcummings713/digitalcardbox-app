@@ -1,6 +1,6 @@
 import { findCardConcept } from "../modules/media/card-concepts";
 import { OpenEffect, PopUpLayers } from "./OpenEffect";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { palettes } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
@@ -14,7 +14,7 @@ import { useReducedMotion } from "./KeepsakeCard";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
-  nativeFullscreen = false, artworkLayers, onOpen, label = "Preview your card", triggerText = label, previewSender = false,
+  nativeFullscreen = false, artworkLayers, onOpen, label = "Preview your card", triggerText = label, toolbarTitle = label, tile, actions, onViewing, onBrowse, position,
 }: {
   design: DesignDocument;
   artUrl?: string;
@@ -30,7 +30,12 @@ export function CardViewer({
   onOpen?: () => void;
   label?: string;
   triggerText?: string;
-  previewSender?: boolean;
+  toolbarTitle?: string;
+  tile?: ReactNode;
+  actions?: ReactNode;
+  onViewing?: (open: boolean) => void;
+  onBrowse?: (direction: -1 | 1) => void;
+  position?: { current: number; total: number };
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -43,8 +48,8 @@ export function CardViewer({
   const currentPage = useRef(0);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
+  const backdropTouch = useRef<{ x: number; y: number } | null>(null);
   const [active, setActive] = useState(false);
-  const [previewName, setPreviewName] = useState("");
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(false);
@@ -57,10 +62,10 @@ export function CardViewer({
 
   const [spread, setSpread] = useState(false);
   const reduced = useReducedMotion();
-  const headingId = useId();
   const card = foldCard(design);
   const palette = palettes[design.palette];
-  const senderName = sender?.trim() || (previewSender ? previewName.trim() : "");
+  const senderName = sender?.trim() || "";
+  const previewOnly = label.startsWith("Preview");
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
   const skipLeft = !spread && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
@@ -151,27 +156,25 @@ export function CardViewer({
     setShowEffect(false);
     setReady(false);
     setSettledPage(-1);
-    onOpen?.();
+    if (!sealed) onOpen?.();
     showPage(0);
     setPhase(sealed ? "sealed" : "pages");
     dialog.current?.showModal();
     setActive(true);
-  }
-  function skip() {
-    interrupt();
-    setPhase("pages");
+    onViewing?.(true);
   }
   async function reveal() {
-    if (phase !== "sealed") return skip();
+    if (phase !== "sealed" || transition.current) return;
     const leaf = stack.current;
     const pocket = envelope.current;
-    if (!leaf || !pocket) return skip();
+    if (!leaf || !pocket) return;
     const opening = ++sequence.current;
     const element = dialog.current;
     if (nativeFullscreen && element?.requestFullscreen && document.fullscreenEnabled)
       void element.requestFullscreen().catch(() => {});
     await imagesReady(leaf);
     if (opening !== sequence.current) return;
+    onOpen?.();
     const goal = (leaf.querySelector(".card-viewer-front") ?? leaf).getBoundingClientRect();
     const start = pocket.getBoundingClientRect();
     if (!goal.width || reduced || !leaf.animate) {
@@ -197,7 +200,7 @@ export function CardViewer({
       if (opening !== sequence.current) return;
       setPhase("pages");
       requestAnimationFrame(() => motion.cancel());
-    } catch { /* The viewer closed or skipped the opening. */ }
+    } catch { /* The viewer closed during opening. */ }
     finally { if (opening === sequence.current) transition.current = null; }
   }
   function close() {
@@ -205,8 +208,19 @@ export function CardViewer({
     if (document.fullscreenElement === dialog.current) void document.exitFullscreen().catch(() => {});
     setActive(false);
     trigger.current?.focus();
+    onViewing?.(false);
+  }
+  function browse(direction: -1 | 1) {
+    if (!position || position.current + direction < 1 || position.current + direction > position.total) return;
+    dialog.current?.close();
+    window.setTimeout(() => onBrowse?.(direction), 0);
   }
   function key(event: KeyboardEvent) {
+    if (onBrowse && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      browse(event.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
     if (phase !== "pages" || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
     if (event.key === "Home") go(0);
@@ -238,20 +252,39 @@ export function CardViewer({
     const delta = event.clientX - start.x;
     if (Math.abs(delta) > 45 && Math.abs(delta) > Math.abs(event.clientY - start.y)) {
       swiped.current = true;
-      step(delta < 0 ? 1 : -1);
+      if (onBrowse && (start.x < 36 || start.x > innerWidth - 36)) browse(delta < 0 ? 1 : -1);
+      else step(delta < 0 ? 1 : -1);
     }
   }
   return <>
-    <button ref={trigger} type="button" className="secondary card-viewer-trigger" aria-label={label} onClick={open}>{triggerText}</button>
-    <dialog ref={dialog} aria-labelledby={headingId} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
+    <button ref={trigger} type="button" className={tile ? "card-viewer-trigger vault-cover" : "secondary card-viewer-trigger"} aria-label={label} onClick={open}>{tile ?? triggerText}</button>
+    <dialog ref={dialog} aria-label={label} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
+      onTouchStart={event => {
+        if (event.target instanceof Element && !event.target.closest("button, .card3d-face")) {
+          const point = event.touches[0];
+          if (point) backdropTouch.current = { x: point.clientX, y: point.clientY };
+        }
+      }}
+      onTouchEnd={event => {
+        const point = event.changedTouches[0];
+        const start = backdropTouch.current;
+        if (point && start && point.clientY - start.y >= 80 &&
+            Math.abs(point.clientX - start.x) < point.clientY - start.y) dialog.current?.close();
+        backdropTouch.current = null;
+      }}
       data-reduced={reduced} style={{ "--viewer-seal": card.envelope.sealColor || palette.accent,
-        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop || "#f4ebe4", "--viewer-paper": design.background || palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
+        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop, "--viewer-paper": design.background || palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
-          <span id={headingId}>{label}</span>
-          {previewSender && !sender?.trim() && <label className="viewer-signed-as">Signed as<input className="viewer-preview-name"
-            placeholder="Your name" maxLength={80} value={previewName} onChange={event => setPreviewName(event.target.value)} /></label>}
-          <button ref={closeButton} type="button" autoFocus className="secondary" onClick={() => dialog.current?.close()}>Close</button>
+          <span>{toolbarTitle}</span>
+          {position && <div className="vault-viewer-position">
+            <button type="button" className="secondary" aria-label="Previous card" disabled={position.current === 1} onClick={() => browse(-1)}>‹</button>
+            <span>Card {position.current} of {position.total}</span>
+            <button type="button" className="secondary" aria-label="Next card" disabled={position.current === position.total} onClick={() => browse(1)}>›</button>
+          </div>}
+          <button ref={closeButton} type="button" autoFocus className="secondary" onClick={() => dialog.current?.close()}>
+            <span aria-hidden="true">×</span> Close
+          </button>
         </header>
         {phase !== "pages" && <div className="card-envelope-stage" data-phase={phase} data-liner={card.envelope.liner}>
           <div className="card-envelope-fit">
@@ -259,7 +292,6 @@ export function CardViewer({
             <EnvelopeFace envelope={card.envelope} recipient={recipient ?? card.envelope.to} sender={senderName} preview />
           </button>
           </div>
-          <button type="button" className="secondary viewer-skip" onClick={skip}>Skip opening</button>
         </div>}
           <div ref={scrollArea} inert={phase !== "pages"} className="card-viewer-scroll" data-zoom={zoom} onDoubleClick={() => setZoom(!zoom)}
             onPointerDown={event => {
@@ -298,8 +330,9 @@ export function CardViewer({
           </nav>
           <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[page]!.label}, page ${currentNumber(page)} of ${currentNumber(last)}`}</p>
           <div inert={phase !== "pages"} className="card-viewer-actions">
-            <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>
-            {sealed && page === panels.length - 1 && <>
+            {!previewOnly && <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>}
+            {actions}
+            {sealed && !previewOnly && page === panels.length - 1 && <>
               <button type="button" className="text-link" onClick={() => { interrupt(); showPage(0); setPhase("sealed"); }}>Replay</button>
               {children}
             </>}

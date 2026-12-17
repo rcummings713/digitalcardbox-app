@@ -293,3 +293,12 @@ derived from the current identity session. These compositions are separate from
 checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).
 
 Round 15 adds an optional `envelope.to` string to version 2 folded card design JSON. The card validator bounds the value at 40 characters, discards surrounding whitespace, and rejects control characters. Draft and delivered design records retain the value through their existing storage paths. Earlier records without the field use contextual recipient names. See [ADR 0031](../adr/0031-envelope-addressee.md).
+
+## Round 21 proposals
+
+[Host-controlled keepsake visibility](../adr/0035-host-keepsake-visibility.md),
+[keepsake stories](../adr/0033-keepsake-story.md), and
+[guest lists and RSVPs](../adr/0034-guest-list-invitations-rsvp.md) describe
+pending schema decisions. Current storage and contribution eligibility rules
+remain in effect. The vault's batch action applies existing host moderation
+and keepsake status updates in one event-scoped transaction.

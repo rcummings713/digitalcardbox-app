@@ -262,9 +262,11 @@ export function EventStationery({ event }: { event: Occasion }) {
     <section className="panel stationery-delivery">
       <h2>Send invitations</h2>
       <div className="stationery-selection">
-        <Link to={designPath} className="secondary">Choose an invitation design</Link>
-        <details>
-          <summary>Use a saved design</summary>
+        <p>Choose the design your guests receive.</p>
+        <Link to={designPath} className="primary">Choose an invitation design</Link>
+        {!!data?.designs.length && <>
+          <p className="saved-stationery-divider">Or use a design you saved</p>
+          <div className="saved-stationery-row">
         <label>
           Stationery
           <select
@@ -307,7 +309,8 @@ export function EventStationery({ event }: { event: Occasion }) {
         >
           Use this design
         </button>
-        </details>
+          </div>
+        </>}
       </div>
       {selected ? (
         <p>

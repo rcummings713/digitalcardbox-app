@@ -68,16 +68,16 @@ export function letteringCover(text: string, preset: LetteringPreset): DesignBlo
     return [
       block("lettering-hook", leading || emphasis, leading ? 11 : 17, leading ? 18 : 29,
         leading ? supportingSize : size, leading ? { align, ...ink } : { align }),
-      ...(leading ? [block("lettering-emphasis", emphasis, 29, 30, size, { align })] : []),
+      ...(leading ? [block("lettering-emphasis", emphasis, 29, 30, emphasis.length > 8 ? Math.min(size, 64) : size, { align })] : []),
       ...(trailing ? [block("lettering-detail", trailing, leading ? 58 : 49, 16, supportingSize, { align, ...ink })] : []),
     ];
   }
   if (preset.layout === "list") return [
-    block("lettering-hook", "My Christmas list", 19, 18, 55, { x: 14, width: 72, align: "left", underline: true }),
+    block("lettering-hook", "My Christmas list", 19, 18, 44, { x: 14, width: 72, align: "left", underline: true }),
     block("lettering-detail", "was very short this year.", 42, 25, 39, { x: 14, width: 72, align: "left" }),
   ];
   if (preset.layout === "clock") return [
-    block("lettering-hook", "My resolution:", 10, 17, 47),
+    block("lettering-hook", "My resolution:", 10, 17, 45),
     block("lettering-detail", "keep the best people close.", 62, 18, 34),
   ];
   const size = text.length > 65 ? 38 : text.length > 40 ? 45 : text.length > 25 ? 50 : 58;
@@ -103,4 +103,10 @@ export function readableFoil(name: string, paper: string) {
   const finish = foilColors[name] ?? foilColors.gold;
   return [finish.dark, finish.light].find(stops => stops.every(color => contrastRatio(color, paper) >= 4.5))
     ?? Array<string>(3).fill(contrastRatio("#000000", paper) >= 4.5 ? "#000000" : "#ffffff");
+}
+
+
+// Keep long printed sentiments within the same inside-panel area on small cards.
+export function printedSentimentSize(text: string) {
+  return text.length > 88 ? 22 : 25;
 }

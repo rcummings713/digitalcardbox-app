@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { overlappingCardText, sizeReport, spacingReport, tileCornerReport } from "./helpers/layout-checks";
+import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCornerReport } from "./helpers/layout-checks";
 
 test("public layout respects card preview and field limits", async ({ page }) => {
   for (const path of [
@@ -15,6 +15,7 @@ test("public layout respects card preview and field limits", async ({ page }) =>
     const { width } = page.viewportSize()!;
     const spacing = await spacingReport(page, "body");
     expect(spacing.strayBorders, path).toEqual([]);
+    if (width === 320 && path === "/") expect(await fixedBarReport(page)).toEqual([]);
     if (width === 768 && await page.locator(".site-header:visible").count())
       expect.soft((await spacingReport(page, ".site-header")).gaps, path).toEqual([]);
     if ([390, 1440].includes(width)) {
@@ -186,6 +187,34 @@ test("each gallery popover fits from the top, middle and bottom of the viewport"
       await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
       await expect(trigger).toBeFocused();
+    }
+  }
+});
+
+test("audited lettering fits in the studio and keeps the Christmas list on one line", async ({ page }) => {
+  test.skip(![320, 390, 768, 1440].includes(page.viewportSize()!.width));
+  for (const [template, panel, layer] of [
+    ["card-xm-04-v1", "Front", "lettering-hook"],
+    ["card-bd-08-v1", "Inside right", "punchline"],
+    ["card-cg-02-v1", "Front", "lettering-emphasis"],
+    ["card-ny-02-v1", "Front", "lettering-hook"],
+  ]) {
+    await page.goto(`/cards?template=${template}`);
+    const editor = page.getByRole("region", { name: "Personalize your design" });
+    await editor.getByRole("button", { name: panel, exact: true }).click();
+    const canvas = editor.locator(".editor-stage .design-canvas");
+    const text = canvas.locator(`[data-layer-id="${layer}"]`);
+    await expect(text).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(canvas.locator("[data-overflow]")).toHaveCount(0);
+    await expect(editor.getByText("Text doesn’t fit.")).toHaveCount(0);
+    if (template === "card-xm-04-v1") {
+      const lines = await text.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].filter(rect => rect.width).map(rect => rect.top)).size;
+      });
+      expect(lines).toBe(1);
     }
   }
 });

@@ -641,6 +641,13 @@ export function createApiHandler(
           });
         }
       }
+      match = path.match(/^\/api\/host\/events\/([^/]+)\/cards$/);
+      if (match && method === "PATCH") {
+        requireCsrf();
+        const input = await body(request);
+        keys(input, ["ids", "action"]);
+        return send(200, app.moderateCards(session, match[1], input.ids, input.action));
+      }
       match = path.match(/^\/api\/host\/cards\/([^/]+)$/);
       if (match && (method === "PATCH" || method === "DELETE")) {
         requireCsrf();

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 
 for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
@@ -108,7 +109,11 @@ test("hosts can choose one saved version and review individual and CSV recipient
     await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
   }
   await page.getByRole("link",{name:"Invite & share ↗",exact:true}).click();
-  await page.getByText("Use a saved design", { exact: true }).click();
+  await expect(page.locator(".saved-stationery-row")).toBeVisible();
+  await page.setViewportSize({width:1440,height:900});
+  expect(await controlRowReport(page, ".saved-stationery-row")).toEqual([]);
+  await page.setViewportSize({width:390,height:844});
+  expect(await fixedBarReport(page)).toEqual([]);
   await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
   await page.getByRole("button",{name:"Use this design",exact:true}).click();
   const section=page.locator(".stationery-delivery");
@@ -169,7 +174,7 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByRole("button", { name: "Preview as recipient", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
-  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("For every wonderful tomorrow.");
 });
@@ -228,7 +233,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await editor.getByRole("button", { name: "Preview as recipient" }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
   await expect(viewer.locator(".card-envelope-stage")).toHaveAttribute("data-liner", "gingham");
-  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
   await expect(viewer.getByRole("article", { name: "Front" })).toContainText("Another year older.");
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("the candles need their own cake");

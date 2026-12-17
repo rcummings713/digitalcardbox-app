@@ -261,3 +261,10 @@ Lettering templates use editable cover blocks and brief-specific accents.
 Foil stops aim for 4.5:1 contrast across paper colors and use solid ink when
 the gradient cannot meet that threshold. Reduced motion uses a solid finish
 and forced colors follow the browser's text color.
+
+## Round 21 preview and card gallery
+
+Editable and rendered card layers use the same fitting rule and preserve the
+stored text and block geometry. Guests set their signature in the editor.
+Preview opens by tapping the envelope, with Close in the top toolbar. The card
+gallery uses Occasion, For, Tone and browser-local Favorites.

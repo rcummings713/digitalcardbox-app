@@ -611,6 +611,28 @@ export class ReviewApplication {
       return { ok: true };
     });
   }
+  moderateCards(session, eventId, ids, action) {
+    const host = this.requireHost(session);
+    this.ownedEvent(session, eventId);
+    if (!Array.isArray(ids) || !ids.length || ids.length > 300 ||
+        ids.some(id => typeof id !== "string" || !id || id.length > 100) ||
+        !["hide", "restore", "favorite", "thank"].includes(action))
+      fail(422, "Choose up to 300 cards and a valid action.");
+    const unique = [...new Set(ids)];
+    return this.repo.transaction(() => {
+      for (const id of unique) {
+        if (this.repo.ownedCard(host.id, id)?.event_id !== eventId)
+          fail(404, "Card not found.");
+      }
+      for (const id of unique) {
+        if (keepsakeActions.includes(action)) this.repo.updateKeepsakeCard(id, action);
+        else this.repo.moderateCard(id, action);
+      }
+      if (action === "hide" || action === "restore")
+        this.repo.audit(host.id, `${unique.length} cards ${action === "hide" ? "hidden from book" : "restored"}.`, eventId);
+      return { count: unique.length };
+    });
+  }
   book(session, id) {
     const row = this.ownedEvent(session, id);
     if (!this.repo.flags().books) fail(409, "Event books are paused.");

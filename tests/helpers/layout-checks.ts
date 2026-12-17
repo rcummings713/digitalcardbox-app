@@ -167,3 +167,29 @@ export function spacingReport(page: Page, scope: string) {
     };
   });
 }
+
+export function controlRowReport(page: Page, scope: string) {
+  return page.locator(scope).evaluate(row => {
+    const controls = [...row.querySelectorAll("input, select, button, a.primary, a.secondary")]
+      .map(control => control.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0);
+    return controls.flatMap((a, index) => controls.slice(index + 1).flatMap(b => {
+      if (Math.min(a.bottom, b.bottom) <= Math.max(a.top, b.top) || a.right > b.left) return [];
+      return Math.abs(a.top - b.top) <= 1 && Math.abs(a.height - b.height) <= 1 && b.left - a.right >= 8
+        ? [] : [`${Math.round(a.height)}px and ${Math.round(b.height)}px controls do not align`];
+    }));
+  });
+}
+
+export async function fixedBarReport(page: Page) {
+  return page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    const bars = [...document.querySelectorAll(".audit-workspace-tabs, .audit-bottom-action")]
+      .filter(bar => getComputedStyle(bar).position === "fixed");
+    return [...document.querySelectorAll("footer a, main input, main select, main button")].filter(control => {
+      const box = control.getBoundingClientRect();
+      if (!box.width || box.y < 0 || box.bottom > innerHeight || bars.some(bar => bar.contains(control))) return false;
+      const other = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return other && bars.some(bar => bar.contains(other));
+    }).map(control => control.getAttribute("aria-label") || control.textContent?.trim() || control.tagName);
+  });
+}

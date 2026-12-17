@@ -425,7 +425,7 @@ test("blank cards use plain paper behind the title and illustrated covers retain
     await expect(canvas.locator(".design-text-layer").first()).toHaveCSS("background-image", "none");
     await editor.getByRole("button", { name: "Preview as recipient" }).click();
     const preview = page.getByRole("dialog", { name: "Preview as recipient" });
-    await preview.getByRole("button", { name: "Skip opening" }).click();
+    await preview.getByRole("button", { name: /Tap to open/ }).click();
     await expect(preview.locator('[data-card-face="front"]')).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await page.goto("/cards?template=botanical");
     await expect(canvas.locator(".design-text-layer").first()).toHaveCSS("background-image", /radial-gradient/);

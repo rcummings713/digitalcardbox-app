@@ -60,6 +60,7 @@ interface Actions {
     id: string,
     action: "hide" | "restore" | "remove" | KeepsakeAction,
   ) => Promise<boolean>;
+  moderateCards: (eventId: string, ids: string[], action: "hide" | "restore" | "favorite" | "thank") => Promise<boolean>;
   saveProfile: (profile: Partial<Store["profile"]>) => Promise<boolean>;
   setFlag: (key: Feature, enabled: boolean) => Promise<boolean>;
   loadInvitation: (token: string) => Promise<InvitationResponse>;
@@ -440,6 +441,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           },
           csrf.current,
         );
+        await refresh();
+        return true;
+      }));
+    },
+    async moderateCards(eventId, ids, action) {
+      if (dataMode === "review") {
+        const selected = new Set(ids);
+        setData(current => ({
+          ...current,
+          entries: current.entries.map(entry => entry.eventId !== eventId || !selected.has(entry.id) ? entry : {
+            ...entry,
+            ...(action === "hide" || action === "restore" ? { hidden: action === "hide" } : {}),
+            ...(action === "favorite" ? { favorite: true } : {}),
+            ...(action === "thank" ? { thanked: true } : {}),
+          }),
+        }));
+        return true;
+      }
+      return !!(await perform(async () => {
+        await request(`/api/host/events/${eventId}/cards`, {
+          method: "PATCH",
+          body: JSON.stringify({ ids, action }),
+        }, csrf.current);
         await refresh();
         return true;
       }));

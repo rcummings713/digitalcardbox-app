@@ -1,5 +1,5 @@
 import { FoldedCard3D } from "./FoldedCard3D";
-import { groupChapters, KeepsakeBox, KeepsakeSlideshow } from "./KeepsakeViews";
+import { groupChapters, KeepsakeBox } from "./KeepsakeViews";
 import { PurchasePanel } from "./Billing";
 import { cardArchive } from "../modules/media/archive";
 import { GifCredit } from "./GifCredit";
@@ -11,12 +11,10 @@ import { Botanical, Card, Empty, Heading, download } from "./shared";
 import { useStore } from "./state";
 
 export function EventBook({ event }: { event: Occasion }) {
-  const { data, actions, notify, busy, configuration } = useStore();
+  const { data, notify, configuration } = useStore();
   const layout = event.bookLayout || "editorial";
   const [spread, setSpread] = useState(0);
-  const [reading, setReading] = useState(false);
   const [box, setBox] = useState(false);
-  const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const chapters = groupChapters(bookEntries(data, event.id), event);
@@ -41,84 +39,22 @@ export function EventBook({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        title="Event book"
+        title="Keepsake"
       >
-        <p className="audit-desktop">A keepsake from the cards your guests send.</p>
+        <p className="audit-desktop">Your guests’ cards, gathered into one story to keep.</p>
       </Heading>
       <div className="keepsake-controls">
         <button type="button" className="secondary" aria-pressed={box} onClick={() => setBox(!box)}>
           {box ? "Return to book" : "Open the box"}
         </button>
-        <KeepsakeSlideshow event={event} entries={entries} />
       </div>
       {box ? <KeepsakeBox event={event} entries={privateEntries} /> : <>
-      <div className="book-toolbar">
-        <fieldset className="book-style-choices">
-          <legend>Book layout</legend>
-          <div className="book-style-options">
-            {(
-              [
-                {
-                  value: "editorial",
-                  name: "The Editorial",
-                  description:
-                    "An elegant album with airy typography and curated photo spreads.",
-                },
-                {
-                  value: "collage",
-                  name: "The Collage",
-                  description:
-                    "A rich scrapbook with layered cards, notes and photographs.",
-                },
-              ] as const
-            ).map((style) => (
-              <button
-                key={style.value}
-                className="book-style-option"
-                aria-label={style.name}
-                aria-describedby={`book-style-${style.value}`}
-                aria-pressed={layout === style.value}
-                disabled={busy}
-                onClick={() =>
-                  actions.updateEvent(event.id, { bookLayout: style.value })
-                }
-              >
-                <strong>{style.name}</strong>
-                <span className="audit-desktop" id={`book-style-${style.value}`}>
-                  {style.description}
-                </span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <button
-          className="secondary"
-          onClick={() => setReading(!reading)}
-          aria-expanded={reading}
-        >
-          {reading ? "Return to book" : "Read as text"}
-        </button>
-      </div>
       {!entries.length ? (
         <Empty title="Your story is still gathering">
           <p>
             Cards appear here as guests send them.
           </p>
         </Empty>
-      ) : reading ? (
-        <div className="panel book-transcript">
-          <h2>{event.title}</h2>
-          <label>Search messages<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
-          {entries.filter(entry => (entry.name + " " + entry.note).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map((entry) => (
-            <article key={entry.id}>
-              <h3>From {entry.name}</h3>
-              <p>{entry.note}</p>
-              {entry.photo && (
-                <img src={entry.photo} alt={"Memory shared by " + entry.name} />
-              )}
-            </article>
-          ))}
-        </div>
       ) : (
         <section
           className={`book-stage book-${layout}`}
@@ -231,11 +167,11 @@ export function EventBook({ event }: { event: Occasion }) {
       {entries.length > 0 && <details className="keepsake-index">
         <summary>Index of names</summary>
         {chapters.map(chapter => <button key={chapter.title} type="button" className="text-link"
-          onClick={() => { setReading(false); setSpread(1 + Math.floor(entries.indexOf(chapter.entries[0]!) / 2)); }}>{chapter.title}</button>)}
+          onClick={() => { setSpread(1 + Math.floor(entries.indexOf(chapter.entries[0]!) / 2)); }}>{chapter.title}</button>)}
         <ol>{[...entries].sort((a, b) => a.name.localeCompare(b.name)).map(entry => {
           const spreadNumber = 1 + Math.floor(entries.indexOf(entry) / 2);
           return <li key={entry.id}><button type="button" className="text-link" onClick={() => {
-            setReading(false); setSpread(spreadNumber);
+            setSpread(spreadNumber);
           }}>{entry.name} · Spread {spreadNumber + 1}</button></li>;
         })}</ol>
       </details>}
