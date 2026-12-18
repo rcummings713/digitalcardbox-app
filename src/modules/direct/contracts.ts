@@ -51,6 +51,7 @@ export interface DirectConfiguration {
   paymentProviders?: {stripe: boolean; paypal: boolean};
   paymentMethods?: BillingConfiguration["methods"];
   premiumPriceMinor: number;
+  paidCollection?: boolean;
   testMode: boolean;
 }
 export interface DirectSession {

@@ -55,6 +55,8 @@ The October MVP handles **gift directions**, not gift money. Cash App, Venmo, Ze
 
 ## Data and operations
 
+Unsent guest composition can be reopened from another tab on the same browser for up to seven days. The event-scoped backup stores the name, note, consent and the basic card layout. It excludes photos, gift details, payment state, receipts and guest session identifiers. Sign-out, submission and a closed card window clear the applicable backup.
+
 [DATA_MODEL.md](DATA_MODEL.md) defines storage/access/deletion. Keep one provider-linked customer identity and event-scoped guests; no guest email or financial credentials required to identify a contribution. Expiring token hashes are separate from accepted content. Server scope and composite FKs prevent cross-event guest/media/route references.
 
 Application-encrypt destinations and recoverable share secrets with external keys. Separate migration/runtime roles and test policies with actual runtime credentials and transaction-scoped actor context. Atomically revalidate event, guest/link revocation, route/version, acknowledgment and switches at handoff; cached reads are insufficient. Handoff issuance is unconfirmed activity, never a settled transaction. Audit/outbox/idempotency contain minimal IDs/revisions, no raw secrets or private text. Retention, object deletion and restoration of deletion tombstones are MVP recovery requirements.
@@ -122,3 +124,33 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 
 9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.
+
+
+## 14 December 2026 account payment management
+
+[ADR 0026](../adr/0026-account-billing-and-profile-menu.md) adds session-owned,
+CSRF-protected, rate-limited Stripe portal access with recent authentication.
+The server fixes the return URL and allowlists the provider address. Explicit
+saved-card reads require fresh authentication and expose only brand/last4/expiry.
+Persist only host/mode/provider references and durable setup retry identity.
+Do not match accounts by email or import anonymous receipts implicitly. No raw
+card credentials, off-session charges or externally verified gift transactions
+are introduced. Preserve unresolved setup reservations beyond the retry window
+for operator reconciliation rather than resetting their idempotency identity.
+
+## Website audit preview checkout
+
+[ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md) requires a
+verified active keepsake entitlement for every page of private export under
+`DCB_PAY_TO_KEEP`, in addition to host ownership, recent authentication, feature
+switches and the event cutoff. Host-only cards remain excluded from the book.
+Guest checkout and external gift handoff are independent.
+
+Guest relationship is optional and may be retained in the same browser’s event draft. Opening, favouriting and thanking are private host actions subject to the existing host ownership and CSRF checks. A paid offline archive must recheck the current purchase entitlement and the existing export eligibility rules, including host hiding and guest consent when applicable. It contains card content and permitted artwork only and must omit contact, gift and payment details.
+
+The December 15 website-audit DEV policy makes new cards eligible for the private keepsake after delivery. Authorization stays scoped to the host, prior exclusions persist, and the host's hide control excludes a card from the same protected book and slideshow. The updated guest notice describes what the hosts may do with the card they receive. Sharing to a public URL is outside this release.
+
+Round 12 DEV composition endpoints require a verified account and a CSRF token
+for writes. The service encrypts draft designs and scopes reads and changes to
+the verified owner. Anonymous browser drafts carry the design only. Signed-in
+designs stay out of the anonymous browser cache. See [ADR 0030](../adr/0030-private-composition-drafts.md).

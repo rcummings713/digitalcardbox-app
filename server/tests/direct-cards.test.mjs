@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { Agent, setup } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
-import { createDesign } from "../../src/modules/design/contracts.ts";
+import { cardDesignWithNote, createDesign } from "../../src/modules/design/contracts.ts";
 import { DirectService } from "../direct-service.mjs";
 import { SmsProvider, smsOptions } from "../sms-provider.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
@@ -33,7 +33,7 @@ const payload = (extra = {}) => ({
   requestKey: crypto.randomUUID(),
   sender: { name: "Alex Sender", email: "alex@example.test" },
   recipient: { name: "Sam Recipient", phone: "+12025550122" },
-  design: createDesign("card", "Birthday", "studio-cherry-v1"),
+  design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
   gift: null,
   privacyConsent: true,
   personalDelivery: true,
@@ -418,7 +418,7 @@ test("premium direct checkout verifies $4.99, captures a guest customer, waits f
     });
   await verified(f.host);
   const d = {
-      ...createDesign("card", "Wedding", "studio-rosewater-v1"),
+      ...cardDesignWithNote(createDesign("card", "Wedding", "studio-rosewater-v1"), "A few personal words from the test sender."),
       premiumEdition: "gilded",
     },
     c = await create(f.host, payload({ design: d }));
@@ -618,7 +618,7 @@ test("operator lookup/refunds require role, CSRF and fresh authentication and re
     f.host,
     payload({
       design: {
-        ...createDesign("card", "Birthday", "studio-cherry-v1"),
+        ...cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
         premiumEdition: "celebration",
       },
     }),
@@ -714,7 +714,7 @@ test("mismatched provider amounts fail closed and refund-before-paid or dispute 
     f.host,
     payload({
       design: {
-        ...createDesign("card", "Wedding", "studio-rosewater-v1"),
+        ...cardDesignWithNote(createDesign("card", "Wedding", "studio-rosewater-v1"), "A few personal words from the test sender."),
         premiumEdition: "gilded",
       },
     }),
@@ -783,7 +783,7 @@ test("creator-owned AI art is claimed to one direct card and survives studio ses
     bytes,
     f.repo.now(),
   );
-  const d = { ...createDesign("card", "Birthday", "studio-cherry-v1"), artId };
+  const d = { ...cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."), artId };
   const c = await create(f.host, payload({ design: d }));
   await verified(f.other, "+12025550131");
   const otherCsrf = f.other.csrf;
@@ -985,7 +985,7 @@ test("a paid card remains recorded while SMS is paused and an authorized resume 
     });
   await verified(f.host);
   const d = {
-    ...createDesign("card", "Birthday", "studio-cherry-v1"),
+    ...cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
     premiumEdition: "gilded",
   };
   const c = await create(f.host, payload({ design: d }));

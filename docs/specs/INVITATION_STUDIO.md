@@ -177,3 +177,13 @@ designs join the Studio collection (45 current designs). New arrivals filters
 them; earlier designs remain available. Photo, newspaper and split-panel text
 regions, editable monograms/milestones and GIF placement use the existing native
 document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provenance.
+
+## Blank editor follow-up
+
+[ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md) adds custom
+background and per-layer text colors, text presets and four image layers to the
+blank-design workflow. An image may come from the site library or from one
+privately uploaded picture. Image placement, sizing, fit, order and alt text
+are editable. To reuse a Canva design, download a single PNG or JPG page and
+choose **Images → Import from Canva**. Use native text layers for words you
+want to edit here. Creator uploads require the isolated DEV preview flag.

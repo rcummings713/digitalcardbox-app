@@ -1,5 +1,13 @@
 # PROD payment-provider preparation and release
 
+## Round 22 production candidate
+
+The candidate uses an active, one-time $2.99 USD Stripe price for guest and
+Personal Cards. Install its live Price ID as `STRIPE_PRICE_CARD_299` on the
+production Worker and use the separate sandbox Price ID in TEST. Preserve the
+$4.99 price and historical order references for prior purchases and refunds.
+The new price needs a completed checkout and refund exercise before cutover.
+
 **Deployment policy — 12 December 2026:** at the owner's explicit request,
 checked `master` builds now deploy to PROD automatically, with no required
 reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older

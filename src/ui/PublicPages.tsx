@@ -1,78 +1,43 @@
 import { designContinuation } from "../modules/design/contracts";
-import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Card, Heading, InstagramLink, Link, Notice, go, copy } from "./shared";
+import { Card, Heading, Link, Notice, go, copy, QR } from "./shared";
 import { ConnectedStart } from "./AuthPages";
-import { occasionChoices } from "../modules/events/occasions";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
+import { AuditHome, CardExamples, GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
 import { TermsOfService } from "./TermsOfService";
 
-export function Home() {
-  const [occasion, setOccasion] = useState("");
+export const Home = AuditHome;
+
+export function TableQr() {
+  const { account, data } = useStore();
   return (
-    <section
-      className="discovery-home"
-      aria-label="Digital cards and lasting memories"
-    >
-      <div className="discovery-intro">
-        <p className="eyebrow">Digital cards. Lasting memories.</p>
-        <h1>Smart Event Planning. Seamless Gifting.</h1>
-        <p>
-          Ditch the physical card box for a unified platform that connects
-          invitations, custom QR codes, and secure payments.
-        </p>
+    <section className="table-guide">
+      <div>
+        <h1>Table QR signs</h1>
+        <p>Give guests a sign they can scan to write a card.</p>
+        <details className="audit-included">
+          <summary>How to print your sign</summary>
+          <ol>
+            <li>Publish your card box.</li>
+            <li>Open <strong>Invite &amp; share</strong> and choose Print a table sign.</li>
+            <li>Pick a size and print it at actual size.</li>
+          </ol>
+        </details>
+        {account && data.events.length > 0 ? (
+          <details className="qr-events">
+            <summary>Choose your card box</summary>
+            {data.events.map(event => <Link key={event.id} to={`/workspace/events/${event.id}/share`}>{event.title}</Link>)}
+          </details>
+        ) : <Link className="secondary" to="/workspace">Open my card boxes</Link>}
+        <Link className="primary" to="/start">Create a card box</Link>
       </div>
-      <div className="discovery-card">
-        <CardCarousel />
-        <p className="card-preview-caption">
-          A little look at what your host receives.
-        </p>
-      </div>
-      <div className="discovery-create">
-        <label className="eyebrow" htmlFor="home-occasion">
-          Every occasion
-        </label>
-        <div className="home-occasion-picker">
-          <select
-            id="home-occasion"
-            aria-label="Every occasion"
-            value={occasion}
-            onChange={(e) => setOccasion(e.target.value)}
-          >
-            <option value="">Every occasion</option>
-            {occasionChoices.map(([value, label]) => (
-              <option value={value} key={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <Link
-            className="primary"
-            to={
-              "/invitations?occasion=" +
-              encodeURIComponent(occasion || "Wedding")
-            }
-          >
-            Explore invitations ↗
-          </Link>
-        </div>
-        <Link
-          className="text-link"
-          to={"/start?occasion=" + encodeURIComponent(occasion || "Wedding")}
-        >
-          Create a card box
-        </Link>
-      </div>
-      <div className="discovery-value">
-        <HomeComparison />
-      </div>
+      <article className="table-sign table-sign-botanical"><p>June 12, 2027</p><h2>Maya &amp; Alex</h2><QR url={location.origin + "/sample-card-box"} label="QR code for the sample card box" /><p>Scan to open the sample</p></article>
     </section>
   );
 }
-
 export function Start() {
   const { notify, mode } = useStore();
   const [manual, setManual] = useState(false);
@@ -168,7 +133,7 @@ export function Start() {
             }
             className="primary full"
           >
-            Continue without signing in ↗
+            Start without an account
           </Link>
           <p className="small">
             Design workspace · No account needed. Changes stay in this browser.
@@ -186,141 +151,79 @@ export function Start() {
   );
 }
 export function Informational({ page }: { page: string }) {
-  const { mode } = useStore();
+  const [examplesOpen, setExamplesOpen] = useState(false);
+  const [audience, setAudience] = useState("Host");
+  const { mode, configuration } = useStore();
 
   if (page === "terms") return <TermsOfService />;
 
   if (page === "pricing")
     return (
-      <>
-        <Heading
-          eyebrow="Simple, thoughtful choices"
-          title="The words are always enough."
-        >
-          <p>
-            Every guest can leave a note. A gift and a polished event book are
-            separate, optional choices.
-          </p>
+      <div className="audit-reading audit-pricing">
+        <Heading title="Pricing">
+          <p className="audit-desktop">Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
         </Heading>
-        <div className="pricing-grid">
-          <section className="panel">
-            <p className="eyebrow">Your card box</p>
-            <h2>Keep the kind words.</h2>
-            <div className="price">Free</div>
-            <p>
-              Guest cards, a private CardVault and basic export. No contribution
-              cap and no gift required. Optional Signature finish: $4.99 after
-              sending.
-            </p>
-            <Link className="primary" to="/send">
-              Send a card & gift
-            </Link>
-            <Link className="secondary" to="/start">
-              Create your card box
-            </Link>
-          </section>
-          <section className="panel price-feature">
-            <p className="eyebrow">The digital keepsake book</p>
-            <h2>Make it a keepsake.</h2>
-            <p>
-              Final pricing follows the number of included entries when
-              contributions close.
-            </p>
-            <dl className="price-tiers">
-              <div>
-                <dt>0–99 entries</dt>
-                <dd>$15</dd>
-              </div>
-              <div>
-                <dt>100–299 entries</dt>
-                <dd>$30</dd>
-              </div>
-              <div>
-                <dt>300+ entries</dt>
-                <dd>$79</dd>
-              </div>
-            </dl>
-            <details className="entry-count-details">
-              <summary>About entries &amp; checkout</summary>
-              <p className="small">
-                One card with its photo counts as one entry. GIFs and cash gifts
-                do not add entries. Final checkout opens after cards close. This
-                environment uses Stripe test mode; no real money is charged.
-              </p>
-            </details>
-          </section>
-        </div>
-      </>
+        <PriceRows />
+        <details className="audit-included">
+          <summary>Keepsake tiers</summary>
+          <p>Share a private link or print a QR sign. Read guests’ cards in your private Card Vault.</p>
+          <p>Digital keepsake books cost $15 for 0–99 cards, $30 for 100–299, or $79 for 300 or more.</p>
+        </details>
+        <div className="audit-desktop"><GiftFaq /></div>
+        <details className="audit-phone audit-included"><summary>Pricing questions</summary><GiftFaq /></details>
+        <div className="audit-bottom-action"><Link className="primary" to="/start">Create a card box</Link></div>
+      </div>
     );
   if (page === "how-it-works")
     return (
       <>
-        <Heading
-          eyebrow="A thoughtful little process"
-          title="From a shared link to a lasting memory."
-        />
-        <div className="steps-grid">
-          {[
-            [
-              "Set up your digital card box",
-              "Choose your occasion, customize your welcome page, and design an elegant digital box that perfectly matches the aesthetic of your event.",
-            ],
-            [
-              "Send your invites",
-              "Skip the physical invitations. Share a secure link or custom QR code directly with your guest list. Your celebration remains private, accessible only to the people you invite.",
-            ],
-            [
-              "Collect cards & gifts",
-              "Gather digital notes, photos, and frictionless monetary gifts all in one secure portal. Guests can easily compose meaningful cards without the last-minute ATM run.",
-            ],
-            [
-              "Preserve your memories",
-              "Access your lifetime CardVault, curate a beautifully bound physical event book, and relive your favorite milestone moments whenever you want. Enjoy storage that protects your sentimental notes and financial registries forever.",
-            ],
-          ].map(([title, description], i) => (
-            <section className="panel" key={title}>
-              <span className="tile-number">0{i + 1}</span>
-              <h2>{title}</h2>
-              <p>{description}</p>
-            </section>
-          ))}
+        <Heading title="How TheDigitalCardBox works" />
+        <div className="audit-phone">
+          <div className="audit-filters" role="group" aria-label="How you’re using TheDigitalCardBox">
+            {["Host", "Guest", "Personal card"].map(item => (
+              <button key={item} type="button" aria-pressed={audience === item} onClick={() => setAudience(item)}>{item}</button>
+            ))}
+          </div>
+          <ol className="audit-steps">
+            {(audience === "Host"
+              ? ["Create your card box", "Share the private link or QR", "Read cards in your Card Vault"]
+              : audience === "Guest"
+                ? ["Open your host’s link", "Write a card for $2.99", "Pay and send"]
+                : ["Pick a design", "Write your card", "Send it by text for $2.99"]).map(step => <li key={step}>{step}</li>)}
+          </ol>
+          <div className="audit-bottom-action"><Link className="primary"
+            to={audience === "Host" ? "/start" : audience === "Guest" ? "/sample-card-box" : "/send"}>
+            {audience === "Host" ? "Create your card box" : audience === "Guest" ? "See a sample card box" : "Send a personal card"}
+          </Link></div>
         </div>
-        <p className="how-it-works-availability small">
-          DEV availability: invitations share by private link or QR. Gifts open
-          the host’s external payment service; this site never moves money.
-          Private photo uploads, physical book fulfillment and permanent
-          account-backed storage are planned services. Anonymous review access
-          lasts seven days.
-        </p>
-        <div className="center-section">
-          <Link to="/invitations" className="primary">
-            Let’s begin
-          </Link>
+        <div className="steps-grid audit-desktop">
+          <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your Card Vault.</p><Link to="/start">Create a card box</Link></section>
+          <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
+          <section className="panel"><h2>Send to one person</h2><p>Design a Personal Card and send a private card link by text for $2.99.</p><Link to="/send">Send a personal card</Link></section>
         </div>
+        <section className="keepsake-examples">
+          <button type="button" className="secondary" aria-expanded={examplesOpen}
+            onClick={() => setExamplesOpen(!examplesOpen)}>Explore card examples</button>
+          {examplesOpen && <><CardExamples /><HomeComparison /></>}
+        </section>
       </>
     );
   if (page === "about")
     return (
       <>
-        <Heading eyebrow="Our story" title="About TheDigitalCardBox" />
+        <Heading title="About TheDigitalCardBox" />
         <article className="about-story">
-          <p className="about-verbatim">
-            The Digital Card box is a comprehensive digital event solutions
-            platform that modernizes social celebrations by seamlessly
-            integrating digital invitations, sentimental e-cards, and
-            frictionless cash gifting into a unified web and mobile ecosystem.
-            The platform empowers event hosts to design elegant e-invites and
-            deploy venue-specific, custom QR codes that replace physical
-            envelope boxes at weddings, baby showers, and milestone parties.
-            Simultaneously, it provides guests with a secure, all-in-one portal
-            to compose meaningful, permanently archived digital notes and
-            directly execute secure monetary gifts. By bridging the emotional
-            value of traditional greeting cards with the convenience of instant
-            mobile payments, the company eliminates the logistical friction of
-            ATMs, physical card shopping, and venue storage, offering a
-            sustainable, highly secure, and digitally preserved gifting
-            experience for the modern era.
+          <p className="audit-phone">Guests scan a sign or open an invitation to leave a card. Hosts read their messages in a private Card Vault.</p>
+          <p className="audit-desktop">
+            TheDigitalCardBox brings the tradition of a card box to your phone.
+            At a wedding, shower or graduation, guests can scan a table sign or
+            open an invitation to leave a personal card. Hosts can return to
+            those messages in their private Card Vault after the event.
           </p>
+          <h2 className="audit-desktop">Why we built it</h2>
+          <p><span className="audit-desktop">We built it so friends and family can send cards from the celebration or from afar, and hosts can find those memories in one place.</span></p>
+          <p className="audit-desktop">Guests can add a note about an optional gift. Any transfer takes place in the chosen payment service.</p>
+          <Link to="/sample-card-box">See what guests and hosts see</Link>
         </article>
       </>
     );
@@ -330,12 +233,22 @@ export function Informational({ page }: { page: string }) {
       "Your words deserve care.",
       [
         mode === "server"
-          ? "Test events and accepted cards are saved on this development server. Host and guest access use separate session cookies. Use consenting test participants; product checkout uses Stripe’s sandbox without real charges. Guest gifts use separate external services."
+          ? "We use separate session cookies for hosts and guests. We store card box details and sent cards to provide the service. A checkout provider handles card purchases. Gift transfers take place in the selected payment service."
           : "This design workspace stores fictional records and the changes you make in your browser’s local storage. It does not create an account, upload a photo, send a note to a server, or connect a payment service. Use fictional information while reviewing it.",
         mode === "server"
-          ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Guest card drafts stay in this tab, and premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain in the development database; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion while production retention and erasure procedures are being completed. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
+          ? [
+              "Anonymous studio designs in your draft gallery are saved in this browser. You can remove them from the gallery or clear your browser storage.",
+              configuration.compositionDrafts
+                ? "Signed-in studio drafts are saved privately to your account. You can reopen them on another device or remove them from your draft gallery."
+                : "Signed-in studio drafts stay in this tab until sign-out.",
+              "Event designs are saved to the owned card box. The guest form backup can keep unsent names, messages and basic design choices for up to seven days and excludes checkout details and photo files. Premium card drafts are saved privately before Send.",
+              configuration.studioUploads
+                ? "Uploaded photos are kept in private storage. Unclaimed uploads are removed after the studio session expires. Saved photos follow the access rules of the card or invitation they belong to."
+                : "Private photo uploads are currently unavailable.",
+              "Host removal hides a card without immediately erasing its stored text or artwork. Contact support to ask about deletion of server records. Downloads remain on the device where you save them.",
+            ].join(" ")
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
-        "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio; DEV outbox messages remain on the test server. These records persist until an authorized retention or deletion procedure removes them.",
+        "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",
       ],
     ],
@@ -358,7 +271,7 @@ export function Informational({ page }: { page: string }) {
           <p key={p}>{p}</p>
         ))}
         <p>
-          <Link to="/contact">Get in touch ↗</Link>
+          <Link to="/contact" className="legal-contact-link">Get in touch ↗</Link>
         </p>
       </article>
     </>
@@ -441,7 +354,7 @@ export function Contact() {
               Leave out passwords, payment details and private guest
               information.
             </p>
-            <button className="primary">Prepare email draft</button>
+            <button className="primary">Review email draft</button>
           </form>
           {draft && (
             <div className="draft-preview">
@@ -479,19 +392,18 @@ export function Contact() {
               Support
               <br />
               <a href="mailto:support@digitalcardbox.com">
-                support@digitalcardbox.com
+                support@<wbr />digitalcardbox.com
               </a>
             </p>
             <p>
               General information
               <br />
               <a href="mailto:info@digitalcardbox.com">
-                info@digitalcardbox.com
+                info@<wbr />digitalcardbox.com
               </a>
             </p>
           </div>
-          <InstagramLink />
-          <details>
+          <details data-accordion>
             <summary>Looking for an event or a gift?</summary>
             <p>
               Use the private link or QR from your host. For a gift question,

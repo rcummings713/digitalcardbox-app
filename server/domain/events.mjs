@@ -1,6 +1,9 @@
+import { relationships } from "../../src/modules/cards/keepsake.ts";
 import { eventTypes } from "../../src/modules/events/occasions.ts";
 import { validateDesign } from "../../src/modules/design/contracts.ts";
 import { templates, gifStore } from "../../src/modules/media/catalog.ts";
+import { textPanel } from "../../src/modules/design/folded-card.ts";
+import { cardBlockLimit, textLimits } from "../../src/modules/limits.ts";
 export class Problem extends Error {
   constructor(status, message, code = "request_rejected") {
     super(message);
@@ -38,6 +41,17 @@ export function text(value, name, max, required = true) {
       `Check ${name}; use ${required ? "1–" : "up to "}${max} characters.`,
     );
   return result;
+}
+export function checkTextLimit(value, name, max, previous) {
+  if (typeof value === "string" && value !== previous && value.length > max)
+    fail(400, `Use up to ${max} characters for ${name}.`, "text_limit");
+}
+export function checkCardText(design, previous) {
+  if (design.kind !== "card") return;
+  checkTextLimit(design.envelope?.to, "the envelope recipient", textLimits.recipient, previous?.envelope?.to);
+  const previousText = new Map(previous?.blocks.map(block => [block.id, block.text]));
+  for (const block of design.blocks)
+    checkTextLimit(block.text, block.label, cardBlockLimit(block.id, textPanel(block) === "front"), previousText.get(block.id));
 }
 export function dayInZone(now, timezone) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -92,6 +106,10 @@ const eventFields = [
 export function validateEvent(input, current, now) {
   keys(input, eventFields);
   const value = { ...current, ...input };
+  checkTextLimit(value.title, "the card box title", textLimits.eventTitle, current?.title);
+  checkTextLimit(value.hosts, "the host name", textLimits.hostNames, current?.hosts);
+  checkTextLimit(value.location, "the location", textLimits.eventLocation, current?.location);
+  checkTextLimit(value.welcome, "the welcome note", textLimits.welcomeNote, current?.welcome);
   const result = {
     title: text(value.title, "card box title", 100),
     hosts: text(value.hosts, "host name", 100),
@@ -160,7 +178,7 @@ export function validateEvent(input, current, now) {
   }
   return result;
 }
-export function validateCard(input, flags) {
+export function validateCard(input, flags, includeNewCards = false, previous) {
   keys(input, [
     "requestKey",
     "name",
@@ -168,9 +186,12 @@ export function validateCard(input, flags) {
     "style",
     "gif",
     "consent",
+    "relationship",
     "artId",
     "design",
   ]);
+  checkTextLimit(input.name, "your name", textLimits.sender, previous?.name);
+  checkTextLimit(input.note, "the message", textLimits.message, previous?.note);
   const card = {
     requestKey: text(input.requestKey, "submission reference", 80),
     name: text(input.name, "name", 80),
@@ -178,15 +199,19 @@ export function validateCard(input, flags) {
     style: input.style,
     artId: input.artId ?? null,
     gif: input.gif || null,
-    consent: input.consent,
+    consent: includeNewCards || input.consent,
+    relationship: input.relationship ?? null,
     design: null,
   };
+  if (card.relationship !== null && !relationships.includes(card.relationship))
+    fail(422, "Choose a listed relationship or leave it blank.");
   if (input.design != null) {
     try {
       card.design = validateDesign(input.design, "card");
     } catch {
       fail(422, "Choose a valid card layout.");
     }
+    checkCardText(card.design, previous?.design_json ? JSON.parse(previous.design_json) : undefined);
     if (card.design.blocks.find((b) => b.id === "message")?.text !== card.note)
       fail(422, "Keep the message in your layout and note together.");
     if (card.design.gif !== (card.gif || undefined))

@@ -1,6 +1,15 @@
 import type { DesignBlock, DesignKind } from "./contracts.ts";
 import type { StudioComposition } from "../media/studio-collection.ts";
 
+export const studioCardHeadingPositions: Record<string, Pick<DesignBlock, "x" | "y" | "width" | "height">> = {
+  "studio-porcelain-v1": { x: 15, y: 64, width: 70, height: 19 },
+  "studio-pearl-v1": { x: 20, y: 58, width: 58, height: 19 },
+  "studio-black-tie-v1": { x: 16, y: 60, width: 68, height: 19 },
+  "studio-ribbon-v1": { x: 14, y: 36, width: 72, height: 21 },
+  "studio-citrus-v1": { x: 18, y: 41, width: 64, height: 20 },
+  "studio-rosewater-v1": { x: 19, y: 52, width: 62, height: 21 },
+};
+
 /** Editable typography, kept separate from all decorative artwork. */
 export function studioTextBlocks(
   kind: DesignKind,
@@ -39,6 +48,8 @@ export function studioTextBlocks(
   const typography = (blocks: DesignBlock[]) =>
     blocks.map((b) => {
       if (b.id !== (kind === "card" ? "heading" : "title")) return b;
+      if (kind === "card" && key === "confetti-editorial")
+        return { ...b, x: 11, y: 22, width: 70, height: 27, size: 40, font: "sans" as const, bold: true };
       if (["linen", "graduate", "confetti", "sunshine", "disco"].includes(key))
         return {
           ...b,
@@ -168,26 +179,21 @@ export function studioTextBlocks(
     return typography(composed);
   };
   if (kind === "card") {
-    const title = remembrance
-      ? "Forever\nin our hearts."
+    const [title, message] = remembrance
+      ? ["With deepest sympathy.", "Holding you close in this hard time."]
       : baby
-        ? "Small wonder.\nEndless love."
+        ? ["Welcome, little one.", "A whole world of love is waiting for you. We can’t wait to meet you."]
         : wedding
-          ? "With love,\nalways."
+          ? ["With love, always.", "Here’s to the quiet mornings, the great adventures, and a lifetime of choosing each other."]
           : graduation
-            ? "Dream big.\nShine bright."
+            ? ["Here’s to what’s next.", "You worked for this. Take your curiosity and courage everywhere you go."]
             : birthday
-              ? "Make a wish.\nMake it yours."
-              : "A moment.\nA memory.";
-    const message = remembrance
-      ? "May the stories we share keep their light close. Thinking of you with love."
-      : baby
-        ? "A whole world of love is waiting for you. Here’s to the sweetest new beginning."
-        : wedding
-          ? "Here’s to the quiet mornings, the great adventures, and a lifetime of choosing each other."
-          : graduation
-            ? "So proud of who you are and excited for where you’re going. The best is still ahead."
-            : "Wishing you laughter, a little adventure, and all the people who make life beautiful.";
+              ? ["Make a wish.", "Wishing you laughter, a little adventure, and all the people who make life beautiful."]
+              : occasion === "Thanks"
+                ? ["Thank you, truly.", "What you did meant more than you know."]
+                : occasion === "Celebration"
+                  ? ["Cheers to you.", "This moment is yours. Enjoy every second of it."]
+                  : ["Thinking of you.", "Just a note to say you’re on my mind, and I’m glad you’re in my life."];
     return compose([
       layer(
         "heading",
@@ -242,7 +248,9 @@ export function studioTextBlocks(
   const title = remembrance
     ? "A life\nwell lived"
     : wedding
-      ? "Olivia\n& James"
+      ? ["Maya\n& Alex", "Olivia\n& James", "Jordan\n& Avery", "Sam\n& Riley", "Emma\n& Noah", "Amara\n& Leo"][
+          [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 6
+        ]!
       : baby
         ? "A little\nwonder"
         : occasion === "Sweet 16"

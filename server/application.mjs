@@ -1,3 +1,5 @@
+import { keepsakeActions } from "../src/modules/cards/keepsake.ts";
+import { textLimits } from "../src/modules/limits.ts";
 import { paymentServices } from "../src/modules/gifts/public.ts";
 import { storedCardDesign } from "../src/modules/design/contracts.ts";
 import {
@@ -9,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { consume } from "./media-service.mjs";
 import { hash, secret, publicHost } from "./domain/identity.mjs";
 import {
+  checkTextLimit,
   fail,
   keys,
   text,
@@ -23,11 +26,15 @@ export class ReviewApplication {
     repository,
     identity,
     {
+      paidCards = false,
+      includeNewCards = false,
       claimArtwork = (design) => {
         if (design?.artId) fail(422, "Choose artwork from the design studio.");
       },
     } = {},
   ) {
+    this.paidCards = paidCards;
+    this.includeNewCards = includeNewCards;
     this.claimArtwork = claimArtwork;
     this.repo = repository;
     this.identity = identity;
@@ -113,7 +120,7 @@ export class ReviewApplication {
     if (!Number.isFinite(authenticated) || age < 0 || age >= 15 * 60000)
       fail(
         401,
-        "Confirm your password before publishing, changing gift destinations or exporting private cards.",
+        "Confirm your account before continuing with this sensitive action.",
         "reauthentication_required",
       );
     return session.host;
@@ -159,46 +166,47 @@ export class ReviewApplication {
     });
   }
   updateEvent(session, id, input, expected, studioToken) {
-    return this.repo.transaction(() => {
-      const row = this.ownedEvent(session, id);
-      this.revision(row, expected);
-      const current = {
-        ...row,
-        bookLayout: row.book_layout,
-        invitation: row.invitation_json
-          ? JSON.parse(row.invitation_json)
-          : null,
-        saveTheDate: row.save_the_date_json
-          ? JSON.parse(row.save_the_date_json)
-          : null,
-      };
-      const value = validateEvent(input, current, this.repo.clock());
-      if (value.status === "published" && row.status !== "published")
-        this.requireRecentAuthentication(session);
-      if (
-        value.invitation?.gif &&
-        value.invitation.gif !== current.invitation?.gif &&
-        !this.repo.flags().gifs
-      )
-        fail(
-          409,
-          "GIF selection is paused. Remove the animation before saving.",
-        );
-      if (
-        value.saveTheDate?.gif &&
-        value.saveTheDate.gif !== current.saveTheDate?.gif &&
-        !this.repo.flags().gifs
-      )
-        fail(
-          409,
-          "GIF selection is paused. Remove the animation before saving.",
-        );
-      this.claimArtwork(value.invitation, { eventId: id }, studioToken);
-      this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);
-      this.repo.updateEvent(id, value);
-      this.repo.audit(session.host.id, "Card box settings updated.", id);
-      return this.repo.event(this.repo.ownedEvent(session.host.id, id));
-    });
+    return this.repo.transaction(() => this.updateEventInTransaction(session, id, input, expected, studioToken));
+  }
+  updateEventInTransaction(session, id, input, expected, studioToken) {
+    const row = this.ownedEvent(session, id);
+    this.revision(row, expected);
+    const current = {
+      ...row,
+      bookLayout: row.book_layout,
+      invitation: row.invitation_json
+        ? JSON.parse(row.invitation_json)
+        : null,
+      saveTheDate: row.save_the_date_json
+        ? JSON.parse(row.save_the_date_json)
+        : null,
+    };
+    const value = validateEvent(input, current, this.repo.clock());
+    if (value.status === "published" && row.status !== "published")
+      this.requireRecentAuthentication(session);
+    if (
+      value.invitation?.gif &&
+      value.invitation.gif !== current.invitation?.gif &&
+      !this.repo.flags().gifs
+    )
+      fail(
+        409,
+        "GIF selection is paused. Remove the animation before saving.",
+      );
+    if (
+      value.saveTheDate?.gif &&
+      value.saveTheDate.gif !== current.saveTheDate?.gif &&
+      !this.repo.flags().gifs
+    )
+      fail(
+        409,
+        "GIF selection is paused. Remove the animation before saving.",
+      );
+    this.claimArtwork(value.invitation, { eventId: id }, studioToken);
+    this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);
+    this.repo.updateEvent(id, value);
+    this.repo.audit(session.host.id, "Card box settings updated.", id);
+    return this.repo.event(this.repo.ownedEvent(session.host.id, id));
   }
   rotateLink(session, id, expected) {
     return this.repo.transaction(() => {
@@ -241,6 +249,7 @@ export class ReviewApplication {
         csrfToken: "",
       };
     const presentation = this.repo.event(event, { guest: true });
+    if (this.includeNewCards) presentation.includesNewCards = true;
     // Scheduled save-the-dates keep their approved details; gift identifiers
     // are disclosed only while the event and gift feature allow a handoff.
     if (!["open", "gift-only"].includes(window) || !flags.gifts)
@@ -307,15 +316,16 @@ export class ReviewApplication {
       if (previous && !draftEdition) {
         if (previous.delivery_state === "draft")
           fail(409, "Use the premium card send action after checkout.");
-        const candidate = validateCard(input, { ...flags, gifs: true });
+        const candidate = validateCard(input, { ...flags, gifs: true }, this.includeNewCards, previous);
         if (
           !["name", "note", "style", "gif"].every(
             (k) => candidate[k] === previous[k],
           ) ||
-          candidate.consent !== !!previous.consent ||
+          (!this.includeNewCards && candidate.consent !== !!previous.consent) ||
+          candidate.relationship !== (previous.relationship ?? null) ||
           (candidate.artId ?? null) !== previous.art_id ||
           JSON.stringify(storedCardDesign(candidate.design)) !==
-            (previous.design_json || "null")
+            JSON.stringify(previous.design_json ? storedCardDesign(JSON.parse(previous.design_json)) : null)
         )
           fail(
             409,
@@ -328,11 +338,11 @@ export class ReviewApplication {
       }
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
-      const value = validateCard(input, flags);
-      if (value.design?.premiumEdition && !draftEdition)
+      const value = validateCard(input, flags, this.includeNewCards, draftEdition ? previous : undefined);
+      if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,
-          "Review the premium card checkout before sending, or choose the free collection.",
+          "Complete checkout before sending your card.",
           "premium_payment_required",
         );
       if (
@@ -358,7 +368,7 @@ export class ReviewApplication {
             "This card was already delivered. Start a new card to make changes.",
           );
         this.repo.run(
-          "UPDATE cards SET name=?,note=?,style=?,gif=?,consent=?,art_id=?,design_json=?,premium_edition=? WHERE id=? AND delivery_state='draft'",
+          "UPDATE cards SET name=?,note=?,style=?,gif=?,consent=?,art_id=?,design_json=?,premium_edition=?,relationship=? WHERE id=? AND delivery_state='draft'",
           value.name,
           value.note,
           value.style,
@@ -367,6 +377,7 @@ export class ReviewApplication {
           value.artId ?? null,
           value.design ? JSON.stringify(storedCardDesign(value.design)) : null,
           draftEdition,
+          value.relationship,
           previous.id,
         );
         entry = this.repo.card(
@@ -584,11 +595,15 @@ export class ReviewApplication {
   }
   moderateCard(session, id, action) {
     const host = this.requireHost(session);
-    if (!["hide", "restore", "remove"].includes(action))
+    if (!["hide", "restore", "remove", ...keepsakeActions].includes(action))
       fail(422, "Choose a valid card action.");
     return this.repo.transaction(() => {
       const card = this.repo.ownedCard(host.id, id);
       if (!card) fail(404, "Card not found.");
+      if (keepsakeActions.includes(action)) {
+        this.repo.updateKeepsakeCard(id, action);
+        return { ok: true };
+      }
       this.repo.moderateCard(id, action);
       this.repo.audit(
         host.id,
@@ -596,6 +611,28 @@ export class ReviewApplication {
         card.event_id,
       );
       return { ok: true };
+    });
+  }
+  moderateCards(session, eventId, ids, action) {
+    const host = this.requireHost(session);
+    this.ownedEvent(session, eventId);
+    if (!Array.isArray(ids) || !ids.length || ids.length > 300 ||
+        ids.some(id => typeof id !== "string" || !id || id.length > 100) ||
+        !["hide", "restore", "favorite", "thank"].includes(action))
+      fail(422, "Choose up to 300 cards and a valid action.");
+    const unique = [...new Set(ids)];
+    return this.repo.transaction(() => {
+      for (const id of unique) {
+        if (this.repo.ownedCard(host.id, id)?.event_id !== eventId)
+          fail(404, "Card not found.");
+      }
+      for (const id of unique) {
+        if (keepsakeActions.includes(action)) this.repo.updateKeepsakeCard(id, action);
+        else this.repo.moderateCard(id, action);
+      }
+      if (action === "hide" || action === "restore")
+        this.repo.audit(host.id, `${unique.length} cards ${action === "hide" ? "hidden from book" : "restored"}.`, eventId);
+      return { count: unique.length };
     });
   }
   book(session, id) {
@@ -606,11 +643,14 @@ export class ReviewApplication {
   saveProfile(session, input) {
     const host = this.requireHost(session);
     keys(input, ["name", "reducedMotion"]);
-    if (typeof input.reducedMotion !== "boolean")
+    if (input.name === undefined && input.reducedMotion === undefined)
+      fail(422, "Choose a profile setting to save.");
+    if (input.reducedMotion !== undefined && typeof input.reducedMotion !== "boolean")
       fail(422, "Choose a motion preference.");
+    checkTextLimit(input.name, "the display name", textLimits.accountName, host.name);
     return publicHost(
       this.repo.saveProfile(host.id, {
-        name: text(input.name, "name", 80),
+        name: input.name === undefined ? undefined : text(input.name, "name", 80),
         reducedMotion: input.reducedMotion,
       }),
     );

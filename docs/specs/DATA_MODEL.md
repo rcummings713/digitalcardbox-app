@@ -235,3 +235,80 @@ The new PROD project `zkvccrybafxvnyxuocja` has application migrations 1–4 wit
 
 
 12 December 2026 provider verification (ADR 0025): the encrypted auth-session token envelope now retains the server-selected authentication method across refresh. Existing bridges infer their method from the verified provider-owned app metadata. The existing encrypted PKCE verifier column may contain a version-compatible JSON envelope binding verification to the current session hash and provider subject; raw legacy verifiers remain readable. No table/column, migration digest, accepted content, key or recovery-manifest change is required. Only the explicit same-account provider-confirmation callback renews freshness; ordinary OAuth and refresh do not.
+
+SQLite migration 012 and PostgreSQL migration 010 allow positive card-order amounts through 499 cents for the $2.99 collection and bounded promotions. PostgreSQL keeps the existing book tiers and product-specific card or snapshot requirements. Quotes retain their authoritative amounts and price IDs. Existing entitlements, ciphertext, refund references and keys are preserved. Install the production migration and verify recovery for the updated schema before deploying the new runtime.
+
+
+## 14 December 2026 Billing account references
+
+SQLite 013 / PostgreSQL 006 add `billing_customers` / `billing.customers`:
+`host_id` references the existing Identity customer, `mode` is test/live,
+`operation_key` is unique, `customer_id` is nullable/unique during creation,
+`created_at` bounds provider retries. Primary key `(host_id, mode)` prevents a
+second provider mapping per environment mode. These are Billing references,
+not a second identity or financial-credential store. History uses existing
+orders/items plus `(buyer_host_id, created_at, id)` index; no duplicated ledger.
+See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md). Existing account
+retention/access policy applies; production erasure/recovery gates remain open.
+
+## Event stationery delivery
+
+SQLite 014 and PostgreSQL 007 store saved designs by event and type, a selected
+design revision per event/type, an immutable design snapshot per batch, and one
+encrypted contact/payload per destination and channel. Composite foreign keys
+prevent cross-event references. Batch request keys and destination hashes
+deduplicate retries. The same migrations retain the host Stripe customer used
+for each new checkout attempt. See [ADR 0027](../adr/0027-event-stationery-delivery-and-saved-cards.md).
+
+## DEV blank-design photo storage
+
+The preview upload in [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md)
+reuses existing `studio_jobs` ownership and image storage. Optional design fields
+store image layout and allowlisted sources, with one private artwork ID per
+design. No schema migration or parallel media store is introduced. Uploaded
+bytes are bounded, and claims into existing event, guest and direct-card
+records retain those records' access checks.
+
+The Round 22 production upload uses the same artwork row and stores only a
+bounded reference in PostgreSQL. Private R2 stores the encrypted WebP. Upload
+reservations retain the reference so an expired unclaimed object can be removed
+even after an interrupted write. Scheduled cleanup preserves artwork claimed
+by an event or Personal Card.
+
+### Folded card document
+
+Card design JSON accepts versions 1 and 2 through the shared validator. The
+folded viewer derives four panels for legacy documents on read. Version 2 adds
+bounded panel decoration and envelope settings to the existing JSON document.
+The inside-right message mirrors the existing message layer in the rendered
+document. Both text copies are cleared from stored layout JSON. The canonical
+note field restores them on read. Existing media authorization and storage
+references apply. The fold adds no table or migration.
+
+The private keepsake view adds an optional, bounded guest relationship and host-only opened, favourite and thanked fields on the delivered card. SQLite migration 015 and DEV PostgreSQL migration 008 preserve existing cards and consent. Missing relationship keeps the person’s card in a date-based chapter. Book inclusion and host hiding continue to use the existing independent fields.
+
+For the December 15 website-audit DEV policy, the server records new guest deliveries as book-eligible using the existing SQLite-backed eligibility field. The incoming guest checkbox value is ignored under this policy. The field retains its prior meaning for previously delivered records, and the host can independently set or clear the existing hide flag. The private card box still returns a host's hidden cards. No schema, snapshot revision or historical records are rewritten.
+
+The folded layout reader adapts existing card design JSON using the existing version 2 envelope and panel schema. Optional panel, visibility, lock and stacking metadata are validated at the card boundary. The legacy projection places message and signature inside and converts earlier interior or back text to editable layers. The note body is still stored once and restored into the design for authorized reads. No database backfill is needed.
+
+### Composition drafts
+
+SQLite 016 and PostgreSQL 009 add encrypted, host-scoped composition records
+to Cards. An ID and save revision support conditional updates, with owner scope
+derived from the current identity session. These compositions are separate from
+checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+The production candidate uses this same table for opted-in, verified accounts.
+The adapter resolves reads, saves and deletions before responding. No schema
+change is required to enable the production composition endpoints.
+
+Round 15 adds an optional `envelope.to` string to version 2 folded card design JSON. The card validator bounds the value at 40 characters, discards surrounding whitespace, and rejects control characters. Draft and delivered design records retain the value through their existing storage paths. Earlier records without the field use contextual recipient names. See [ADR 0031](../adr/0031-envelope-addressee.md).
+
+## Round 21 proposals
+
+[Host-controlled keepsake visibility](../adr/0035-host-keepsake-visibility.md),
+[keepsake stories](../adr/0033-keepsake-story.md), and
+[guest lists and RSVPs](../adr/0034-guest-list-invitations-rsvp.md) describe
+pending schema decisions. Current storage and contribution eligibility rules
+remain in effect. The vault's batch action applies existing host moderation
+and keepsake status updates in one event-scoped transaction.

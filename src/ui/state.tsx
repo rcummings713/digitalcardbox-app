@@ -1,3 +1,4 @@
+import type { KeepsakeAction } from "../modules/cards/keepsake";
 import {
   createContext,
   useCallback,
@@ -57,9 +58,10 @@ interface Actions {
   rotateLink: (id: string) => Promise<Occasion | undefined>;
   moderateCard: (
     id: string,
-    action: "hide" | "restore" | "remove",
+    action: "hide" | "restore" | "remove" | KeepsakeAction,
   ) => Promise<boolean>;
-  saveProfile: (profile: Store["profile"]) => Promise<boolean>;
+  moderateCards: (eventId: string, ids: string[], action: "hide" | "restore" | "favorite" | "thank") => Promise<boolean>;
+  saveProfile: (profile: Partial<Store["profile"]>) => Promise<boolean>;
   setFlag: (key: Feature, enabled: boolean) => Promise<boolean>;
   loadInvitation: (token: string) => Promise<InvitationResponse>;
   submitCard: (
@@ -74,6 +76,9 @@ interface State {
   notify: (message: string) => void;
   message: string;
   storageError: string;
+  clearError: () => void;
+  syncState: "ok" | "retrying" | "offline";
+  retrySync: () => void;
   mode: typeof dataMode;
   account: HostAccount | null;
   ready: boolean;
@@ -113,6 +118,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [message, notify] = useState("");
   const [storageError, setError] = useState("");
+  const clearError = useCallback(() => setError(""), []);
+  const [syncState, setSyncState] = useState<State["syncState"]>("ok");
+  const syncNow = useRef<() => void>(() => {});
+  const lastRefresh = useRef(0);
+  const workspaceRequestNumber = useRef(0);
+  const lastWorkspaceApplied = useRef(0);
   const csrf = useRef<string | null>(null);
   const guestCsrf = useRef<Record<string, string>>({});
   const invitationRequests = useRef(
@@ -122,12 +133,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const sessionGeneration = useRef(0);
   const refresh = useCallback(async () => {
     const generation = sessionGeneration.current;
+    const number = ++workspaceRequestNumber.current;
+    lastRefresh.current = Date.now();
     try {
       const value = await workspaceRequest();
-      if (mounted.current && generation === sessionGeneration.current)
+      if (mounted.current && generation === sessionGeneration.current && number > lastWorkspaceApplied.current) {
+        lastWorkspaceApplied.current = number;
         setData(value);
+        setSyncState("ok");
+      }
     } catch (error) {
-      if (mounted.current && generation === sessionGeneration.current &&
+      if (mounted.current && generation === sessionGeneration.current && number >= lastWorkspaceApplied.current &&
         error instanceof ApiError && error.status === 401 && error.code !== "reauthentication_required") {
         sessionGeneration.current++;
         csrf.current = null;
@@ -141,9 +157,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   async function perform<T>(work: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
-    setError("");
     try {
-      return await work();
+      const result = await work();
+      clearError();
+      return result;
     } catch (error) {
       setError(
         error instanceof Error
@@ -177,24 +194,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mounted.current = false;
       };
     const generation = sessionGeneration.current;
+    let active = true;
     request<SessionResponse>("/api/session")
       .then(async (value) => {
-        if (!mounted.current || generation !== sessionGeneration.current)
+        if (!active || !mounted.current || generation !== sessionGeneration.current)
           return;
         csrf.current = value.csrfToken;
         if (value.configuration) setConfiguration(value.configuration);
         setDesignDraftAccount(value.account?.id ?? null);
         setAccount(value.account);
         setData((d) => ({ ...d, flags: value.flags }));
-        if (value.account) await refresh();
+        if (value.account) await refresh().catch(() => {});
       })
       .catch((error) => {
-        if (mounted.current) setError(error.message);
+        if (active && mounted.current) setError(error.message);
       })
       .finally(() => {
-        if (mounted.current) setReady(true);
+        if (active && mounted.current) setReady(true);
       });
     return () => {
+      active = false;
       mounted.current = false;
     };
   }, [refresh]);
@@ -209,32 +228,75 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setDesignDraftAccount(null);
       setAccount(null);
       setData(emptyStore());
-      void request<SessionResponse>("/api/session").then(async (value) => {
+      void request<SessionResponse>("/api/session", { cache: "no-store" }).then(async (value) => {
         if (!mounted.current || generation !== sessionGeneration.current) return;
         csrf.current = value.csrfToken;
         setDesignDraftAccount(value.account?.id ?? null);
         setAccount(value.account);
         if (value.configuration) setConfiguration(value.configuration);
-        if (value.account) await refresh();
+        if (value.account) await refresh().catch(() => {});
       }).catch((error) => { if (mounted.current) setError(error.message); });
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, [refresh]);
   useEffect(() => {
-    if (dataMode !== "server" || !account) return;
-    const sync = () => {
-      if (!document.hidden) refresh().catch((error) => setError(error.message));
+    setSyncState("ok");
+    if (dataMode !== "server" || !account || !ready) return;
+    const generation = sessionGeneration.current;
+    const retryDelays = [8000, 16000, 32000, 60000];
+    let failures = 0;
+    let pending = false;
+    let active = true;
+    let timer: number | undefined;
+    function schedule(delay: number) {
+      window.clearTimeout(timer);
+      if (!document.hidden) timer = window.setTimeout(() => void sync(), delay);
+    }
+    async function sync() {
+      if (!active || generation !== sessionGeneration.current || pending || document.hidden) return;
+      window.clearTimeout(timer);
+      pending = true;
+      try {
+        await refresh();
+        failures = 0;
+      } catch {
+        if (!active || generation !== sessionGeneration.current) return;
+        failures++;
+        if (!navigator.onLine) setSyncState("offline");
+        else if (failures >= 2) setSyncState("retrying");
+      } finally {
+        pending = false;
+        if (active && generation === sessionGeneration.current)
+          schedule(failures ? retryDelays[Math.min(failures - 1, retryDelays.length - 1)]! : 30000);
+      }
+    }
+    const focus = () => {
+      if (!failures && Date.now() - lastRefresh.current >= 5000) void sync();
     };
-    const timer = setInterval(sync, 8000);
-    window.addEventListener("focus", sync);
-    document.addEventListener("visibilitychange", sync);
+    const visible = () => {
+      if (document.hidden) window.clearTimeout(timer);
+      else void sync();
+    };
+    const online = () => { void sync(); };
+    const offline = () => { setSyncState("offline"); };
+    syncNow.current = online;
+    if (!navigator.onLine) offline();
+    schedule(30000);
+    window.addEventListener("focus", focus);
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    document.addEventListener("visibilitychange", visible);
     return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", sync);
-      document.removeEventListener("visibilitychange", sync);
+      active = false;
+      window.clearTimeout(timer);
+      syncNow.current = () => {};
+      window.removeEventListener("focus", focus);
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+      document.removeEventListener("visibilitychange", visible);
     };
-  }, [account, refresh]);
+  }, [account, ready, refresh]);
   useEffect(() => {
     if (dataMode === "server") return;
     try {
@@ -419,7 +481,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             action === "remove"
               ? d.entries.filter((e) => e.id !== id)
               : d.entries.map((e) =>
-                  e.id === id ? { ...e, hidden: action === "hide" } : e,
+                  e.id !== id ? e : {
+                    ...e,
+                    ...(action === "hide" || action === "restore" ? { hidden: action === "hide" } : {}),
+                    ...(action === "open" ? { openedAt: e.openedAt || new Date().toISOString() } : {}),
+                    ...(action === "favorite" || action === "unfavorite" ? { favorite: action === "favorite" } : {}),
+                    ...(action === "thank" || action === "unthank" ? { thanked: action === "thank" } : {}),
+                  },
                 ),
         }));
         return true;
@@ -437,9 +505,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return true;
       }));
     },
+    async moderateCards(eventId, ids, action) {
+      if (dataMode === "review") {
+        const selected = new Set(ids);
+        setData(current => ({
+          ...current,
+          entries: current.entries.map(entry => entry.eventId !== eventId || !selected.has(entry.id) ? entry : {
+            ...entry,
+            ...(action === "hide" || action === "restore" ? { hidden: action === "hide" } : {}),
+            ...(action === "favorite" ? { favorite: true } : {}),
+            ...(action === "thank" ? { thanked: true } : {}),
+          }),
+        }));
+        return true;
+      }
+      return !!(await perform(async () => {
+        await request(`/api/host/events/${eventId}/cards`, {
+          method: "PATCH",
+          body: JSON.stringify({ ids, action }),
+        }, csrf.current);
+        await refresh();
+        return true;
+      }));
+    },
     async saveProfile(profile) {
       if (dataMode === "review") {
-        setData((d) => ({ ...d, profile }));
+        setData((d) => ({ ...d, profile: { ...d.profile, ...profile } }));
         return true;
       }
       return !!(await perform(async () => {
@@ -608,6 +699,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               artId: entry.artId ?? null,
               gif: entry.gif ?? null,
               consent: entry.consent,
+              relationship: entry.relationship,
               design: entry.design ?? null,
             }),
           },
@@ -631,6 +723,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         notify,
         message,
         storageError,
+        clearError,
+        syncState,
+        retrySync: () => syncNow.current(),
         mode: dataMode,
         account,
         ready,
