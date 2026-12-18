@@ -178,7 +178,7 @@ export function TemplateGallery({
     if (distance > 0) {
       window.scrollBy({
         top: Math.ceil(distance),
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        behavior: "instant",
       });
     }
   }, [popover]);

@@ -90,6 +90,16 @@ test("PostgreSQL fixes the new guest and personal card quotes at $2.99 without a
   });
   assert.equal(quote.status, 201, JSON.stringify(quote.data));
   assert.equal(quote.data.order.amountMinor, 299);
+  const billingPath = f.path + "/billing/orders/" + quote.data.order.id;
+  assert.equal((await f.guest.call(billingPath + "/checkout", "POST", { provider: "stripe" })).status, 200);
+  assert.equal((await stripe.webhook(f.base, "checkout.session.completed", stripe.pay())).status, 200);
+  assert.equal((await f.guest.call(billingPath)).data.order.entitled, true);
+  const hostPath = "/api/host/events/" + f.event.id;
+  assert(!(await f.host.call(hostPath + "/book")).data.entries.some(entry => entry.id === draft.data.entry.id));
+  const sentGuest = await f.guest.call(f.path + "/card-drafts/" + draft.data.entry.id + "/send", "POST", {});
+  assert.equal(sentGuest.status, 201, JSON.stringify(sentGuest.data));
+  assert((await f.host.call("/api/host/workspace")).data.entries.some(entry => entry.id === draft.data.entry.id));
+  assert((await f.host.call(hostPath + "/book")).data.entries.some(entry => entry.id === draft.data.entry.id));
   await verifiedSender(f.host);
   const personal = await f.host.call("/api/direct/cards", "POST", directPayload());
   assert.equal(personal.status, 201, JSON.stringify(personal.data));
@@ -203,14 +213,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "011-failing.sql"),
+    join(directory, "012-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -812,4 +822,46 @@ test("PostgreSQL stores and serves the selected stationery send snapshot", async
   const delivery = await f.guest.call(f.path+"/stationery/"+queued.data.batchId);
   assert.equal(delivery.status,200,JSON.stringify(delivery.data));
   assert.equal(delivery.data.design.template,design.template);
+});
+
+
+test("production email-only Personal Cards send through the private PostgreSQL queue", async (t) => {
+  const messages = [];
+  const f = await fixture(t, { productionRuntime: {
+    env: { DCB_SMS_MODE: "off", DCB_DIRECT_EMAIL_MODE: "resend", RESEND_API_KEY: "re_test_production_fixture_only", DCB_DIRECT_EMAIL_FROM: "TheDigitalCardBox <cards@example.test>" },
+    directEmailFetcher: async (url, options) => {
+      assert.equal(url, "https://api.resend.com/emails");
+      assert.match(options.headers["Idempotency-Key"], /^dcb-personal-[a-f0-9-]{36}$/);
+      messages.push(JSON.parse(options.body));
+      return Response.json({ id: randomUUID() });
+    },
+  } });
+  f.production.direct.emailDelivery.publicOrigin = f.base;
+  const session = await f.host.call("/api/direct/session");
+  assert.equal(session.data.configuration.smsReady, false);
+  assert.equal(session.data.configuration.emailReady, true);
+  const address = "sender@example.test";
+  const challenge = await f.host.call("/api/direct/email/verification", "POST", { email: address, emailConsent: true });
+  assert.equal(challenge.status, 200, JSON.stringify(challenge.data));
+  assert.equal(messages.length, 1);
+  assert.deepEqual(messages[0].to, [address]);
+  const code = messages[0].text.match(/code: (\d{6})/)[1];
+  assert.equal((await f.host.call("/api/direct/email/verification/confirm", "POST", { challengeId: challenge.data.challengeId, code })).data.verifiedEmail, address);
+  const input = directPayload({ deliveryChannel: "email", recipient: { name: "Fixture Recipient", email: "recipient@example.test" } });
+  input.design.premiumEdition = undefined;
+  const created = await f.host.call("/api/direct/cards", "POST", input);
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const path = `/api/direct/cards/${created.data.card.id}/send`;
+  assert.equal((await f.host.call(path, "POST", { confirmed: true })).status, 200);
+  assert.equal((await f.host.call(path, "POST", { confirmed: true })).status, 200);
+  assert.equal(messages.length, 3);
+  const recipientMessage = messages.find(message => message.to[0] === input.recipient.email);
+  const token = recipientMessage.text.match(/\/card\/([A-Za-z0-9_-]{43})/)[1];
+  const guest = await f.guest.call("/api/direct/received/" + token);
+  assert.equal(guest.status, 200);
+  assert.ok(!JSON.stringify(guest.data).includes(address));
+  assert.ok(!JSON.stringify(guest.data).includes(input.recipient.email));
+  assert.equal((await f.other.call("/api/direct/email/outbox")).status, 401);
+  const emailRows = await f.admin.query("SELECT count(*) AS n FROM platform.direct_email_outbox WHERE state='accepted'");
+  assert.equal(emailRows.rows[0].n, "3");
 });

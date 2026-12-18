@@ -8,6 +8,7 @@ export const studioCardHeadingPositions: Record<string, Pick<DesignBlock, "x" | 
   "studio-ribbon-v1": { x: 14, y: 36, width: 72, height: 21 },
   "studio-citrus-v1": { x: 18, y: 41, width: 64, height: 20 },
   "studio-rosewater-v1": { x: 19, y: 52, width: 62, height: 21 },
+  "studio-night-garden-v1": { x: 29, y: 34, width: 62, height: 25 },
 };
 
 /** Editable typography, kept separate from all decorative artwork. */

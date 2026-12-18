@@ -7,6 +7,7 @@ import { BillingService } from "../postgres-runtime/billing-service.mjs";
 import { MediaService } from "../postgres-runtime/media-service.mjs";
 import { StudioService } from "../postgres-runtime/studio-service.mjs";
 import { billingOptions } from "../billing-options.mjs";
+import { directEmailOptions } from "../email-provider.mjs";
 import { smsOptions } from "../sms-provider.mjs";
 import { invitationOptions } from "../postgres-runtime/invitation-service.mjs";
 import { PostgresDatabase } from "./database.mjs";
@@ -102,6 +103,7 @@ export async function postgresRuntime(
       billing,
       auth,
       smsOptions: smsOptions(env, hosted),
+      directEmailOptions: { ...directEmailOptions(env, hosted), fetcher: services.directEmailFetcher },
       invitationOptions: { ...invitationOptions(env), fetcher: services.invitationFetcher },
       // The PostgreSQL Worker drains the durable queue on its scheduled run.
       invitationWake: async () => {},

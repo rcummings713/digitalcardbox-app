@@ -290,3 +290,46 @@ test("Details and Review show only the cover and keep the complete preview avail
   await expect(preview.getByRole("article", { name: "Inside right" })).toContainText("This belongs inside.");
   await expect(preview.getByRole("article", { name: "Inside left" })).not.toContainText("This belongs inside.");
 });
+
+test("Personal Card email delivery verifies the sender, opens the private card and shows email preferences", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await page.locator('.editor-stage [data-layer-id="message"]').click();
+  const edit = page.locator(".editor-stage .design-inline-input");
+  await edit.fill("A little hello from email acceptance.");
+  await edit.press("Control+Enter");
+  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("radio", { name: "Email", exact: true }).check();
+  await page.getByLabel("Your full name", { exact: true }).fill("Email acceptance sender");
+  await page.getByLabel("Your email address", { exact: true }).last().fill("email-acceptance@example.test");
+  await page.getByLabel("Recipient’s name", { exact: true }).fill("Email guest");
+  await page.getByLabel("Recipient’s email address", { exact: true }).fill("recipient-acceptance@example.test");
+  await page.getByLabel(/This is a one-time personal card/).check();
+  await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
+  await page.getByLabel(/Email me a verification code/).check();
+  await page.getByRole("button", { name: "Email my verification code" }).click();
+  const outbox = page.locator(".direct-dev-texts").first();
+  await expect(outbox).toContainText("verification code:");
+  const code = (await outbox.innerText()).match(/code: (\d{6})/)![1];
+  await page.getByLabel("Six-digit verification code", { exact: true }).fill(code);
+  await page.getByRole("button", { name: "Verify email", exact: true }).click();
+  await page.getByRole("button", { name: "Review my card & delivery" }).click();
+  await expect(page.getByRole("heading", { name: "One last look." })).toBeVisible();
+  await page.getByLabel(/I have reviewed this card and the recipient/).check();
+  await page.getByRole("button", { name: "Email my card", exact: true }).click();
+  await expect(page.getByText("Recipient card email")).toBeVisible();
+  const link = await page.locator(".direct-dev-texts article").filter({ hasText: /^recipient/ }).getByRole("link", { name: "Open this private link" }).getAttribute("href");
+  expect(link).toMatch(/^\/card\//);
+  const guest = await browser.newContext();
+  try {
+    const received = await guest.newPage();
+    await received.goto(new URL(link!, page.url()).href);
+    await expect(received.getByRole("heading", { name: "Email guest, Email acceptance sender sent you a card." })).toBeVisible();
+    await expect(received.getByText("email-acceptance@example.test")).toHaveCount(0);
+    await received.getByText("Email preferences", { exact: true }).click();
+    await expect(received.getByRole("button", { name: "Stop future card emails to my address" })).toBeVisible();
+  } finally { await guest.close(); }
+});

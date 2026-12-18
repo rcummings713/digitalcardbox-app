@@ -192,3 +192,7 @@ Verified reference material: [Twilio Messages API](https://www.twilio.com/docs/m
 [Zelle use](https://www.zelle.com/faq/how-to-use).
 
 Callback signatures follow [Twilio request validation](https://www.twilio.com/docs/usage/security).
+
+## Personal Card email delivery (18 December 2026)
+
+DEV and TEST use a session-scoped **DEV email outbox** with fictional `.test` addresses. PROD activates the email channel with the existing sending-only Resend key and verified sender domain: `DCB_DIRECT_EMAIL_MODE=resend`, `DCB_DIRECT_EMAIL_FROM=TheDigitalCardBox <cards@auth.thedigitalcardbox.com>`. The browser chooses email or available SMS, verifies the matching sender contact, creates the private card, purchases through the existing checkout, and explicitly sends. Email shares the protected server-side message adapter with invitations, using a separate durable queue and `dcb-personal-<message-id>` idempotency key. No SMS credential is needed for email. Recipient opt-out is channel-specific; sender OTP and receipt URLs remain private. Actual provider acceptance and controlled real payment are separate checks.

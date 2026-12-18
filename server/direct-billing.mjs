@@ -113,8 +113,7 @@ export class DirectBillingService extends BillingService {
   }
   quoteDirect(s, card) {
     this.direct.requireAvailable();
-    if (!this.direct.isVerified(s))
-      fail(403, "Verify your own phone before checkout.");
+    this.direct.verifySender(s, card);
     if (!this.direct.design(card).premiumEdition)
       fail(422, "Choose a premium card first.");
     this.assertAvailable("premium-card");
@@ -124,7 +123,7 @@ export class DirectBillingService extends BillingService {
         card.id,
       );
       if (!o) {
-        this.direct.quota("checkout:sender:" + s.phone_hash, 15);
+        this.direct.quota("checkout:sender:" + this.direct.senderHash(s, card.delivery_channel), 15);
         const id = randomUUID(),
           now = this.repo.now();
         this.repo.run(
@@ -227,7 +226,7 @@ export class DirectBillingService extends BillingService {
       this.applySession(this.records.order(id), a, v);
     });
     await this.direct.wake();
-    await this.direct.flushSms();
+    await this.direct.flushDelivery();
     return this.view(this.records.order(id));
   }
   async refundPayPal(app, hostSession, order, attempt) {
@@ -254,7 +253,7 @@ export class DirectBillingService extends BillingService {
       applyPayPalSession(this, this.records.order(order.id), attempt, value);
     });
     await this.direct.wake();
-    await this.direct.flushSms();
+    await this.direct.flushDelivery();
     return this.view(this.records.order(order.id));
   }
   search(app, session, value) {

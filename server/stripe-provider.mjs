@@ -222,7 +222,7 @@ export class StripeProvider {
         {
           name: order.directContact.name,
           email: order.directContact.email,
-          phone: order.directContact.phone,
+          ...(order.directContact.phone ? { phone: order.directContact.phone } : {}),
           "metadata[dcb_order_id]": order.id,
         },
         "dcb-direct-customer-" + order.id,

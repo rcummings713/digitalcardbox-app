@@ -434,7 +434,7 @@ export function LetteringAccent({ id, inside = false }: { id: string; inside?: b
   const preset = letteringPresets[id];
   const accent = preset?.accent;
   if (!accent) return null;
-  return <span className="lettering-accent" data-accent={accent} data-layout={preset.layout}
+  return <span className="lettering-accent" data-lettering-id={id} data-accent={accent} data-layout={preset.layout}
     data-inside={inside || undefined} aria-hidden="true">
     {Object.hasOwn(lineAccents, accent) ? <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2"
       strokeLinecap="round" strokeLinejoin="round">{lineAccents[accent as keyof typeof lineAccents]}</svg>

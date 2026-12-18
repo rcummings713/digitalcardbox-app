@@ -189,7 +189,7 @@ export function Informational({ page }: { page: string }) {
               ? ["Create your card box", "Share the private link or QR", "Read cards in your Card Vault"]
               : audience === "Guest"
                 ? ["Open your host’s link", "Write a card for $2.99", "Pay and send"]
-                : ["Pick a design", "Write your card", "Send it by text for $2.99"]).map(step => <li key={step}>{step}</li>)}
+                : ["Pick a design", "Write your card", "Send it by email or text for $2.99"]).map(step => <li key={step}>{step}</li>)}
           </ol>
           <div className="audit-bottom-action"><Link className="primary"
             to={audience === "Host" ? "/start" : audience === "Guest" ? "/sample-card-box" : "/send"}>
@@ -199,7 +199,7 @@ export function Informational({ page }: { page: string }) {
         <div className="steps-grid audit-desktop">
           <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your Card Vault.</p><Link to="/start">Create a card box</Link></section>
           <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
-          <section className="panel"><h2>Send to one person</h2><p>Design a Personal Card and send a private card link by text for $2.99.</p><Link to="/send">Send a personal card</Link></section>
+          <section className="panel"><h2>Send to one person</h2><p>Design a Personal Card and send a private card link by email or text for $2.99.</p><Link to="/send">Send a personal card</Link></section>
         </div>
         <section className="keepsake-examples">
           <button type="button" className="secondary" aria-expanded={examplesOpen}
@@ -248,7 +248,7 @@ export function Informational({ page }: { page: string }) {
               "Host removal hides a card without immediately erasing its stored text or artwork. Contact support to ask about deletion of server records. Downloads remain on the device where you save them.",
             ].join(" ")
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
-        "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
+        "Personal Cards save your name, email, verified email address or mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured email delivery uses Resend and text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",
       ],
     ],

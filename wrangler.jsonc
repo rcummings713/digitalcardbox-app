@@ -131,6 +131,7 @@
       "vars": {
         "DCB_ENV": "prod",
         "STRIPE_MODE": "live",
+        "PAYPAL_ENVIRONMENT": "live",
         "STRIPE_AMAZON_PAY_ENABLED": "true",
         "DCB_AUTH_ORIGIN": "https://thedigitalcardbox.com",
         "BILLING_RETURN_ORIGIN": "https://thedigitalcardbox.com",
@@ -141,6 +142,8 @@
         "DCB_CARD_PRICE_MINOR": "299",
         "DCB_PAY_TO_KEEP": "true",
         "DCB_INVITATION_EMAIL_MODE": "resend",
+        "DCB_DIRECT_EMAIL_MODE": "resend",
+        "DCB_DIRECT_EMAIL_FROM": "TheDigitalCardBox <cards@auth.thedigitalcardbox.com>",
         "DCB_NONPROD_AUTH_URL": "https://khisehiglabbldatbmpl.supabase.co",
         "DCB_STORAGE_DRIVER": "postgres",
         "DCB_RECOVERY_PROFILE": "free_pilot",

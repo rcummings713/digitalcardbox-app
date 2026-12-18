@@ -312,3 +312,5 @@ Round 15 adds an optional `envelope.to` string to version 2 folded card design J
 pending schema decisions. Current storage and contribution eligibility rules
 remain in effect. The vault's batch action applies existing host moderation
 and keepsake status updates in one event-scoped transaction.
+
+SQLite 017 and PostgreSQL 011 add separately verified sender email fields to the existing direct session and explicit delivery channel and recipient email hash to direct cards. Email cards retain the single encrypted sender/recipient/content snapshot; legacy required phone-hash columns are empty when no phone was collected. Dedicated email verification, outbox and suppression tables preserve existing SMS queues and constrain the message to the same session/card or verification. Codes, addresses, and private links remain encrypted or keyed hashes. No duplicate purchase or gift ledger is added.

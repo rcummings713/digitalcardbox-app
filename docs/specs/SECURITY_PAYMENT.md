@@ -154,3 +154,5 @@ Round 12 DEV composition endpoints require a verified account and a CSRF token
 for writes. The service encrypts draft designs and scopes reads and changes to
 the verified owner. Anonymous browser drafts carry the design only. Signed-in
 designs stay out of the anonymous browser cache. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+18 December beta extension (ADR 0030): verify the sender’s exact email through a session-bound, short-lived six-digit code before email card creation, quote and Send. Preserve per-contact/IP quotas, bounded code attempts, encrypted sender/recipient snapshots, one-time queue claims, idempotency keys, explicit consent, opt-out and revocation. Do not disclose email addresses or private receipt URLs to the recipient. Unknown provider outcomes remain uncertain and are not automatically resent. PayPal's separate, existing product-purchase adapter retains exact merchant/order/mode/amount and signed-webhook validation. Customer payment credentials remain on the provider-hosted page.

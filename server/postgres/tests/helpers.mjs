@@ -89,7 +89,7 @@ export async function fixture(t, options = {}) {
   }, {
     hosted: false,
     verifyDeployment: false,
-    services: { auth, invitationFetcher: options.productionRuntime.invitationFetcher },
+    services: { auth, invitationFetcher: options.productionRuntime.invitationFetcher, directEmailFetcher: options.productionRuntime.directEmailFetcher },
   });
   const server = createServer(
     production?.handler ?? createApiHandler(repo, {

@@ -52,6 +52,7 @@
 .lettering-accent[data-layout="numeral"] { inset: 81% auto auto 41%; inline-size: 18%; }
 .lettering-accent[data-layout="numeral"][data-accent="filigree"] { inset: 24% auto auto 21%; inline-size: 58%; opacity: .33; }
 .lettering-accent[data-layout="editorial"] { inset: 59% auto auto 33%; inline-size: 37%; }
+.lettering-accent[data-lettering-id="WD-05"]:not([data-inside]) { inset: 76% auto auto 40%; inline-size: 20%; }
 .lettering-accent[data-layout="display"] { inset: 66% auto auto 34%; inline-size: 32%; }
 .design-canvas .lettering-accent[data-layout][data-inside] { inset: 55% auto auto 31%; inline-size: 38%; opacity: .12; transform: none; }
 @media (prefers-reduced-motion: reduce) {
