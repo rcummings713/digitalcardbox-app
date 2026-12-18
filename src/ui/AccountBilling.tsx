@@ -238,7 +238,7 @@ export function AccountBilling({ section }: { section: "payments" | "purchases" 
                 <div>
                   <strong>{money(item.amount)}</strong>
                   <span className={"transaction-status status-" + item.status}>
-                    {statuses[item.status] || item.status}
+                    {item.amount === 0 && item.status === "paid" ? "Complimentary" : statuses[item.status] || item.status}
                   </span>
                 </div>
               </li>

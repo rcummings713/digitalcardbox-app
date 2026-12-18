@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-export function authFixture() {
+export function authFixture({ mfa = false } = {}) {
   const users = new Map(),
     tokens = new Map(),
     refreshes = new Map(),
@@ -22,8 +22,9 @@ export function authFixture() {
     return user;
   }
   const initial = add();
-  function session(user = initial) {
-    const access_token = "access_fixture_" + ++serial,
+  function session(user = initial, aal = "aal1") {
+    serial++;
+    const access_token = mfa ? "fixture." + Buffer.from(JSON.stringify({sub:user.id,iss:"https://auth.fixture.invalid/auth/v1",aal,exp:Math.floor(Date.now()/1000)+3600,jti:serial})).toString("base64url") + ".fixture" : "access_fixture_" + serial,
       refresh_token = "refresh_fixture_" + serial;
     tokens.set(access_token, user);
     refreshes.set(refresh_token, user);
@@ -77,6 +78,23 @@ export function authFixture() {
       }
       const { password, ...safe } = user;
       return Response.json(safe);
+    }
+    if (mfa && path.startsWith("factors")) {
+      const user = tokens.get(init.headers.Authorization?.replace("Bearer ", ""));
+      if (!user) return no();
+      user.factors ||= [];
+      if (path === "factors" && init.method === "POST") {
+        const factor = {id:randomUUID(),factor_type:"totp",status:"unverified",friendly_name:"Test"};
+        user.factors.push(factor);
+        return Response.json({...factor,totp:{secret:"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"}});
+      }
+      const factor = user.factors.find(f => path.split("/")[1] === f.id);
+      if (!factor) return no();
+      if (path.endsWith("/challenge")) { factor.challenge = randomUUID(); return Response.json({id:factor.challenge}); }
+      if (path.endsWith("/verify") && body.code === "123456" && body.challenge_id === factor.challenge) {
+        factor.status = "verified"; return Response.json(session(user,"aal2"));
+      }
+      return no();
     }
     if (path === "recover") return Response.json({});
     if (path === "verify") {

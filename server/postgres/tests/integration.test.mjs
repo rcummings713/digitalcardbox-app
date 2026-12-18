@@ -213,14 +213,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "012-failing.sql"),
+    join(directory, "013-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -864,4 +864,45 @@ test("production email-only Personal Cards send through the private PostgreSQL q
   assert.equal((await f.other.call("/api/direct/email/outbox")).status, 401);
   const emailRows = await f.admin.query("SELECT count(*) AS n FROM platform.direct_email_outbox WHERE state='accepted'");
   assert.equal(emailRows.rows[0].n, "3");
+});
+
+test("PostgreSQL promotion quotes and signed complimentary checkout retain an exact zero total", async t => {
+  const stripe = stripeFixture();
+  const f = await ready(t,{billingOptions:{...stripe.options,fetcher:stripe.fetcher}});
+  const host = (await f.host.call("/api/session")).data.account.id;
+  const { createPromotion } = await import("../../postgres-runtime/promotions.mjs");
+  await f.repo.transaction(() => createPromotion(f.repo,host,{
+    code:"PGFREE",name:"Complimentary test",kind:"percent",value:100,product:"premium-card",audience:"public",
+    startsAt:new Date(Date.now()-60000).toISOString(),endsAt:new Date(Date.now()+60000).toISOString(),maxUses:1,
+  }));
+  const sent = await f.guest.call(f.path+"/cards","POST",card("pg-promotion-card"));
+  assert.equal(sent.status,201);
+  const quote = await f.guest.call(f.path+"/billing/quotes","POST",{product:"premium-card",cardId:sent.data.entry.id,requestKey:"pg-promotion-reference",promotionCode:"PGFREE"});
+  assert.equal(quote.status,201,JSON.stringify(quote.data));
+  assert.equal(quote.data.order.amountMinor,0);
+  const path = f.path+"/billing/orders/"+quote.data.order.id;
+  assert.equal((await f.guest.call(path+"/checkout","POST",{})).status,200);
+  assert.equal((await stripe.webhook(f.base,"checkout.session.completed",stripe.pay())).status,200);
+  assert.equal((await f.guest.call(path)).data.order.entitled,true);
+});
+
+test("PostgreSQL verifies managed owner MFA and enforces named developer grants", async t => {
+  const { authFixture } = await import("../../tests/auth-fixture.mjs");
+  const auth = authFixture({mfa:true});
+  const f = await fixture(t,{authOptions:auth.options,ownerSubject:auth.initial.id});
+  const login = await f.host.call("/api/auth/login","POST",{email:auth.initial.email,password:auth.initial.password});
+  assert.equal(login.status,200);
+  const setup = await f.host.call("/api/admin/mfa","POST",{action:"enroll"});
+  assert.equal(setup.status,200,JSON.stringify(setup.data));
+  assert.equal((await f.host.call("/api/admin/mfa","POST",{action:"verify",factorId:setup.data.factorId,code:"123456"})).status,200);
+  const dev = auth.add("pg-developer@example.invalid");
+  const signedIn = await f.other.call("/api/auth/login","POST",{email:dev.email,password:dev.password});
+  assert.equal(signedIn.status,200);
+  const accountId = signedIn.data.account.id;
+  const grant = await f.host.call("/api/admin/access","POST",{action:"grant",accountId,expectedEmail:dev.email,expiresAt:new Date(Date.now()+86400000).toISOString()});
+  assert.equal(grant.status,200,JSON.stringify(grant.data));
+  assert.equal((await f.other.call("/api/admin/mfa")).data.role,"developer");
+  assert.equal((await f.other.call("/api/admin/access")).status,403);
+  assert.equal((await f.host.call("/api/admin/access","POST",{action:"revoke",accountId})).status,200);
+  assert.equal((await f.other.call("/api/admin/mfa")).status,403);
 });

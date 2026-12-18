@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { promotionCode, reservePromotion, checkPromotionAccess } from "./promotions.mjs";
 import { BillingService } from "./billing-service.mjs";
 import { applyPayPalSession, paypalMinor } from "./paypal-billing.mjs";
 import { fail } from "./domain/events.mjs";
@@ -8,10 +9,14 @@ class DirectBillingRecords {
   }
   order(id) {
     const o = this.repo.one(
-      "SELECT *,card_id AS target_id FROM billing_direct_orders WHERE id=?",
+      "SELECT o.*,o.card_id AS target_id,r.code AS promotion_code,r.amount_minor AS discounted_amount,r.audience AS promotion_audience,r.authorized_host_id AS promotion_host_id FROM billing_direct_orders o LEFT JOIN billing_promotion_redemptions r ON r.direct_order_id=o.id WHERE o.id=?",
       id,
     );
-    if (o) o.directContact = JSON.parse(this.repo.decrypt(o.buyer_ciphertext));
+    if (o) {
+      o.directContact = JSON.parse(this.repo.decrypt(o.buyer_ciphertext));
+      o.base_amount_minor = o.amount_minor;
+      o.amount_minor = o.discounted_amount ?? o.amount_minor;
+    }
     return o;
   }
   attempt(id) {
@@ -111,7 +116,8 @@ export class DirectBillingService extends BillingService {
     if (!c || c.status !== "draft")
       fail(409, "This card is no longer waiting to be sent.");
   }
-  quoteDirect(s, card) {
+  quoteDirect(s, card, input = {}, hostSession = null) {
+    const code = promotionCode(input.promotionCode);
     this.direct.requireAvailable();
     this.direct.verifySender(s, card);
     if (!this.direct.design(card).premiumEdition)
@@ -140,7 +146,16 @@ export class DirectBillingService extends BillingService {
         );
         o = { id };
       }
-      return this.view(this.records.order(o.id));
+      const order = this.records.order(o.id);
+      if (code && order.promotion_code !== code && order.promotion_code) fail(409, "A quote already exists for this purchase.");
+      if (code && !order.promotion_code) {
+        if (this.records.attempt(order.id)) fail(409, "A checkout already exists for this purchase.");
+        reservePromotion(this.repo, order, code, hostSession, true);
+      }
+      const updated = this.records.order(o.id);
+      checkPromotionAccess(this.repo, updated, hostSession);
+      this.assertComplimentaryAvailable(updated);
+      return this.view(updated);
     });
   }
   orderForCard(id) {
@@ -287,7 +302,7 @@ export class DirectBillingService extends BillingService {
     }
     return {
       orders: this.repo.all(
-        `SELECT o.id,o.card_id AS cardId,o.status,o.amount_minor AS amountMinor,o.created_at AS createdAt,c.refund_requested_at AS refundRequestedAt FROM billing_direct_orders o JOIN direct_cards c ON c.id=o.card_id WHERE ${column}=? ORDER BY o.created_at DESC,o.id DESC LIMIT 100`,
+        `SELECT o.id,o.card_id AS cardId,o.status,coalesce(r.amount_minor,o.amount_minor) AS amountMinor,o.created_at AS createdAt,c.refund_requested_at AS refundRequestedAt FROM billing_direct_orders o JOIN direct_cards c ON c.id=o.card_id LEFT JOIN billing_promotion_redemptions r ON r.direct_order_id=o.id WHERE ${column}=? ORDER BY o.created_at DESC,o.id DESC LIMIT 100`,
         parameter,
       ),
     };
@@ -297,7 +312,7 @@ export class DirectBillingService extends BillingService {
     if (!id)
       return {
         orders: this.repo.all(
-          "SELECT o.id,o.card_id AS cardId,o.status,o.amount_minor AS amountMinor,o.created_at AS createdAt,c.refund_requested_at AS refundRequestedAt FROM billing_direct_orders o JOIN direct_cards c ON c.id=o.card_id ORDER BY o.created_at DESC,o.id DESC LIMIT 100",
+          "SELECT o.id,o.card_id AS cardId,o.status,coalesce(r.amount_minor,o.amount_minor) AS amountMinor,o.created_at AS createdAt,c.refund_requested_at AS refundRequestedAt FROM billing_direct_orders o JOIN direct_cards c ON c.id=o.card_id LEFT JOIN billing_promotion_redemptions r ON r.direct_order_id=o.id ORDER BY o.created_at DESC,o.id DESC LIMIT 100",
         ),
       };
     app.requireRecentAuthentication(session);

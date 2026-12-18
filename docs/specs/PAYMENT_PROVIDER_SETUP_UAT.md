@@ -195,3 +195,7 @@ For every service, verify host authorization, version changes, acknowledgment re
 ## UAT isolation checklist
 
 All four must agree: **the browser origin, the order database, the provider sandbox/app and the registered webhook URL**. Use UAT's own values under the same binding names; a DEV signing secret or PayPal Webhook ID does not verify UAT delivery. Once connected, stable TEST and release-preview records/secrets must remain separate. Keep stable UAT webhooks on the stable UAT order store; configure previews separately if they are used for connected payment tests.
+
+## Promotion acceptance
+
+Configure the authorized test owner subject and independently verified developer account, using the sandbox Stripe key with Coupons Write. Test public, targeted, and internal codes in the existing UAT store before creating a live promotion. See [the promotions and administration setup](PROMOTIONS_AND_ADMIN_SETUP.md).

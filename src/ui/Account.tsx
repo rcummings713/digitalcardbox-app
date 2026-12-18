@@ -48,6 +48,7 @@ function Profile() {
     <input id="profile-email" name="email" defaultValue={account?.email || data.profile.email}
       type="email" readOnly={mode === "server"} />
     {mode === "server" && <p className="small">Managed by your sign-in provider.</p>}
+    {account?.registered && <div><label htmlFor="account-reference">Account ID</label><input id="account-reference" readOnly value={account.id} /><p className="small">Share this ID with the business owner for account-specific access or offers.</p></div>}
     <button className="primary account-save" disabled={busy}>Save profile</button>
   </form>;
 }
@@ -80,6 +81,7 @@ export function Account() {
         {sections.map(([key, name]) => <Link key={key} to={`${base}?section=${key}`} aria-current={section === key ? "page" : undefined}>
           <Icon name={key} /><span>{name}</span><span className="account-chevron"><Icon name="chevron" /></span>
         </Link>)}
+        {account?.adminRole && <Link to="/admin">Administration</Link>}
         {mode === "server" && <button type="button" disabled={busy} onClick={async () => {
           await actions.logout();
           go("/");
@@ -95,7 +97,7 @@ export function Account() {
           <Link to="/contact">Contact support</Link>
           <Link to="/feedback">Share feedback</Link>
           <Link to="/accessibility">Accessibility</Link>
-          {account?.role === "operator" && <Link to="/admin">Administrator workspace</Link>}
+          {(account?.role === "operator" || account?.adminRole) && <Link to="/admin">Administrator workspace</Link>}
           {mode === "review" && <button className="secondary" onClick={() => {
             if (window.confirm("Reset all workspace changes on this device?")) {
               setData(initialStore());

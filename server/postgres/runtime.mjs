@@ -90,6 +90,7 @@ export async function postgresRuntime(
   const handler = createApiHandler(repo, {
     hosted,
     production,
+    ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
     studioUploads: !!artworkStore && env.DCB_STUDIO_UPLOADS === "true",
     compositionDrafts: !production || env.DCB_COMPOSITION_DRAFTS === "true",
     reviewSessions: hosted && !production,

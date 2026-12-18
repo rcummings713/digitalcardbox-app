@@ -10,6 +10,7 @@ import { approvedPreviewOrigin } from "./preview-origin.mjs";
 import { directEmailOptions } from "../server/email-provider.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
+import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration17 from "../server/migrations/017-direct-card-email.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
 import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.mjs";
@@ -103,6 +104,7 @@ export class ReviewStore extends DurableObject {
           { version: 15, sql: migration15 },
           { version: 16, sql: migration16 },
           { version: 17, sql: migration17 },
+          { version: 18, sql: migration18 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -132,6 +134,7 @@ export class ReviewStore extends DurableObject {
         hosted: true,
         reviewSessions: env.DCB_ENV !== "prod",
         production: env.DCB_ENV === "prod",
+        ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
         includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
         studioUploads: ["dev", "test"].includes(env.DCB_ENV) && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),

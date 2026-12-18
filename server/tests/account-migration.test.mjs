@@ -49,7 +49,7 @@ test("migrations 007–011 preserve version-6 cards, purchases, destinations, se
     key: Buffer.from(f.repo.key),
   };
   f.repo.db.exec(
-    "DROP TABLE direct_email_outbox; DROP TABLE direct_email_verifications; DROP TABLE direct_email_suppressions; DROP INDEX studio_direct_art; ALTER TABLE studio_jobs DROP COLUMN direct_card_id; DROP TABLE direct_sms_suppressions; DROP TABLE direct_sms_outbox; DROP TABLE billing_direct_refunds; DROP TABLE billing_direct_attempts; DROP TABLE billing_direct_orders; DROP TABLE direct_verifications; DROP TABLE direct_cards; DROP TABLE direct_sessions; DELETE FROM runtime_settings WHERE key IN ('direct_cards_enabled','direct_sms_enabled');",
+    "DROP TABLE billing_promotion_redemptions; DROP TABLE billing_promotions; DROP TABLE admin_access_grants; DROP TABLE direct_email_outbox; DROP TABLE direct_email_verifications; DROP TABLE direct_email_suppressions; DROP INDEX studio_direct_art; ALTER TABLE studio_jobs DROP COLUMN direct_card_id; DROP TABLE direct_sms_suppressions; DROP TABLE direct_sms_outbox; DROP TABLE billing_direct_refunds; DROP TABLE billing_direct_attempts; DROP TABLE billing_direct_orders; DROP TABLE direct_verifications; DROP TABLE direct_cards; DROP TABLE direct_sessions; DELETE FROM runtime_settings WHERE key IN ('direct_cards_enabled','direct_sms_enabled');",
   );
   f.repo.db.exec(
     "DROP TABLE composition_drafts; ALTER TABLE cards DROP COLUMN relationship; ALTER TABLE cards DROP COLUMN opened_at; ALTER TABLE cards DROP COLUMN favorite; ALTER TABLE cards DROP COLUMN thanked; DROP TABLE invitation_messages;DROP TABLE invitation_batches;DROP TABLE invitation_selections;DROP TABLE invitation_designs;ALTER TABLE billing_payment_attempts DROP COLUMN host_customer_id;DROP INDEX billing_host_history;DROP TABLE billing_customers;DROP TABLE auth_flows;DROP TABLE auth_sessions;DROP TABLE auth_subjects;DROP INDEX cards_delivery;ALTER TABLE cards DROP COLUMN premium_edition;ALTER TABLE cards DROP COLUMN delivery_state;ALTER TABLE host_sessions DROP COLUMN authenticated_at;ALTER TABLE billing_payment_attempts DROP COLUMN provider;DELETE FROM review_schema_versions WHERE version>=7;",
@@ -59,7 +59,7 @@ test("migrations 007–011 preserve version-6 cards, purchases, destinations, se
     try {
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        17,
+        18,
       );
       assert.deepEqual(
         reopened.all(

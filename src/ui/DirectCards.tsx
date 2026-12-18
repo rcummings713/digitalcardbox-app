@@ -432,6 +432,7 @@ function SendReview({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirmed, setConfirmed] = useState(false),
+    [promotion, setPromotion] = useState(""),
     [refundReason, setRefundReason] = useState(""),
     [provider, setProvider] = useState<"stripe" | "paypal">(
       card.order?.provider ||
@@ -460,22 +461,28 @@ function SendReview({
   const processorLocked =
     !!card.order?.provider &&
     ["creating", "open"].includes(card.order.attemptState || "");
-  const selectedProvider = processorLocked ? card.order!.provider! : provider;
-  async function checkout() {
+  const selectedProvider = card.order?.amountMinor === 0 ? "stripe" : processorLocked ? card.order!.provider! : provider;
+  async function quotePurchase() {
     const q = await directRequest<{ order: DirectOrder }>(
       `/cards/${card.id}/quote`,
       "POST",
-      {},
+      promotion.trim() ? { promotionCode: promotion.trim() } : {},
       session.csrfToken,
     );
+    onCard({...card, order: q.order});
+    return q.order;
+  }
+  async function checkout() {
+    const order = !card.order || (promotion.trim() && !card.order.promotionCode) ? await quotePurchase() : card.order;
+    const method = order.amountMinor === 0 ? "stripe" : selectedProvider;
     const r = await directRequest<{ url: string; order: DirectOrder }>(
-      `/orders/${q.order.id}/checkout`,
+      `/orders/${order.id}/checkout`,
       "POST",
-      { provider: selectedProvider },
+      { provider: method },
       session.csrfToken,
     );
     window.location.assign(
-      hostedCheckoutUrl(r.url, selectedProvider, r.order.testMode),
+      hostedCheckoutUrl(r.url, method, r.order.testMode),
     );
   }
   async function refreshOrder() {
@@ -530,15 +537,16 @@ function SendReview({
               {premium
                 ? "Card · " +
                   money(
-                    card.order?.amountMinor ||
+                    card.order?.amountMinor ??
                       session.configuration.premiumPriceMinor,
                   )
                 : "Card · $0"}
             </dd>
+            {card.order?.promotionCode && <><dt>Promotion</dt><dd>{card.order.promotionCode} · −{money((card.order.originalAmountMinor ?? card.order.amountMinor) - card.order.amountMinor)}</dd></>}
             {card.order && (
               <>
                 <dt>Order status</dt>
-                <dd>{card.order.status.replaceAll("_", " ")}</dd>
+                <dd>{card.order.amountMinor === 0 && card.order.entitled ? "Complimentary order completed" : card.order.status.replaceAll("_", " ")}</dd>
                 <dt>Order reference</dt>
                 <dd className="direct-identifier">{card.order.id}</dd>
               </>
@@ -576,6 +584,10 @@ function SendReview({
           )}
           {card.status === "draft" && (
             <>
+              {premium && !processorLocked && !card.order?.promotionCode && !card.order?.entitled && <div className="purchase-panel">
+                <label>Promotion code (optional)<input value={promotion} maxLength={40} onChange={event => setPromotion(event.target.value)} autoComplete="off" /></label>
+                <button type="button" className="secondary" disabled={busy || !promotion.trim()} onClick={() => void act(async () => { await quotePurchase(); })}>Apply promotion</button>
+              </div>}
               {premium && !card.order?.entitled && (
                 <fieldset disabled={busy || processorLocked}>
                   <legend>Choose how to pay</legend>
@@ -596,7 +608,7 @@ function SendReview({
                       name="direct-checkout-provider"
                       value="paypal"
                       checked={selectedProvider === "paypal"}
-                      disabled={!providers.paypal}
+                      disabled={card.order?.amountMinor === 0 || !providers.paypal}
                       onChange={() => setProvider("paypal")}
                     />
                     PayPal
@@ -776,7 +788,7 @@ function SendReview({
               </div>
             </>
           )}
-          {card.order &&
+          {card.order && card.order.amountMinor > 0 &&
             ["paid", "partially_refunded"].includes(card.order.status) && (
               <details>
                 <summary>Get help with this card purchase</summary>

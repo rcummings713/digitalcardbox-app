@@ -9,6 +9,7 @@ import { VaultService } from "./vault-service.mjs";
 import { AuthService } from "./auth-service.mjs";
 import { authHttp } from "./auth-http.mjs";
 import { BillingService } from "./billing-service.mjs";
+import { adminHttp, adminSession } from "./admin-access.mjs";
 import { billingHttp } from "./billing-http.mjs";
 import { StudioService } from "./studio-service.mjs";
 import { MediaService } from "./media-service.mjs";
@@ -58,6 +59,7 @@ export function createApiHandler(
     hosted = false,
     reviewSessions = hosted,
     production = false,
+    ownerSubject = "",
     studioUploads = false,
     compositionDrafts = !production,
     includeNewCards = false,
@@ -159,7 +161,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/"))
+      if (production && path.startsWith("/api/admin/") && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -194,12 +196,18 @@ export function createApiHandler(
           );
       }
       const jar = cookies(request);
-      const session =
+      const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
+          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote)$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
+      const session = adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject);
+      if (session?.adminMfa && method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path)) {
+        const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
+        const user = await auth.provider.verifiedUser(JSON.parse(repository.decrypt(bridge.tokens_ciphertext)).access_token);
+        session.adminMfa = user.id === bridge.subject && !!user.factors?.some(f => f.factor_type === "totp" && f.status === "verified");
+      }
       const requireCsrf = () => {
         app.requireHost(session);
         if (
@@ -208,6 +216,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
+      if (await adminHttp({ repo: repository, auth, app, billing, session, method, path, readBody: () => body(request), requireCsrf, throttle, ownerSubject, send })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({
         auth: await auth.provider.settings(),
@@ -529,7 +538,7 @@ export function createApiHandler(
         });
       if (path === "/api/session" && read)
         return send(200, {
-          account: session ? publicHost(session.host) : null,
+          account: session ? {...publicHost(session.host), adminRole: session.adminRole || null} : null,
           csrfToken: session?.csrf_token ?? null,
           flags: repository.flags(),
           configuration: await configuration(),

@@ -225,3 +225,7 @@ The digital book itself includes only currently eligible, consented cards from
 the purchased snapshot. The host keeps private reading access without a purchase.
 Guest cards in the $2.99 collection require verified payment even if a legacy
 client omits its native design.
+
+## Customer promotions and complimentary checkout
+
+ADR 0036 introduces owner-managed customer codes and internal complimentary checkout. Stripe requires Coupons Write alongside the existing Checkout permissions. Code eligibility, discount calculation, order reservation and verified settlement are server enforced. Stripe applies an attempt-scoped coupon, while the existing PayPal path uses the verified positive discounted total. Complimentary purchases complete through Stripe at $0. See [owner setup](PROMOTIONS_AND_ADMIN_SETUP.md).
