@@ -58,6 +58,12 @@ test("envelope page keeps the studio geometry and fits the recipient's full name
         rect.left >= envelope.left && rect.right <= envelope.right && rect.top >= seal.bottom && rect.bottom <= envelope.bottom);
     })).toBe(true);
   }
+  await rail.getByRole("button", { name: "Colors", exact: true }).click();
+  const stage = editor.locator(".editor-stage");
+  for (const [name, rgb] of [["Sage", "rgb(220, 232, 216)"], ["Blush", "rgb(249, 231, 228)"]] as const) {
+    await editor.getByRole("button", { name: `Backdrop color, ${name}`, exact: true }).click();
+    await expect(stage).toHaveCSS("background-color", rgb);
+  }
 });
 
 test("editor, tools, folded viewer and public pages fit the viewport", async ({ page }, info) => {

@@ -7,8 +7,10 @@ import migration13 from "../server/migrations/013-account-billing.sql";
 import migration12 from "../server/migrations/012-card-collection-pricing.sql";
 import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
+import { directEmailOptions } from "../server/email-provider.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
+import migration17 from "../server/migrations/017-direct-card-email.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
 import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.mjs";
 import { AuthService, authOptions } from "../server/auth-service.mjs";
@@ -100,6 +102,7 @@ export class ReviewStore extends DurableObject {
           { version: 14, sql: migration14 },
           { version: 15, sql: migration15 },
           { version: 16, sql: migration16 },
+          { version: 17, sql: migration17 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -134,6 +137,7 @@ export class ReviewStore extends DurableObject {
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
           smsOptions: smsOptions(env, true),
+          directEmailOptions: directEmailOptions(env, true),
           smsWake: () => ctx.storage.setAlarm(Date.now() + 1000),
           invitationWake: async (delay) => {
             const wanted = Date.now() + delay;
@@ -153,7 +157,7 @@ export class ReviewStore extends DurableObject {
       });
       if (
         this.repo.one(
-          "SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM invitation_messages WHERE state IN ('pending','sending')) AS n",
+          "SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM invitation_messages WHERE state IN ('pending','sending')) AS n",
         ).n
       )
         await ctx.storage.setAlarm(Date.now() + 1000);
@@ -210,12 +214,11 @@ export class ReviewStore extends DurableObject {
   }
   async alarm() {
     await this.ready;
-    await this.direct.flushSms();
+    await this.direct.flushDelivery();
     await this.flushInvitations?.();
-    const pending = this.repo.one(
-      "SELECT count(*) AS n FROM direct_sms_outbox WHERE state IN ('pending','sending')",
-    ).n;
-    if (pending && this.direct.configuration().smsReady) {
+    const config = this.direct.configuration();
+    const pending = this.repo.one("SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending') AND ?=1) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending') AND ?=1) AS n", Number(config.smsReady), Number(config.emailReady)).n;
+    if (pending) {
       const next = this.direct.quotaPaused
         ? new Date(
             new Date().toISOString().slice(0, 10) + "T00:00:00Z",

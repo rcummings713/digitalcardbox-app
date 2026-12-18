@@ -112,7 +112,7 @@ The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it c
 
 ### PayPal purchases
 
-Deferred for the current release. Do not require this account/app setup before the Stripe card/wallet launch.
+The owner requested integrated PayPal checkout on 18 December 2026. Activate the separate live REST app after its merchant, credentials and webhook are verified; Stripe stays available independently.
 
 PayPal purchases use the separate PayPal REST integration. Stripe's PayPal method does not support this US merchant location. [Stripe PayPal eligibility](https://docs.stripe.com/payments/paypal).
 

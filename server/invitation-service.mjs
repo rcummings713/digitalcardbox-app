@@ -3,6 +3,7 @@ import { validateDesign } from "../src/modules/design/contracts.ts";
 import { checkTextLimit, fail, keys, text, windowFor } from "./domain/events.mjs";
 import { textLimits } from "../src/modules/limits.ts";
 import { hash } from "./domain/identity.mjs";
+import { emailReady, sendEmail } from "./email-provider.mjs";
 import { SmsProvider } from "./sms-provider.mjs";
 
 export const invitationOptions = (env = {}) => ({
@@ -42,11 +43,7 @@ export class InvitationService {
   configuration() {
     return {
       emailMode: this.emailMode,
-      emailReady:
-        this.emailMode === "outbox" ||
-        (this.emailMode === "resend" &&
-          /^re_[A-Za-z0-9_-]{10,}$/.test(this.emailKey) &&
-          /^[^\r\n]+<[^\s<>@]+@[^\s<>@]+>$/.test(this.from)),
+      emailReady: emailReady(this.emailMode, this.emailKey, this.from),
       smsMode: this.sms.mode,
       smsReady:
         this.sms.configured && (this.sms.mode === "outbox" || this.liveSms),
@@ -378,39 +375,7 @@ export class InvitationService {
     };
   }
   async sendEmail(to, payload, id) {
-    if (this.emailMode === "outbox") return { state: "test-queued" };
-    try {
-      const response = await this.fetcher("https://api.resend.com/emails", {
-        method: "POST",
-        redirect: "manual",
-        headers: {
-          Authorization: "Bearer " + this.emailKey,
-          "Content-Type": "application/json",
-          "Idempotency-Key": "dcb-invitation-" + id,
-        },
-        body: JSON.stringify({
-          from: this.from,
-          to: [to],
-          subject: payload.title,
-          text: payload.text,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      const raw = await response.text();
-      if (
-        raw.length > 32768 ||
-        (response.status >= 300 && response.status < 400)
-      )
-        return { state: "uncertain" };
-      const data = JSON.parse(raw);
-      if (!response.ok)
-        return { state: response.status >= 500 ? "uncertain" : "failed" };
-      if (typeof data.id !== "string" || !/^[a-f0-9-]{36}$/.test(data.id))
-        return { state: "uncertain" };
-      return { state: "accepted", sid: data.id };
-    } catch {
-      return { state: "uncertain" };
-    }
+    return sendEmail({ mode: this.emailMode, key: this.emailKey, from: this.from, fetcher: this.fetcher }, to, payload.title, payload.text, "dcb-invitation-" + id);
   }
   smsStatus(path, params, signature) {
     this.sms.verify(path, params, signature);

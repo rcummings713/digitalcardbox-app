@@ -15,6 +15,8 @@ export function TermsOfService() {
           payment credentials, financial documents and sensitive personal
           information out of notes.
         </p>
+        <h2>Personal Card email terms</h2>
+        <p>We email requested verification codes and transactional card updates. Send a personal card only to someone you know who has agreed to receive it. Recipients can stop future card emails using the preferences on the private card.</p>
         <h2>SMS Terms</h2>
         <p>
           TheDigitalCardBox sends requested verification codes and transactional

@@ -294,8 +294,9 @@ test("occasion galleries use relevant templates and keep their editor links", as
     const ids = cardTemplates.filter(template => expected.some(category => cardCategory(template.category) === cardCategory(category)))
       .map(template => template.id);
     const tiles = page.locator(".audit-sample-grid article a");
-    await expect(tiles, path).toHaveCount(Math.min(6, ids.length));
-    if (ids.length < 4) await expect(page.getByText("More designs are on the way.")).toBeVisible();
+    expect(ids.length, path).toBeGreaterThanOrEqual(6);
+    await expect(tiles, path).toHaveCount(6);
+    await expect(page.getByText("More designs are on the way.")).toHaveCount(0);
     for (const tile of await tiles.all()) {
       const href = await tile.getAttribute("href");
       const id = new URL(href!, page.url()).searchParams.get("template");
@@ -453,7 +454,7 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
   const gallery = page.getByRole("region", { name: "Choose a template" });
-  await expect(gallery.getByText("71 designs", { exact: true })).toBeVisible();
+  await expect(gallery.getByText("95 designs", { exact: true })).toBeVisible();
   const occasion = gallery.getByRole("button", { name: "Occasion", exact: true });
   await occasion.click();
   const occasions = gallery.getByRole("region", { name: "Occasion filters" });
@@ -492,4 +493,22 @@ test("an oversized message stays editable without rendering past its page", asyn
   await expect(message).toHaveValue("Happy birthday!");
   await message.press("Control+Enter");
   await expect(layer).toHaveText("Happy birthday!");
+});
+
+
+test("modified arrow keys remain available to Safari history navigation", async ({ page }) => {
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const layer = editor.getByRole("button", { name: "Edit Title", exact: true });
+  const handled = await layer.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", metaKey: true, bubbles: true, cancelable: true })));
+  expect(handled).toBe(true);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Create blank", exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(editor).toBeVisible();
+  await editor.getByRole("button", { name: "Preview as recipient" }).click();
+  const dialog = page.getByRole("dialog", { name: "Preview" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", metaKey: true, bubbles: true, cancelable: true })))).toBe(true);
 });

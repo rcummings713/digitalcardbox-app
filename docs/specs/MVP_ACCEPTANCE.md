@@ -252,3 +252,7 @@ the viewer's sealed and open states, focus return, gift wording, and the phone
 host toolbar's clearance. Verify that a mixed-event bulk card selection is
 rejected before any card changes, the gallery never obscures the card artwork,
 and private downloads remain gated by the existing export authorization.
+
+## 18 December 2026 — beta core delivery and checkout
+
+The owner requests Personal Card email delivery while Twilio provisioning remains pending, and activates the existing separate product PayPal checkout alongside Stripe once the live business app and webhook are verified. Standalone cards retain account-free, channel-specific sender verification, one explicit Send after a verified purchase, and private receipt/recipient links. Email uses the verified business Resend domain and a six-digit expiring verification code. A sender must verify the same email used for their receipt; recipient email delivery is one-time, explicitly authorized, rate-limited and suppressible. The recipient can stop future Personal Card emails using the received-card preferences. Live PayPal remains subject to its own merchant/app credentials, signed settlement, original-method refunds, and controlled acceptance. External gift transfers remain separately reviewed and unconfirmed. See ADR 0030 and the existing checkout and delivery setup guides.

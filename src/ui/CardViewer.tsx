@@ -241,6 +241,7 @@ export function CardViewer({
     window.setTimeout(() => onBrowse?.(direction), 0);
   }
   function key(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (onBrowse && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       event.preventDefault();
       browse(event.key === "ArrowRight" ? 1 : -1);

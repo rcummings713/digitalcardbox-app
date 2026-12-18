@@ -7,10 +7,10 @@ import { contrastRatio } from "../src/modules/design/contrast";
 import { letteringPresets, readableFoil } from "../src/modules/design/lettering";
 import { foldCard, paperFinishes, textPanel } from "../src/modules/design/folded-card";
 
-test("the launch catalog retains 101 concepts, with only the 35 lettering designs available", () => {
-  expect(cardConcepts).toHaveLength(101);
+test("the launch catalog retains 125 concepts, with 59 original lettering designs available", () => {
+  expect(cardConcepts).toHaveLength(125);
   const available = new Set<string>(cardTemplates.map(template => template.id));
-  expect(cardConcepts.filter(item => available.has(item.template_id))).toHaveLength(35);
+  expect(cardConcepts.filter(item => available.has(item.template_id))).toHaveLength(59);
   for (const item of cardConcepts) {
     expect(available.has(item.template_id), item.id).toBe(!item.needs_art);
     if (item.needs_art) continue;

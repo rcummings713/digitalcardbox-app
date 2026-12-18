@@ -124,3 +124,5 @@ foundation/recovery ownership. No duplicate identity, gift ledger, raw card data
 or implicit anonymous-buyer linking. PostgreSQL compatibility is tested locally;
 managed PROD migration and recovery-receipt refresh are not part of DEV deployment.
 Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
+
+18 December 2026: DCB-E21 owns direct-card email verification, delivery and suppression. Additive SQLite 017 / PostgreSQL 011 extend the existing direct-card aggregate and add private email verification and outbox/suppression tables. DCB-E18 retains migration, isolation and recovery ownership. Existing purchases under DCB-E10 use the same separate PayPal/Stripe attempts; external gift activity is unconfirmed.

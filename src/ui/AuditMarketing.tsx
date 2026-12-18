@@ -51,7 +51,7 @@ export const occasionLinks = [
     "Can I share it before the graduation party?", "Yes. Send the link in advance once the card box is open.",
     "Do I need to print a sign?", "No. The same private link works in a text, email or graduation announcement."],
   ["Birthday", "/birthday-cards", "birthday", "Birthday", "Birthday", "Birthday cards and card boxes",
-    "Collect stories, jokes and birthday wishes in one place. For a single birthday greeting, send a Personal Card by text.",
+    "Collect stories, jokes and birthday wishes in one place. For a single birthday greeting, send a Personal Card by email or text.",
     "Can the card box be a surprise?", "Yes. Share the private link with guests and save the cards for the reveal.",
     "Can I send just one card?", "Yes. Send a $2.99 Personal Card without opening a card box."],
   ["Sweet 16 & quinceañera", "/milestone-birthday-cards", "milestone", "Sweet 16", "Sweet 16", "Sweet 16 and quinceañera cards",
@@ -214,7 +214,7 @@ export function AuditHome() {
       </Section>
       <Section className="audit-desktop">
         <div className="audit-product-split"><div><h2>Personal Cards</h2>
-        <p>One card, for one person, delivered by text. $2.99.</p>
+        <p>One card, for one person, delivered by email or text. $2.99.</p>
         <Link className="secondary" to="/send">Send a personal card</Link></div>
         <div className="audit-step-example"><DesignCanvas face="front" value={createDesign("card", "Birthday", "sweet-sixteen")} /></div></div>
       </Section>
@@ -357,6 +357,9 @@ export function OccasionPage({ path }: { path: string }) {
   const namesOccasion = (id: string) => Number(findCardConcept(id)?.front.toLowerCase().includes(filter.toLowerCase()) ?? false);
   const cards = cardTemplates.filter(card => card.id !== "blank" && names.includes(cardCategory(card.category)))
     .sort((left, right) => namesOccasion(right.id) - namesOccasion(left.id));
+  const visibleCards = names.length > 1
+    ? names.flatMap(name => cards.filter(card => cardCategory(card.category) === name).slice(0, 3))
+    : cards.slice(0, 6);
   return (
     <div className="audit-reading audit-occasion-page">
       <section className="audit-hero">
@@ -370,13 +373,12 @@ export function OccasionPage({ path }: { path: string }) {
         <img src={`/images/occasion-${image}.webp`} alt="" width="435" height="435" fetchPriority="high" />
       </section>
       <Section><h2>{title} designs</h2>
-        <div className="audit-sample-grid">{cards.slice(0, 6).map(card => (
+        <div className="audit-sample-grid">{visibleCards.map(card => (
           <article key={card.id}><Link className="occasion-design-tile" aria-label={card.name} to={`/cards?template=${encodeURIComponent(card.id)}`}>
             <DesignCanvas face="front" value={createDesign("card", card.category, card.id)} still />
           </Link></article>
         ))}</div>
-        {cards.length < 4 && <p>More designs are on the way.</p>}
-        {cards.length > 0 && <Link to={`/cards?occasion=${encodeURIComponent(filter)}`}>See all {cards.length} {filter.toLowerCase()} designs</Link>}
+        <Link to={`/cards?occasion=${encodeURIComponent(names.join(","))}`}>See all {cards.length} {title.toLowerCase()} designs</Link>
       </Section>
       <Section className="audit-faq"><h2>Frequently asked questions</h2>
         <details><summary>{question}</summary><p>{answer}</p></details>

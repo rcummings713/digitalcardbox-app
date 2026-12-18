@@ -75,6 +75,7 @@ export function createApiHandler(
       mode: hosted ? "off" : "outbox",
       publicOrigin: publicSiteUrl,
     },
+    emailDelivery: services.directEmailOptions ?? { mode: production ? "off" : "outbox", publicOrigin: publicSiteUrl, testRecipientsOnly: hosted },
     wake: services.smsWake,
   });
   direct.billing = new DirectBillingService(

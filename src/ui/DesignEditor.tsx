@@ -587,6 +587,7 @@ export function DesignCanvas({
                 setMoving(null);
               }}
               onKeyDown={(event) => {
+                if (event.metaKey || event.ctrlKey || event.altKey) return;
                 if (event.key === "Enter" || event.key === "F2") {
                   event.preventDefault();
                   beginEdit(block);
@@ -664,6 +665,7 @@ export function DesignCanvas({
             onPointerMove={move}
             onPointerUp={finish}
             onKeyDown={(e) => {
+              if (e.metaKey || e.ctrlKey || e.altKey) return;
               const delta =
                 e.key === "ArrowRight" || e.key === "ArrowDown"
                   ? 1
@@ -1075,7 +1077,8 @@ export function DesignEditor({
         </div>
       </div>
       <div className="editor-layout">
-        <div className="editor-stage">
+        <div className="editor-stage" data-envelope-preview={!!(folded && showEnvelope)}
+          style={folded && showEnvelope ? { "--viewer-backdrop": folded.envelope.backdrop } as CSSProperties : undefined}>
           {folded && showEnvelope ? (
             <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
               role="img" aria-label="Envelope and liner preview"
