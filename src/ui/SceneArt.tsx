@@ -17,11 +17,11 @@ const cornerPaths: Record<SceneFrame, string> = {
 };
 
 export function SceneArt({ medium, focus, ink, frame, src, card, saveDate, eager }: {
-  medium: "legacy" | "photo" | "print" | "paper"; focus: number; ink: string;
+  medium: "legacy" | "photo" | "print" | "paper" | "press"; focus: number; ink: string;
   frame: SceneFrame; src: string; card: boolean; saveDate: boolean; eager: boolean;
 }) {
   const photo = medium === "photo";
-  const position = photo ? "full" : medium === "print" ? "top" : picturePosition(frame, card ? "card" : "invitation", saveDate);
+  const position = photo || medium === "press" ? "full" : medium === "print" ? "top" : picturePosition(frame, card ? "card" : "invitation", saveDate);
   const stars = ["deco", "arch", "ticket", "film"].includes(frame);
   return <span aria-hidden="true" className="scene-mount" data-frame={frame} data-position={position}
     data-medium={medium} data-light={photo && contrastRatio(ink, "#000000") < 4.5 || undefined}>

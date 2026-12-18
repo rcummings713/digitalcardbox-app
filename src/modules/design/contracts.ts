@@ -1,4 +1,4 @@
-import { reissuedInvitations, sceneHeading, sceneInvitation, sceneInvitations } from "../media/scene-collection.ts";
+import { pressInvitations, reissuedInvitations, sceneHeading, sceneInvitation, sceneInvitations } from "../media/scene-collection.ts";
 import { findCardConcept } from "../media/card-concepts.ts";
 import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
 import { letteringCover, letteringPresets, printedSentimentSize } from "./lettering.ts";
@@ -531,6 +531,7 @@ const originalInvitationTemplates = [
 export const invitationTemplates = [
   ...studioCollection.filter(item => item.medium !== "painted"),
   ...reissuedInvitations,
+  ...pressInvitations,
   ...originalInvitationTemplates,
   ...sceneInvitations,
   ...templates.filter((t) => "layout" in t && !("collection" in t)),

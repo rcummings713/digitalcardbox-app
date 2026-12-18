@@ -172,3 +172,33 @@ design in an event. Review these details before sending.
 Check the gallery, editor, recipient preview, original saved wording, finite
 motion, reduced motion and archive bytes on the TEST release branch. No
 production promotion is authorized by this review.
+
+## Detail and variety in UAT
+
+The December follow-up introduces a further 32 greeting cards and 30 pairs of
+invitations and save-the-dates. Each of the 31 card occasions and eight
+stationery categories now offers all three levels of detail.
+
+| Full catalog | Simple | Balanced | Intricate | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Cards | 87 | 103 | 54 | 244 |
+| Invitations | 67 | 158 | 95 | 320 |
+| Save-the-dates | 67 | 158 | 95 | 320 |
+
+**Simple** emphasizes open space, typography or a single small motif.
+**Balanced** uses a clear focal image and supporting elements.
+**Intricate** includes ornamental compositions, detailed illustrations and
+rich photographic scenes. These labels describe the finished artwork at
+gallery size. They do not refer to editing difficulty or motion settings.
+
+Select **Detail** on desktop or within the mobile card filters. Multiple
+levels can be combined on cards. For invitations and save-the-dates use
+**All detail levels** to choose a single level or restore the mixed view.
+Apply an occasion, open a result, and return with Back to check focus,
+scroll position and filters. Seasonal cards still use the normal holiday
+windows. Search **Press collection** for the new work, including holidays.
+
+The [press register](../licensing/press-v1.json) covers 32 original SVG
+illustrations. Each illustration leaves a central area clear for live type.
+Verify the illustration source with `node scripts/press-art.mjs --check`.
+The review remains on TEST pending owner approval.

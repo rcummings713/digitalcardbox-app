@@ -26,3 +26,9 @@ Source pages, artist or photographer information where known, and file hashes
 are in docs/licensing/scene-collection-v2.json. The 49 original cut-paper SVGs
 were drawn in code with AI assistance for TheDigitalCardBox. They are covered
 by the Studio sharing and archive permissions above.
+
+December 2026 press collection
+The 32 press-*-v1.svg illustrations are original Studio artwork drawn in
+code with AI assistance. The Studio sharing and archive permissions above
+apply. The source and hashes are in scripts/press-art.mjs and
+docs/licensing/press-v1.json.

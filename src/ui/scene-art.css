@@ -92,7 +92,7 @@
     background: linear-gradient(115deg, transparent 36%, #fff5 50%, transparent 64%);
     animation: scene-sheen var(--scene-duration) ease-out both;
   }
-  [data-unfold] .scene-mount:is([data-medium="paper"], [data-medium="print"]) .scene-print img,
+  [data-unfold] .scene-mount:is([data-medium="press"], [data-medium="paper"], [data-medium="print"]) .scene-print img,
   [data-unfold] .scene-trim { animation: scene-press var(--scene-duration) ease-out both; }
 }
 @keyframes scene-open { from { transform: rotateY(0); } to { transform: rotateY(90deg); opacity: 0; } }
@@ -105,11 +105,11 @@
 .template-tile { --scene-clearance: 45px; }
 @media (width < 600px) { .template-tile { --scene-clearance: 39px; } }
 @media (width < 400px) { .template-tile { --scene-clearance: 35px; } }
-.template-tile [data-card-face="front"]:has(.scene-mount:is([data-position="top"], [data-position="full"])) [data-layer-id="heading"] {
+.template-tile [data-card-face="front"]:has(.scene-mount:not([data-medium="press"]):is([data-position="top"], [data-position="full"])) [data-layer-id="heading"] {
   top: 52% !important;
   max-height: calc(48% - var(--scene-clearance));
 }
-.template-tile [data-design-kind="invitation"]:has(.scene-mount:not([data-position="bottom"])) [data-layer-id="message"] {
+.template-tile [data-design-kind="invitation"]:has(.scene-mount:not([data-position="bottom"], [data-medium="press"])) [data-layer-id="message"] {
   max-width: calc(91% - var(--scene-clearance));
 }
 
@@ -120,12 +120,12 @@
   background: var(--design-paper);
 }
 .scene-mount[data-light="true"] { --shade: 255 254 249; }
-.scene-mount[data-medium="photo"] .scene-window {
+.scene-mount:is([data-medium="photo"], [data-medium="press"]) .scene-window {
   inset: 0;
   height: 100%;
   filter: none;
 }
-.scene-mount[data-medium="photo"] .scene-window .scene-print {
+.scene-mount:is([data-medium="photo"], [data-medium="press"]) .scene-window .scene-print {
   inset: 0;
   border: 0;
   border-radius: 0;
@@ -135,7 +135,7 @@
   outline: none;
   transform: none;
 }
-.scene-mount[data-medium="photo"] .scene-window::after { display: none; }
+.scene-mount:is([data-medium="photo"], [data-medium="press"]) .scene-window::after { display: none; }
 .photo-shade {
   position: absolute;
   inset: 0;
@@ -188,3 +188,8 @@
 @media print {
   .scene-mount { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* Press plates share the canvas dimensions and have a transparent type area. */
+.scene-mount[data-medium="press"] .scene-window .scene-print img { object-fit: fill; }
+.scene-mount[data-medium="press"] .scene-window .scene-print { outline: none; }
+.design-canvas[data-design-kind="invitation"]:has([data-medium="press"]) [data-layer-id="details"] { line-height: 1.2; }

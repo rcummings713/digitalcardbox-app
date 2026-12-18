@@ -79,3 +79,17 @@ WebP previews. Editors, recipients and archives use the full artwork. The mounte
 sheet. The cut-paper series uses self-contained SVG files. No browser request
 to an artwork provider, new upload permission or new storage schema is needed.
 This decision applies to the TEST review. Production approval is pending.
+
+## Art detail in discovery, December 2026
+
+Assign Simple, Balanced or Intricate by composition. Mix the available
+levels after search and filter selection so a small occasion offers variety
+as readily as the full catalog. Lead with one available choice per level,
+then follow the proportion of available designs in each group. Preserve the
+editorial order within each group. Keep the classification in the catalog.
+Only the gallery URL and navigation state need the detail selection.
+
+New versioned press editions use transparent, self-contained SVG artwork
+around a central live-type area. The retained files and the generator are
+[registered together](../licensing/press-v1.json). Existing templates,
+saved coordinates, prices and permissions remain unchanged.

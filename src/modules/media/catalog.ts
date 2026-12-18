@@ -1,4 +1,4 @@
-import { archivedScenes, reissuedCards, reissuedInvitations, sceneCards, sceneInvitations } from "./scene-collection.ts";
+import { archivedScenes, pressCards, pressInvitations, reissuedCards, reissuedInvitations, sceneCards, sceneInvitations } from "./scene-collection.ts";
 import { publishedCardConcepts } from "./card-concepts.ts";
 import { studioCardCopy } from "./studio-card-copy.ts";
 import { studioCollection } from "./studio-collection.ts";
@@ -293,7 +293,9 @@ export const templates = [
   ...sceneCards,
   ...sceneInvitations,
   ...reissuedCards,
+  ...pressCards,
   ...reissuedInvitations,
+  ...pressInvitations,
   ...archivedScenes,
 ] as const;
 // Earlier editions remain readable through templates, including invitation-only card art.
@@ -306,6 +308,7 @@ export const cardTemplates = [
   ...archivedCardEditions.filter(item => !galleryHighlights.includes(item.id)),
   ...sceneCards,
   ...reissuedCards,
+  ...pressCards,
 ];
 export type TemplateId = (typeof templates)[number]["id"];
 const originalGifStore = [

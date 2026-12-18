@@ -1,3 +1,4 @@
+import { pressDetail, pressGatherings, pressGreetings, pressScenes } from "./press-copy.ts";
 import { restoredGatherings, restoredGreetings, restoredScenes } from "./studio-reissues.ts";
 import { gatherings, greetings, scenes } from "./scene-copy.ts";
 import sources from "./scene-sources.json" with { type: "json" };
@@ -42,21 +43,29 @@ const cc0 = "https://creativecommons.org/publicdomain/zero/1.0/";
 
 // Artwork belongs to the template version. A saved design must still open
 // against the exact picture and layout for which its layers were positioned.
-function editions(version: 1 | 2, reissue = false) {
-  const archived = version === 1;
-  const artwork = new Map((reissue ? restoredScenes : scenes).map(([key, name, frame, color, keywords]) => {
-    const source = archived ? undefined : originals[key];
-    const medium = archived ? "legacy" : source?.medium ?? "paper";
+function editions(series: "original" | "current" | "reissue" | "press") {
+  const press = series === "press";
+  const reissue = series === "reissue";
+  const archived = series === "original";
+  const version = archived || press ? 1 : 2;
+  const prefix = press ? "press" : "scene";
+  const art = press ? pressScenes : reissue ? restoredScenes : scenes;
+  const words = press ? pressGreetings : reissue ? restoredGreetings : greetings;
+  const events = press ? pressGatherings : reissue ? restoredGatherings : gatherings;
+  const artwork = new Map(art.map(([key, name, frame, color, keywords]) => {
+    const source = archived || press ? undefined : originals[key];
+    const medium = press ? "press" : archived ? "legacy" : source?.medium ?? "paper";
     const photo = medium === "photo";
     const print = medium === "print";
     const [palette, paper, ink, accent] = stock[photo ? "night" : color];
     const credit = archived ? photos[key as keyof typeof photos] : source;
-    const extension = medium === "paper" ? "svg" : "webp";
-    const artwork = `/templates/studio/scene-${key}-v${version}.${extension}`;
+    const extension = press || medium === "paper" ? "svg" : "webp";
+    const artwork = `/templates/studio/${prefix}-${key}-v${version}.${extension}`;
     return [key, {
       name, frame, palette, paper, ink: photo ? "#ffffff" : ink, accent, scene: key, motif: "scene",
       medium, archived, reissue, focus: source?.focus ?? 50,
-      keywords: [reissue ? "Studio collection" : "New collection", keywords, source?.keywords ?? "paper cut 3D",
+      detail: press ? pressDetail(key) : undefined,
+      keywords: press ? ["Press collection", keywords] : [reissue ? "Studio collection" : "New collection", keywords, source?.keywords ?? "paper cut 3D",
         print ? "museum art prints " + source?.creator : photo ? "photography" : ""],
       artwork, preview: source ? artwork.replace(".webp", "-preview.webp") : artwork,
       ...(credit && {
@@ -65,20 +74,21 @@ function editions(version: 1 | 2, reissue = false) {
       }),
     } as const];
   }));
-  const cards = (reissue ? restoredGreetings : greetings).map(([key, category, tone, recipient, greeting, punchline]) => ({
-    ...artwork.get(key)!, id: `scene-card-${key}-v${version}` as const, kinds: ["card"] as const,
+  const cards = words.map(([key, category, tone, recipient, greeting, punchline]) => ({
+    ...artwork.get(key)!, id: `${prefix}-card-${key}-v${version}` as const, kinds: ["card"] as const,
     category, tone, recipient, greeting, punchline, description: greeting + " " + punchline,
   }));
-  const invitations = (reissue ? restoredGatherings : gatherings).map(([key, category, opener, title, note, date, time, place]) => ({
-    ...artwork.get(key)!, id: `scene-invite-${key}-v${version}` as const, kinds: ["invitation"] as const,
+  const invitations = events.map(([key, category, opener, title, note, date, time, place]) => ({
+    ...artwork.get(key)!, id: `${prefix}-invite-${key}-v${version}` as const, kinds: ["invitation"] as const,
     category, opener, title, note, date, time, place, description: [opener, title, note].join(" "),
   }));
   return { cards, invitations };
 }
 
-export const { cards: sceneCards, invitations: sceneInvitations } = editions(2);
-export const { cards: reissuedCards, invitations: reissuedInvitations } = editions(2, true);
-const prior = editions(1);
+export const { cards: sceneCards, invitations: sceneInvitations } = editions("current");
+export const { cards: reissuedCards, invitations: reissuedInvitations } = editions("reissue");
+export const { cards: pressCards, invitations: pressInvitations } = editions("press");
+const prior = editions("original");
 export const archivedScenes = [...prior.cards, ...prior.invitations];
 
 // Art and live type share a reserved window. Save-the-dates move the emphasis to the date.
@@ -91,6 +101,10 @@ export function picturePosition(frame: SceneFrame, kind: DesignDocument["kind"],
 
 export function sceneHeading(item: Pick<typeof sceneCards[number], "frame" | "medium">, text: string): Partial<DesignBlock> {
   const { frame, medium } = item;
+  if (medium === "press") return {
+    x: 15, width: 70, y: 32, height: 36, size: text.length > 27 ? 34 : 40,
+    font: faces[frame], align: "center",
+  };
   if (medium === "photo") return {
     x: 8, width: 81, y: 55, height: 25, size: text.length > 30 ? 37 : 40,
     font: frame === "film" ? "work-sans" : "eb-garamond", align: "left",
@@ -108,6 +122,8 @@ export function sceneHeading(item: Pick<typeof sceneCards[number], "frame" | "me
 }
 
 const announcementNotes: Record<string, string> = {
+  hollyhock: "Please save the afternoon for a bridal tea.",
+  mariposa: "Pronto recibirás la invitación.",
   nocturne: "Join us for our wedding reception.",
   citrus: "Lunch with the newlyweds.",
   moraine: "We’re getting married by the lake.",
@@ -139,7 +155,7 @@ export function sceneInvitation(item: typeof sceneInvitations[number], saveDate 
   const layer = (id: string, label: string, text: string, y: number, height: number, size: number, font: StudioFont): DesignBlock =>
     ({ id, label, text, x: 9, width: 82, y, height, size, align, font });
   const { date, time, place } = item;
-  const spanish = ["dance", "castle", "butterfly"].includes(item.scene);
+  const spanish = ["dance", "castle", "butterfly", "mariposa"].includes(item.scene);
   const announcement = announcementNotes[item.scene] ?? (
     spanish ? "Pronto recibirás la invitación."
     : category === "Baby" ? "Join us to welcome the little one."
@@ -148,6 +164,17 @@ export function sceneInvitation(item: typeof sceneInvitations[number], saveDate 
     : category === "Remembrance" ? "A gathering to remember a life we loved."
     : note
   );
+  if (item.medium === "press") {
+    const centered = (id: string, name: string, text: string, y: number, h: number, size: number, font: StudioFont) =>
+      ({ ...layer(id, name, text, y, h, size, font), x: 15, width: 70, align: "center" as const });
+    return [
+      centered("heading", "Opening line", spanish && saveDate ? "Reserva la fecha" : label, 25, 8, 14, "dm-sans"),
+      centered("title", "Event title", title, 33, 15, 36, faces[frame]),
+      centered("details", "Date & place", saveDate ? date : date + "  ·  " + time + "\n" + place,
+        49, 12, saveDate ? 27 : 17, saveDate ? "eb-garamond" : "dm-sans"),
+      centered("message", "Personal invitation", saveDate ? announcement : note, 62, 12, 17, "lora"),
+    ];
+  }
   if (item.medium === "photo") {
     const headline = frame === "film" ? "work-sans" : "eb-garamond";
     return [
