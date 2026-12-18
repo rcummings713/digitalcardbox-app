@@ -454,15 +454,15 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
   const gallery = page.getByRole("region", { name: "Choose a template" });
-  await expect(gallery.getByText("95 designs", { exact: true })).toBeVisible();
+  await expect(gallery.getByText("213 designs", { exact: true })).toBeVisible();
   const occasion = gallery.getByRole("button", { name: "Occasion", exact: true });
   await occasion.click();
   const occasions = gallery.getByRole("region", { name: "Occasion filters" });
   await occasions.getByRole("checkbox", { name: "Birthday", exact: true }).check();
-  await expect(gallery.getByText("12 Birthday designs", { exact: true })).toBeVisible();
+  await expect(gallery.getByText("26 Birthday designs", { exact: true })).toBeVisible();
   await occasions.getByRole("checkbox", { name: "Christmas", exact: true }).check();
   await page.keyboard.press("Escape");
-  await expect(gallery.getByText("14 designs · Birthday, Christmas", { exact: true })).toBeVisible();
+  await expect(gallery.getByText("31 designs · Birthday, Christmas", { exact: true })).toBeVisible();
   const tone = gallery.getByRole("button", { name: "Tone", exact: true });
   await tone.click();
   const panel = gallery.getByRole("region", { name: "Tone filters" });
@@ -473,11 +473,11 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await expect(gallery.getByRole("button", { name: "Tone (1)" })).toBeFocused();
   await expect(page).toHaveURL(url => url.searchParams.get("occasion") === "Birthday,Christmas" && url.searchParams.get("tone") === "Funny");
   await gallery.getByRole("group", { name: "Applied filters" }).getByRole("button", { name: "Birthday", exact: true }).click();
-  await expect(gallery.getByText(/designs · Christmas · Funny/)).toBeVisible();
+  await expect(gallery.getByText(/1 design · Christmas · Funny/)).toBeVisible();
   await page.goto("/cards?occasion=Christmas&for=Mom");
   await expect(gallery.getByText("No designs match Christmas for Mom.", { exact: true })).toBeVisible();
-  await gallery.getByRole("button", { name: "Remove Mom (2 designs)" }).click();
-  await expect(gallery.getByText("2 Christmas designs", { exact: true })).toBeVisible();
+  await gallery.getByRole("button", { name: "Remove Mom (5 designs)" }).click();
+  await expect(gallery.getByText("5 Christmas designs", { exact: true })).toBeVisible();
 });
 
 test("an oversized message stays editable without rendering past its page", async ({ page }) => {
@@ -511,4 +511,71 @@ test("modified arrow keys remain available to Safari history navigation", async 
   const dialog = page.getByRole("dialog", { name: "Preview" });
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", metaKey: true, bubbles: true, cancelable: true })))).toBe(true);
+});
+
+test("new scenes open once, retain editable words and respect reduced motion", async ({ page }) => {
+  await page.goto("/cards?q=new%20collection");
+  await expect(page.locator(".gallery-results")).toContainText("106 designs");
+  await page.getByRole("button", { name: "Curtain Call", exact: true }).click();
+  const editor = page.locator(".design-editor");
+  const art = editor.locator(".editor-stage .scene-mount");
+  await expect(art.locator("img")).toHaveAttribute("src", "/templates/studio/scene-cake-v2.svg");
+  await expect(editor.locator('button[data-layer-id="heading"]')).toHaveText("Make a scene.");
+  await editor.getByRole("button", { name: "Animate", exact: true }).click();
+  const play = editor.getByRole("button", { name: "Play page animation" });
+  await play.click();
+  const panels = art.locator(".scene-wing");
+  await expect(panels.first()).toHaveCSS("animation-name", "scene-open");
+  await expect(panels.last()).toHaveCSS("animation-name", "scene-open-right");
+  await expect(panels.first()).toHaveCSS("animation-iteration-count", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await play.click();
+  await expect(panels.first()).toBeHidden();
+  await expect(art.locator("img")).toBeVisible();
+});
+
+test("detail choices mix the first row, combine with occasions and survive Back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards?occasion=Retirement");
+  const tiles = page.locator(".template-tile");
+  await expect(tiles.first()).toBeVisible();
+  expect(await tiles.evaluateAll(list => list.slice(0, 3).map(tile => tile.getAttribute("data-detail"))))
+    .toEqual(["Balanced", "Intricate", "Simple"]);
+  await page.getByRole("button", { name: "Detail", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Detail filters" });
+  await panel.getByRole("checkbox", { name: "Intricate" }).check();
+  await page.keyboard.press("Escape");
+  await expect(tiles).toHaveCount(1);
+  const atlas = page.getByRole("button", { name: "The Open Atlas", exact: true });
+  await atlas.click();
+  await expect(page.locator(".editor-stage .scene-print img")).toHaveAttribute("src", "/templates/studio/press-atlas-v1.svg");
+  await page.goBack();
+  await expect(atlas).toBeFocused();
+  await expect(page).toHaveURL(url => url.searchParams.get("detail") === "Intricate");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(tiles).toHaveCount(24);
+});
+
+test("detail filters work in the phone sheet, invitation gallery and save-the-date gallery", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards?q=press%20collection");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Filter templates" });
+  await sheet.getByRole("checkbox", { name: "Simple", exact: true }).check();
+  await sheet.getByRole("checkbox", { name: "Balanced", exact: true }).check();
+  await sheet.getByRole("button", { name: "Show 9 designs" }).click();
+  await expect(page.locator(".template-tile")).toHaveCount(9);
+  await expect(page.locator('.template-tile[data-detail="Intricate"]')).toHaveCount(0);
+  for (const route of ["invitations", "save-the-dates"]) {
+    await page.goto("/" + route + "?detail=intricate");
+    const detail = page.getByRole("combobox", { name: "Detail" });
+    await expect(detail).toHaveValue("Intricate");
+    await expect(page.locator(".gallery-results")).toContainText("95 designs");
+    await detail.selectOption("Simple");
+    await expect(page.locator(".gallery-results")).toContainText("67 designs");
+    await expect(page.locator('.template-tile[data-detail="Simple"]')).toHaveCount(24);
+    await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+    await expect(detail).toHaveValue("");
+    await expect(page.locator(".gallery-results")).toContainText("320 designs");
+  }
 });

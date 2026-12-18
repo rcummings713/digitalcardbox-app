@@ -1,0 +1,1606 @@
+{
+  "method": "Built-in OpenAI imagegen. Original artwork commissioned in this workspace for TheDigitalCardBox. Each sheet supplies individual illustrations, extracted in row order with a small edge inset and encoded as WebP. Unused illustrations are omitted. Text, frame designs and motion are native.",
+  "scope": "Worldwide in-app templates, personalization, derivatives, sharing and retained artwork in exports under the project Studio asset notice. Photographs are separate CC0 public domain dedications, resized and encoded as WebP. No media from films, shows, recordings or sports leagues included.",
+  "sheets": {
+    "party": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. A vividly tactile, extravagant set of 9 miniature hand-built paper diorama still lifes for a designer stationery boutique. Realistic macro product photography of many cut paper layers, shadow gaps, delicate gold foil, artful studio lighting. Different palettes, sophisticated color blocking. In precise reading order: TOP LEFT pastel pink elaborate vintage piped birthday cake with lit candles against cherry red velvet curtains. TOP CENTER a silver disco ball reflecting neon streaks on a purple dance floor with a few gold stars. TOP RIGHT 3 tall colorful wrapped presents with exaggerated curly ribbon bows on butter yellow. MIDDLE LEFT an extravagant French croquembouche tower of macarons with a pink bow among flowers on mint. MIDDLE CENTER a stippled porcelain carousel pony with golden pole on dreamy clouds, lilac. MIDDLE RIGHT a radiant gold tiara with rubies on a rich deep burgundy velvet cushion. BOTTOM LEFT handpainted striped hot air balloons above a lush green valley in soft sunlight. BOTTOM CENTER a jubilant retro roller skate with a rainbow trail on sky blue. BOTTOM RIGHT a midnight fireworks festival bursting above a black lake, vibrant multicolored, glints on water.",
+      "sha256": "7c71fe9ca89c8c0fe15f1796c95b322dfe78dd1ae4c7587070bff7973f6d865e"
+    },
+    "culture": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. A striking screen-printed indie poster art atlas for a high-end lifestyle boutique. Nine separate full bleed compositions, rich and witty, graphic, beautifully lit with carefully layered cut shapes, lively printed grain and ink textures, detailed depth, high contrast shadows. Limited but different bold palettes for each cell. TOP LEFT a retro ivory TV with bunny ears showing simple pink hearts, a sleeping cat on top, in a cozy teal living room. TOP CENTER butter popcorn spilling from a striped tub between two red cinema seats seen from front, low golden movie light. TOP RIGHT a pink convertible driving along a desert road from behind into an orange Californian sunset with palms. MIDDLE LEFT a beautiful purple vinyl record on a bright tangerine turntable, overhead. MIDDLE CENTER an ornate golden movie palace marquee with rows of glowing bulbs, red curtains drawn revealing a large golden star in the spotlight. MIDDLE RIGHT a silver retro microphone under dramatic indigo spotlights, stage bokeh, music club. BOTTOM LEFT a dynamic orange basketball swooshing through a white hoop, cyan arena. BOTTOM CENTER an aerial view at a diagonal of a striped green baseball diamond stadium under banks of floodlights in twilight. BOTTOM RIGHT a red race car speeding past a waving checkered flag with yellow speed lines, retro racing poster.",
+      "sha256": "95ecd8e53485730341c6733ff4a3734de48dd06da14bd63b309f90146bb05965"
+    },
+    "love": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Hand-painted, ethereal impressionist gouache in beautiful layered impasto, visible brush texture, glamorous but emotionally real, golden light, painterly wedding and romantic landscapes. TOP LEFT romantic pink rose arbor in a French garden with a fountain. TOP CENTER a white sailboat on the Amalfi Coast, parasol pines. TOP RIGHT a candlelit long table set for dinner with white linen and greenery, hanging chandeliers under ancient oaks at blue hour. MIDDLE LEFT two white swans beak to beak on a midnight blue lake with luminous lilies. MIDDLE CENTER lush bouquet of vibrant coral red and peach poppies in pale blue vase on a yellow bistro table. MIDDLE RIGHT little red vintage sports car with tin cans on a cypress lined road in Tuscany. BOTTOM LEFT white chapel by the sea among blue hydrangeas. BOTTOM CENTER two empty gold edged champagne coupes and cherries on a bar counter under Paris bistro lights. BOTTOM RIGHT small canoe with a bouquet of wildflowers in a misty pine forest lake.",
+      "sha256": "93ecb4d9d3d6d6c472355820483336569511535dd8c73dede169fbb631a704f6"
+    },
+    "nursery": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Exquisite fine children's book illustrations, exciting little narrative moments, warm gouache and colored pencil texture, irresistibly tender and whimsical. TOP LEFT a tiny sleeping brown bear cub tucked into a golden crescent moon on midnight blue. TOP CENTER a family of otters floating face up together in a river with reeds. TOP RIGHT an elephant calf with its trunk holding a stem of daisies in a sunny field. MIDDLE LEFT delicately hanging baby booties and pastel rompers on a clothesline in an apple orchard. MIDDLE CENTER baby fox asleep in wildflowers and butterflies amid forest ferns. MIDDLE RIGHT a mother whale and baby swimming under rays of sun in a luminous turquoise sea. BOTTOM LEFT a fuzzy highland calf in a spring meadow with a daisy on its head. BOTTOM CENTER a white stork carrying a peach bundle above a terracotta roof village. BOTTOM RIGHT a tiny rabbit watering an enormous sprouting sunflower under blue sky.",
+      "sha256": "b76d47eb92c307ce058528b90f656702bc78f91b7ca078bf52eba7353383a1de"
+    },
+    "ritual": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Photoreal editorial studio still life photography, boutique flowers, soft film grain, poetic dramatic lighting and intimate, cinematic compositions. TOP LEFT two porcelain cups of tea with lemon and a little plate of madeleines, sunlight through linen curtains. TOP CENTER bunch of lush white tulips in an antique glass vase against a charcoal wall, Dutch masters lighting. TOP RIGHT a single lit ivory taper candle, velvet darkness and pine greens. MIDDLE LEFT watercolor stationery desk with fountain pen and a closed lilac envelope tied with a blush satin bow, sprig of lavender. MIDDLE CENTER pink ballet slippers on a polished stage floor in soft spotlights. MIDDLE RIGHT dreamy pink hydrangeas and garden roses in a vintage bicycle basket outside a Paris florist. BOTTOM LEFT an engagement diamond ring in a little blue velvet box seen up close with dreamy warm light behind it. BOTTOM CENTER a delicious rustic cherry pie on a red gingham cloth with loose cherries. BOTTOM RIGHT antique gold skeleton key on old love letters and dried baby's breath on a wooden table.",
+      "sha256": "5ec4fc01f995e549f4b457cf0e8f1daa4f0e38b9cadd8aa9a50834635771e421"
+    },
+    "journey": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Midcentury modern travel illustration, painterly screen print grain, beautiful detailed, cool and fresh. TOP LEFT mortarboards tossed high into a clear sky above ivy league brick buildings with sunlight. TOP CENTER a stack of textbooks with unmarked spines, a black graduation cap and gold tassel atop it, against bright marigold. TOP RIGHT a very tall lighthouse blinking on a rocky cape as sailboats pass at dusk. MIDDLE LEFT a green road bike with panniers resting beside a sunlit alpine trail. MIDDLE CENTER a cozy beach shack under palms, striped hammock between trees and brilliant blue water. MIDDLE RIGHT a vintage red camper van parked in a national park among tall pines at dawn. BOTTOM LEFT a roaring rocket with billows of clouds flying into space. BOTTOM CENTER a vintage seaplane taking off from an alpine lake, blue mountains in the distance. BOTTOM RIGHT a richly illustrated library with sunlight pouring from arched windows onto hundreds of books, lush trailing plants.",
+      "sha256": "e9424433cebe341ba677fe48d6b670783567f8b2db75693b6a32e88196d2bab0"
+    },
+    "holiday": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. A beautifully crafted collection of celebratory folk art illustrations. Intricate decorative detail, cut paper layers, gilded edges, refined color, shimmering textile embellishments. TOP LEFT a vintage red steam train winding through a cozy snowbound village at night. TOP CENTER glowing glass ornaments on a deep green Christmas fir tree in candlelight. TOP RIGHT a dramatic deco clock striking midnight with gold confetti on inky navy. MIDDLE LEFT an ornate embossed pink heart locket on red satin with embroidered roses. MIDDLE CENTER lit clay diya lamps among marigolds and intricate colorful rangoli. MIDDLE RIGHT a golden crescent moon over an old blue tiled city of domes with hanging Islamic lanterns. BOTTOM LEFT a joyful silk lion dance head closeup with red lanterns in a festive street. BOTTOM CENTER a beautiful green Irish hillside and castle under a rainbow framed by clovers. BOTTOM RIGHT autumn harvest cornucopia with golden pears, red apples, wheat and squash on a plentiful table.",
+      "sha256": "92a55cb9d95ca8f644e9f0d87407932158cc8590d2da35f8eb1dcb16bab4d15d"
+    },
+    "supper": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Glossy gouache illustrations for modern dinner club invitations, witty asymmetrical editorial still life arrangements, fashion-forward unexpected colors, high contrast and hard shadows, painted paper texture. TOP LEFT a martini with green olives and a big red lipstick kiss on a pink tiled bar. TOP CENTER saucy Italian spaghetti twirled on a fork and basil, crisp checked tomato-red napkin. TOP RIGHT a plate overflowing with fresh oysters on ice and lemon wedges, overhead, ultramarine backdrop. MIDDLE LEFT a long Italian deli sandwich on a bright striped picnic blanket. MIDDLE CENTER twin iced coffees with spiraling paper straws, cinnamon buns and a full apricot background. MIDDLE RIGHT an elegant silver coupe of ice cream with two spoons, hot fudge and a cherry on bright mint. BOTTOM LEFT stack of golden brunch waffles with cascading berries against cobalt and white striped linen. BOTTOM CENTER chips splashing into salsa among chili peppers on a bold pink and orange fiesta table. BOTTOM RIGHT cheese board with grapes and a bottle of red wine, on a sophisticated green table.",
+      "sha256": "493a73c5dfdd8b9c4d0d437663b9d3be4a5776bc43b4391454eb4ca5cd43b22d"
+    },
+    "couture": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Dramatic fashion campaign still life photography. Cut crystal, silk, beads and sumptuous studio lighting, exquisite couture bridal and quinceañera celebration details. TOP LEFT ornate ivory lace veil and pearl headpiece among soft folds of champagne duchesse satin. TOP CENTER a pair of extravagant pink satin high heels with oversize bows under a pink spotlight. TOP RIGHT a fine golden masquerade mask with emerald jewels on peacock feather fan. MIDDLE LEFT black tuxedo bow tie with a white orchid on it against ivory silk. MIDDLE CENTER crystal chandelier with gold details hanging in an opulent palace at night. MIDDLE RIGHT opalescent shell holding pearls at the water's edge in golden sunset light. BOTTOM LEFT spectacular embroidered red and gold floral Chinese wedding silk with golden phoenix. BOTTOM CENTER intricately embroidered Indian wedding slippers on marigold petals, turmeric yellow, red and gold. BOTTOM RIGHT black and white photograph of a 1950s getaway car with white ribbon bow outside a Parisian hotel.",
+      "sha256": "a439c39b2a0ded1a9fd08677c7cae765b93878220fa4346841fea3d4c7d98cd0"
+    },
+    "botanic": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Museum quality botanical fine art, intricate vintage hand-colored copperplate engravings, rich verdant leaves, distinct botanical species shown in beautiful full bloom, full bleed flat single-colored background per vignette. TOP LEFT white magnolia flowers and a honeybee on warm taupe. TOP CENTER bright fuchsia peonies and a butterfly on a dark jade background. TOP RIGHT delicate blue cornflowers among fine wheat stalks on ochre. MIDDLE LEFT a hummingbird and orange trumpet vines on deep teal. MIDDLE CENTER plum tree full of delicate pink blossom and two blue birds on mist blue Japanese silk. MIDDLE RIGHT a gorgeous red anemone and berries on charcoal. BOTTOM LEFT a blue butterfly resting on lavender stalks on pale lilac. BOTTOM CENTER beautiful lemons and white flowers with an Italian tile border on ultramarine. BOTTOM RIGHT a moon moth with spread wings between maidenhair ferns and white blossoms on midnight blue.",
+      "sha256": "c8cc649e1cbc1fb14c8790e48981f14e37c35307ba06becbd8d80827ab0ae51b"
+    },
+    "haven": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Luminous richly layered Japanese woodblock print landscapes, fine textured detail, evocative and serene. TOP LEFT a bright red Japanese maple tree over a vermilion arched garden bridge. TOP CENTER Mount Fuji and a pair of cranes flying through a peach sunrise sky. TOP RIGHT lush bamboo garden with sunbeams and a small stone lantern. MIDDLE LEFT a misty waterfall cascading into a green river. MIDDLE CENTER long blue dusk shadows cast by evergreens over fresh snow and a cabin with warm window light. MIDDLE RIGHT an elegant heron standing in still water among water lilies and reeds. BOTTOM LEFT two orange koi fish on deep petrol green water with lily pads. BOTTOM CENTER a winding trail through a meadow of violet blue flowers below snowcapped hills. BOTTOM RIGHT a huge round golden moon over indigo ocean waves with moonlight dancing across the water.",
+      "sha256": "f18db26fb78b376c1984c25fbacaf4e8c927b4bb263753a503c0ec21926756a2"
+    },
+    "club": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. A playful modern 3D toy photography series for pop culture stationery, soft sculpted clay surfaces with glossy elements and cheeky personality, vivid matte solid backgrounds. TOP LEFT a blue retro game controller with a floating red pixel heart on lemon yellow. TOP CENTER miniature pink classic convertible with oversized gold balloons tied to it, on candy pink. TOP RIGHT retro cassette tape with candy swirls of tape curling into a heart on coral. MIDDLE LEFT two tennis racquets with yellow balls under sharp afternoon sun on turquoise court. MIDDLE CENTER shiny red American football helmet with an American football in front, bright green grass, floodlights. MIDDLE RIGHT red boxing gloves dangling by laces on lavender. BOTTOM LEFT a soccer ball in net and a gold cup, deep blue. BOTTOM CENTER a tiny pink cowboy hat resting on white cowboy boots with pink heart accents against dramatic cherries and pink checkers. BOTTOM RIGHT two shiny bowling balls knocking pins askew on a retro bowling alley, teal and pink.",
+      "sha256": "8d247344d54fd8bbedb8a458259af0fba95fbaaecd8a0b9f57830c21a6a5c238"
+    },
+    "fable": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Charming macro photography of miniature hand-felted wool art, whimsical tactile storybook nursery dioramas in a warm color palette. TOP LEFT two little penguins in wool scarves on an iceberg under the green aurora. TOP CENTER a bunny in a peach teacup among daisies. TOP RIGHT a playful baby green dinosaur hatching from an egg on a leafy woodland floor. MIDDLE LEFT a ginger cat sleeping in a basket of pink knitting. MIDDLE CENTER toy ark with giraffes under a rainbow. MIDDLE RIGHT tiny frog wearing a golden crown on a lily pad. BOTTOM LEFT a fuzzy baby bee in a miniature honeycomb among wildflowers. BOTTOM CENTER a cuddly golden puppy carrying a pink birthday balloon through a park. BOTTOM RIGHT ivory lamb among clouds and hanging gold stars.",
+      "sha256": "d2459200d284347b5615e3546aa3554b02734095efc9e567fdda4154730245c2"
+    },
+    "postcards": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Mid-century evocative travel posters with gouache grain, lively vintage print quality, graphic silhouettes, saturated colors and depth. TOP LEFT New Orleans jazz trumpet and trombone outside a gaslit wrought iron balcony. TOP CENTER Greek island with white buildings and blue roofs, pink bougainvillea. TOP RIGHT Venice Grand Canal with gondola gliding past colorful houses. MIDDLE LEFT pink desert resort with turquoise pool and striped parasols at noon. MIDDLE CENTER glowing red desert towers and saguaro cacti in a Southwest landscape. MIDDLE RIGHT a cozy bonfire and pair of Adirondack chairs lakeside underneath a sky of stars. BOTTOM LEFT a cherry red trolley climbing a San Francisco street at sunset. BOTTOM CENTER golden grain field with a bright red barn and roses by the fence. BOTTOM RIGHT black and white grand piano in a lush palm conservatory with Art Deco windows.",
+      "sha256": "bad4617b0af799174b2fedc3b27e26db3f5311e136ed3ed9d44a7970783e2331"
+    },
+    "wish": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Beautiful layered paper cutouts in a lightbox diorama. Different cheerful palettes, 3D edges and dramatic shadows. TOP LEFT a spectacular tropical parrot with colorful tail feathers and hibiscus. TOP CENTER a glorious whimsical fairy tale castle in pink clouds and gold fireworks. TOP RIGHT a pair of origami cranes suspended against red sun and clouds. MIDDLE LEFT a glowing nine branch Hanukkah menorah with exactly nine lit candles, four on each side and one higher center helper, beautiful blue and gold. MIDDLE CENTER a bright gold sun rising behind pink and orange fluffy clouds in soft blue sky. MIDDLE RIGHT richly intricate butterfly with stained glass wings in purple light. BOTTOM LEFT a miniature observatory telescope pointing at a swirling galaxy and Saturn. BOTTOM CENTER a black graduation cap on a gilded globe with paper airplanes. BOTTOM RIGHT hot pink stacked suitcases with travel stickers and a straw hat on sky blue.",
+      "sha256": "da39f65abea03a2b43a3da2f110d59c4e0780dfe689c0e02e8a71a9f71f28b5a"
+    },
+    "home": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Editorial contemporary watercolor and pen art, warm inviting interiors and everyday details with lots of personality, lush pattern and texture. TOP LEFT sunny butter-yellow front door with terracotta pots and a black cat. TOP CENTER a reading nook with emerald velvet armchair and a ginger cat asleep on a sunny windowsill. TOP RIGHT cozy record shop window with rows of colorful records and a guitar, no signs. MIDDLE LEFT steaming bowl of noodle soup with scallions on a wooden table. MIDDLE CENTER houseplants, a shiny watering can in a greenhouse. MIDDLE RIGHT pastel envelopes tumbling out of a red mailbox surrounded by ivy. BOTTOM LEFT film camera next to a stack of small landscape photographs on a wooden desk. BOTTOM CENTER picnic basket with croissants and jam on pink checkered blanket. BOTTOM RIGHT two rocking chairs on a porch overlooking fields of fireflies in summer twilight.",
+      "sha256": "12d6479ca1341a6c47a9fcf2d58a52b2fbd99d2184283402137956e75d6fe580"
+    },
+    "dance": {
+      "prompt": "Use case: illustration-story. Make one print-ready artist's sticker atlas sheet, landscape 3:2 aspect ratio, highest resolution 3456 × 2304 if possible. Nine individually art directed vignettes laid out in a PERFECT regular 3-column by 3-row grid of equal LANDSCAPE cells. No gaps, no lines, no gutters, no frames. Each illustration fills its own rectangular cell edge to edge as a complete immersive small scene, with its important subject centered and clear of its edges. No lettering, absolutely no words, no labels, no numbers, no watermarks, no logos, no people, no recognizable characters. Each row exactly one third height and each column exactly one third width. Glamorous high-end wedding and event design photography, sumptuous botanical details, rich depth of field and dazzling ambient light. TOP LEFT a sculptural arch of pure white orchids against the sea. TOP CENTER gold candlelit crystal lanterns hung from an olive tree canopy at twilight. TOP RIGHT tablescape of pink anthuriums on lilac cloth with playful curving pastel candles. MIDDLE LEFT empty white chairs on a sunlit country lawn with a blossoming cherry tree. MIDDLE CENTER white grand piano draped in climbing roses in a historic glasshouse. MIDDLE RIGHT silky white draped tent in the desert under thousands of stars. BOTTOM LEFT a vintage cinema film projector casting a beam of golden light in a dark velvet theater. BOTTOM CENTER a mountainside wedding altar with bountiful dahlias in burnt terracotta and cream. BOTTOM RIGHT reflections of a string of paper lanterns on a lake outside a Japanese pavilion at twilight.",
+      "sha256": "4fb6dc4f7e5f86453e17aa3890053dce55dc6ec316355f0fc0822a35beb128d5"
+    }
+  },
+  "files": {
+    "scene-cake-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "50b7e5de3ac53ab5163d78f3a48126f0a5517fc473ef167c4a0afc1435a400a7"
+    },
+    "scene-disco-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "952798fcfcccb10467411537bbbfd400879e461e6c2aca004f94d460fb28c965"
+    },
+    "scene-presents-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "624c11ce0a763dd7f1d2fe53404d825ec42cbbd72c82bbf2a51c1a0583236a26"
+    },
+    "scene-macarons-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "905e1501aff4ae6f40132dae6ac80ddcc32a94ba0e8cc325c136c315249a8e26"
+    },
+    "scene-carousel-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "872b488b9db56978fcd827d0c04477fc1dff1f10faca5a1254bfe3fa151f21fc"
+    },
+    "scene-crown-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "9936893ce04b122d2f72dfbe244763f77018bc0588a34e75d94808a24eb6c599"
+    },
+    "scene-skate-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "84f1faf0620c1c223f3455ebefd1ec3aa8bcdd17c112a693ed7cdec66f4b2554"
+    },
+    "scene-fireworks-v1.webp": {
+      "sheet": "party",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "e09a458d2e4399337da4ddeb8e39df9aaadaea73be11fc74df78ff7e9dc61921"
+    },
+    "scene-tv-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "198eb3db61532a7c0c82e5ff400640150aaf42eecb88f8e6681af464ed7b58d0"
+    },
+    "scene-popcorn-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "7e49f20ee0864393ffbe6e25f21bcef42a27467eb31b0811782ea1dae9ff4a50"
+    },
+    "scene-convertible-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "88e421beecfa54ba253437889875fac355703ad7a11e8b4f62909425fb10504e"
+    },
+    "scene-vinyl-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "96efb1faa63259e0f0ea4ce21388cbf174b0c9f6569c5f6944724528db67fdba"
+    },
+    "scene-marquee-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "b58c32687b5c5daee9a4eb461fc7dcbe7b7c5a941771c934b16e8763dbae4e1b"
+    },
+    "scene-popstar-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "e1f7d9d588c92d5a14eb506edf855368a09063bc316e504ba643c1eeeca5ebab"
+    },
+    "scene-basket-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "0291022e51c08475bdf6dfcdb3ed66253c3fa35779755016fcb3bb67dfe3fe82"
+    },
+    "scene-baseball-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "761af060ec1921460232b40f4fb72f9059153dab33f4dcdb6a456303a2bc3fd7"
+    },
+    "scene-racer-v1.webp": {
+      "sheet": "culture",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "2e82b7c71334feeaebbb57977ac4efc5c248025c4d985d00347289a40137c85e"
+    },
+    "scene-arbor-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "18a4cb56b523808fe87d8b50e30b7b0b75750740f2a4f4ebbdedcbe59cd7cfde"
+    },
+    "scene-amalfi-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "3424ced959db33ebccc16670b0cb7771243577ede62ae3be49869d908e71b8a6"
+    },
+    "scene-supper-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "91537482d2ddd206e40d307b981b1fb200248d19aba0123526217a46c8f3fd5f"
+    },
+    "scene-swans-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "c2f76e9dc94acabc6eb772c1aa581c661f06c3700431446066abfe9235837b87"
+    },
+    "scene-poppy-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "f183c7c36edf3073e43cfb627b88a1f6e3688a0638299d15c6438009be6d1dfa"
+    },
+    "scene-car-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "6d37540b3baf43d624f39fc22f3b06541c619ef26a644da5674af0bb28466af8"
+    },
+    "scene-chapel-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "dd051080d8ad6d41490efed59805069a68393435c69cd9a20ae2c9d88052a285"
+    },
+    "scene-coupe-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "01409b51c7eae7246012a3aed397f36cbb932e06fc5eedd12e38af4922171847"
+    },
+    "scene-canoe-v1.webp": {
+      "sheet": "love",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "7c29393b9389e52002c4aff41081db371f091917c19be5b9874283515cd58b23"
+    },
+    "scene-cub-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "70bf62761a13fe39add3d27b444ee8d799de5bd9ab1dc49765a6f5fbf3a54cd8"
+    },
+    "scene-otters-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "983414b0d63ab4215f78037463b686cfaa2199bc33c950c15e8537f57fbf783e"
+    },
+    "scene-elephant-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "87a72e0c19043f6fe73fd3915f0f03eecac7da0f438e9a940182194407346109"
+    },
+    "scene-laundry-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "89f4a9a23267edbb6f9419e80eeee8e735f7d31476882ff21179170461289cda"
+    },
+    "scene-fox-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "85860caa68e904ac7404cf3932eb741945396e4721f92ca652f1740135f558d9"
+    },
+    "scene-whales-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "2bba61a80f4c0c84e7c0c2b8726ceac6d23368a8ade6103251a07ea09ced90ce"
+    },
+    "scene-calf-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "513419eb9544d48c3cc871c0cd0913888957b46d4a43c47dab3ab77ac3629507"
+    },
+    "scene-stork-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "acd9566fdbc505bcbdc9c1be19d5aba34f9914ebeff39ee9a119a22a68401bcc"
+    },
+    "scene-sprout-v1.webp": {
+      "sheet": "nursery",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "2678d2dd028228e7f11e4fb9b46e5040c95c05e2413198ada0ed21f64357b1d2"
+    },
+    "scene-tea-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "39c6c6254b541548d93bd06e6d2156c55ac9633a925977d2e6cc3e2db510d708"
+    },
+    "scene-tulips-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "9d2d5f0d4c6593c0baca6a1588f66a6cb5efcc39dea7588b1290f50df17db92c"
+    },
+    "scene-candle-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "1d32d3fdf8a64c737d31838f4132c1c8510eb5c0307202ff9cc83b2ed02c1442"
+    },
+    "scene-letter-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "2622162cf38fb219a4114c81cc5daa5cd56888437bd3f52c8adf10e75a29f3fe"
+    },
+    "scene-dance-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "0545a93eb0549af2572b1e11206394ae7fd2e0ed31c24f1fc24e0eac086a0f13"
+    },
+    "scene-bike-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "3e50e6ac017a43c8954669a185c9463dd99fa1432ef423767d8c9a1c76ed6dcb"
+    },
+    "scene-ring-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "5a7cabe134a7f1cef133fdd1d0725d62fefec59aa874d14b9aa983f744f149b9"
+    },
+    "scene-pie-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "81192efe88ca07ab5919475773af18355f339b1de58ce3d27a129483cbd2c807"
+    },
+    "scene-key-v1.webp": {
+      "sheet": "ritual",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "92a5573910990855514d858467374e424f2efc7168bc1206b0b21cf815733107"
+    },
+    "scene-caps-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "d6bb0cf55f91161a641f572a2f5d0529be1742dd6c081aecc9d3d8db5adc6281"
+    },
+    "scene-books-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "3f479113f57ffe657c7e6258f410cf1888d76ff6ea24cb0e47e17ad35cd43b6b"
+    },
+    "scene-beacon-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "9b7ca8840e90d76a3a24312bd77d15950468b86dddaedfda5a9ecf68e32c190f"
+    },
+    "scene-cycle-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "32e1b44df26877b51d7203fca48c9e46b7d585bc03ed53a589a7071df950f009"
+    },
+    "scene-hammock-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "a3e40f4c80fda6d7d3bdeb782642fa0f1b9ab235c75c08ba02b6163a11a82a55"
+    },
+    "scene-camper-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "c626a4f9f5c5b4573b8569c0967984a3abc6408da40bc879c3a075e87de94931"
+    },
+    "scene-rocket-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "1ad0ba1f6884bc47d7b922c8cbc322a1412604d4a8fc3e14eb683e29e2fd9841"
+    },
+    "scene-plane-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "6f23607b4b7991953c0eb34e6e7fa07b36bf87d2546bc312d28c0fb5f19e7e2b"
+    },
+    "scene-library-v1.webp": {
+      "sheet": "journey",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "da01e6069dfddb654a304ffe823ebc792e327e7b49c68986cccee1355a916c07"
+    },
+    "scene-train-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "5a7290ae24dd42f680ed02297edd64d2dc1fd07d5baf1e39cf988cb6c7216e9a"
+    },
+    "scene-fir-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "b681914b6366d4ae390545584af2e97f4559eaa3b153608c67e6a55a08fa0a16"
+    },
+    "scene-clock-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "ceb66db39ed9a4f75b3f5569d5425b801b95dd5fbfb81f961d4dd89cd8a43d38"
+    },
+    "scene-locket-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "1d431e77e7a8d20368cfa9b23afb418618b1dc894debc9915fbc521b94b0e92f"
+    },
+    "scene-diya-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "2d11a8440b1f32dd107f5b8221296f2a91aed7479d677897ad968b1ef6deb61a"
+    },
+    "scene-crescent-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "cbfa32937c24a36e45c7f06b3462f1fa7246893223eb1db33ba114b9af63908e"
+    },
+    "scene-lion-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "1ee27405c00403876b6b71160860132965f2fa77bcc0b4abaaf8e8e1b4f7dee9"
+    },
+    "scene-clover-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "be4a77d6da2244a2c8073ffac2b34bd3f91c75c124a92f21be29274c28c88b52"
+    },
+    "scene-harvest-v1.webp": {
+      "sheet": "holiday",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "9124a5cf5141add8a620760a93da15f2602d51bd2b44ea89e24f999803b1acb6"
+    },
+    "scene-martini-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "025e3c8963e04186ac0467c320af28db8ad366e32dc2f2cc0f1b3dce52a6b0cb"
+    },
+    "scene-pasta-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "da927ce9f025bbc171d68c333ec1acf47433530095db049b70b2b02d9796ff27"
+    },
+    "scene-oysters-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "a916df5e3642d3ca3db26973cba07c12939245daf584cfd1fb9165ad950fc91c"
+    },
+    "scene-sandwich-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "57e62c40039ac811d743df062f5dd48d9f6926c29ccb431a4a20075420bc80be"
+    },
+    "scene-coffee-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "fbf1f5ae49bc0a3a769a73837f58be75cd930c276d55a7b946b31ce59329a762"
+    },
+    "scene-sundae-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "b55da755f99ebc4d8c0922977f44a4a9fba8e6190642a5c062e783d5ac5ddeb4"
+    },
+    "scene-waffles-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "dc89909181afd04670f9fda946086d23cf27b7e0937a3a17d03e0ef181514f8c"
+    },
+    "scene-salsa-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "094b30c3b3049b0ef41ecc40a235192a8ae26e8660ea43eb85c7f80039ebcae0"
+    },
+    "scene-cheese-v1.webp": {
+      "sheet": "supper",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "cde9441b273d3e3efc21f1993f7a380730ad35e352849f33ea7787015d02ec15"
+    },
+    "scene-lace-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "93e6e67acf076cf9ba5ed7bf38a097649d4b2df828fc3343c757d99921561234"
+    },
+    "scene-heels-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "3bdd2f1bd5527a0fc3e98d7ca3ceb56e24828853ee5f364a4ad88f404c9b5c5b"
+    },
+    "scene-mask-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "01f03f1364786d516c475d9764cd9b94ed571d3e94543091275d3d8df85abd7c"
+    },
+    "scene-tux-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "ba2412e797bd025a6f8aa1c705036a1f7e6f2a53bdc2af1b8c5c954eaac091e1"
+    },
+    "scene-chandelier-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "50a6dae49cef0b36246e37bb00405b6659df758e426428f6b7bab9403114fa86"
+    },
+    "scene-shell-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "51eaa30bd99ddd5667d42d490a5f7cc03586187a7cb3cb84c7f7a42f4b240a94"
+    },
+    "scene-phoenix-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "bea9a25955d847cc37c7273ad909fe4441023501879fa29568d17897980a0cbe"
+    },
+    "scene-jutti-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "96136010dd473eed608d3c63b6ccc57ac6cc0534d652a41a05ba4cb270031f4f"
+    },
+    "scene-limo-v1.webp": {
+      "sheet": "couture",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "39b19fb4da8e35761bcac111b5a0269d87b0bdda27bfaa1bc4b9d9b7ef57afe2"
+    },
+    "scene-magnolia-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "8d5d9095ea76c68cafb870c0abf4906197c22eb87bceec4b6918ab3e5e522cde"
+    },
+    "scene-peony-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "eed73d6a6d347a6bbe3bee45151bd1e80de6ae8103827571ca5e7a6898ab43e6"
+    },
+    "scene-hummingbird-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "5d8032d6ad441644e83a89bcea70676744279cad879d247dedb266e4479cc23b"
+    },
+    "scene-blossom-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "93087d201f9d699f7f0e81654deadf6a646841a02fc65fd7a52068b038c5cb1f"
+    },
+    "scene-anemone-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "de7c674b3a4f6091873e31ede3a36797a10ea59c794f7a21c1bd64669d78b953"
+    },
+    "scene-violets-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "48f46c1b2ef5c39b4df1b9d87dbe6badaf4104ec6be90bd64f1c5aa7e148785a"
+    },
+    "scene-lemons-v1.webp": {
+      "sheet": "botanic",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "fc36ff5293df87691eb7ae13c2759519477179f357272b781579b018b6246759"
+    },
+    "scene-bridge-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "c74ca5238b8bb49efa37a1804dd29e77fb07f0d8c06d608db2458590a05c260d"
+    },
+    "scene-bamboo-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "fc6208a42dc98d5b9cad3db123dcc0a6e4adc0e8e65144f1ba8465c94878266f"
+    },
+    "scene-falls-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "9e2a5fc2120f472229a65dabc5968241b934b24ca6cb7ff88535849cb595f165"
+    },
+    "scene-cabin-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "cb2c4a545ab856c5facc145e09a9560377db27de73bef94729db9435e393c013"
+    },
+    "scene-heron-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "ec8b1d9256e959892c1fa86831ccb7b579175efac9fbf279be663d7990b29236"
+    },
+    "scene-koi-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "370454a18c1ca43826b023baffbe0b8668a6b96cfae7031fd383d5ba18104dad"
+    },
+    "scene-summitview-v1.webp": {
+      "sheet": "haven",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "9ff1d77bc2c47667f80fdfe594d429f8ece695f32271e91884fc44a60e06d5b7"
+    },
+    "scene-controller-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "8ae7c167a1136b2f4f38955613fff4b06869a64d03e2f6e640abb64d6d41208d"
+    },
+    "scene-pinkcar-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "1b20024b29d25b4ef090e4d43f1f7352d28619505bc161f67ed9e3cab3a0b3b0"
+    },
+    "scene-cassette-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "c31232254f6af492735cf0fd0e2f6aeef3c780e3e5cdd1efe7d61e66b2e35503"
+    },
+    "scene-tennis-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "cedf8e798098ff4d6980ffbece1f894f2c6971422367c07ace415b18ceccfe03"
+    },
+    "scene-football-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "cf1e3aea12199cf92fa28bada39c8977214dfe022072798c4507d35361852ff6"
+    },
+    "scene-boxer-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "b96fb4fc5c103d0650d88fb696ac4889024f3945d3623c746fcaed35e5876129"
+    },
+    "scene-trophy-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "d51c7e018f8cde72ac8f4ad9d94e4eaf8f550e5655b968164aa06c722ad495f7"
+    },
+    "scene-cowboy-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "c90e4c50cb628b26fce7bc593028304eacde957f55ab14864aa145e1be9d312f"
+    },
+    "scene-bowling-v1.webp": {
+      "sheet": "club",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "f6930e8cc1906c177fa51d256840e55c033f72cf39454d109734568f22182af9"
+    },
+    "scene-bunny-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "4dfe390692fe4bba75f98a340f8ae0af7b91e2c0bc8f25f31f68545f2078f2a1"
+    },
+    "scene-dinosaur-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "ea37a1989bfd8f0f3e322eaff875732c76ed3d6bc4ed419c6e1d3f7ff75da80f"
+    },
+    "scene-kitten-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "951fb49ce40860097fbfb666543f60cb5f44145839513e31e8ac99a51cd5f4bc"
+    },
+    "scene-ark-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "2200d32ab39fbaa395e368e58ad3040f35b6a383c925191ef3110ca47c9b4d4b"
+    },
+    "scene-frog-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "237f64e02963cf3fdb2cdb4df6228ec32f1b99394e24f115563533982eb7fe29"
+    },
+    "scene-bee-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "07d0a398191b6a35be58e4dbbc08f14d0c7ed73a0e1acd706489a8880286cafb"
+    },
+    "scene-puppy-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "77bb08b2c9cc175bbd8327f50079e38fe37161a7e7000b42170417acf3e2a72a"
+    },
+    "scene-lamb-v1.webp": {
+      "sheet": "fable",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "6f4a0bc9c454efce6ed53f0c4678323b07e60bf0f599793ff1f8ffdf030bfd1e"
+    },
+    "scene-jazz-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "4bcaa5acc126c810afe185752c4e184bc45fe11af93ff5d21e06aeadc67ff274"
+    },
+    "scene-greece-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "dc260f835a66894a1cc1cd68b289cb3177d4758e2ff23448c46e806eb78f35e0"
+    },
+    "scene-gondola-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "db0f4cae765351c1bc9490275ff3bb3b2f68fde029e2fbce692af3ca366686bc"
+    },
+    "scene-pool-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "8b87c61f3f470661cd3777424ad9f672a2b86963601f580d8c310b874942102c"
+    },
+    "scene-mesa-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "52241d6b4a809f3fa01d4dc76e1c9bfc46cb4252592175334ffa76a21e045d6b"
+    },
+    "scene-campfire-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "6e164ef0594e857f2b497c657262bd85bc7ce5c281b380672af194e22dbabe17"
+    },
+    "scene-barn-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "ab1318b4c66c1023dea60eba22e9fa299c2ddd1699c8a649e517293ae7c7d39a"
+    },
+    "scene-piano-v1.webp": {
+      "sheet": "postcards",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "2b47678e865428803fa42a4274ac0f5fbedae5eb03d9956a3076b48ba30fefb2"
+    },
+    "scene-parrot-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "055e56dac99ee105a7bd23870a3fbc156de6391b9a978124722604f7fc644054"
+    },
+    "scene-castle-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "222a68509e08f02d61e9a4463615a75a1befb971f0c25a4220380c3653ee912c"
+    },
+    "scene-cranes-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "82d7f3bd1ec1a88b56042fb2a4ba8e9a9610fd14c64cd8c86c52bbb34ddd529c"
+    },
+    "scene-lights-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "821b2057e4efd4a040409cc14562af1192042ca0edc80a477c052e3f195e94a9"
+    },
+    "scene-sunrise-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "a1fe38f4f7c9931de6a609977e35c283f0a819a694ab2b25e0b8bcabd6d6b2ab"
+    },
+    "scene-butterfly-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "4dab49ffd2809f3b2cba0447bd3762049faa96ae82ef5e6db53e6097f83fb2e6"
+    },
+    "scene-telescope-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "91f0171fff3053564d8ab5b742c238b594a20799586fd4c2620a369b1fe210d7"
+    },
+    "scene-globe-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "4f25c32505f010247941375b1bc82c1f28b2ffd1a95ad82a0bbc083d7290634e"
+    },
+    "scene-travel-v1.webp": {
+      "sheet": "wish",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "8aa4f551b37890819768eb78e8a2d7ae1326bf13ff03ef9e39d8fbc543329625"
+    },
+    "scene-door-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "f9f4de62518834caf7bee1c879b242a53b325d4f8551afdd9c67d8d06f0d3616"
+    },
+    "scene-nook-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "1ce0a77e557dd0d22dcb376611582af3921a3eaeb33227e4b36a6cdb29277ea1"
+    },
+    "scene-recordshop-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "9381794a974376c3ef7ba9a86415c027eebd1b7932baf0e1dd064ab74d561373"
+    },
+    "scene-soup-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "c18edfdd3c5b9bd6d05e03587ef290b0b54fe3a62442b6e44fc0ce8528cd7f4a"
+    },
+    "scene-plants-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "8fe854cfa22fbd1be711f58291bee55a218891b117ead3215ab84982ecccf0fb"
+    },
+    "scene-mail-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "dca68f76a5cae854d19b52992ede02edea76abff7d0756b302479dab833a24d5"
+    },
+    "scene-camera-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "893cdb0ffef388aff7d431ebad7b250f08692536c613e7d9d8729afbbe7b089f"
+    },
+    "scene-picnic-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "032a5df492ec01147d03441c44ca552d99b16c6ad6c1e1a4797a4c01fb7c6abd"
+    },
+    "scene-porch-v1.webp": {
+      "sheet": "home",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "5eeaaaebd1895fbac7615290db71bb169502ba8bbb3418edefeb5243e8d59254"
+    },
+    "scene-orchids-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        4,
+        4,
+        504,
+        333
+      ],
+      "sha256": "fc6db73ead2a3fd660529f40a0cf231c63a8f82b947c37091c7a601a80b19119"
+    },
+    "scene-lanterns-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        516,
+        4,
+        504,
+        333
+      ],
+      "sha256": "8b76c7862fb606574905299308e716d8358e0d02a6fa597bbdcd52663cab0502"
+    },
+    "scene-tablescape-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        1028,
+        4,
+        504,
+        333
+      ],
+      "sha256": "9273764f836d598b2f20cae2f2a2f6d0595b4da3f7a093946175f0516a30f6d4"
+    },
+    "scene-orchard-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        4,
+        345,
+        504,
+        333
+      ],
+      "sha256": "c7afa6c5c0ed2c9f2def9e45bdaa2e17f4b5b5e7c1caeb1d82e6479c06e63857"
+    },
+    "scene-conservatory-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        516,
+        345,
+        504,
+        333
+      ],
+      "sha256": "85ab00f28bbdea2e7f27406bc445ec5315bf81db7aeb68098ad201340824c051"
+    },
+    "scene-tent-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        1028,
+        345,
+        504,
+        333
+      ],
+      "sha256": "5d5839789b18302a0f020ba375661b78be01af99e90af5361f6c2284a53aa9d6"
+    },
+    "scene-film-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        4,
+        686,
+        504,
+        333
+      ],
+      "sha256": "71008497ef28564c3b05381e77eb16917d5bdfdf9dab6eb14ca58204daa400a3"
+    },
+    "scene-dahlias-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        516,
+        686,
+        504,
+        333
+      ],
+      "sha256": "0048cbaed422ee0694243d6bea44c0b6251e6a00fe08628ced8839cb621e6cd2"
+    },
+    "scene-pavilion-v1.webp": {
+      "sheet": "dance",
+      "crop": [
+        1028,
+        686,
+        504,
+        333
+      ],
+      "sha256": "6397a240ead37024ce208aff3a3214a6cc0adb74df5d2bca5249ff044f98ed53"
+    },
+    "scene-avenue-v1.webp": {
+      "creator": "Nicolai Berntsen",
+      "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "8e9bc0161ddb42260f7cef2a2f62a2f75775198ae3d6f3f305682b4b9834cb40",
+      "sha256": "5aa0fc94e541211c85ba95bb9ff995ea4ee29829d506589d676c99ea85b26657"
+    },
+    "scene-manhattan-v1.webp": {
+      "creator": "Michael Discenza",
+      "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Manhattan.jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "5a8a98839e2136f5fd4ce35f4c637ba360937a1333019c41935d62c5f18b21ec",
+      "sha256": "bbec20c62ab95afe8c55b7802288f11fa94d740310bb6c7e2e621af90eaee80c"
+    },
+    "scene-banff-v1.webp": {
+      "creator": "Cam Adams",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_along_jagged_mountains_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "cdf867fd605f00483795c6fbdfe85b24751d1810dd76893eaf5b1703f195d36f",
+      "sha256": "476592659edeb0cb3c9bff8da7deadc8bdcd009df7a018c164547cfb8f7e1a37"
+    },
+    "scene-moraine-v1.webp": {
+      "creator": "Garrett Parker",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunrise_(Unsplash_DlkF4-dbCOU).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "f23b5e5489a78aac6aa2d79b701d00827dc3dc573e7015e64b3e39f41db730f1",
+      "sha256": "20b163d39e6a570caf1e76a71121b48d7f0e1d6a365ea3e1849b43344d7444d0"
+    },
+    "scene-paradise-v1.webp": {
+      "creator": "Yannick Bakker",
+      "source": "https://commons.wikimedia.org/wiki/File:Heavenly_Seychelles_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "8e6ae9ab036f4f22b21ac638378c6a36d2082d5ad01f3b15d03c6996eb5aefda",
+      "sha256": "19f8cc39b7c6c994a51e12f97cb037d92986ad3a4e3013fb9ef634de5caa3e02"
+    },
+    "scene-sand-v1.webp": {
+      "creator": "Dan Gold",
+      "source": "https://commons.wikimedia.org/wiki/File:Ocean_by_sand_beach_drone_view_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "89217a3d102faf7c8bd023a44ab86b3dc3375a279976197b0b322592e2aaa848",
+      "sha256": "802b21d488dab82430ccc9168bbef569cf50d7362d8e181a27cfb4cb295e94a3"
+    },
+    "scene-pines-v1.webp": {
+      "creator": "Vadim Sherbakov",
+      "source": "https://commons.wikimedia.org/wiki/File:Foggy_pine_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "30b9907c010c9181df1b0d272914056d89f5c299013752ddbc47b36e8acfefdb",
+      "sha256": "addd537eaf38998c2946e556621e17f4d4376bb8db9b10c185a7e653484ddc97"
+    },
+    "scene-forest-v1.webp": {
+      "creator": "Filip Varga",
+      "source": "https://commons.wikimedia.org/wiki/File:Sun's_rays_in_a_dense_forest_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "6b656e04f6cb3a499f0b0f2e38ca100a7b1216ce2be6934789d69d234a32af74",
+      "sha256": "b209b913f01d88ea508c4b3a6320c76791665f3c9b744f780720cc28ed2c9bf5"
+    },
+    "scene-surf-v1.webp": {
+      "creator": "Austin Neill",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunset_reflected_in_the_sea's_waves_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "e393528e61f7802c2536892ee84748ead1ba558e4fb779ca65ed40f2c6c46435",
+      "sha256": "d4403a0a116f3edfdd9270fd8809f4f71687abb8deadbb7471dab65a6810a16e"
+    },
+    "scene-cove-v1.webp": {
+      "creator": "Grace Caadiang",
+      "source": "https://commons.wikimedia.org/wiki/File:Ocean_coast_at_sunset_(Unsplash).jpg",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "6e951248c5beb7eb1c25bd03f050813fc8aa5a83a6f15d61a97e2f5cc44b9b19",
+      "sha256": "09665ed548b057a5ac14889c98e529caee666c34d501aad756aed8230e7d2e7a"
+    }
+  }
+}

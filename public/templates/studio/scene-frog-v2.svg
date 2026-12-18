@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#9ad7de"/>
+<path fill="#0e454b" d="M0 168L400 152V260H0Z"/>
+<g filter="url(#lift)">
+<path fill="#cad65b" d="M220 190L342 178Q343 151 198 149Q56 148 48 188Q60 232 197 231Q313 228 342 197Z"/>
+<ellipse cx="200" cy="140" rx="65" ry="61" fill="#097865"/>
+<ellipse cx="138" cy="163" rx="25" ry="25" fill="#097865"/>
+<ellipse cx="262" cy="163" rx="25" ry="25" fill="#097865"/>
+<ellipse cx="198" cy="164" rx="44" ry="36" fill="#fff1d6"/>
+<ellipse cx="200" cy="115" rx="79" ry="43" fill="#cad65b"/>
+<ellipse cx="157" cy="87" rx="31" ry="31" fill="#cad65b"/>
+<ellipse cx="157" cy="87" rx="22" ry="22" fill="#fff1d6"/>
+<ellipse cx="157" cy="86" rx="13" ry="13" fill="#192233"/>
+<ellipse cx="152" cy="81" rx="4" ry="4" fill="#fffdf2"/>
+<ellipse cx="243" cy="87" rx="31" ry="31" fill="#cad65b"/>
+<ellipse cx="243" cy="87" rx="22" ry="22" fill="#fff1d6"/>
+<ellipse cx="243" cy="86" rx="13" ry="13" fill="#192233"/>
+<ellipse cx="238" cy="81" rx="4" ry="4" fill="#fffdf2"/>
+<path fill="#192233" d="M157 118Q197 128 243 118Q205 169 157 118"/>
+<path fill="#ffaaa3" d="M184 138Q199 128 217 138Q200 149 184 138"/>
+<path fill="#ffbf37" d="M180 81L169 42L191 53L201 28L212 53L233 41L218 81Z"/>
+</g>
+<g transform="translate(312 116) scale(1.8)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<g transform="translate(331 97) scale(0.9)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<ellipse cx="297" cy="104" rx="2" ry="2" fill="#fff1d6"/>
+</svg>

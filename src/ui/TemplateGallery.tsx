@@ -1,3 +1,4 @@
+import { detailLevels, mixDetails, templateDetail } from "../modules/media/template-detail";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cardTemplates, templates } from "../modules/media/catalog";
 import { cardCategory } from "../modules/media/card-occasions";
@@ -10,13 +11,16 @@ import { DesignCanvas } from "./DesignEditor";
 import { TemplateFavorite } from "./TemplateFavorite";
 import { readGallery, saveGallery } from "./useTemplateStep";
 
+// Mix the two collections on the first page, keeping saved IDs and URL ordering stable.
+const featureOrder = ["moraine", "arbour", "canoe", "wish", "cake", "rosewater", "meadow", "tie", "tv", "summitview", "arcade", "moonrise", "supper", "fox", "disco", "manhattan", "skate", "arbor", "afterdark", "citrus",
+  "otters", "caps", "gondola", "cassette", "bunny", "basket", "sand", "tulips", "popcorn"];
 const batch = 24;
 const tones = ["Funny", "Heartfelt", "Sweet", "Faith"];
 const recipients = ["Partner", "Mom", "Dad", "Grandparent", "Kid", "Friend", "Coworker", "Sibling", "Teacher", "Couple", "New parents"];
-const facetNames = { occasions: "Occasion", recipients: "For", tones: "Tone" } as const;
+const facetNames = { occasions: "Occasion", details: "Detail", recipients: "For", tones: "Tone" } as const;
 type Facet = keyof typeof facetNames;
 const facets = Object.keys(facetNames) as Facet[];
-const freshFilters = { occasions: [], recipients: [], tones: [], favorites: false };
+const freshFilters = { occasions: [], recipients: [], tones: [], details: [], favorites: false };
 const toneNames: Record<string, string> = { Witty: "Funny", Cheeky: "Funny", Cute: "Sweet" };
 const recipientMap: Record<string, string[]> = {
   "Sister (Brother variant)": ["Sibling"],
@@ -43,7 +47,10 @@ export function TemplateGallery({
   onVariant?: (variant?: DesignVariant) => void;
 }) {
   const card = value.kind === "card";
-  const [initial] = useState(() => readGallery(cardCategory(defaultOccasion)));
+  const [initial] = useState(() => {
+    const gallery = readGallery(cardCategory(defaultOccasion));
+    return card ? gallery : { ...gallery, details: gallery.details.slice(0, 1) };
+  });
   const [filters, setFilters] = useState(initial);
   const [query, setQuery] = useState(initial.query);
   const favorites = useTemplateFavorites();
@@ -65,7 +72,7 @@ export function TemplateGallery({
     const tone = "tone" in item ? item.tone : "Heartfelt";
     const mappedRecipients = new Set<string>();
     const mappedKeywords = new Set<string>();
-    for (const value of concept?.for ?? []) {
+    for (const value of concept?.for ?? ("recipient" in item ? [item.recipient] : [])) {
       if (value === "Anyone") {
         mappedRecipients.add(value);
         continue;
@@ -92,28 +99,39 @@ export function TemplateGallery({
       item,
       concept,
       occasion: cardCategory(item.category),
+      detail: templateDetail(item),
       tone: toneNames[tone] ?? tone,
       recipients: [...mappedRecipients],
-      keywords: [...new Set([...conceptKeywords, ...mappedKeywords])],
+      keywords: [...new Set([...conceptKeywords, ...mappedKeywords, ...("scene" in item ? item.keywords : [])])],
     };
   });
+  const featured = options.filter(({ item }) => "scene" in item && featureOrder.includes(item.scene))
+    .sort((a, b) => featureOrder.indexOf("scene" in a.item ? a.item.scene : "") - featureOrder.indexOf("scene" in b.item ? b.item.scene : ""));
+  const older = options.filter(({item}) => !("scene" in item));
+  const recent = options.filter(option => "scene" in option.item && !featured.includes(option));
+  const ordered = [...featured.slice(0, 4), ...older.slice(0, 3), ...featured.slice(4)];
+  for (let i = 0; i < Math.max(older.length - 3, recent.length); i++) {
+    if (older[i + 3]) ordered.push(older[i + 3]);
+    if (recent[i]) ordered.push(recent[i]);
+  }
   const occasions = [...new Set(options.map(option => option.occasion))].sort();
   const actual = query.trim().toLowerCase();
-  const searchable = options.filter(({ item, concept, keywords }) =>
-    [item.name, item.description, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
+  const searchable = ordered.filter(({ item, concept, keywords, detail }) =>
+    [detail, item.name, item.description, item.category, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
       .join(" ").toLowerCase().includes(actual));
   function results(selection: typeof filters, facet?: Facet, candidate?: string) {
     const lists = { ...selection, ...(facet && candidate ? { [facet]: [candidate] } : {}) };
     return searchable.filter(option => {
       const selectedOccasion = lists.occasions.length ? lists.occasions.includes(option.occasion)
-        : lists.favorites || !holidayNames.has(option.occasion) || seasons.has(option.occasion);
+        : lists.favorites || !!actual || !holidayNames.has(option.occasion) || seasons.has(option.occasion);
       return selectedOccasion &&
+        (!lists.details.length || lists.details.includes(option.detail)) &&
         (!lists.tones.length || lists.tones.includes(option.tone)) &&
         (!lists.recipients.length || lists.recipients.some(name => option.recipients.includes(name))) &&
         (!lists.favorites || favorites.includes(option.item.id));
     });
   }
-  const choices = results(filters);
+  const choices = mixDetails(results(filters));
   const favoriteCount = options.filter(option => favorites.includes(option.item.id)).length;
   const applied = facets.flatMap(facet => filters[facet].map(label => ({ facet, label })));
   const filterCount = applied.length + Number(filters.favorites);
@@ -128,8 +146,9 @@ export function TemplateGallery({
   ] as const;
   const recipientOptions = recipients.filter(name =>
     options.some(option => option.recipients.includes(name)));
+  const facetOptionsByName = { occasions, tones, recipients: recipientOptions, details: detailLevels };
   const facetVisibleCount = (facet: Facet) => {
-    const names = facet === "occasions" ? occasions : facet === "tones" ? tones : recipientOptions;
+    const names = facetOptionsByName[facet];
     return names.filter(name => filters[facet].includes(name) || results(filters, facet, name).length > 0).length;
   };
 
@@ -253,7 +272,7 @@ export function TemplateGallery({
   }
 
   function facetOptions(facet: Facet, mobile: boolean) {
-    if (facet !== "occasions") return checkboxes(facet, facet === "tones" ? tones : recipientOptions);
+    if (facet !== "occasions") return checkboxes(facet, facetOptionsByName[facet]);
     return <div className="gallery-occasion-groups">
       {groups.filter(([, names]) => names.length).map(([name, names]) =>
         mobile && name === "Holidays" ? <details key={name}><summary>Holidays</summary>{checkboxes(facet, names)}</details>
@@ -270,7 +289,7 @@ export function TemplateGallery({
   return (
     <section className="template-browser" aria-label="Choose a template">
       <h2>{heading}</h2>
-      <input type="search" aria-label="Search templates" placeholder="Search templates" value={query}
+      <input type="search" aria-label="Search templates" placeholder="Try intricate, scenery or 3D" value={query}
         onChange={event => { setQuery(event.target.value); setFilter({}); }} />
       {!card ? <div className="template-filters gallery-filters">
         {onVariant && <select aria-label="Design category" value={value.variant || "invitation"}
@@ -280,6 +299,11 @@ export function TemplateGallery({
         <select aria-label="Occasion" value={filters.occasions[0] ?? ""}
           onChange={event => setFilter({ occasions: event.target.value ? [event.target.value] : [] })}>
           <option value="">All occasions</option>{occasions.map(name => <option key={name}>{name}</option>)}
+        </select>
+        <select aria-label="Detail" value={filters.details[0] ?? ""}
+          onChange={event => setFilter({ details: event.target.value ? [event.target.value] : [] })}>
+          <option value="">All detail levels</option>
+          {detailLevels.map(level => <option key={level}>{level}</option>)}
         </select>
       </div> : <>
         <div className="gallery-filter-controls">
@@ -338,7 +362,7 @@ export function TemplateGallery({
         <p>{filters.favorites && !favoriteCount ? "Tap the heart on any design to save it here."
           : filterCount ? `No designs match ${[
             filters.occasions.join(" or "), filters.recipients.length && "for " + filters.recipients.join(" or "),
-            filters.tones.join(" or "), filters.favorites && "in Favorites",
+            filters.tones.join(" or "), filters.details.join(" or "), filters.favorites && "in Favorites",
           ].filter(Boolean).join(" ")}.` : "No matching templates. Try another search or create a blank design."}</p>
         <div className="audit-filters">
           {applied.map(({ facet, label }) => {
@@ -358,12 +382,12 @@ export function TemplateGallery({
           aria-label="Create blank" data-gallery-anchor="blank" onClick={() => choose(designFor("blank", value.occasion))}>
           <span aria-hidden="true" className="blank-template-icon">＋</span>Create blank
         </button></li>
-        {choices.slice(0, filters.shown).map(({ item }) => (
-          <li className="template-tile" key={item.id}>
-            <button type="button" className="template-choice" aria-label={item.name} data-gallery-anchor={item.id}
+        {choices.slice(0, filters.shown).map(({ item, detail }) => (
+          <li className="template-tile" key={item.id} data-detail={detail}>
+            <button type="button" className="template-choice" aria-label={item.name} aria-description={detail + " design"} data-gallery-anchor={item.id}
               onClick={() => choose(designFor(item.id, eventDetails ? value.occasion : item.category))}>
               <span className="template-thumbnail" aria-hidden="true" inert>
-                <DesignCanvas face={card ? "front" : undefined} still value={designFor(item.id, eventDetails ? value.occasion : item.category)} />
+                <DesignCanvas face={card ? "front" : undefined} still thumbnail value={designFor(item.id, eventDetails ? value.occasion : item.category)} />
               </span>
               <span className="template-name-pill" aria-hidden="true">{item.name}</span>
             </button>

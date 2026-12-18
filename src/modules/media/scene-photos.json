@@ -1,0 +1,12 @@
+{
+  "avenue": {"creator": "Nicolai Berntsen", "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg"},
+  "manhattan": {"creator": "Michael Discenza", "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Manhattan.jpg"},
+  "banff": {"creator": "Cam Adams", "source": "https://commons.wikimedia.org/wiki/File:Lake_along_jagged_mountains_(Unsplash).jpg"},
+  "moraine": {"creator": "Garrett Parker", "source": "https://commons.wikimedia.org/wiki/File:Sunrise_(Unsplash_DlkF4-dbCOU).jpg"},
+  "paradise": {"creator": "Yannick Bakker", "source": "https://commons.wikimedia.org/wiki/File:Heavenly_Seychelles_(Unsplash).jpg"},
+  "sand": {"creator": "Dan Gold", "source": "https://commons.wikimedia.org/wiki/File:Ocean_by_sand_beach_drone_view_(Unsplash).jpg"},
+  "pines": {"creator": "Vadim Sherbakov", "source": "https://commons.wikimedia.org/wiki/File:Foggy_pine_(Unsplash).jpg"},
+  "forest": {"creator": "Filip Varga", "source": "https://commons.wikimedia.org/wiki/File:Sun's_rays_in_a_dense_forest_(Unsplash).jpg"},
+  "surf": {"creator": "Austin Neill", "source": "https://commons.wikimedia.org/wiki/File:Sunset_reflected_in_the_sea's_waves_(Unsplash).jpg"},
+  "cove": {"creator": "Grace Caadiang", "source": "https://commons.wikimedia.org/wiki/File:Ocean_coast_at_sunset_(Unsplash).jpg"}
+}

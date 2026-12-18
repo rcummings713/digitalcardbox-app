@@ -1,0 +1,1682 @@
+{
+  "method": "Photographer-sourced images and Cleveland Museum of Art open access reproductions are encoded at native aspect ratio. The viewport applies the crop. Paper illustrations are individual vector compositions drawn in code for TheDigitalCardBox with AI assistance. No image synthesis, inpainting or AI upscaling.",
+  "rights": "CC0 works may be adapted, displayed, shared and retained in exports worldwide. See individual links for records. Original vector editions use the project Studio notice.",
+  "files": {
+    "scene-avenue-v2.webp": {
+      "creator": "Nicolai Berntsen",
+      "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg",
+      "sourceSha256": "8e9bc0161ddb42260f7cef2a2f62a2f75775198ae3d6f3f305682b4b9834cb40",
+      "sha256": "b95175a37138f519db200c31423443d5ee9b2c226a981f71416df6ab0aebb3d1",
+      "previewSha256": "45065fe3445540c7869810ee9aeee20e326da8a108e75b9238ecf2907b2b99cf",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-manhattan-v2.webp": {
+      "creator": "Michael Discenza",
+      "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Manhattan.jpg",
+      "sourceSha256": "5a8a98839e2136f5fd4ce35f4c637ba360937a1333019c41935d62c5f18b21ec",
+      "sha256": "9eec21455c01d45f66d66f630ce505418919866000b970996f69c6d87f978603",
+      "previewSha256": "e36b3ce6c2921d9c87c89734612546ca5fc96277f24fca3e63d242f0a1fdbeab",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-banff-v2.webp": {
+      "creator": "Cam Adams",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_along_jagged_mountains_(Unsplash).jpg",
+      "sourceSha256": "cdf867fd605f00483795c6fbdfe85b24751d1810dd76893eaf5b1703f195d36f",
+      "sha256": "0a2c387a3786f7772f5b0fd822de42594c0cc11eede84f1e075f2305e9d3e91d",
+      "previewSha256": "d2c2b6a28ad58ae8fe71915b29ee06800f280a8c0c7c1566274ef6078b61a523",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-moraine-v2.webp": {
+      "creator": "Garrett Parker",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunrise_(Unsplash_DlkF4-dbCOU).jpg",
+      "sourceSha256": "f23b5e5489a78aac6aa2d79b701d00827dc3dc573e7015e64b3e39f41db730f1",
+      "sha256": "7f9b0450a60b8e122e113d7a785f18c0ee3edc631ccd9ef07ac9bbc8c2286837",
+      "previewSha256": "5c79bc9033f285a74789b11afc0328d395cefcc0d9b69574cf67b3eced878142",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-paradise-v2.webp": {
+      "creator": "Yannick Bakker",
+      "source": "https://commons.wikimedia.org/wiki/File:Heavenly_Seychelles_(Unsplash).jpg",
+      "sourceSha256": "8e6ae9ab036f4f22b21ac638378c6a36d2082d5ad01f3b15d03c6996eb5aefda",
+      "sha256": "433770a1efe6cabd56870a0685c7453955cd49190a5aa4b9334007cf55a90ccd",
+      "previewSha256": "43e7efa703fac1469963799a9c853bec1f770b39aa54065b0cd5b2576b64062f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-sand-v2.webp": {
+      "creator": "Dan Gold",
+      "source": "https://commons.wikimedia.org/wiki/File:Ocean_by_sand_beach_drone_view_(Unsplash).jpg",
+      "sourceSha256": "89217a3d102faf7c8bd023a44ab86b3dc3375a279976197b0b322592e2aaa848",
+      "sha256": "287eb3663e964fbaba9b105df7c8ab0ff0eaa3615070cd314058000f074d3eaa",
+      "previewSha256": "4a03b398cab4ffb42b004b95b7e5a84d12200fdcc9926a47fa484a67e0dcc3ed",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-pines-v2.webp": {
+      "creator": "Vadim Sherbakov",
+      "source": "https://commons.wikimedia.org/wiki/File:Foggy_pine_(Unsplash).jpg",
+      "sourceSha256": "30b9907c010c9181df1b0d272914056d89f5c299013752ddbc47b36e8acfefdb",
+      "sha256": "c12b2c1b0c35a715c83ae98780037aa6300b58e6eaa33a7546c52cfd820d6eb6",
+      "previewSha256": "75feb3b2f9c0f0e696dd57ec644a58a6296a1e1e51e98310d6e032025692709d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-forest-v2.webp": {
+      "creator": "Filip Varga",
+      "source": "https://commons.wikimedia.org/wiki/File:Sun's_rays_in_a_dense_forest_(Unsplash).jpg",
+      "sourceSha256": "6b656e04f6cb3a499f0b0f2e38ca100a7b1216ce2be6934789d69d234a32af74",
+      "sha256": "e7f9a6ced0530df023f1fbf4c7d63b3f00b3afeffdbaf5e7b285fef0bb37f70b",
+      "previewSha256": "2df649658b63d703bb80418ddffe14f95d2c5087c39be8ea1e526985110ecd46",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-surf-v2.webp": {
+      "creator": "Austin Neill",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunset_reflected_in_the_sea's_waves_(Unsplash).jpg",
+      "sourceSha256": "e393528e61f7802c2536892ee84748ead1ba558e4fb779ca65ed40f2c6c46435",
+      "sha256": "919f978cc145d0406fd6bc00afe0b29c12c6e2569ac1da7a84495dd28cbfbf6b",
+      "previewSha256": "5f9149562406f5bf599ab28b5505c3e4b2325f3dcc571d1eafd17835615be3e9",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-cove-v2.webp": {
+      "creator": "Grace Caadiang",
+      "source": "https://commons.wikimedia.org/wiki/File:Ocean_coast_at_sunset_(Unsplash).jpg",
+      "sourceSha256": "6e951248c5beb7eb1c25bd03f050813fc8aa5a83a6f15d61a97e2f5cc44b9b19",
+      "sha256": "ddfb10b6fb0f922af3548a5f4815e7036cebba201befa7ac6741388107092ebe",
+      "previewSha256": "650637e1981c2cc3ef8f4976f18f8c4e2cb514f246d944ea72dceb8828876d8c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-gondola-v2.webp": {
+      "title": "Red Venice canal (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Red_Venice_canal_(Unsplash).jpg",
+      "creator": "Toa Heftiba",
+      "year": "2016-04-22",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Red_Venice_canal_%28Unsplash%29.jpg",
+      "sourceSha256": "33ad02e49986d760bf8dd99d38d6dd31793524b6b8677d1dfe8f57456e918ee0",
+      "sha256": "abbb6314e8d8fcacc123d7ade6d13ebd5a0855a2b8c289add4c71102b987befb",
+      "previewSha256": "06df9f6c2d859611355a51c77d93e2af14727ac3ceb4027020517c814fb9c55d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-falls-v2.webp": {
+      "title": "Peaceful waterfall (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Peaceful_waterfall_(Unsplash).jpg",
+      "creator": "Jeffrey  Workman",
+      "year": "2015-05-23",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Peaceful_waterfall_%28Unsplash%29.jpg",
+      "sourceSha256": "a0c70bc28e6cb0c54a282f6b9003a85f91b5088ebce6992f4d8758e42e7e7119",
+      "sha256": "8df9cc00a5917b636f27ec0403bb87512ad6d87a79af55c6d68f1bbe450e42f6",
+      "previewSha256": "45c6503637e2fca278a21b1c1fbd41187c614564ab5be85c2b52f597a1b54e2f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-mesa-v2.webp": {
+      "title": "Namib Desert, Namibia (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Namib_Desert,_Namibia_(Unsplash).jpg",
+      "creator": "Keith Hardy",
+      "year": "2017-02-27",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Namib_Desert%2C_Namibia_%28Unsplash%29.jpg",
+      "sourceSha256": "24455afd8623857e7e2f6c847d4cab45390049aafd7387629f2717e49c2a55db",
+      "sha256": "a4a9f7f1128acefb415230b05af9f7130cd3db7b502781e36c4af265e74221d3",
+      "previewSha256": "0b3597b237cf77b9dd3657d4d6aba4470c4e001e97ca29164b9f28b349c0315b",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-tent-v2.webp": {
+      "title": "Desert Stargazing (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Desert_Stargazing_(Unsplash).jpg",
+      "creator": "Jamison McAndie",
+      "year": "2016-07-19",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Desert_Stargazing_%28Unsplash%29.jpg",
+      "sourceSha256": "cc0b53cd1ddd4287e6c33f687e8dabb3e63d1502093fd2e68a4706edb1953612",
+      "sha256": "935cd27b55b21dd71d6fe9cb56cd94ddb289f9e1545b65a62460008723acdeb6",
+      "previewSha256": "d2e55301fb725af0e1e2ce493775762ab12ce4362d4e6bbfcb782480f853ab56",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-summitview-v2.webp": {
+      "title": "Matterhorn sunset 2016 (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
+      "creator": "Sam Ferrara",
+      "year": "2016-08-01",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/2/21/Matterhorn_sunset_2016_%28Unsplash%29.jpg",
+      "sourceSha256": "d41fcb5693d7cc319583cf7a37ca487dabce490c138e9e34c9d3110ece0a17fc",
+      "sha256": "ffb6e96f3090f3e0b4f27bb8452334ec0d827e498002922e808d7fb7f8dac300",
+      "previewSha256": "7b126e0493d85961c4a959d5af1df0cf52cba52f4fded486cdbb21de4a03aac7",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-clover-v2.webp": {
+      "title": "Serene green mountains (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Serene_green_mountains_(Unsplash).jpg",
+      "creator": "Ales Krivec",
+      "year": "2014-08-16",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/1/12/Serene_green_mountains_%28Unsplash%29.jpg",
+      "sourceSha256": "02d8bf8117d198a12798cee0bec81186e89c791bf891649117b8e6578a725018",
+      "sha256": "aed45d161191a624559022d6d9700705628c0eb69f8aa31e5c5b089aa03f7853",
+      "previewSha256": "2823fd69a1c98c7e036f609b73e0b13fb4a49af8e0799e61496a793ae0a21c1c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-dahlias-v2.webp": {
+      "title": "Alone in the unspoilt wilderness (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Alone_in_the_unspoilt_wilderness_(Unsplash).jpg",
+      "creator": "David Marcu",
+      "year": "2016-07-25",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/0/01/Alone_in_the_unspoilt_wilderness_%28Unsplash%29.jpg",
+      "sourceSha256": "7cf96c2b48ad3f76551eaa94fe4c3109a5e556c2cd198914b6befd81b51c534b",
+      "sha256": "a637376e577b9b97579ffe2191a1d7791218edf0bb9c2c48996f4177b175220d",
+      "previewSha256": "add74904c9e1c6e4bafbc7c415a626d29abb747ba6f925c40225498c73f9e86a",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-greece-v2.webp": {
+      "title": "Vacation in Greece (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Vacation_in_Greece_(Unsplash).jpg",
+      "creator": "Alexandre Chambon",
+      "year": "2016-07-29",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Vacation_in_Greece_%28Unsplash%29.jpg",
+      "sourceSha256": "a107f64d2ca771b0b23f67442eccc7156c09ecc23416b69ce74130f1524caa8e",
+      "sha256": "af91aacd66a62a25fdb6ec313905dd5729a59b7487e0d563f33be5d52c40b969",
+      "previewSha256": "dc5913837f7715c302920bde60ee4eebd77ed9ee604dea85cfadf743bcc86b37",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-lanterns-v2.webp": {
+      "title": "Glowing Paper Lanterns (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Glowing_Paper_Lanterns_(Unsplash).jpg",
+      "creator": "Peter Hershey",
+      "year": "2017-03-11",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/2/25/Glowing_Paper_Lanterns_%28Unsplash%29.jpg",
+      "sourceSha256": "a3ecf629a935f5e2aad6cd4cd16352fa03ae6979a03c704b45b98cf29ba963cd",
+      "sha256": "347bc91024a2057dc660c1ec7df30b5cbbb5dd765082631ac68e369ebf9498dc",
+      "previewSha256": "f4c6df210f77febe17d6496199ba562d166e24b95fc456df5f98b5cc7329ac94",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-cabin-v2.webp": {
+      "title": "Classic winter cabin (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Classic_winter_cabin_(Unsplash).jpg",
+      "creator": "Ryan Graybill",
+      "year": "2017-03-19",
+      "imageSource": "https://upload.wikimedia.org/wikipedia/commons/1/14/Classic_winter_cabin_%28Unsplash%29.jpg",
+      "sourceSha256": "b9b5db00fb7d5707bab7ebdd54550d05b4643cfd839e62b02bc152ad86e70f51",
+      "sha256": "8d00fe9b68ab10da9e682321f93fc7c6fef2de53b2d8e6b65bd5ea17a470da54",
+      "previewSha256": "926a65ba1a5545dcc227367e700295b7adf45a056db6514024921cc3cfb6d67f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-bridge-v2.webp": {
+      "title": "Autumn park lane (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Autumn_park_lane_(Unsplash).jpg",
+      "creator": "davide ragusa",
+      "year": "2014-11-03",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Autumn_park_lane_%28Unsplash%29.jpg/1920px-Autumn_park_lane_%28Unsplash%29.jpg",
+      "sourceSha256": "fbe5c2777932c631736469b3dfee74f6113db515078cdc966b55ea6bb43d32e2",
+      "sha256": "b9fe04dd303313ab1a1651a88a2d7366f53ee6f2631a1e778f80ed3ba9336496",
+      "previewSha256": "c492b2abd4c49fc5ec3fc91f0ed4dac2e7ef87ccf399988be77d691b71dd1489",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-beacon-v2.webp": {
+      "title": "Cape Nelson Lighthouse, Portland, Australia (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cape_Nelson_Lighthouse,_Portland,_Australia_(Unsplash).jpg",
+      "creator": "Joshua Hibbert",
+      "year": "2015-06-21",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Cape_Nelson_Lighthouse%2C_Portland%2C_Australia_%28Unsplash%29.jpg/1920px-Cape_Nelson_Lighthouse%2C_Portland%2C_Australia_%28Unsplash%29.jpg",
+      "sourceSha256": "facd33bfc3d78c626ab8757817ae7b987f68e2bc3c1ca6af07b01007f2dda1db",
+      "sha256": "6fb77dd357ecd826d261f4071052059c581ae829c27f3c8ee04ba72dab248925",
+      "previewSha256": "78629a92ee51f3cf0052ba60fea049556a035bedbe706c0009c5b38fcfb458f7",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-campfire-v2.webp": {
+      "title": "Campfire Cooking (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Campfire_Cooking_(Unsplash).jpg",
+      "creator": "Evan  Kirby",
+      "year": "2016-08-13",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Campfire_Cooking_%28Unsplash%29.jpg/1920px-Campfire_Cooking_%28Unsplash%29.jpg",
+      "sourceSha256": "6c5a584d02c78cf2c6901cbbae363ecaaf4aa968b12132433decd0c9550d4977",
+      "sha256": "dffd9d1d4d6c62ad78c83b9a51017d1d49fcd8b56c11eb2009dd8d6f202870ed",
+      "previewSha256": "1b3a2268b9fc58d7164ddc6c5cea51bda76397915beb231d6fb26f545a4b0152",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-canoe-v2.webp": {
+      "title": "The Lone Canoe (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Lone_Canoe_(Unsplash).jpg",
+      "creator": "Braxton Stuntz",
+      "year": "2017-05-24",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/The_Lone_Canoe_%28Unsplash%29.jpg/1920px-The_Lone_Canoe_%28Unsplash%29.jpg",
+      "sourceSha256": "a43990b062ddaa44078b6806ce07c41bc9e613417b0acc8d225f281514d5b6fe",
+      "sha256": "d082d000160cdbc52d11dd3d7e7897ab6dd0825a9d83230ac26d85c335501b7e",
+      "previewSha256": "b3f3dc1317b07817d3fed9c56e3b14ea3953f5e7e7b876c239c088aff70bae09",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-limo-v2.webp": {
+      "title": "Vintage car headlight. (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Vintage_car_headlight._(Unsplash).jpg",
+      "creator": "Robin Vet",
+      "year": "2016-02-07",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Vintage_car_headlight._%28Unsplash%29.jpg/1920px-Vintage_car_headlight._%28Unsplash%29.jpg",
+      "sourceSha256": "caa524847886fdaafe8f7eda7d96e6faf63b1a1a4abc97fa6b82993cacb5b802",
+      "sha256": "1248a3b13595955ac3327aabaa5a2f8176b9cb109cf40d64932c77eea8806f97",
+      "previewSha256": "70e35462ef44d35e306f239086d3677d9d67d5e960e52524b6b84d757e36df91",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-car-v2.webp": {
+      "title": "White vintage car (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:White_vintage_car_(Unsplash).jpg",
+      "creator": "bady qb",
+      "year": "2015-11-01",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/White_vintage_car_%28Unsplash%29.jpg/1920px-White_vintage_car_%28Unsplash%29.jpg",
+      "sourceSha256": "feed454ed0f731a423bb134f68e91fae106ca8238360b6376c239bf1503879bb",
+      "sha256": "e0613bf3eb4eeb2d7c68ff3dfb8a299f7a65c36358b5f473ebaa9240c44a5a17",
+      "previewSha256": "5da5548ce233af9a27d0bb60e3933b14ad2f62a11c4a611f6a6c3fc2dcadbd88",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-chandelier-v2.webp": {
+      "title": "Crystal Chandelier Garden (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Crystal_Chandelier_Garden_(Unsplash).jpg",
+      "creator": "Amanda Kerr",
+      "year": "2015-11-13",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Crystal_Chandelier_Garden_%28Unsplash%29.jpg/1920px-Crystal_Chandelier_Garden_%28Unsplash%29.jpg",
+      "sourceSha256": "81f7e179c1cc4d70f536d4140c69756a603f5fd8787822f5950291cbdf6ed2d6",
+      "sha256": "62cde67c7f1c6c6e5d9bbeae25665c75c1ee0511dcb062a0a571b8e96cee2129",
+      "previewSha256": "8d0f18b51e5fb96568d0a257321e5032afe7968712c81e5cd1115b309e75b62d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-lace-v2.webp": {
+      "title": "Wedding dress hangs from chandelier (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Wedding_dress_hangs_from_chandelier_(Unsplash).jpg",
+      "creator": "Mike&Noemi Gonzalez",
+      "year": "2017-05-25",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Wedding_dress_hangs_from_chandelier_%28Unsplash%29.jpg/1920px-Wedding_dress_hangs_from_chandelier_%28Unsplash%29.jpg",
+      "sourceSha256": "e8e514f70d6a8175366ca7a325d9b40a7fdd42df2054c31f2e0ceb18e7edd375",
+      "sha256": "c74bdb06576d0d11a9ad8d18d815d6a593602d13447e6d34dbb7b2bd9ad6b4e9",
+      "previewSha256": "0ee70106b3e9032a8329bf767e5d0a5cc2181f2864f54ac36cf900daa8a1f351",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-peony-v2.webp": {
+      "title": "Collection of Flowers and Fruits Painted after Nature:  Bouquet of Foxglove, Clematis, Pansy, Peony, Poppy, and Yellow Day Lily",
+      "source": "https://clevelandart.org/art/1951.419",
+      "year": "1805",
+      "creator": "Louis Charles Ruotte (French, 1754–1806), Jean Louis Prévost, Jean Louis Prévost",
+      "type": "Print",
+      "technique": "color stipple with watercolor added by hand",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1951.419/1951.419_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "3e2838eaac375b124b4479b61900d0750fee605415d6d5d8befc6ba44160f174",
+      "sha256": "1aea504556b32fb0311ce70f6ba6c18a5b2fe48d917b13b8d413cd40f79ed730",
+      "previewSha256": "98030139b8d71d1e3f03431bfda8f043e985cef34f1c3a262cb2c2b6b345bee3",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-magnolia-v2.webp": {
+      "title": "Magnolia",
+      "source": "https://clevelandart.org/art/1934.136",
+      "year": "1800s",
+      "creator": "Mary Altha Nims (American, 1817–1907)",
+      "type": "Drawing",
+      "technique": "watercolor",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1934.136/1934.136_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "5ca8ce24e1ce07b5aebc5b7acc6e6820cc46ce14fdeda300d753bc1cf39c37fd",
+      "sha256": "210ca733c32eae6cfa59325441aec953c30b79b41cb8dbc747e0e680fd7e0d28",
+      "previewSha256": "2dd2be018a58bafe1c213ba83f0e5595a18603192381ed0c83d2430c4be07184",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-tulips-v2.webp": {
+      "title": "Study of a Tulip (Ammirael Winckel)",
+      "source": "https://clevelandart.org/art/2019.4",
+      "year": "c. 1645",
+      "creator": "Pieter Holsteyn II (Dutch, c.1612–1673)",
+      "type": "Drawing",
+      "technique": "brush and watercolors in crimson, grey and green over traces of charcoal on antique laid paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2019.4/2019.4_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "e5cd74896d9f6f67a7c9b66c0b57134a09e388ffe2f80472c035d8dc0484e238",
+      "sha256": "683a78fdd1e9ecdda865198cc238710654419d2deab613bf6cd1c5fd26dfbadf",
+      "previewSha256": "e9810d0e01bffcccd688b649b3eeae9cb88cc3f700b4c4c6ed7ac46d51e4b5c0",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-blossom-v2.webp": {
+      "title": "Sleeping Birds",
+      "source": "https://clevelandart.org/art/2025.111",
+      "year": "1700–1750",
+      "creator": "Artist unrecorded",
+      "type": "Print",
+      "technique": "Multicolor woodblock print; ink and five colors on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2025.111/2025.111_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "7ac0a8f5d2db91586ba153329dc25039325d311a70a730482b901504b15d3b2e",
+      "sha256": "de299221a9202e8aa35ed0c099459ed485302e418ece3291a67cf49a1961464e",
+      "previewSha256": "9e659962551f17aff715c8cf838e118ef681385cd30d5b8b7631571f9fd26626",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-heron-v2.webp": {
+      "title": "Flowers of a Hundred Worlds (Momoyogusa): White Heron (Shirosagi)",
+      "source": "https://clevelandart.org/art/1988.23.1.19",
+      "year": "1909–10",
+      "creator": "Kamisaka Sekka (Japanese, 1866–1942)",
+      "type": "Bound Volume",
+      "technique": "color woodcuts with gold and silver",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1988.23.1.19/1988.23.1.19_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "586d18b94752b0a5e12978e60e09108b611c50b296345af274330ec92a174391",
+      "sha256": "182e3c04f2a399c2ce024ebcf92aa73d8b152ec77ad9f29a5b84a0b6fa9d0532",
+      "previewSha256": "86800f4ce9b9883239ab2e8ea4c0f66483eb83ebce73cde2695d587027344afa",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-poppy-v2.webp": {
+      "title": "Documents Decoratifs:  Oriental Poppies",
+      "source": "https://clevelandart.org/art/1969.236",
+      "year": "1901–2",
+      "creator": "Alphonse Mucha (Czech, 1860–1939)",
+      "type": "Print",
+      "technique": "lithograph",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1969.236/1969.236_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "f554d6d6968291ca15497c1cd373449eb8b5a00aa1c380f0d2601da97cc5b02b",
+      "sha256": "2fb788c6f572d6d02efefb9b146e353ffd5f0b6a1884b7fd150f53c2875ca897",
+      "previewSha256": "a4b04b76c678dfce4456d271baa3a42221f4078b7356e2c2f96fea0882a237d4",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-hummingbird-v2.webp": {
+      "title": "Birds on Plum Branches",
+      "source": "https://clevelandart.org/art/2025.110",
+      "year": "1700–1750",
+      "creator": "Artist unrecorded",
+      "type": "Print",
+      "technique": "Multicolor woodblock print; ink and color on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2025.110/2025.110_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "f7548ae15d1df6be492ba7443ce254652de4b508c3481d6d9930c364b676742f",
+      "sha256": "6f9b7adba8c8d8fcea15a5a0f14201b2b27919f7ae885e25ad80a5dd8271b211",
+      "previewSha256": "391f589effc00584e2accfd3677ec8df63d4198340d2cdda441092b1dcad9d22",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-orchids-v2.webp": {
+      "title": "Orchid Blossoms",
+      "source": "https://clevelandart.org/art/1915.461",
+      "year": "1873",
+      "creator": "Martin Johnson Heade (American, 1819–1904)",
+      "type": "Painting",
+      "technique": "oil on canvas",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1915.461/1915.461_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "a7939bcde98e276b279bf45eabd64e998771e854912ed67f3e832f2765307b83",
+      "sha256": "e9e7465fc9c8683bbad602241f65fd68c639ebbfa22c087b65fb21729b5a7674",
+      "previewSha256": "583bf7d51fbc1dd5d4bb59476b10f087d0684a443d773161ddbe1dfdb2ca6bd8",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-anemone-v2.webp": {
+      "title": "Anemones with a Snail, folio 30 (recto), from Florilegium (A Book of Flower Studies)",
+      "source": "https://clevelandart.org/art/1963.594.30.a",
+      "year": "1608",
+      "creator": "Artist unrecorded",
+      "type": "Bound Volume",
+      "technique": "watercolor, ink, silver, and gold over occasional traces of pencil, on vellum",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1963.594.30.a/1963.594.30.a_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "f595be238cc7f2e64b81de7998e91008e9f37f93ecb1177cd233d5ad547dee99",
+      "sha256": "22311619b84862078f417ebf379a23ba1787806f6e88496390a3c378a70369f3",
+      "previewSha256": "3d59aeb21a0f7b38d32083338d450fb477e41f88eaf36547b2c40f6ffcdec9ef",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-butterfly-v2.webp": {
+      "title": "Butterfly",
+      "source": "https://clevelandart.org/art/1934.140",
+      "year": "1800s",
+      "creator": "Mary Altha Nims (American, 1817–1907)",
+      "type": "Drawing",
+      "technique": "watercolor",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1934.140/1934.140_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "953e12970382ceac41835e5d5c9dae239fc6571f864baf095121c09b1a5e8f3f",
+      "sha256": "5cfb8d5f22222d963b1595b94432088706bf11ba301c9b4817eb581aa02cff76",
+      "previewSha256": "5d183dba7bfb418a7a868581851f9ef21b988b1537c49f852ff439b008aade2c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-parrot-v2.webp": {
+      "title": "Green Parrot",
+      "source": "https://clevelandart.org/art/1972.285",
+      "year": "c. 1820",
+      "creator": "Artist unrecorded",
+      "type": "Painting",
+      "technique": "Gum tempera on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1972.285/1972.285_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "2965c4f26f27146d8f106b068b34b1390be9d35729282dcfc176749aa25bdace",
+      "sha256": "deda637d16046860b0f8a71e2c818ca1d7b69498e45b1ba33f845cfeddcce0f2",
+      "previewSha256": "350fafcd38dfcc20bee8771c18df16507e5435188e77fc14c8c1ab0bd9f535b0",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-harvest-v2.webp": {
+      "title": "Still Life with Birds and Fruit",
+      "source": "https://clevelandart.org/art/1955.140",
+      "year": "c. 1650",
+      "creator": "Giovanna Garzoni (Italian, 1600–1670)",
+      "type": "Drawing",
+      "technique": "watercolor with graphite, heightened with lead white",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1955.140/1955.140_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "7c39322bee443430838a811c77f639277fcfde12cc906b88ace51872d39afed9",
+      "sha256": "e4d81cb2c40c02ccb077e80441f882914b384916b253502797c7a310b6ba0e70",
+      "previewSha256": "5e997368e4c3de6154ca2d9582b172e203784a8b15fb6eaa15e4261606437c21",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-cheese-v2.webp": {
+      "title": "Basket of Plums",
+      "source": "https://clevelandart.org/art/1971.47",
+      "year": "1769",
+      "creator": "Anne Vallayer-Coster (French, 1744–1818)",
+      "type": "Painting",
+      "technique": "oil on canvas",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1971.47/1971.47_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "4cea16ce8f85fb0e4ff6300492de945513ce9fd38dc93f9901ea58a1b162ad66",
+      "sha256": "2162c3f36fc87e501c4954f4336fdb1aa2e4c7e11d3b77ddae88f51b5b7fa1be",
+      "previewSha256": "774d8d515341f688eb201f97d9a69346e7f9309cb617142f9f004643b9217ced",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-oysters-v2.webp": {
+      "title": "Still-Life with Crayfish, Oysters, and Fruit",
+      "source": "https://clevelandart.org/art/2008.290",
+      "year": "late 1600s or early 1700s ",
+      "creator": "Cornelis de Heem (Flemish, 1631–1695)",
+      "type": "Painting",
+      "technique": "oil on canvas",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2008.290/2008.290_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b4aa648e40be533196cf92dc4de28ecce38dd2feb127899c9c9d5de2b8e0bf09",
+      "sha256": "13052bea0828b949c972e35d92dbe2683d932451b5106de6642970904c536884",
+      "previewSha256": "6d69327ed188bdedc80c5b911d655807bdc7cbfe62f718fd5e7f6ab538f3d8b8",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-tea-v2.webp": {
+      "title": "History of the Ceramic Art: A Descriptive and Philosophical Study of the Pottery of All Ages and All Nations: Saxony: Dresden- Hard Porcelain- Ewer in Relief, with Figures in Violet Cámaïeu (Plate XII)",
+      "source": "https://clevelandart.org/art/2004.73.l",
+      "year": "1877",
+      "creator": "Jules Jacquemart (French, 1837–1880)",
+      "type": "Bound Volume",
+      "technique": "etching",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2004.73.l/2004.73.l_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "e458061ff92f87f44a058782320967699f89b56a7e3894a86d210f0628175b2e",
+      "sha256": "f97c0a5bf42ad045ba8776cf3fe1db08f5c3d8a8d085710846d565459c9bd118",
+      "previewSha256": "3b8e95e40230150e2a4703fbf25476d347ea071c2874a0054524b56a465fd9b0",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-koi-v2.webp": {
+      "title": "Carp Swimming by Water Weeds",
+      "source": "https://clevelandart.org/art/1943.3",
+      "year": "1831",
+      "creator": "Katsushika Hokusai (Japanese, 1760–1849)",
+      "type": "Print",
+      "technique": "color woodblock print; fan",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1943.3/1943.3_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "55b9e0ddad746d583f91633ea5086f087ac112dc448b8d775f6fe06ad4a3e640",
+      "sha256": "69c7c8b3db6d47e464e75c117cd3267f33554d80b28c9c064e8331afa0d05ad4",
+      "previewSha256": "571f3e18f6c66c8c93b58845ac28b68b498fab41fd1aaf1a2b5e2bb6f3f7782d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-phoenix-v2.webp": {
+      "title": "Flowers of a Hundred Worlds (Momoyogusa): White Phoenix  (Hakuho)",
+      "source": "https://clevelandart.org/art/1988.23.1.16",
+      "year": "1909–10",
+      "creator": "Kamisaka Sekka (Japanese, 1866–1942)",
+      "type": "Bound Volume",
+      "technique": "color woodcuts with gold and silver",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1988.23.1.16/1988.23.1.16_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "57a726e1dccea72089aee1d7a5e504e0780679df8ec12c6fc2975d644666a88c",
+      "sha256": "e0ff54d41c7c2504408a502635be805c801b0056474435a7f868cf5daf027c31",
+      "previewSha256": "b470af7e4102b2672d222c68f5c9761e825b051c06d46290f8f2e61418fe6c0c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-cranes-v2.webp": {
+      "title": "Flowers of a Hundred Worlds (Momoyogusa): Cranes (Tsuru)",
+      "source": "https://clevelandart.org/art/1988.23.2.8",
+      "year": "1909–10",
+      "creator": "Kamisaka Sekka (Japanese, 1866–1942)",
+      "type": "Bound Volume",
+      "technique": "color woodcuts with gold and silver",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1988.23.2.8/1988.23.2.8_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "6be4898c412affa084f64f4c62129d7cde71a32b84acf3b3ff52806986034ccc",
+      "sha256": "9ef850175c311078856ca87a9482c3332720e5b699c24317f53b3a42257bf04b",
+      "previewSha256": "ba7db0df5542fe3e663248ed7e4d6dff5907565b030b947d9f329cb63e1ca416",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-elephant-v2.webp": {
+      "title": "Royal Elephant Ramkali with a Mahout",
+      "source": "https://clevelandart.org/art/2005.202",
+      "year": "c. 1761",
+      "creator": "Artist unrecorded",
+      "type": "Painting",
+      "technique": "gum tempera, ink, and gold on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2005.202/2005.202_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "781e8e546922224a4111215a625fbcb1037303d5ddc9db5e83969693e0ee20bb",
+      "sha256": "8cd33eed5cce44065f4920e4cad64b8ac609d6343db83836de09e20617827076",
+      "previewSha256": "fc00d9baed5111a4688936c4a946ae1a7ccfb3938f28eef5464fc06e9ed4e2eb",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-puppy-v2.webp": {
+      "title": "Dog with pups",
+      "source": "https://clevelandart.org/art/1969.77",
+      "year": "c. 1780",
+      "creator": "Artist unrecorded",
+      "type": "Painting",
+      "technique": "Gum tempera and ink on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1969.77/1969.77_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b3ac01621672e4fbd382452dcdb932fb1d7e5636cb628328a407e9ea01abad1b",
+      "sha256": "7c370ae16462542541a0558531adeffad65730cfe0d71fea276a1a15b8dca1d2",
+      "previewSha256": "2dbcd7a6e01ff53ccaa6ac88c5f169f007cd780315e316b05b9a47d7d64bcd97",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-bunny-v2.webp": {
+      "title": "The Rabbits",
+      "source": "https://clevelandart.org/art/1992.243",
+      "year": "1893",
+      "creator": "Henri Charles Guérard (French, 1846–1897)",
+      "type": "Print",
+      "technique": "woodcut",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1992.243/1992.243_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "8ac4150c0f6a7819381d45edf12e71df0653187cf5e7a1f1dff615e7bc107725",
+      "sha256": "430210d1d5f86b143ffdbbeb7887688d456eb132de856c9268ac643f552d311d",
+      "previewSha256": "b4e8b9e43c4db92b69f59f10d9adfc97deca37fcc062436de553091dab8a02b7",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-lamb-v2.webp": {
+      "title": "Spring Lamb",
+      "source": "https://clevelandart.org/art/1942.1433",
+      "year": "1880",
+      "creator": "Winslow Homer (American, 1836–1910)",
+      "type": "Print",
+      "technique": "wood engraving",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1942.1433/1942.1433_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "605428d665a78ac7cb31c85a7e3d7dc8a55e4fb2005e26b40ff2672f2b097e2c",
+      "sha256": "4e3c865e7018cf2118bc75f0626f5053bc90adfb750295a36b48422fbce2f89a",
+      "previewSha256": "53b7a2bdec7de656e0e1cb6953d3185eeaa2b3526987ae39c777a0b5dcb96451",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-violets-v2.webp": {
+      "title": "Violet and Columbine",
+      "source": "https://clevelandart.org/art/1934.329",
+      "year": "1883",
+      "creator": "William Morris (British, 1834–1896)",
+      "type": "Textile",
+      "technique": "Wool and mohair: jacquard loom woven weft-faced twill, double cloth",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1934.329/1934.329_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "6a7633ba8346ba1bd1655552f2df12164292673acbcda99d8aa4c25bbd2cec47",
+      "sha256": "33130a8b2cfe9af8958ba4f766574e2f39f5794a3222cc8152239578c8b39592",
+      "previewSha256": "12040a7a237ae0a78abd49aa78bbf31244798fdeea47931f7a31bb29995aa992",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-arbor-v2.webp": {
+      "title": "Butterflies on Roses",
+      "source": "https://clevelandart.org/art/2025.112",
+      "year": "1700–1750",
+      "creator": "Artist unrecorded",
+      "type": "Print",
+      "technique": "Polychrome woodblock print; ink and color on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2025.112/2025.112_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "8cbe4b41694678d01468b7ec3d336b6cea07f99fdded859b418ac052aa576e8d",
+      "sha256": "f06c1dd137250353885643a980310ade673f598eaddc700f67c26a92463cad0e",
+      "previewSha256": "29ef3ba485afeaea9e58c4954ac5474f626cf5c4226c2cf99e8320f7fe694488",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-sprout-v2.webp": {
+      "title": "Bird on Lotus",
+      "source": "https://clevelandart.org/art/2025.118",
+      "year": "1700–1750",
+      "creator": "Artist unrecorded",
+      "type": "Print",
+      "technique": "Multicolor woodblock print and embossing; ink and color on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2025.118/2025.118_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "39693ec1a968945a6163a552e90e69f4270a9de174007e18774a2224c72a1b99",
+      "sha256": "48803a2f7e3bcbd97126eb92748e2d5fe86f67fcdfb377075ed5aa44c0d19757",
+      "previewSha256": "79e075b0ae50e1cd2f0ff3436d5911548ba5533e9956c73e5d4b5435664bdb93",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-bike-v2.webp": {
+      "title": "Vase of Flowers",
+      "source": "https://clevelandart.org/art/1958.46",
+      "year": "1916",
+      "creator": "Odilon Redon (French, 1840–1916)",
+      "type": "Drawing",
+      "technique": "pastel",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1958.46/1958.46_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b081c7f40e50de0dd1dfae75fd6b4a734384cd99e24276deb1f90e0b946206a8",
+      "sha256": "a0f7bfdd18baf9222a4cf310230ff5e03c27008fbf3c8229be44307156b65315",
+      "previewSha256": "b76c4a98edd58b61d1a0c0214f69cfef07249ffdf7bd8f210ac7e1872c43045e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-swans-v2.webp": {
+      "title": "Swans and Cygnets",
+      "source": "https://clevelandart.org/art/2002.79",
+      "year": "1911",
+      "creator": "William Giles (British, 1872–1939)",
+      "type": "Print",
+      "technique": "color woodcut",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2002.79/2002.79_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b37353ec1608eedd5b72125cadeecfaacf34f66edddbe8fc09201488f8ca36d7",
+      "sha256": "b2eb846f341bf27eab123a87ab5b607d8f28d9777d5d8122d69b47908b6461e5",
+      "previewSha256": "3d933e44256229ab882eb8f1044d02e220877c85d5d48f2c6357885fc201342d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-pavilion-v2.webp": {
+      "title": "Water Lilies (Agapanthus)",
+      "source": "https://clevelandart.org/art/1960.81",
+      "year": "c. 1915–26",
+      "creator": "Claude Monet (French, 1840–1926)",
+      "type": "Painting",
+      "technique": "oil on canvas",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "a43abfac21743591b3ac4f0a6045f54f05964fefa01697c8fe5fb91b55e2e292",
+      "sha256": "dee561058e1a97b67c50e650bbb5560904bc60de71e704c61125eacebe1aa0ea",
+      "previewSha256": "131da11c41dcac86211d8d64c73b13b5bc2ae10051efa014e3dfd0f2a7825586",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-tablescape-v2.webp": {
+      "title": "Vase of Flowers",
+      "source": "https://clevelandart.org/art/1935.233",
+      "year": "c. 1905",
+      "creator": "Odilon Redon (French, 1840–1916)",
+      "type": "Painting",
+      "technique": "oil on fabric",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1935.233/1935.233_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b1a33dfeee5d02dd013ac20def8e2a804e90341abac34d52060e3f0107a9f388",
+      "sha256": "27efe3485f6c592d223a7e94c1393c3cca47f852c1b993664f24694f5a17d999",
+      "previewSha256": "8d8c6e51265db70b84d7e36a5da6da753186e68d1788207e850d527782f7c8e1",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-ring-v2.webp": {
+      "title": "Rose Bush and Butterfly",
+      "source": "https://clevelandart.org/art/1934.139",
+      "year": "1800s",
+      "creator": "Mary Altha Nims (American, 1817–1907)",
+      "type": "Drawing",
+      "technique": "watercolor",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1934.139/1934.139_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "abab451090227f82b31e8bef8f1de5a7ca4762629535c3c994aeb8441faab9a9",
+      "sha256": "1be5cda518b42c522e7a720197c9eb4135f7336e044b357dbbe8add53c101e60",
+      "previewSha256": "c3f47f9e62ec1143d0c0a489ec305449fd4d03341a2101ddec8871f9b698765f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-fox-v2.webp": {
+      "title": "Reynard the Fox",
+      "source": "https://clevelandart.org/art/1982.179",
+      "year": "1650–75",
+      "creator": "Allart van Everdingen (Dutch, 1621–1675)",
+      "type": "Print",
+      "technique": "etching",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1982.179/1982.179_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "e73a903c6b7dbb076d9d91b7db68bf4a0eb9a12b1608110c13fc56905f088b9f",
+      "sha256": "0c536091660f426d868e4e00575eb6fa78757e80e5ef51a91b53527b7830efde",
+      "previewSha256": "5a003e9c791df80f1a0bf266b2d8f08a402399e1d07ca5c7b76e9b0d9d56524d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-kitten-v2.webp": {
+      "title": "Cat and Butterfly",
+      "source": "https://clevelandart.org/art/1985.71.5",
+      "year": "1788",
+      "creator": "Min Zhen (Chinese, 1730–after 1788)",
+      "type": "Painting",
+      "technique": "album leaf, ink on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1985.71.5/1985.71.5_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "2fe3597d92c5a7d25843d3a16500fc290c78a5acf3a93d377758f813ba723434",
+      "sha256": "1d4a0d07efe68d73f67a127786fb7ca4c859dfe7064562c5376546c416e42322",
+      "previewSha256": "2219fe4787c551c6de0698e4875ca8d4f9c7af2518c64da2c9f9a98ec9a787c9",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-plants-v2.webp": {
+      "title": "Star-glory Morning-glory",
+      "source": "https://clevelandart.org/art/1939.292",
+      "year": "1827",
+      "creator": "Henri Joseph Redouté (French, 1766–1853)",
+      "type": "Print",
+      "technique": "stipple, roulette and line engraving with hand coloring",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1939.292/1939.292_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "faaffc7351d552b35f242862ca8b55a1c440581f79ffceb01698e81318d789a7",
+      "sha256": "6eeb5882d282e39e57801b1de2f63c9c87994498783ce3c913ae553b48c3ce9e",
+      "previewSha256": "d60eeb6255a4911536c041851185252ed384529be229cbdcbaeaa0df2f412fea",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-mail-v2.webp": {
+      "title": "Painting Three from Illustrated Book of Flowers and Butterflies",
+      "source": "https://clevelandart.org/art/1921.915.c",
+      "year": "1800s",
+      "creator": "Artist unrecorded",
+      "type": "Painting",
+      "technique": "painting on pith paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1921.915.c/1921.915.c_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "cf1c0e858105d498399830b30a1908770ec3c376e7d564424ffbc8f77977fc66",
+      "sha256": "e28cd1106d98006c33d0d2cc8b61e4cfc353d9ffbe731c85b40e1b7976a26107",
+      "previewSha256": "19772202a833b8abd65da722bf648c1dbdabda6970d4e6356b71ce4da606ec7d",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-picnic-v2.webp": {
+      "title": "Prater Landscape",
+      "source": "https://clevelandart.org/art/1983.155",
+      "year": "c. 1831",
+      "creator": "Ferdinand Georg Waldmüller (Austrian, 1793–1865)",
+      "type": "Painting",
+      "technique": "oil on wood panel",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1983.155/1983.155_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "9f3fe5f6dbbc6db06b08a86c0fd7810da86f5333c2f5876ef0dd67eac5be6bc0",
+      "sha256": "bb09839d0ea0ff08dcad9f9240a2fda0a9bb3b1cdcf8cbb9ee595b6734b72b5a",
+      "previewSha256": "1f7fdfd62d1acca43d280eb6cd8260267b6b87603f16c944dc4b59225b5284fe",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-lion-v2.webp": {
+      "title": "Dragon and Tiger",
+      "source": "https://clevelandart.org/art/1959.136.1",
+      "year": "c. 1546–56",
+      "creator": "Sesson Shūkei (Japanese, c. 1492–c. 1577)",
+      "type": "Painting",
+      "technique": "One of a pair of six-panel folding screens; ink on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1959.136.1/1959.136.1_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "d45d5178b8970f89c9aa412ca8e6b22d791434ff588e63474954a10bc26d2e20",
+      "sha256": "2c36204882ba66cb550f5939a7ca508e6958e80a0ff3d6ee9e4053534c4602e2",
+      "previewSha256": "4183a0be2d5d21eb4436db89379dfc4b880cc2e680abd549a0cd4e535d7647f9",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-cycle-v2.webp": {
+      "title": "Bicycle wheel (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bicycle_wheel_(Unsplash).jpg",
+      "creator": "Pietro De Grandi",
+      "year": "2016-10-19",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Bicycle_wheel_%28Unsplash%29.jpg/1920px-Bicycle_wheel_%28Unsplash%29.jpg",
+      "sourceSha256": "8906cbb3d3eae879a4188bd5252ceb09a53cb642a72eff6ce6b32230573e718f",
+      "sha256": "4601c5312622353b7f67ac7ba5d58affba36f771fc3aec211e2c24e2b24cb16c",
+      "previewSha256": "1fcda1eb2b9365eaa8a102ab88d57629120253ec167c5809830ace88d2dda43e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-bamboo-v2.webp": {
+      "title": "Impressive bamboo canopy (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Impressive_bamboo_canopy_(Unsplash).jpg",
+      "creator": "Jason Ortego",
+      "year": "2015-01-08",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Impressive_bamboo_canopy_%28Unsplash%29.jpg/1920px-Impressive_bamboo_canopy_%28Unsplash%29.jpg",
+      "sourceSha256": "e83baf24256e7e6cfb8ec4a561a5e36cfcb52df17be5d619ec9867cee6a854dd",
+      "sha256": "509d1f996f1360db62792a86966d07b64df33117e0c27cc942b22d94004641be",
+      "previewSha256": "74d667eb266cbc6c02a029b74f19ca4ffb5307022df777cd6bfd30915381138e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-barn-v2.webp": {
+      "title": "Red Barn (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Red_Barn_(Unsplash).jpg",
+      "creator": "Hauke Irrgang",
+      "year": "2014-12-08",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Red_Barn_%28Unsplash%29.jpg/1920px-Red_Barn_%28Unsplash%29.jpg",
+      "sourceSha256": "a8f1a419fa3e3ea17726a803bf2e641ed5b50ad14e64f026ca66a26c6c487b6e",
+      "sha256": "03862297ab6ef960c505411f512f4950ee7b56fda6c62e4b0f65493e0de2f50b",
+      "previewSha256": "22d08c32c52ad3c9621d5c7b9bed5331b45bfc80fa15a0f595534b7d6ff82e0c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-pool-v2.webp": {
+      "title": "Pool (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Pool_(Unsplash).jpg",
+      "creator": "Annie Spratt",
+      "year": "2017-05-16",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Pool_%28Unsplash%29.jpg/1920px-Pool_%28Unsplash%29.jpg",
+      "sourceSha256": "a334008e5629e46cff5debe5d5b8fe5edc9f7afaa854dfb45d9117af61bdc5f1",
+      "sha256": "291a89c61f1daa0bd4d5941f52cbdf61b5df1892987cc2b2f2f87ab191d943a9",
+      "previewSha256": "9b4f53ee739c8a6f8dc031e6c9fe4595d0d85ac192b36b7d1b4cf9711e374251",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-convertible-v2.webp": {
+      "title": "Turquoise Classic Car (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Turquoise_Classic_Car_(Unsplash).jpg",
+      "creator": "Clem Onojeghuo",
+      "year": "2016-09-10",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Turquoise_Classic_Car_%28Unsplash%29.jpg/1920px-Turquoise_Classic_Car_%28Unsplash%29.jpg",
+      "sourceSha256": "6be4b45f6975795d9062079c2d8c3b4b001c21a990da74110e4f66d8e73c5bbb",
+      "sha256": "27ba9136bad85f935ab80350ffb38553472efe66346ed944605513650a4f2614",
+      "previewSha256": "4faf755a1642adcca7b41a638d2f4f54e726f14764065e2f9df23aafb09d039f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-camper-v2.webp": {
+      "title": "Hong Kong mountain sunset (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Hong_Kong_mountain_sunset_(Unsplash).jpg",
+      "creator": "Johnny Chau",
+      "year": "2016-10-29",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Hong_Kong_mountain_sunset_%28Unsplash%29.jpg/1920px-Hong_Kong_mountain_sunset_%28Unsplash%29.jpg",
+      "sourceSha256": "bcacaa70e8af1a353fb40bec6528f6372de4ad070a2d2fecc4e9126030ae8158",
+      "sha256": "f2c60b38963031b92c88f1f78cf4a0dc225e9290b86d9a3744dd9237bdfc1ecb",
+      "previewSha256": "6c83b15cf74b9fdc2459f5361491a21bbb2046fc85768be7575262e64dd23483",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-travel-v2.webp": {
+      "title": "Mountain Sunset (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Mountain_Sunset_(Unsplash).jpg",
+      "creator": "Andy  Matthews",
+      "year": "2017-03-03",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Mountain_Sunset_%28Unsplash%29.jpg/1920px-Mountain_Sunset_%28Unsplash%29.jpg",
+      "sourceSha256": "01e3daa89a0b77a84133fec2e56508dcbf43d5f06c877b97c3cb223e6eda8197",
+      "sha256": "301df74cf27bba87ef1cc11342d5860717bace202d58c281fbe1b951952e3911",
+      "previewSha256": "9fdb6083b74c6ef92377e8f0d5c81d74ffea71a6ce2210e27c484edb53f1c37c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-amalfi-v2.webp": {
+      "title": "Amalfi Coast, Amalfi, Italy (Unsplash a2-FEzCN84Q).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast,_Amalfi,_Italy_(Unsplash_a2-FEzCN84Q).jpg",
+      "creator": "Jan Tielens",
+      "year": "2015-08-17",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Amalfi_Coast%2C_Amalfi%2C_Italy_%28Unsplash_a2-FEzCN84Q%29.jpg/1920px-Amalfi_Coast%2C_Amalfi%2C_Italy_%28Unsplash_a2-FEzCN84Q%29.jpg",
+      "sourceSha256": "67d8392b55d11a3563e38125f4027cc581d2a1d6243e6769c52cf16243f194b4",
+      "sha256": "de8e29afaf410ae3835de8119c538771af412f22025e0095641cb40beb818bd5",
+      "previewSha256": "8cc268d43c8a3ce4e81a381fa211b6ee25e9ca9a47f7e152a968a37119759f1a",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-jutti-v2.webp": {
+      "title": "A floral fantasy of animals and birds (Waq-waq)",
+      "source": "https://clevelandart.org/art/2013.319",
+      "year": "early 1600s",
+      "creator": "Artist unrecorded",
+      "type": "Painting",
+      "technique": "Gum tempera and gold on paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2013.319/2013.319_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "6926e3af0f8baf2dc60cbee414937637b9fe422d1b1add07940c31ac758f13b5",
+      "sha256": "1e7b975df60dcf3cbbf1cc2d6f338eea3cfc58ba3fec14c9fb6c1489e207ef28",
+      "previewSha256": "c91c26fec23cbc8e1b5c1a817f99f5648bc094aab70f19af5b962bb457005d91",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-supper-v2.webp": {
+      "title": "The Apple Gatherers",
+      "source": "https://clevelandart.org/art/1926.485",
+      "year": "1912",
+      "creator": "Karl Anderson (American, 1874–1956)",
+      "type": "Painting",
+      "technique": "oil on canvas",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1926.485/1926.485_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "83be90de0173337709a1d425e1a05afcd1e0a538ac1468399a50ffc4977380c1",
+      "sha256": "1200cba7f1c60422c05da163863fa38cb2f22d31d59ddaae7a21b1e8c0487294",
+      "previewSha256": "0b2d28b0dbfb5c37367584d531b3fb1364d3c1d59ab3047ef99fb401a84b379b",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-shell-v2.webp": {
+      "title": "The Botanical Magazine or Flower Garden Displayed:  White Cape - Coast Lily",
+      "source": "https://clevelandart.org/art/1955.142",
+      "year": "1806",
+      "creator": "Sydenham Edwards (British, 1768–1819), Thomas Curtis (British, 1846–1920)",
+      "type": "Print",
+      "technique": "engraving, hand-colored",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1955.142/1955.142_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "80718b5680f2cf1f936ac6516689b80cfa1c998e52f39e81b0a3d563d64f7f3a",
+      "sha256": "aa11b7ee2e5f09f5feab47ab4b86f9252b600be146d879a1f89d0b2fd40a5e25",
+      "previewSha256": "b78d6a52a4dea442d1fa2bd7dd374e59354600da7903371e7fdb61f547342f59",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-key-v2.webp": {
+      "title": "The Garden",
+      "source": "https://clevelandart.org/art/1923.31",
+      "year": "1879–80",
+      "creator": "James McNeill Whistler (American, 1834–1903)",
+      "type": "Print",
+      "technique": "etching and drypoint",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1923.31/1923.31_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "025d62798e6ab9b698f1650b6e64340b50e7c1da824880fcedb005f6dc383c80",
+      "sha256": "751b58105c22db33665d3e51afcc9e9e27ba9ad53092aac183b1165d38bbf92c",
+      "previewSha256": "9254be4933a595d176d454c5bba333933c64f7f73b9d5a29b39e8de11c2acc2b",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-orchard-v2.webp": {
+      "title": "Paulownias and Chrysanthemums",
+      "source": "https://clevelandart.org/art/1964.386",
+      "year": "early 1800s",
+      "creator": "Sakai Hōitsu (Japanese, 1761–1828)",
+      "type": "Painting",
+      "technique": "Two-panel folding screen; ink and color on gilded paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1964.386/1964.386_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "01ec0c26cbdb5ad2e163f544c15d39b08dd115ef71deedc3259184476800449d",
+      "sha256": "7534f0a774349bbc63502dee4facaaeff41d21758069ff74a3e2375e83729053",
+      "previewSha256": "209c52a27e6d018ef41f935fb514280457a27200a13e7e616d72079c2efa6b13",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-conservatory-v2.webp": {
+      "title": "The Garden of the Rousseau Family",
+      "source": "https://clevelandart.org/art/1950.582",
+      "year": "1885",
+      "creator": "James Ensor (Belgian, 1860–1949)",
+      "type": "Painting",
+      "technique": "oil on fabric",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1950.582/1950.582_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b1e4324d9d918f1d286831f5b73f0b91bc7dd4a907322c8429fa2b3efef91f4f",
+      "sha256": "f59e3d47b46f40f79bcaa804c3ee68f061e9204d6f02e97e8191f38304d9441e",
+      "previewSha256": "b49f223bf225b8e3b8b30a3174d9d3daa177e89a6aedf7f61d10e8e7d3a8f0aa",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-mask-v2.webp": {
+      "title": "Peacocks and Bamboo",
+      "source": "https://clevelandart.org/art/1986.2.2",
+      "year": "late 1500s",
+      "creator": "Tosa Mitsuyoshi (Japanese, 1539–1613)",
+      "type": "Painting",
+      "technique": "One of a pair of six-panel screens; ink, color, and gold on gilded paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1986.2.2/1986.2.2_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "06c2bf7fd9253ec2fba132fc0ad8124ed8d02e356cacaafa6c8ba8e9db24d434",
+      "sha256": "1bfc1933916f2206efb1acb2731a4ab451a3dbe2e64ff375e6e1f8d613153c5a",
+      "previewSha256": "c00d0c46d1e7d7d28c7e52af614dbb741943cce7def2c54a5bf2561dbab458df",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-stork-v2.webp": {
+      "title": "Bird Sleeping on a Plum Tree",
+      "source": "https://clevelandart.org/art/1998.31",
+      "year": "early 1900s",
+      "creator": "Yang Ki-hun (Seuk-Eun) (Korean, 1843–1919?)",
+      "type": "Painting",
+      "technique": "hanging scroll; ink on silk",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1998.31/1998.31_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "ffa3bcb9e0956b2357170759e03ef591700414169a78319ccc377baa6c000a5c",
+      "sha256": "e97ee7c16d79e339087d98ca2ea6640180af5a08c3761212569d31083728aefc",
+      "previewSha256": "be718bf1228a841c51c2bdf2cc55b1cfe7468891b76600716ac0a3b5d5991988",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-chapel-v2.webp": {
+      "title": "Under the Milky Way (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Under_the_Milky_Way_(Unsplash).jpg",
+      "creator": "designhorf",
+      "year": "2017-02-01",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Under_the_Milky_Way_%28Unsplash%29.jpg/1920px-Under_the_Milky_Way_%28Unsplash%29.jpg",
+      "sourceSha256": "bad5e163af7b217cb4d5e7f79b03dc49ee92394c5e25133ef08eb044b04d7b03",
+      "sha256": "1bca92b6eef44cee891478b4c0b2fbcaa44706273ae18c0daa6797545ec049e1",
+      "previewSha256": "16e7b1b818a2f24609a4295429ed1baa306f833c356c2d34bd8b0ba6483de1f2",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-library-v2.webp": {
+      "title": "Chantilly library study (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Chantilly_library_study_(Unsplash).jpg",
+      "creator": "Gabriel Ghnassia",
+      "year": "2015-07-24",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Chantilly_library_study_%28Unsplash%29.jpg/1920px-Chantilly_library_study_%28Unsplash%29.jpg",
+      "sourceSha256": "d6f9c7674c570a34f3becadedcb557e2b422e1c800022ac6c0a89d79a65af860",
+      "sha256": "4d82802f4470df54fe27f40e4af7d8f338604eabf9903ba746c505f76d4efc60",
+      "previewSha256": "19b4067367a849ff3512bb9e785a5314eaa066004b72af6177fd74de7f630583",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-porch-v2.webp": {
+      "title": "Forest house (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Forest_house_(Unsplash).jpg",
+      "creator": "Bruno Marinho",
+      "year": "2014-11-06",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Forest_house_%28Unsplash%29.jpg/1920px-Forest_house_%28Unsplash%29.jpg",
+      "sourceSha256": "f82217a8090b3c62be3167d4ebd31dbcc7e65790c7f4387335fdd09dcbb8b5e0",
+      "sha256": "569629026d41f5b1dae725a14af166d32e93527fbcdfa36a12607f0f15d626ca",
+      "previewSha256": "d29c11a4a4707e1ab5a8fa248c2842f7325649ddf20472d1620bfbee0d4a8e46",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-hammock-v2.webp": {
+      "title": "Cozy hammock (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cozy_hammock_(Unsplash).jpg",
+      "creator": "Clarisse Meyer",
+      "year": "2016-11-06",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Cozy_hammock_%28Unsplash%29.jpg/1920px-Cozy_hammock_%28Unsplash%29.jpg",
+      "sourceSha256": "a1d2de5794851559f764dafb905eb4af3a019a36be2fe9d5f77035326f9a0bba",
+      "sha256": "34be2597dbcf3c82f1c457dcf198fd6df868d8d8ffb477226a5c57348cada44e",
+      "previewSha256": "b3ace2c172f305baae355d589371f44a877ae2fe535c5485228d820a3d92e4aa",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-books-v2.webp": {
+      "title": "Uppsala Library (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Uppsala_Library_(Unsplash).jpg",
+      "creator": "Aleksi Tappura",
+      "year": "2014-07-11",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Uppsala_Library_%28Unsplash%29.jpg/1920px-Uppsala_Library_%28Unsplash%29.jpg",
+      "sourceSha256": "9677e7467cd69571457e8622953cb2e70b2d4a97b492849e4004ca82b8b911e2",
+      "sha256": "4624c85e8d9a715cac5a081602dca09487e76ddbe450a7253ee90ae3a34ca7d8",
+      "previewSha256": "6bda9c0bb3bad745ec32cc077e3fea4cf5336efb926bcd33f26d1bb7533c66ef",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-letter-v2.webp": {
+      "title": "ION Orchard, Singapore (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:ION_Orchard,_Singapore_(Unsplash).jpg",
+      "creator": "Leonardo Wong",
+      "year": "2016-01-14",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/ION_Orchard%2C_Singapore_%28Unsplash%29.jpg/1920px-ION_Orchard%2C_Singapore_%28Unsplash%29.jpg",
+      "sourceSha256": "3d198fcb879fdd2014ae10bb11554c8b00186e852a2ffb0f6ee46be3c44e547b",
+      "sha256": "c05d109bac2f7ee69f00b282d41e8493f73fd3b2f618cbee802bd89f1052b922",
+      "previewSha256": "c3eee49b465f30b9ddf2e23e2326feb1433bc08cd1173af122d52c5b223c573e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-nook-v2.webp": {
+      "title": "Library Books Bookshelves (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Library_Books_Bookshelves_(Unsplash).jpg",
+      "creator": "Davide Cantelli",
+      "year": "2016-10-23",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Library_Books_Bookshelves_%28Unsplash%29.jpg/1920px-Library_Books_Bookshelves_%28Unsplash%29.jpg",
+      "sourceSha256": "215430c1022e2203e6ab7e1593d69db133cab8bf505340003ce8254b4ac8e80c",
+      "sha256": "9585e416cfbbbf56b4174525fde955f8a62d8a098bafdddccfcf2003c791047c",
+      "previewSha256": "515cc2a1b41b38c59bfa23ea918c785c1e3a0232c585ffc29150f39b1f2d8d64",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-sunrise-v2.webp": {
+      "title": "San diego surfer sunset (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:San_diego_surfer_sunset_(Unsplash).jpg",
+      "creator": "frank mckenna",
+      "year": "2016-09-22",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/San_diego_surfer_sunset_%28Unsplash%29.jpg/1920px-San_diego_surfer_sunset_%28Unsplash%29.jpg",
+      "sourceSha256": "71a0fc14cc7f0d329dcda80ba531afb2e85645a00781dfa070e493279858f9af",
+      "sha256": "2d7eb25d900ed3fa856aa2622c2a24fb89085055f41959f4b466e56320585b7e",
+      "previewSha256": "645f5467b716bd6535c11a9d0b7abdae0752ad5c7d742f5e20d464411915408b",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-plane-v2.webp": {
+      "title": "Sea of mountains (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Sea_of_mountains_(Unsplash).jpg",
+      "creator": "Agnes Wästlund",
+      "year": "2014-07-03",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Sea_of_mountains_%28Unsplash%29.jpg/1920px-Sea_of_mountains_%28Unsplash%29.jpg",
+      "sourceSha256": "f128b2be363ab3f583f052c92872e0bac46face8229fdf456f2fcd6cf156e2c8",
+      "sha256": "cce50d79aa9f6ad9a3f3187074acd106f6525d36d76c5b440874a3c4d42c1021",
+      "previewSha256": "51dcd2bd2f4080b85d06b558d43f79a5588b487e9d638e0c0be134b1b0ed667f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-fireworks-v2.webp": {
+      "title": "Fireworks and dark clouds (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fireworks_and_dark_clouds_(Unsplash).jpg",
+      "creator": "kazuend",
+      "year": "2015-07-14",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Fireworks_and_dark_clouds_%28Unsplash%29.jpg/1920px-Fireworks_and_dark_clouds_%28Unsplash%29.jpg",
+      "sourceSha256": "f75b8289d729eee4842cf8926a67db39934dca30b63fa2df43556da736d05c02",
+      "sha256": "04b7fc3d07b35d9f6dbc768350dad94a98fe6e9249bf0a96f9739cb752f25765",
+      "previewSha256": "6c27e9c2f64551da63cee814a258d2f211dc8987c39feab8b4d4055b33b404a5",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-whales-v2.webp": {
+      "title": "Whale tale (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Whale_tale_(Unsplash).jpg",
+      "creator": "Abigail Lynn",
+      "year": "2015-12-13",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Whale_tale_%28Unsplash%29.jpg/1920px-Whale_tale_%28Unsplash%29.jpg",
+      "sourceSha256": "f577a35711e9a0ed888b687abbe1d6c50a76c02cafe932e3bbb6f1ea114ba564",
+      "sha256": "610fd4391d4704ab144b3e40049798e83fc296ffd4d9459b9e0903372e9ce05a",
+      "previewSha256": "a716fc0ca75aa3651c8391ba1482909ba41a0fe14a249d3a44d3e6f13e468a55",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-baseball-v2.webp": {
+      "title": "Turner Field baseball stadium (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Turner_Field_baseball_stadium_(Unsplash).jpg",
+      "creator": "Joshua Peacock",
+      "year": "2016-10-02",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Turner_Field_baseball_stadium_%28Unsplash%29.jpg/1920px-Turner_Field_baseball_stadium_%28Unsplash%29.jpg",
+      "sourceSha256": "e3b6ac7189fa5990f8d13899b49414700beb01072b25322aca5dd56ccd56658f",
+      "sha256": "f39b3dacb1bda682ebe4cb0667ae688fc2f85eefe9c055b0004f8ea6cd5b5fe2",
+      "previewSha256": "a80c8c95fac72e56f59713c0694accbaadae3449df62e665e86fe7e593759794",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-basket-v2.webp": {
+      "title": "Old basketball court (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Old_basketball_court_(Unsplash).jpg",
+      "creator": "Tanja Heffner",
+      "year": "2017-03-11",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Old_basketball_court_%28Unsplash%29.jpg/1920px-Old_basketball_court_%28Unsplash%29.jpg",
+      "sourceSha256": "9715dbcfaf50acb42a507b77454aa1ee55836048b0ccff35e231e90a35530bc7",
+      "sha256": "6faa55ee1e827e6124885bccead25f74b825166d71570d1f7adf530e1e858cc1",
+      "previewSha256": "280f22a50bd68a72c66425af9644eed35e20ab3452f57761350ade067d25749e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-camera-v2.webp": {
+      "title": "Vintage Camera (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Vintage_Camera_(Unsplash).jpg",
+      "creator": "James Bold",
+      "year": "2017-04-20",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Vintage_Camera_%28Unsplash%29.jpg/1920px-Vintage_Camera_%28Unsplash%29.jpg",
+      "sourceSha256": "0429570473170a3d5da8a98f84a872a5f187dbaa76ab8b5f96280aba49c76dce",
+      "sha256": "d84e380734cec809b2835a9d8ed0909eabf5e0135945ea69b749a4f8c3360f8c",
+      "previewSha256": "bfd6ee32c021d46fbe2992465b3a3b94ee078dfcf79819cef283894bb9558adf",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-coffee-v2.webp": {
+      "title": "Coffee beans (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Coffee_beans_(Unsplash).jpg",
+      "creator": "Mark  Daynes",
+      "year": "2015-09-16",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Coffee_beans_%28Unsplash%29.jpg/1920px-Coffee_beans_%28Unsplash%29.jpg",
+      "sourceSha256": "d4b0aa4fcc68935e7a223b2c7e789fc7126a57c01bc4fb62601fdd7108b5bf64",
+      "sha256": "1b97dfff7988f346558ef1e88c9c0bbcdd5a665d66bc0b0710d17fc9d5d23353",
+      "previewSha256": "712983ed7345aeb6d6ee03e30bec58d98b9dca0a454f6803e9b57e36184a7b43",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-jazz-v2.webp": {
+      "title": "Trumpet Player (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Trumpet_Player_(Unsplash).jpg",
+      "creator": "Priscilla Du Preez",
+      "year": "2017-02-02",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Trumpet_Player_%28Unsplash%29.jpg/1920px-Trumpet_Player_%28Unsplash%29.jpg",
+      "sourceSha256": "55a10d486e1f3189cca646b472cf8242430b72af4cd279b7e866a79c200160cf",
+      "sha256": "ec69f03b209eaf447e0954cdb7a6560fa088b8f8017542e0a1cf11e0a9022780",
+      "previewSha256": "c1f02fbf5bcf5fd4a947611c9fd0cdc37e8183cc68baa4ad63b67eef642b90b6",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-fir-v2.webp": {
+      "title": "Jeremy-gallman-30179.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Jeremy-gallman-30179.jpg",
+      "creator": "Jeremy Gallman",
+      "year": "2015-08-15",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Jeremy-gallman-30179.jpg/1920px-Jeremy-gallman-30179.jpg",
+      "sourceSha256": "fd54da32bac352b7e0117e43e9ec9b34a04f345aa819ee8d160683ad92524478",
+      "sha256": "12b954379ce03f3adc29078aaad2edb5d5b3faf0863abaf7ce748ffa2e51efcd",
+      "previewSha256": "9b7de526ed9d04a7b6ef66b4b5763e74ed553edc74fcf3759bbcb56138583ad4",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-candle-v2.webp": {
+      "title": "Inner Flame (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Inner_Flame_(Unsplash).jpg",
+      "creator": "Hans Vivek",
+      "year": "2017-03-16",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Inner_Flame_%28Unsplash%29.jpg/1920px-Inner_Flame_%28Unsplash%29.jpg",
+      "sourceSha256": "738a425cb57b87106b5a37e6cb51b48a0b44f7cb3d9635a1cced257d57969923",
+      "sha256": "ea83a3a32175752335a911190a08e0c94ff2bb3b20ba9cb2a225b6d7e8bda512",
+      "previewSha256": "26fb4af7add05369868ed1bc79dd6adf8b61c3d905b769727fb7f43a375b3e4e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-dance-v2.webp": {
+      "title": "Ballet Slippers (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ballet_Slippers_(Unsplash).jpg",
+      "creator": "Gaelle Marcel",
+      "year": "2017-01-29",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Ballet_Slippers_%28Unsplash%29.jpg/1920px-Ballet_Slippers_%28Unsplash%29.jpg",
+      "sourceSha256": "537257ed09164bbc08ac5698e3d69a561f7ca897ddef41ae0def161e3e03dadc",
+      "sha256": "3bfdb5c43e02cc97cca9c30a8a334c76ff49bdfc96f751862f1baf020edb46cd",
+      "previewSha256": "338074a6679d61bc96f411daebd021a55894232a0e3ebac56ddfc7b792aa19bc",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-waffles-v2.webp": {
+      "title": "Fruit waffles and coffee (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fruit_waffles_and_coffee_(Unsplash).jpg",
+      "creator": "Joseph Gonzalez",
+      "year": "2016-04-04",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Fruit_waffles_and_coffee_%28Unsplash%29.jpg/1920px-Fruit_waffles_and_coffee_%28Unsplash%29.jpg",
+      "sourceSha256": "44bf39ab61d5975c12a4293744ece2c8820388afe107f9a9fb657aeda53f39b0",
+      "sha256": "22b8a075a4de5074103fafb00361d070bc0ef6910409f890b12dfee8efbb01e5",
+      "previewSha256": "cb24605b5d006743018b3e36129adb778ca37b7c1b80fe7f61671fc1a70b5443",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-pie-v2.webp": {
+      "title": "Piece of Pie (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Piece_of_Pie_(Unsplash).jpg",
+      "creator": "Erol Ahmed",
+      "year": "2016-04-03",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Piece_of_Pie_%28Unsplash%29.jpg/1920px-Piece_of_Pie_%28Unsplash%29.jpg",
+      "sourceSha256": "26a8f6b8e8fb4921e02188f6f307cec4eed51a0a1836d347e369162264cca3b4",
+      "sha256": "c78187ab6f5b95c851f7f27a071b3554271089e8d2f61ac6624dd993a3cf6e11",
+      "previewSha256": "595a39cc1392d28d59e498fb3062858306adef4a467db520fb34f0fa297c6127",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-sandwich-v2.webp": {
+      "title": "Street Food Sandwich (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Street_Food_Sandwich_(Unsplash).jpg",
+      "creator": "Lluís Domingo",
+      "year": "2015-08-24",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Street_Food_Sandwich_%28Unsplash%29.jpg/1920px-Street_Food_Sandwich_%28Unsplash%29.jpg",
+      "sourceSha256": "252eda2a86970c27bcc432d1fce6a4cd0795cc329d482dda110a8cd2c5e0dcdb",
+      "sha256": "a788546e706866824fdfe13fa3ce3431ab67a21327685d0ea19628f798217901",
+      "previewSha256": "268ad9c351c4bea78304952ab7a1ce6ec641724093e7b8fbbc2ef8d5f263d607",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-pasta-v2.webp": {
+      "title": "Homemade fresh pasta (spaghetti) by Camille (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Homemade_fresh_pasta_(spaghetti)_by_Camille_(Unsplash).jpg",
+      "creator": "davide ragusa",
+      "year": "2017-03-20",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Homemade_fresh_pasta_%28spaghetti%29_by_Camille_%28Unsplash%29.jpg/1920px-Homemade_fresh_pasta_%28spaghetti%29_by_Camille_%28Unsplash%29.jpg",
+      "sourceSha256": "ae723df8ebdb6166fba018f325065393621e217b2a9be8ce64f536604942436a",
+      "sha256": "1bd254cf5633cc7ac50e26dd93e125a0b2d417b44776e9248e8bcf299eaa9a33",
+      "previewSha256": "cd92522b1adc24c361f74e82764f131de60fe7b39b158c658bf93e5bb828fd9e",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-soup-v2.webp": {
+      "title": "Bowl of Ramen (Unsplash 1RyWImEc7K4).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bowl_of_Ramen_(Unsplash_1RyWImEc7K4).jpg",
+      "creator": "Lizette Carrasco",
+      "year": "2015-07-07",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Bowl_of_Ramen_%28Unsplash_1RyWImEc7K4%29.jpg/1920px-Bowl_of_Ramen_%28Unsplash_1RyWImEc7K4%29.jpg",
+      "sourceSha256": "2a1b77bb6711b1a950bd69d33dc9b491ca4ebd0f2f5b6b16be2cdda6ac7e8c1b",
+      "sha256": "8222ffaa79021af9f0b6e96bbb4d7ab1fee3f09bbd1dcb1a6174e4b4838bdce5",
+      "previewSha256": "da1bee6d15017bd0efa19af89619fb61788205f842a280d978bb5cc4987a1e32",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-film-v2.webp": {
+      "title": "Vintage camera (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Vintage_camera_(Unsplash).jpg",
+      "creator": "Ethan Robertson",
+      "year": "2016-12-29",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Vintage_camera_%28Unsplash%29.jpg/1920px-Vintage_camera_%28Unsplash%29.jpg",
+      "sourceSha256": "d5928286980ca77b67657230e8719d1705f43ea0823ec82588bc20295e57dd37",
+      "sha256": "3c545b5d997e48cc0a74502a31bc5f628ea27c4fe81dcdc9c96af1ffdb2f46d5",
+      "previewSha256": "8cfd94f6de5066047301d69789ed37c7cf56d61b980d18c5e0841219816b670c",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-door-v2.webp": {
+      "title": "Yellow Door (96422).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Yellow_Door_(96422).jpg",
+      "creator": "Evelyn Paris",
+      "year": "2016-05-27",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Yellow_Door_%2896422%29.jpg/1920px-Yellow_Door_%2896422%29.jpg",
+      "sourceSha256": "bbd2927cd620f4612e8919e7fe96905acf403358993df6778b6b81a6adba1bf7",
+      "sha256": "7ab5429a892cd66a9db84003fd0ca3e07f49addf6c3f5e28439df364d9c7cc2f",
+      "previewSha256": "c4334301558e2ab42270a5daa683d6efdb1bf2a7f743cf021b1d0005d4482564",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-telescope-v2.webp": {
+      "title": "Mountain sunset (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Mountain_sunset_(Unsplash).jpg",
+      "creator": "Teddy Kelley",
+      "year": "2016-04-30",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Mountain_sunset_%28Unsplash%29.jpg/1920px-Mountain_sunset_%28Unsplash%29.jpg",
+      "sourceSha256": "20180d3b8edde60727cfa8379c4b41ac4014fc3fea0e9c7650fb231fbd0bf7e0",
+      "sha256": "83a7f66a53fdf10ecba51679fb7b1026fe997a69e4460c584b2e857fbe737273",
+      "previewSha256": "6b2ac66a28f28e4320398c483bc5893b0c6462351f4f63948cac356896589661",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-rosewater-v2.webp": {
+      "title": "Supple pink peonies (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Supple_pink_peonies_(Unsplash).jpg",
+      "creator": "Kristine Weilert",
+      "year": "2016-04-29",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Supple_pink_peonies_%28Unsplash%29.jpg/1920px-Supple_pink_peonies_%28Unsplash%29.jpg",
+      "sourceSha256": "25c0986a37d461ded0b55e1f8aca723d5be6afd5d135a3425947a446348f681c",
+      "sha256": "6902a0f614c6e99e74f8098e3902ca7f8fe39c9ce804efa85b3d687a27483f20",
+      "previewSha256": "b249eb79ce0d8b8f4e1597cfa35cceebcf3e34cf45d61885fbda29cd112921c8",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-meadow-v2.webp": {
+      "title": "The Hare (Le Lièvre)",
+      "source": "https://clevelandart.org/art/2016.142",
+      "year": "1865",
+      "creator": "Félix Bracquemond (French, 1833–1914)",
+      "type": "Print",
+      "technique": "Soft-ground etching and drypoint",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/2016.142/2016.142_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "16d82507178859c3e37d39b99230c6cc33f0a5ea2209a6765683c6191007a1a5",
+      "sha256": "ec4e0e3dcd1bbcd3f98b351f9cde179bfd91e82ddd877103845276c17c3cc211",
+      "previewSha256": "35e621b34c64153d452f875e9b07c9341a730a712b9e9f386f1bfe17088020a2",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-citrus-v2.webp": {
+      "title": "Lemon water (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lemon_water_(Unsplash).jpg",
+      "creator": "Tirza van Dijk",
+      "year": "2016-09-18",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Lemon_water_%28Unsplash%29.jpg/1920px-Lemon_water_%28Unsplash%29.jpg",
+      "sourceSha256": "2c9e7dcb29d8e0d00c197c2088681ba6b59e6010dcc37c272c47d4606987f2fd",
+      "sha256": "e1fe201beaa7079ddde60d8188d8753c0e1894f39454fe02ff60a02f60b9300a",
+      "previewSha256": "3be8eebd4f5dccbec1e50d70d114770429fb7f9f8b564a55ff76d852f2af9966",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-afterdark-v2.webp": {
+      "title": "Rose garden (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Rose_garden_(Unsplash).jpg",
+      "creator": "Annie Spratt",
+      "year": "2017-05-17",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Rose_garden_%28Unsplash%29.jpg/1920px-Rose_garden_%28Unsplash%29.jpg",
+      "sourceSha256": "20bbf627f0bfc56472ae8346777fe3207e5d57ba0845cb3a5db3c490042f5ea2",
+      "sha256": "428a25c8d29c09464f178ce20f8ab0063bf98ff3811a4373a96fae9020e26e32",
+      "previewSha256": "42151c56dfce3a87a94658b10f29ffab16b24b19709cd9e60183d229f334ed84",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-vowsfilm-v2.webp": {
+      "title": "Lets Live Here Forever (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lets_Live_Here_Forever_(Unsplash).jpg",
+      "creator": "Andre Hunter",
+      "year": "2016-12-29",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Lets_Live_Here_Forever_%28Unsplash%29.jpg/1920px-Lets_Live_Here_Forever_%28Unsplash%29.jpg",
+      "sourceSha256": "530e9f4d12ca811552a1ef34bba91260b216d7952a6a42d1dea2d7919e987b81",
+      "sha256": "13fd7d6ca9ab15b7a6a53b7e90c881294cc115d45967b4980a806292b909851f",
+      "previewSha256": "bd4d750f8afccd8cea37e1287d8f6d0cb41963b29938fb9646f9e6b66544fa75",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-newsroom-v2.webp": {
+      "title": "Wedding car (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Wedding_car_(Unsplash).jpg",
+      "creator": "Scott Webb",
+      "year": "2016-04-08",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Wedding_car_%28Unsplash%29.jpg/1920px-Wedding_car_%28Unsplash%29.jpg",
+      "sourceSha256": "b7baf1405317d8b359ed9bb470415a94b9b1c353cb74537a2459141ce36f621c",
+      "sha256": "18dcd87fb784fff82f3f27168104e0e7e14ad37c39ed24ae78459c2a49810881",
+      "previewSha256": "901f6f583f6b32982e319b5abd704b00e281869d123457ce94c78dd6fe322455",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-collage-v2.webp": {
+      "title": "Honeysuckle",
+      "source": "https://clevelandart.org/art/1937.697",
+      "year": "Early 20th century",
+      "creator": "William Morris (British, 1834–1896)",
+      "type": "Textile",
+      "technique": "plain weave linen, printed",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1937.697/1937.697_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "b6d3b0d2b31e40c03d007469c254d9d05f0bb692ba56a13739e9b3d6fc7c065c",
+      "sha256": "d0e7467a66c6245f3ccba76e4d1a8cf02f821557b45ba3e24a94ca333d1ecbee",
+      "previewSha256": "3023a17c28d56e25b84002b27f922bcad369935292e12c7c080e3d9eb2f1028f",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-nocturne-v2.webp": {
+      "title": "Cheers (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cheers_(Unsplash).jpg",
+      "creator": "Jason Briscoe",
+      "year": "2016-10-31",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Cheers_%28Unsplash%29.jpg/1920px-Cheers_%28Unsplash%29.jpg",
+      "sourceSha256": "30af171cae46a7c590d5716a488edbc82b3c2a781f4deb0ee4717491403eec86",
+      "sha256": "b6fd36da4875b9283cf4e5e3c395f70cd1d9fddd2b75e5a4ed492bc8c813d94c",
+      "previewSha256": "9dbcd01c8d25dab922d4abd490b0a27633bcc0605a50034eb13dbc9f10b1eec7",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-aisle-v2.webp": {
+      "title": "Santorini, Greece (Unsplash w04Uo0y8UyI).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Santorini,_Greece_(Unsplash_w04Uo0y8UyI).jpg",
+      "creator": "Aidan Meyer",
+      "year": "2016-09-07",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Santorini%2C_Greece_%28Unsplash_w04Uo0y8UyI%29.jpg/1920px-Santorini%2C_Greece_%28Unsplash_w04Uo0y8UyI%29.jpg",
+      "sourceSha256": "6c1cad798b3497ff84c57ab41e685603fb8bccfffcf6e7eeae15b42474a22ea0",
+      "sha256": "9d48208eb87b01acc9d4cd5fe980871085153c3d043b11778d2dc5caa24c944b",
+      "previewSha256": "5eff455e7427d075ca0a18ebe0258c054ba732306d5f062d3e53a2735968fa64",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-silk-v2.webp": {
+      "title": "Bride with a regal bouquet (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bride_with_a_regal_bouquet_(Unsplash).jpg",
+      "creator": "Beatriz Pérez Moya",
+      "year": "2017-01-17",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Bride_with_a_regal_bouquet_%28Unsplash%29.jpg/1920px-Bride_with_a_regal_bouquet_%28Unsplash%29.jpg",
+      "sourceSha256": "8b432daf9069ba70274419c5d1e49138eea95f71388f4755a3ac40e75d591a13",
+      "sha256": "f8dcbb30cfa035f1ee4745385763d286f5553f44775ed8f75b41ebd8ff06965f",
+      "previewSha256": "1e2c94734480fc6610924c58ea5ddbcae715453bc00372d465eab6ef2de2f593",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-gilded-v2.webp": {
+      "title": "Chrysanthemums by a Stream",
+      "source": "https://clevelandart.org/art/1958.206.1",
+      "year": "c. 1715–30 or later",
+      "creator": "Ogata Kōrin (Japanese, 1658–1716)",
+      "type": "Painting",
+      "technique": "One of a pair of six-panel folding screens; ink and color on gilded paper",
+      "imageSource": "https://openaccess-cdn.clevelandart.org/1958.206.1/1958.206.1_print.jpg",
+      "collection": "The Cleveland Museum of Art",
+      "sourceSha256": "e7d8c6cd89ca328b72e24ff2b5bfa082ec1d01f50751f075df43ccb40ce96d01",
+      "sha256": "f5ccd079055518ed8f2c508544ee9cb59812cfd39fcc958df5890535783bc73d",
+      "previewSha256": "fdd130c42eafcfbf0b68338427e9096f2b20adce75ccfd27da93b34f1e2b27e9",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-hydrangea-v2.webp": {
+      "title": "Deep blue hydrangea (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Deep_blue_hydrangea_(Unsplash).jpg",
+      "creator": "Gaetano Cessati",
+      "year": "2016-08-20",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Deep_blue_hydrangea_%28Unsplash%29.jpg/1920px-Deep_blue_hydrangea_%28Unsplash%29.jpg",
+      "sourceSha256": "9452d669afd29b3964df9dd8c08266efa5064e3308645b9ce93dce4252bf5791",
+      "sha256": "972783000d66f803edd38d784b65e826ff99708383afcfae7980094da1a73572",
+      "previewSha256": "20ee0e794a77e53651fa55eb71495d2e9745fc22517d473cde752564f0ab5a6a",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-portrait-v2.webp": {
+      "title": "Groom holds bride's hand (Unsplash).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Groom_holds_bride%27s_hand_(Unsplash).jpg",
+      "creator": "Rachael Crowe",
+      "year": "2016-03-29",
+      "imageSource": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Groom_holds_bride%27s_hand_%28Unsplash%29.jpg/1920px-Groom_holds_bride%27s_hand_%28Unsplash%29.jpg",
+      "sourceSha256": "4251704f05b92e892f2beb27ad0d189d5dc28d7ae8c222d9533a7b9fe77e1001",
+      "sha256": "3e4d71c6ac4cf03b7b8917324a0177d13d71029edd2e16913982d91b15dafdf0",
+      "previewSha256": "6a829d5bba35a3c2b22a37861c8949a972befa700812b6b7f59499727e10e789",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "scene-tux-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "629709628b72c4fbbd1f9d2553ccf499723bc4cbc1bc4fbc7941f1e0bb99768c"
+    },
+    "scene-coupe-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "69f7fc11e84243f52adec34220d5a9f7aaffc07d25391974d1643867a427fcab"
+    },
+    "scene-crown-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "caba42cecdab7a8b4a3d66e290f7fd0f9822752f7d2655d4c0e6c2c6ba852d38"
+    },
+    "scene-macarons-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "d3659861187f0e2af265e9b1ba732f6c78165db944dcf6f8233f96334d8797dc"
+    },
+    "scene-lemons-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "418053af8cb0e57099425139fa74a1371f1ca4e7900258d1c3eca1f4d9661931"
+    },
+    "scene-piano-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "85fc7ce6c68996310aae73a7a2a59a892a1aaa19585eef7fe7b954b3f5d3d5fd"
+    },
+    "scene-cub-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "63120358d195d6d5be706df2bdbe75650d67dde5d1a15f73be2a547da083fc6d"
+    },
+    "scene-otters-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "44fbd74821d4e048bf1108004eb839f27565ff4fd72dbf480b2fca8829925202"
+    },
+    "scene-laundry-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "08f25ca14a7bf0999854d784d91794b5203c9059e0547c241931a6455083d2f2"
+    },
+    "scene-calf-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "5a95c10099e1f81873dab15034012c3d601418bcdb19b26a736193a98d2b8336"
+    },
+    "scene-ark-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "c037e52fdd8edda7bf730cff91afe4c0b421c9e8ae6ab314b24c03c3fd7559e1"
+    },
+    "scene-dinosaur-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "25f97f836157c61e88a60bfaeb37b69da9a86b9170cc041e7700f3fab6a19515"
+    },
+    "scene-bee-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "b635dc044c9c97127d01a740737cc2aa515c82efd4637420fc93a9f5ad0cd0d6"
+    },
+    "scene-frog-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "1d8b1a13ef52266b4865e0ce417b1b7873a58d01df15a68b99569dc201154fb4"
+    },
+    "scene-carousel-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "58dc4200cbeea66b89a39fafebc8e7e0deeb329397780b21f950a04fc5715a81"
+    },
+    "scene-cake-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "3bd88edcbd3e4ab3bd4b54550b3c9e49f30c2c5a41551d6f2b9f272bc0667bc9"
+    },
+    "scene-disco-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "c1ee10162b860194c8a9e9871934ec5b1d39ce07cb826e04d95eef93e3d00300"
+    },
+    "scene-popcorn-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "add9e4c9db2763a5e20600b229ce717e05346b39b651c39658d2bb5be1dbd471"
+    },
+    "scene-skate-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "d0d648bf973da588457171a69595e7024e06075daf027e164df459f8f25fb407"
+    },
+    "scene-racer-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "1b9bb9879ee0979583860a6a8d465665631fdf197a0fc77d9b882e41de575ea4"
+    },
+    "scene-presents-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "f583904129726f5941aa5bf95cabd02b4c199feacf3a874f2202d2bf58cd02e5"
+    },
+    "scene-cowboy-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "3c637b77e6f0cb2d1b008f72e7c3c9231c606ef46c7f6cd4a5cc89d0f2cf8c65"
+    },
+    "scene-martini-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "5dd3bb79e7a5f1009b5425a92777ff9d605d1081d91ac22bc6de497e187034e3"
+    },
+    "scene-trophy-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "d2c2964a28e1f9886ef735ab22099c88604bd09cdbc0a93dbea42b8c35926dc6"
+    },
+    "scene-bowling-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "129eb67d61e1ea71b8b9ae34fa11bfc21495411cdd672ad064d8aa43db2edb8b"
+    },
+    "scene-pinkcar-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "97bdfedd8ca89583a4814fc5e66e0e9c5fa0c7ee721e16a7f366a409113fc7c6"
+    },
+    "scene-popstar-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "916983eca34af28bcdcd064a2df315d44b1b7513caf9843ce1d35acbcde35a7d"
+    },
+    "scene-sundae-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "09a9b41c875d366aabd6c6957e572df40d4d8a0da4b42ef249d8cbb84b4e8f67"
+    },
+    "scene-castle-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "31a54b19bc7829684a753053c13543ca55ceaff025bc5bdc2c333a3ab081876b"
+    },
+    "scene-heels-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "1a20268512475f7234949d08a9bb30b2712c07a5ebaf197c9c9ef0320c4e7883"
+    },
+    "scene-controller-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "df32381d7366e62b5504873f0f84bb39c9cb7e9e3933b822d11e8991e45760a0"
+    },
+    "scene-caps-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "185c9805e058f09e7d9481c5a558b62ec4cd37eafe4c0c33d0123dd9fadb32b3"
+    },
+    "scene-rocket-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "14cec3f3ba877477e4b873fe6e12292de5f8309a76574260e34f983ed0621cf9"
+    },
+    "scene-globe-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "b7cb8ae8e481a93ee2d03441b67b2f7035fa8041cffa341537d0c5d8839687ce"
+    },
+    "scene-tv-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "0c9e2ec6ebde789e93e31efb55b4378cb209ed143381631ff0ffab83f421cb81"
+    },
+    "scene-recordshop-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "58406aadf426cdcd3b9b4cf8f9d221863bdf2d933fa0b0594d605c85e45c4a95"
+    },
+    "scene-tennis-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "480453334871cc8437772d5eaeabf9629d4115082625be4edacebb95bb50af4c"
+    },
+    "scene-football-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "74945ab33fe1ba279e0f79f3e3ea9f905bd71319546433902e0e559134c196dd"
+    },
+    "scene-vinyl-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "a4347ba188586f53b737ad77acf2619911584960b5498d782b4ad99ee92ebdf0"
+    },
+    "scene-marquee-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "82f8d2607681f2f97dd6136565c8746c8533e0d5172b269f6bca9a6dc0f71b8c"
+    },
+    "scene-clock-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "2c8b568f6f630223ac5df4df2eef6a2140e94f7b1742549de6081da811117ff4"
+    },
+    "scene-salsa-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "d8f17e422d628097599c7677b11c776186a40ed74d1e6fe3f0485858d94ebd99"
+    },
+    "scene-diya-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "7dc2ce25023fe92768faceedfdc1eb1ad8ff4358cc5afe8904d857c51c9f37de"
+    },
+    "scene-crescent-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "7b7e27ed52c9a042b3fce7ac743222254a580face455aaed4a25f264f1660990"
+    },
+    "scene-boxer-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "fed595bbd4ef95be64d952e9ec2a184fc8590334b1c3e3698b853a4ded817856"
+    },
+    "scene-cassette-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "9107f718912aa7040b31d2d19153a333dfc45007462fc356f4aacc752493bb26"
+    },
+    "scene-train-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "5c394835627d01e3d60d4c2f90031bb582dff02a84d74a0552353a67f80e0dc8"
+    },
+    "scene-locket-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "bfbf3e0fdfb765d2858fa9486adc9b82308bef37924fff3be17a87accecf730d"
+    },
+    "scene-lights-v2.svg": {
+      "creator": "TheDigitalCardBox Studio",
+      "license": "/templates/studio/LICENSE.txt",
+      "sha256": "c6bcbb6c971b880b18c67b0c5302af41bff96fd63743db9980af021401310f4e"
+    }
+  }
+}

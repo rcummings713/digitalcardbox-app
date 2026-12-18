@@ -134,3 +134,71 @@ No migration, binding, payment price, provider key or environment configuration
 changes are included. Hosted verification checks the deployed catalog/art and
 existing public authentication/billing capabilities.
 
+
+## December 2026 UAT review
+
+The public gallery excludes the blank canvas, retired editions, hidden art
+briefs and legacy designs that remain readable only through prior links.
+Each of the 31 card categories and eight stationery categories doubles.
+
+| Gallery | Previous | Added | Total |
+| --- | ---: | ---: | ---: |
+| Greeting cards | 106 | 106 | 212 |
+| Invitations | 145 | 145 | 290 |
+| Save-the-dates | 145 | 145 | 290 |
+
+Invitations and announcements share artwork. Search **new collection** for
+the 106 additional cards and 145 additional stationery designs. **Photography**
+finds photographs, **scenery** narrows that set to landscapes and city views,
+and **museum** finds historical prints, drawings, paintings and textiles.
+**Paper cut** and **3D** find the layered vector series. **Pop culture** finds
+music, film, television and sports references. Seasonal cards stay out of the
+unfiltered view outside their season. Explicit searches and occasion filters
+can find them all year.
+
+The [second edition register](../licensing/scene-collection-v2.json) covers
+73 photographs and 47 works from the Cleveland Museum of Art under CC0,
+plus 49 original AI-assisted vector compositions. The 169 unique pictures
+include replacements for 13 early painted Studio designs. Existing imported
+artwork stays intact. Earlier designs and the [first edition register](../licensing/scene-collection-v1.json)
+remain available for saved documents and direct links.
+
+Photographs fill the design to the edges. Each has a horizontal focal point
+for portrait crops. Live text sits over a gradient, leaving the center open.
+Museum artwork appears in full on a colored mount. Text stays editable.
+Event title, date and location still come from the host when selecting a
+design in an event. Review these details before sending.
+
+Check the gallery, editor, recipient preview, original saved wording, finite
+motion, reduced motion and archive bytes on the TEST release branch. No
+production promotion is authorized by this review.
+
+## Detail and variety in UAT
+
+The December follow-up introduces a further 32 greeting cards and 30 pairs of
+invitations and save-the-dates. Each of the 31 card occasions and eight
+stationery categories now offers all three levels of detail.
+
+| Full catalog | Simple | Balanced | Intricate | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Cards | 87 | 103 | 54 | 244 |
+| Invitations | 67 | 158 | 95 | 320 |
+| Save-the-dates | 67 | 158 | 95 | 320 |
+
+**Simple** emphasizes open space, typography or a single small motif.
+**Balanced** uses a clear focal image and supporting elements.
+**Intricate** includes ornamental compositions, detailed illustrations and
+rich photographic scenes. These labels describe the finished artwork at
+gallery size. They do not refer to editing difficulty or motion settings.
+
+Select **Detail** on desktop or within the mobile card filters. Multiple
+levels can be combined on cards. For invitations and save-the-dates use
+**All detail levels** to choose a single level or restore the mixed view.
+Apply an occasion, open a result, and return with Back to check focus,
+scroll position and filters. Seasonal cards still use the normal holiday
+windows. Search **Press collection** for the new work, including holidays.
+
+The [press register](../licensing/press-v1.json) covers 32 original SVG
+illustrations. Each illustration leaves a central area clear for live type.
+Verify the illustration source with `node scripts/press-art.mjs --check`.
+The review remains on TEST pending owner approval.

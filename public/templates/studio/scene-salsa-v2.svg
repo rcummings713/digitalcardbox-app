@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#ffbf37"/>
+<rect x="0" y="0" width="36" height="260" rx="0" fill="#ffaf33"/>
+<rect x="36" y="0" width="36" height="260" rx="0" fill="#ffbf37"/>
+<rect x="72" y="0" width="36" height="260" rx="0" fill="#ffaf33"/>
+<rect x="108" y="0" width="36" height="260" rx="0" fill="#ffbf37"/>
+<rect x="144" y="0" width="36" height="260" rx="0" fill="#ffaf33"/>
+<rect x="180" y="0" width="36" height="260" rx="0" fill="#ffbf37"/>
+<rect x="216" y="0" width="36" height="260" rx="0" fill="#ffaf33"/>
+<rect x="252" y="0" width="36" height="260" rx="0" fill="#ffbf37"/>
+<rect x="288" y="0" width="36" height="260" rx="0" fill="#ffaf33"/>
+<rect x="324" y="0" width="36" height="260" rx="0" fill="#ffbf37"/>
+<rect x="360" y="0" width="36" height="260" rx="0" fill="#ffaf33"/>
+<rect x="396" y="0" width="36" height="260" rx="0" fill="#ffbf37"/>
+<g transform="rotate(-28 152 130)">
+<g transform="translate(152 130) scale(1)">
+<g filter="url(#lift)">
+<path fill="#e84c33" d="M0-40Q52-31 36 8Q19 72-76 84Q-8 44-27 0Q-34-37 0-40"/>
+<path fill="#982138" d="M13-39Q52-27 36 10Q6 64-56 77Q31 43 13-39"/>
+<path fill="#097865" d="M-26-21Q-21-46-6-45Q-19-70 13-80L16-70Q-4-61 4-45Q27-43 29-22L4-32L-5-19L-15-30Z"/>
+<path fill="none" stroke="#fff1d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M-15-6L-13 11"/>
+</g>
+</g>
+</g>
+<g transform="rotate(12 246 126)">
+<g transform="translate(246 126) scale(1)">
+<g filter="url(#lift)">
+<path fill="#097865" d="M0-40Q52-31 36 8Q19 72-76 84Q-8 44-27 0Q-34-37 0-40"/>
+<path fill="#0e454b" d="M13-39Q52-27 36 10Q6 64-56 77Q31 43 13-39"/>
+<path fill="#097865" d="M-26-21Q-21-46-6-45Q-19-70 13-80L16-70Q-4-61 4-45Q27-43 29-22L4-32L-5-19L-15-30Z"/>
+<path fill="none" stroke="#fff1d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M-15-6L-13 11"/>
+</g>
+</g>
+</g>
+<g transform="translate(95 73) scale(1.8)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<g transform="translate(114 54) scale(0.9)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<ellipse cx="80" cy="61" rx="2" ry="2" fill="#fff1d6"/>
+<g transform="translate(288 179) scale(1.8)">
+<path fill="#fffdf2" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<g transform="translate(307 160) scale(0.9)">
+<path fill="#fffdf2" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<ellipse cx="273" cy="167" rx="2" ry="2" fill="#fffdf2"/>
+</svg>

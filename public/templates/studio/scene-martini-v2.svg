@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#ffaaa3"/>
+<path fill="#e84c33" d="M0 218L400 202V260H0Z"/>
+<path fill="#ff794f" d="M0 175V0H202Z"/>
+<ellipse cx="224" cy="218" rx="82" ry="5" fill="#982138"/>
+<g filter="url(#lift)">
+<path fill="#fff1d6" d="M101 65H303L208 160V210L249 218H151L194 210V160Z"/>
+<path fill="#ffbf37" d="M133 91H271L201 153Z"/>
+<path fill="none" stroke="#192233" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M265 37L180 124"/>
+<g transform="rotate(32 201 106)">
+<ellipse cx="201" cy="106" rx="14" ry="11" fill="#097865"/>
+<ellipse cx="204" cy="104" rx="6" ry="6" fill="#e84c33"/>
+</g>
+<g transform="rotate(32 218 89)">
+<ellipse cx="218" cy="89" rx="14" ry="11" fill="#097865"/>
+<ellipse cx="221" cy="87" rx="6" ry="6" fill="#e84c33"/>
+</g>
+<g transform="rotate(32 235 72)">
+<ellipse cx="235" cy="72" rx="14" ry="11" fill="#097865"/>
+<ellipse cx="238" cy="70" rx="6" ry="6" fill="#e84c33"/>
+</g>
+</g>
+<g transform="translate(123 144) scale(1.8)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<g transform="translate(142 125) scale(0.9)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<ellipse cx="108" cy="132" rx="2" ry="2" fill="#fff1d6"/>
+<g transform="translate(324 51) scale(1.1)">
+<path fill="#fffdf2" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+</svg>
