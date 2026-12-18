@@ -512,3 +512,24 @@ test("modified arrow keys remain available to Safari history navigation", async 
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", metaKey: true, bubbles: true, cancelable: true })))).toBe(true);
 });
+
+test("new scenes open once, retain editable words and respect reduced motion", async ({ page }) => {
+  await page.goto("/cards?q=new%20collection");
+  await expect(page.locator(".gallery-results")).toContainText("106 designs");
+  await page.getByRole("button", { name: "Curtain Call", exact: true }).click();
+  const editor = page.locator(".design-editor");
+  const art = editor.locator(".editor-stage .scene-mount");
+  await expect(art.locator("img")).toHaveAttribute("src", "/templates/studio/scene-cake-v1.webp");
+  await expect(editor.locator('button[data-layer-id="heading"]')).toHaveText("Make a scene.");
+  await editor.getByRole("button", { name: "Animate", exact: true }).click();
+  const play = editor.getByRole("button", { name: "Play page animation" });
+  await play.click();
+  const panels = art.locator(".scene-wing");
+  await expect(panels.first()).toHaveCSS("animation-name", "scene-open");
+  await expect(panels.last()).toHaveCSS("animation-name", "scene-open-right");
+  await expect(panels.first()).toHaveCSS("animation-iteration-count", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await play.click();
+  await expect(panels.first()).toBeHidden();
+  await expect(art.locator("img")).toBeVisible();
+});

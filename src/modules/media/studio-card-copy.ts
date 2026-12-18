@@ -53,7 +53,7 @@ export const refreshedCardCopy: typeof studioCardCopy = {
   "studio-candle-v1": ["Keeping a light on for you.", "There’s a place here for the stories, the tears and the days you’d rather talk about something else."],
   "studio-crimson-toast-v1": ["To the ordinary Tuesday.", "You can turn an errand into a story I’m still telling on Friday."],
   "studio-wedding-remote-v4": ["Two hearts. One remote.", "May your marriage last longer than the time it takes to agree on a movie."],
-  "studio-grad-next-v4": ["A diploma and a little peace.", "I promise to wait until after dessert to ask what’s next."],
+  "studio-grad-next-v4": ["You earned a pause.", "I promise to wait until after dessert to ask what’s next."],
   "studio-retirement-plan-v4": ["Your next meeting…", "…is with the sunny spot on the sofa. Recurring daily."],
   "studio-thanks-you-v4": ["You made it look easy.", "I know it wasn’t. Thank you for making the time when you barely had any."],
   "studio-anniversary-fries-v4": ["I saved you the last fry.", "Some vows are too important to leave out of the anniversary card."],
