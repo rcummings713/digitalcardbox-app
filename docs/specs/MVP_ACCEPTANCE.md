@@ -153,6 +153,8 @@ For [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md), verify
 blank text and image controls on a phone, upload MIME/dimension/size rejection,
 wrong-session and wrong-CSRF rejection, private draft reload, and the retained
 image through owned stationery save and guest or recipient rendering.
+Stable UAT and TEST previews enable private uploads for synthetic acceptance
+fixtures. Production uses its separately gated encrypted R2 storage path.
 
 For the next website audit pass, verify 300- and 600-character guest notes
 without an inner scrollbar at 390px and 1440px. Check the guest preview, Card

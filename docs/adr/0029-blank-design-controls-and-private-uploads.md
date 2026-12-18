@@ -36,7 +36,9 @@ record, with rate and storage caps specific to uploads. It prunes only expired,
 unclaimed uploaded pictures. Existing event, guest and standalone recipient
 artwork authorization determines who can read a claimed picture.
 
-`DCB_STUDIO_UPLOADS=true` on the DEV preview enables the binary upload route.
+`DCB_STUDIO_UPLOADS=true` enables the binary upload route on the isolated DEV
+and TEST runtimes. UAT reviewers can use synthetic photos to verify the full
+editor and delivery workflow before the PostgreSQL production cutover.
 Production intake and private-media readiness are separate release gates.
 
 The production candidate supports the same opt-in with an encrypted private

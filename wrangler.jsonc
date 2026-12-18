@@ -71,6 +71,7 @@
           "DCB_SMS_MODE": "outbox",
           "DCB_PREVIEW_BASE_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
           "AI_CARDS_ENABLED": "true",
+          "DCB_STUDIO_UPLOADS": "true",
           "BILLING_ENABLED": "true",
           "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true"
         },
@@ -94,6 +95,7 @@
         "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
         "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
         "AI_CARDS_ENABLED": "true",
+        "DCB_STUDIO_UPLOADS": "true",
         "BILLING_ENABLED": "true",
         "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
         "DCB_SMS_MODE": "outbox"
