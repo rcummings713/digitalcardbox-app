@@ -211,7 +211,10 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   const filters = page.getByRole("dialog", { name: "Filter templates" });
   await filters.getByRole("checkbox", { name: /^Funny/ }).check();
   await filters.getByRole("button", { name: /^Show .* designs/ }).click();
-  await page.getByRole("button", { name: "Fire Department on Standby", exact: true }).click();
+  const candles = page.getByRole("button", { name: "Fire Department on Standby", exact: true });
+  const showMore = page.getByRole("button", { name: /^Show \d+ more$/ });
+  while (!await candles.count() && await showMore.count()) await showMore.click();
+  await candles.click();
   const editor = page.getByRole("region", { name: "Personalize your design" });
   const front = editor.locator('[data-card-face="front"]');
   await expect(front).toContainText("Another year older.");

@@ -142,7 +142,7 @@ test("every gallery heart clears the card lettering and the other tiles", async 
   const more = page.getByRole("button", { name: /^Show \d+ more$/ });
   await expect(more).toBeVisible();
   while (await more.count()) await more.click();
-  await expect(page.locator(".template-tile")).toHaveCount(95);
+  await expect(page.locator(".template-tile")).toHaveCount(213);
   await page.mouse.move(0, 0);
   await expect(page.locator(".template-name-pill:visible")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);

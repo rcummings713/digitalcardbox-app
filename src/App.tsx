@@ -74,6 +74,9 @@ function Shell() {
       updateTitle();
       if (previousRoute.current !== route) {
         previousRoute.current = route;
+        // A changed filter updates the URL, but Back still belongs to the
+        // gallery. Its layout effect restores the selected tile and scroll.
+        if (history.state?.dcbTemplateGallery && history.state.gallery?.anchor) return;
         main.current?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "instant" });
       }

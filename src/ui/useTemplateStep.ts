@@ -1,3 +1,4 @@
+import { detailLevels } from "../modules/media/template-detail";
 import { createDesign, type DesignKind, type DesignVariant } from "../modules/design/contracts";
 import { templates } from "../modules/media/catalog";
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +20,7 @@ export function designFromTemplateAddress(
 }
 
 export type GallerySnapshot = {
-  query: string; occasions: string[]; tones: string[]; recipients: string[]; favorites: boolean; shown: number;
+  query: string; occasions: string[]; tones: string[]; recipients: string[]; details: string[]; favorites: boolean; shown: number;
   anchor?: string; scrollY?: number;
 };
 
@@ -32,8 +33,10 @@ export function readGallery(defaultOccasion = ""): GallerySnapshot {
   const saved = history.state?.gallery as (GallerySnapshot & LegacyGallery) | undefined;
   const list = (key: string, fallback?: string[], legacy = "") =>
     [...new Set((url.has(key) ? url.get(key)!.split(",") : fallback ?? legacy.split(",")).filter(Boolean))];
+  const requestedDetails = list("detail", saved?.details).map(name => name.toLowerCase());
   const occasions = list("occasion", saved?.occasions, saved?.occasion ?? defaultOccasion);
   return {
+    details: detailLevels.filter(level => requestedDetails.includes(level.toLowerCase())),
     query: url.get("q") ?? saved?.query ?? "",
     occasions: occasions.filter(occasion => occasion !== "Favorites"),
     tones: list("tone", saved?.tones, saved?.tone),
@@ -47,7 +50,7 @@ export function saveGallery(snapshot: GallerySnapshot) {
   const url = new URL(location.href);
   if (url.searchParams.has("template")) return;
   for (const [key, value] of Object.entries({
-    q: snapshot.query, occasion: snapshot.occasions.join(","), tone: snapshot.tones.join(","),
+    q: snapshot.query, detail: snapshot.details.join(","), occasion: snapshot.occasions.join(","), tone: snapshot.tones.join(","),
     for: snapshot.recipients.join(","), fav: snapshot.favorites ? "1" : "",
   })) {
     if (value) url.searchParams.set(key, value);

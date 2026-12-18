@@ -63,7 +63,7 @@ export function DesignStudio({
       createDesign(
         kind,
         event?.type || "Wedding",
-        "studio-rosewater-v1",
+        kind === "card" ? "scene-card-rosewater-v2" : "scene-invite-rosewater-v2",
         variant,
       ),
   );
@@ -224,7 +224,7 @@ export function DesignStudio({
                         createDesign(
                           kind,
                           event?.type || "Wedding",
-                          "studio-rosewater-v1",
+                          "scene-invite-rosewater-v2",
                           next,
                         ),
                     );

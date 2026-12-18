@@ -117,3 +117,30 @@
 @media print { .design-canvas[data-finish] { print-color-adjust: exact; } }
 
 html[data-motion="reduce"] .card-popup > img { transition: none; }
+
+/* Fine inset rules leave the live lettering and corner hit targets clear. */
+.design-canvas[data-lettering][data-card-face="front"] .design-artwork-layer {
+  background: repeating-linear-gradient(28deg, transparent 0 2px, #8e6a3d0a 2px 3px);
+}
+.design-canvas[data-lettering][data-card-face="front"] .design-artwork-layer::before {
+  content: "";
+  position: absolute;
+  inset: 3.3cqw;
+  border: .28cqw solid var(--design-accent);
+  box-shadow: inset 0 0 0 .75cqw var(--design-paper), inset 0 0 0 .9cqw var(--design-accent);
+  opacity: .68;
+}
+.design-canvas[data-lettering] .design-artwork-layer:has([data-layout="script"])::before {
+  border-radius: 46% 46% 3% 3% / 24% 24% 3% 3%;
+}
+.design-canvas[data-lettering] .design-artwork-layer:has([data-layout="editorial"])::before {
+  border-width: 0 0 0 .8cqw;
+  inset: 7% 5%;
+  box-shadow: none;
+}
+.lettering-accent[data-layout="clock"]:not([data-inside]) { inset: 25% auto auto 27%; inline-size: 46%; }
+.design-canvas:has([data-layer-id="lettering-detail"]) .lettering-accent[data-layout="editorial"]:not([data-inside]),
+.design-canvas:has([data-layer-id="lettering-detail"]) .lettering-accent[data-layout="script"]:not([data-inside]),
+.design-canvas:has([data-layer-id="lettering-detail"]) .lettering-accent[data-layout="display"]:not([data-inside]) {
+  inset: 76% auto auto 39%; inline-size: 22%;
+}

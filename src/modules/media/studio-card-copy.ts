@@ -35,3 +35,30 @@ export const studioCardCopy: Record<string, readonly [hook: string, payoff: stri
   "studio-evening-star-v1": ["When the house gets quiet…", "I hope a familiar memory feels less like an absence and more like company."],
   "studio-pressed-violets-v1": ["Some memories stay pressed between the pages.", "May you find one when you turn a page you haven’t opened in a while."],
 };
+
+// Refreshed defaults for new editions only. Reconstruction of pre-layout cards uses the original above.
+export const refreshedCardCopy: typeof studioCardCopy = {
+  "studio-rosewater-v1": ["When the petals settle…", "I hope you still reach for each other’s hand under the table, even when it’s just breakfast."],
+  "studio-black-tie-v1": ["With love, always.", "Tonight you’ll dance in your best shoes. My wish for you is plenty of barefoot dancing in the kitchen."],
+  "studio-little-meadow-v1": ["Something tiny is changing everything.", "One day, that little hand wrapped around your finger will reach back to take yours."],
+  "studio-citrus-v1": ["A little zest for the newlyweds.", "Here’s to a kitchen full of music and two very different opinions on how much garlic is enough."],
+  "studio-cherry-v1": ["The cherry on top?", "Getting another whole year of your voice notes that start with “Okay, so…”"],
+  "studio-night-garden-v1": ["After the last dance…", "I hope you steal a minute outside, just the two of you, to take it all in."],
+  "studio-pearl-v1": ["One lovely day at a time.", "String enough of them together and one day you’ll be telling us how you made it to fifty years."],
+  "studio-ribbon-v1": ["A knot worth tying.", "May you always know when to hold each other tight and when to give a little slack."],
+  "studio-cloud-nine-v1": ["How’s the view from cloud nine?", "A little blurry from lack of sleep, I suspect. I’ll bring coffee."],
+  "studio-graduate-v1": ["That walk across the stage.", "I wish you could have seen us in the crowd, trying to clap and take pictures at the same time."],
+  "studio-golden-hour-v1": ["The day went gold.", "It was one of those skies you’d have pulled over for. I missed you."],
+  "studio-fiesta-v1": ["Birthday rule number one.", "You pick the music. We’ll handle the dishes and the high notes."],
+  "studio-candle-v1": ["Keeping a light on for you.", "There’s a place here for the stories, the tears and the days you’d rather talk about something else."],
+  "studio-crimson-toast-v1": ["To the ordinary Tuesday.", "You can turn an errand into a story I’m still telling on Friday."],
+  "studio-wedding-remote-v4": ["Two hearts. One remote.", "May your marriage last longer than the time it takes to agree on a movie."],
+  "studio-grad-next-v4": ["You earned a pause.", "I promise to wait until after dessert to ask what’s next."],
+  "studio-retirement-plan-v4": ["Your next meeting…", "…is with the sunny spot on the sofa. Recurring daily."],
+  "studio-thanks-you-v4": ["You made it look easy.", "I know it wasn’t. Thank you for making the time when you barely had any."],
+  "studio-anniversary-fries-v4": ["I saved you the last fry.", "Some vows are too important to leave out of the anniversary card."],
+  "studio-get-well-orders-v4": ["One less thing to do.", "You’re officially excused from answering this card. Get some rest."],
+  "studio-friendship-stuck-v4": ["We go together.", "Like a five-minute phone call and the two hours immediately following it."],
+  "studio-love-small-v4": ["My favorite seat.", "The one next to you, even when you’ve taken the entire blanket."],
+  "studio-congratulations-applause-v4": ["Still clapping over here.", "You made the hard part look effortless. I remember the hard part."],
+};

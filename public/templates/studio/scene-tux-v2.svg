@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#192233"/>
+<path fill="#fff1d6" d="M113 0H287L203 242Z"/>
+<path fill="#34374a" d="M92 0H132L202 242L73 99L109 86L68 64ZM308 0H268L202 242L327 99L291 86L332 64Z"/>
+<rect x="198" y="95" width="6" height="113" rx="0" fill="#ffdbcb"/>
+<ellipse cx="201" cy="132" rx="4" ry="4" fill="#192233"/>
+<ellipse cx="201" cy="160" rx="4" ry="4" fill="#192233"/>
+<ellipse cx="201" cy="188" rx="4" ry="4" fill="#192233"/>
+<g filter="url(#lift)">
+<g transform="rotate(-3 200 92)">
+<path fill="#982138" d="M184 82Q123 45 125 67L123 116Q119 141 182 108L219 106Q280 141 277 113L275 69Q280 41 215 82Z"/>
+<path fill="none" stroke="#e84c33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M141 85L177 95L141 101M259 85L223 95L259 101"/>
+<rect x="183" y="74" width="35" height="41" rx="9" fill="#e84c33"/>
+</g>
+</g>
+<path fill="#fff1d6" d="M295 174L320 153L327 160L346 146L354 169Z"/>
+<path fill="none" stroke="#ffbf37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M286 175L366 168"/>
+</svg>

@@ -1,7 +1,7 @@
 import { createDesign } from "../modules/design/contracts";
 import { DesignCanvas } from "./DesignEditor";
 
-const vaultTemplates = ["studio-rosewater-v1", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1"] as const;
+const vaultTemplates = ["scene-card-rosewater-v2", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1"] as const;
 
 export function HomeComparison() {
   return <div className="home-comparison">
