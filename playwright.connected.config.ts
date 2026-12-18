@@ -13,7 +13,6 @@ export default defineConfig({
   testMatch: [
     "connected.spec.ts",
     "studio.spec.ts",
-    "studio-journey.spec.ts",
     "stationery.spec.ts",
     "billing.spec.ts",
     "accounts.spec.ts",
@@ -45,7 +44,6 @@ export default defineConfig({
       DCB_API_PORT: directApiPort,
       DCB_DATABASE_PATH: database,
       DCB_SMS_MODE: "outbox",
-      DCB_STUDIO_UPLOADS: "true",
       DCB_SMS_PUBLIC_ORIGIN: `http://127.0.0.1:${directUiPort}`,
     },
   },

@@ -1,26 +1,22 @@
-import { CardViewer } from "./CardViewer";
-import { textLimits } from "../modules/limits";
-import { FieldLimit } from "./FieldLimit";
-import { reconstructStoredCard } from "../modules/design/contracts";
-import { TableSign } from "./TableSign";
-import { EventStationery } from "./EventStationery";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
-import { DesignCanvas, readDesignDraft } from "./DesignEditor";
-import { flushSync } from "react-dom";
+import { readDesignDraft } from "./DesignEditor";
+import { cardArchive } from "../modules/media/archive";
 import { validIdentifier, fictionalIdentifier } from "../modules/gifts/routing";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   eventTypes,
   eventWindow,
   formatDate,
+  initialStore,
   uid,
 } from "./model";
 import type { Destination, Entry, Occasion, Service } from "./model";
 import { request } from "./api";
 import type { SessionResponse } from "./api";
 import {
+  Card,
   Empty,
   Heading,
   Link,
@@ -36,12 +32,11 @@ import { EventBook } from "./EventBook";
 
 export function Workspace() {
   const { data } = useStore();
-  const name = data.profile.name.trim().split(/\s+/)[0];
   return (
     <>
       <Heading
-        eyebrow="Your Card Vault"
-        title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
+        eyebrow="Your CardVault"
+        title={`A little hello, ${data.profile.name}.`}
         action={
           <Link to="/workspace/new" className="primary">
             Create a card box +
@@ -60,14 +55,14 @@ export function Workspace() {
                   <p className="eyebrow">{event.type}</p>
                   <Status>{eventWindow(event)}</Status>
                 </div>
-                <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
+                <h2>{event.title}</h2>
                 <p>{formatDate(event.date)}</p>
                 <div className="event-counts">
                   <span>
                     {data.entries.filter((x) => x.eventId === event.id).length}{" "}
                     cards
                   </span>
-                  <span>Open card box</span>
+                  <span>Open card box ↗</span>
                 </div>
               </div>
             </Link>
@@ -84,26 +79,13 @@ export function Workspace() {
     </>
   );
 }
-export function EventForm({ event, startWithoutAccount = false }: { event?: Occasion; startWithoutAccount?: boolean }) {
-  const { data, actions, notify, busy, account } = useStore();
-  const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  const timezones = [...new Set([localTimezone, "America/New_York", "America/Chicago",
-    "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris",
-    "Asia/Tokyo", "Australia/Sydney", "UTC", ...(event ? [event.timezone] : [])])];
-
+export function EventForm({ event }: { event?: Occasion }) {
+  const { data, actions, notify, busy } = useStore();
   const [type, setType] = useState(
     event?.type ||
       new URLSearchParams(location.search).get("occasion") ||
       "Wedding",
   );
-  const [hostNames, setHostNames] = useState(event?.hosts || "");
-  const [title, setTitle] = useState(event?.title || "");
-  const [eventLocation, setEventLocation] = useState(event?.location || "");
-  const [welcome, setWelcome] = useState(event?.welcome ||
-    "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead.");
-  const [hasStarted, setHasStarted] = useState(false);
-  const [previewDate, setPreviewDate] = useState(event?.date || "");
-  const [mood, setMood] = useState(event?.cover || "celebration");
   const [error, setError] = useState("");
   const locked =
     !!event &&
@@ -176,7 +158,6 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
             ),
           };
       }
-    if (startWithoutAccount && !account && !(await actions.startReview())) return;
     const saved = await actions.saveEvent(created);
     if (!saved) return;
     notify(
@@ -197,50 +178,15 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         </Link>
       </Empty>
     );
-  if (startWithoutAccount && !hasStarted) {
-    return <section className="audit-reading audit-start-first">
-      <Heading title="What are we celebrating?" />
-      <form className="panel form-panel" onSubmit={e => {
-        e.preventDefault();
-        if (hostNames.trim()) { setTitle(hostNames); setHasStarted(true); }
-      }}>
-        {startWithoutAccount && (
-          <div className="audit-filters" role="group" aria-label="Featured occasions">
-            {["Wedding", "Bridal shower", "Baby shower", "Graduation", "Birthday", "Sweet 16", "Retirement", "Wake / Celebration of Life"].map(occasion => (
-              <button key={occasion} type="button" aria-pressed={type === occasion} onClick={() => setType(occasion)}>
-                {occasion === "Wake / Celebration of Life" ? "Celebration of life" : occasion}
-              </button>
-            ))}
-          </div>
-        )}
-        <details>
-          <summary>More occasions</summary>
-          <label htmlFor="audit-start-type">Occasion</label>
-          <select id="audit-start-type" value={type} onChange={e => setType(e.target.value)}>
-            {eventTypes.map(occasion => <option key={occasion}>{occasion}</option>)}
-          </select>
-        </details>
-        <label htmlFor="audit-start-name">Host name or names</label>
-        <input id="audit-start-name" autoComplete="name" required maxLength={textLimits.hostNames} value={hostNames}
-          aria-describedby="start-host-name-limit"
-          onChange={e => setHostNames(e.target.value)} />
-        <FieldLimit id="start-host-name-limit" limit={textLimits.hostNames} value={hostNames} />
-        <button className="primary">Continue</button>
-      </form>
-    </section>;
-  }
   return (
     <>
       <Heading
-        eyebrow={event ? "Event details" : undefined}
+        eyebrow={event ? "Make it yours" : "Let’s begin"}
         title={
-          event || startWithoutAccount ? "Card box details" : "What are we celebrating?"
+          event ? "The details, thoughtfully." : "What are we celebrating?"
         }
       />
-      <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
       <form className="panel form-panel" onSubmit={submit}>
-
-        {!event && <p>Cards cost guests $2.99. Invitations are free.</p>}
         <div className="form-grid">
           <div>
             <label htmlFor="event-type">Occasion</label>
@@ -262,13 +208,10 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               id="event-title"
               name="title"
               required
-              maxLength={textLimits.eventTitle}
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              aria-describedby="event-title-limit"
+              maxLength={100}
+              defaultValue={event?.title}
               placeholder="Alex & Maya"
             />
-            <FieldLimit id="event-title-limit" value={title} limit={textLimits.eventTitle} />
           </div>
           <div>
             <label htmlFor="event-hosts">Host name or names</label>
@@ -276,13 +219,10 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               id="event-hosts"
               name="hosts"
               required
-              maxLength={textLimits.hostNames}
-              value={hostNames}
-              aria-describedby="event-hosts-limit"
-              onChange={e => setHostNames(e.target.value)}
+              maxLength={100}
+              defaultValue={event?.hosts}
               placeholder="How guests know you"
             />
-            <FieldLimit id="event-hosts-limit" value={hostNames} limit={textLimits.hostNames} />
           </div>
           <div>
             <label htmlFor="event-date">
@@ -294,8 +234,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               type="date"
               required
               disabled={locked}
-              value={previewDate}
-              onChange={e => setPreviewDate(e.target.value)}
+              defaultValue={event?.date}
               aria-describedby={locked ? "locked-date" : undefined}
             />
           </div>
@@ -305,9 +244,19 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               id="event-timezone"
               name="timezone"
               disabled={locked}
-              defaultValue={event?.timezone || localTimezone}
+              defaultValue={event?.timezone || "America/New_York"}
             >
-              {timezones.map((zone) => (
+              {[
+                "America/New_York",
+                "America/Chicago",
+                "America/Denver",
+                "America/Los_Angeles",
+                "Europe/London",
+                "Europe/Paris",
+                "Asia/Tokyo",
+                "Australia/Sydney",
+                "UTC",
+              ].map((zone) => (
                 <option key={zone}>{zone}</option>
               ))}
             </select>
@@ -319,12 +268,9 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
             <input
               id="event-location"
               name="location"
-              maxLength={textLimits.eventLocation}
-              value={eventLocation}
-              onChange={e => setEventLocation(e.target.value)}
-              aria-describedby="event-location-limit"
+              maxLength={160}
+              defaultValue={event?.location}
             />
-            <FieldLimit id="event-location-limit" value={eventLocation} limit={textLimits.eventLocation} />
           </div>
         </div>
         {locked && (
@@ -338,21 +284,12 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           id="event-welcome"
           name="welcome"
           rows={4}
-          maxLength={textLimits.welcomeNote}
-          value={welcome}
-          onChange={e => setWelcome(e.target.value)}
-          aria-describedby="event-welcome-limit"
+          maxLength={800}
+          defaultValue={
+            event?.welcome ||
+            "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead."
+          }
         />
-        <FieldLimit id="event-welcome-limit" value={welcome} limit={textLimits.welcomeNote} />
-        {startWithoutAccount ? (
-          <fieldset className="audit-mood-swatches">
-            <legend>Set the mood</legend>
-            {([["celebration", "Candlelit"], ["flowers", "Soft blooms"], ["tea", "Quiet"]] as const).map(([value, name]) => (
-              <label key={value}><input type="radio" name="cover" value={value} checked={mood === value}
-                onChange={() => setMood(value)} /><img src={`/images/${value}.jpg`} alt="" />{name}</label>
-            ))}
-          </fieldset>
-        ) : <>
         <label htmlFor="event-cover">Set the mood</label>
         <select
           name="cover"
@@ -363,15 +300,14 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           <option value="flowers">Soft blooms</option>
           <option value="tea">Quiet moments</option>
         </select>
-        </>}
-        <p className="small audit-desktop">
+        <p className="small">
           {type === "One-off occasion"
             ? "Your page accepts contributions until the closing date, within 90 days of publishing."
             : "Cards and photos close 90 days after your event. " +
               (type === "Wedding"
                 ? "Wedding gifts can stay open for 12 months."
                 : "Gifts close with contributions.")}{" "}
-          Your Card Vault remains available to you.
+          Your CardVault remains available to you.
         </p>
         {error && (
           <p role="alert" className="field-error">
@@ -394,16 +330,6 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           </Link>
         </div>
       </form>
-      {startWithoutAccount && (
-        <aside className="panel audit-create-preview" aria-label="Guest landing preview">
-          <img src={`/images/${mood}.jpg`} alt="" width="450" height="240" />
-          <p className="eyebrow">Leave a card for</p>
-          <h2>{hostNames || "Your host names"}</h2>
-          {previewDate && <p>{formatDate(previewDate)}</p>}
-          <p>Cards are $2.99 each.</p>
-        </aside>
-      )}
-      </div>
     </>
   );
 }
@@ -420,11 +346,12 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
   const tabs = [
     ["overview", "Overview"],
     ["edit", "Event details"],
-    ["invitation", "Design template"],
+    ["invitation", "Design invitation"],
+    ["save-the-date", "Save the date"],
     ["share", "Invite & share"],
-    ["cards", "Cards"],
+    ["cards", "Cards & notes"],
     ["gifts", "Gift matching"],
-    ["book", "Keepsake"],
+    ["book", "Event book"],
     ["settings", "Event settings"],
   ];
   return (
@@ -434,7 +361,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           ← All card boxes
         </Link>
         <p className="eyebrow">{event.type}</p>
-        <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
+        <h2>{event.title}</h2>
         <nav aria-label="Manage event">
           {tabs.map(([slug, title]) => (
             <Link
@@ -455,21 +382,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           </p>
         </div>
       </aside>
-      <nav className="audit-phone audit-workspace-tabs" aria-label="Card box tabs">
-        {([["overview", "Overview", "⌂"], ["cards", "Cards", "▤"], ["share", "Share", "↗"], ["settings", "Settings", "⚙"]] as const).map(([slug, label, icon]) => (
-          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>
-        ))}
-      </nav>
       <div className="workspace-content">
-        <details className="audit-phone audit-host-tools">
-          <summary>Card box tools</summary>
-          <nav aria-label="More card box tools">
-            <Link to="/workspace">All card boxes</Link>
-            {tabs.filter(([slug]) => !["overview", "cards", "share", "settings"].includes(slug)).map(([slug, title]) => (
-              <Link key={slug} to={`${base}/${slug}`}>{title}</Link>
-            ))}
-          </nav>
-        </details>
         {tab === "overview" ? (
           <Overview event={event} />
         ) : tab === "edit" ? (
@@ -503,12 +416,10 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
   );
 }
 function Overview({ event }: { event: Occasion }) {
-  const { data, actions, busy } = useStore();
+  const { data } = useStore();
   const entries = data.entries.filter((x) => x.eventId === event.id);
   const gifts = data.gifts.filter((x) => x.eventId === event.id);
   const base = `/workspace/events/${event.id}`;
-  const giftReady = event.destinations.some(destination => destination.enabled && destination.confirmed);
-  const stepsReady = 1 + Number(!!event.welcome) + Number(!!event.invitation) + Number(giftReady);
   return (
     <>
       <Heading
@@ -516,12 +427,12 @@ function Overview({ event }: { event: Occasion }) {
         title={event.title}
         action={<Status>{eventWindow(event)}</Status>}
       >
-        <p className="audit-desktop">A place for all the love coming your way.</p>
+        <p>A place for all the love coming your way.</p>
       </Heading>
       <div className="stat-grid">
         <div>
           <strong>{entries.length}</strong>
-          <span>Cards</span>
+          <span>Cards & notes</span>
         </div>
         <div>
           <strong>{entries.filter((x) => x.photo).length}</strong>
@@ -534,31 +445,41 @@ function Overview({ event }: { event: Occasion }) {
           <span>Gifts to check</span>
         </div>
       </div>
-      <div className="dashboard-split overview-panels">
       {event.status === "draft" && (
-        <section className="panel overview-checklist">
-          <h2>Before you publish</h2>
-          <p>{stepsReady} of 4 ready</p>
-          <ul>
-            <li>Card box details added</li>
-            <li>{event.welcome ? "Welcome note added" : "Add a welcome note"}</li>
-            <li>{event.invitation ? "Invitation design saved" : "Choose an invitation design (optional)"}</li>
-            <li>{giftReady ? "Gift service enabled" : "Gift setup is optional"}</li>
-          </ul>
-          <div className="overview-checklist-actions">
-            <Link to="/sample-card-box">See a sample guest card</Link>
-            <button type="button" className="primary" disabled={busy} onClick={async () => {
-              if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
-            }}>Publish card box</button>
-          </div>
-        </section>
+        <Notice>
+          Your card box is a draft. Review your details, then publish from
+          Invite & share.
+        </Notice>
       )}
+      <div className="dashboard-split">
         <section className="panel">
-          <h2>Manage your card box</h2>
+          <p className="eyebrow">Your next little steps</p>
+          <h2>Make it feel like you.</h2>
           <div className="action-list">
-            <Link to={base + "/edit"}>Edit details <span aria-hidden="true">›</span></Link>
-            <Link to={base + "/share"}>Share your link <span aria-hidden="true">›</span></Link>
-            <Link to={base + "/book"}>Open your keepsake <span aria-hidden="true">›</span></Link>
+            <Link to={base + "/edit"}>
+              <span>01</span>
+              <div>
+                <strong>Perfect the details</strong>
+                <p>Add your welcome and set the mood.</p>
+              </div>
+              <span>↗</span>
+            </Link>
+            <Link to={base + "/share"}>
+              <span>02</span>
+              <div>
+                <strong>Invite your people</strong>
+                <p>One event link. One beautiful gathering.</p>
+              </div>
+              <span>↗</span>
+            </Link>
+            <Link to={base + "/book"}>
+              <span>03</span>
+              <div>
+                <strong>Open your event book</strong>
+                <p>Watch your memories find their place.</p>
+              </div>
+              <span>↗</span>
+            </Link>
           </div>
         </section>
         <section className="panel">
@@ -570,7 +491,7 @@ function Overview({ event }: { event: Occasion }) {
               </blockquote>
               <p className="small">— {entries[0].name}</p>
               <Link to={base + "/cards"} className="text-link">
-                Open your Card Vault
+                Open your CardVault ↗
               </Link>
             </>
           ) : (
@@ -596,22 +517,27 @@ function Share({ event }: { event: Occasion }) {
       );
   }
   return (
-    <div className="audit-host-share">
-      <Heading title="Invite & share" />
+    <>
+      <Heading
+        eyebrow="Invite & share"
+        title="A little invitation. A lot of love."
+      />
       <section className="panel">
-        <h2>Guest link and QR</h2>
-        <p>Cards cost guests $2.99. Invitations are free.</p>
-        <p className="audit-desktop">Share this private link directly with your guests.</p>
+        <h2>Your guests start here.</h2>
         <Link
           to={`/workspace/events/${event.id}/invitation`}
           className="text-link"
         >
-          Preview guest design
+          Design or edit your invitation ↗
         </Link>
+        <p>
+          Share your link directly with the people you want to hear from. Your
+          event isn’t in a public directory.
+        </p>
         {event.status === "draft" ? (
           <>
             <Notice>
-              Publish to share your link.
+              Review the event details before making your invitation available.
             </Notice>
             <button className="primary" onClick={publish} disabled={busy}>
               Publish guest link
@@ -627,6 +553,9 @@ function Share({ event }: { event: Occasion }) {
               </button>
             </div>
             <div className="buttons">
+              <Link className="secondary" to={"/g/" + event.token}>
+                See what guests see ↗
+              </Link>
               <button
                 type="button"
                 className="secondary"
@@ -670,13 +599,12 @@ function Share({ event }: { event: Occasion }) {
             <div className="share-qr">
               <QR url={url} />
               <div>
-                <h3>Table sign</h3>
-                <p className="audit-desktop">
+                <h3>At the table. On the invitation.</h3>
+                <p>
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
                 </p>
-                <TableSign event={event} url={url} />
-                <p className="small audit-desktop">
+                <p className="small">
                   {mode === "server"
                     ? configuration.hosted
                       ? "This live invitation opens on another phone or browser. The QR contains the same private guest link; it never contains a payment identifier."
@@ -688,10 +616,9 @@ function Share({ event }: { event: Occasion }) {
           </>
         )}
       </section>
-      <EventStationery key={event.id} event={event} />
       <section className="panel save-the-date-share">
         <h2>Save the date</h2>
-        <p className="audit-desktop">
+        <p>
           Give your guests time to plan. Your save-the-date belongs to this
           event and uses the same private, revocable invitation link.
         </p>
@@ -699,7 +626,7 @@ function Share({ event }: { event: Occasion }) {
           className="text-link"
           to={`/workspace/events/${event.id}/save-the-date`}
         >
-          Edit save-the-date
+          Design or edit your save-the-date ↗
         </Link>
         {event.saveTheDate && event.status === "published" ? (
           <>
@@ -722,7 +649,7 @@ function Share({ event }: { event: Occasion }) {
                 className="secondary"
                 to={`/g/${event.token}/save-the-date`}
               >
-                Preview save-the-date
+                Preview save-the-date ↗
               </Link>
               <button
                 type="button"
@@ -762,73 +689,27 @@ function Share({ event }: { event: Occasion }) {
           </p>
         )}
       </section>
-    </div>
+    </>
   );
 }
 function CardsInbox({ event }: { event: Occasion }) {
-  const { data, actions, notify, busy, mode, configuration } = useStore();
-  const payToKeep = configuration.billing.payToKeep;
-  const [canExport, setCanExport] = useState(false);
-  useEffect(() => {
-    if (!payToKeep) return;
-    let active = true;
-    request<{ active: boolean }>(`/api/billing/access/${event.id}`)
-      .then(result => { if (active) setCanExport(result.active); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [payToKeep, event.id]);
-  const [activeCard, setActiveCard] = useState<string>();
-  const vaultGrid = useRef<HTMLDivElement>(null);
-  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
-  function cancelPress() {
-    if (press.current) window.clearTimeout(press.current.timer);
-    press.current = null;
-  }
-  useEffect(() => () => { if (press.current) window.clearTimeout(press.current.timer); }, []);
+  const { data, actions, notify, busy, mode } = useStore();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const [sort, setSort] = useState("newest");
-  const [selecting, setSelecting] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [anchor, setAnchor] = useState<string>();
+  const [opened, setOpened] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const [printCards, setPrintCards] = useState<Entry[]>([]);
-  const [imagesOnly, setImagesOnly] = useState(false);
-  const matches: Record<string, (entry: Entry) => boolean> = {
-    all: () => true,
-    unread: entry => !entry.openedAt,
-    favorites: entry => !!entry.favorite,
-    book: entry => entry.consent && !entry.hidden,
-    private: entry => !entry.consent || entry.hidden,
-    thanks: entry => !entry.thanked,
-  };
-  const entries = data.entries.filter(entry => entry.eventId === event.id && (entry.id === activeCard || (
-    `${entry.name} ${entry.note}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) &&
-    matches[filter](entry)))).sort((a, b) => {
-    if (sort === "name") return a.name.localeCompare(b.name);
-    if (sort === "relationship") return (a.relationship ?? "").localeCompare(b.relationship ?? "") || a.name.localeCompare(b.name);
-    return sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt);
-  });
-  const design = (entry: Entry) => entry.design || reconstructStoredCard(event.type, entry.style === "ai-art" ? "blank" : entry.style);
-  const artwork = (entry: Entry) => entry.artId && entry.style === "ai-art" ? `/api/host/art/${entry.artId}`
-    : entry.design?.artId ? `/api/host/studio-art/${entry.design.artId}` : undefined;
-  const date = (entry: Entry) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(entry.createdAt));
-  const toggleSelection = (id: string, range = false) => {
-    const first = entries.findIndex(entry => entry.id === anchor);
-    const last = entries.findIndex(entry => entry.id === id);
-    setSelected(current => range && first >= 0
-      ? [...new Set([...current, ...entries.slice(Math.min(first, last), Math.max(first, last) + 1).map(entry => entry.id)])]
-      : current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
-    setAnchor(id);
-  };
-  async function organize(action: "hide" | "restore" | "favorite" | "thank", description: string) {
-    if (await actions.moderateCards(event.id, selected, action)) notify(`${selected.length} cards ${description}.`);
-  }
-  async function exportCards(format: "pdf" | "csv" | "zip") {
+  const entries = data.entries.filter(
+    (x) =>
+      x.eventId === event.id &&
+      `${x.name} ${x.note}`.toLowerCase().includes(query.toLowerCase()) &&
+      (filter === "all" ||
+        (filter === "book" && x.consent && !x.hidden) ||
+        (filter === "hidden" && x.hidden)),
+  );
+  async function exportCards() {
     setExporting(true);
     setExportError("");
-    let printing = false;
     try {
       let cards = data.entries.filter(
         (x) => x.eventId === event.id && !x.hidden,
@@ -863,33 +744,15 @@ function CardsInbox({ event }: { event: Occasion }) {
         if (cards.length !== expected)
           throw new Error("Your export is incomplete. Please try again.");
       }
-      if (format === "csv") {
-        const csv = (value: string) => '"' + (/^\s*[=+@-]|^[\t\r]/.test(value) ? "'" : "") + value.replaceAll('"', '""') + '"';
-        const rows = cards.map(entry => [
-          entry.name, entry.relationship ?? "", entry.createdAt.slice(0, 10),
-          data.gifts.some(gift => gift.eventId === event.id && gift.entryId === entry.id && gift.status === "host-confirmed") ? "yes" : "no",
-          entry.thanked ? "yes" : "no",
-        ].map(csv).join(","));
-        download("TheDigitalCardBox-thank-you-list.csv", ["Name,Relationship,Date sent,Gift recorded,Thanked", ...rows].join("\r\n"), "text/csv");
-      } else {
-        if (!cards.length) throw new Error("There are no cards to print.");
-        flushSync(() => { setImagesOnly(format === "zip"); setPrintCards(cards); });
-        await document.fonts.ready;
-        await Promise.allSettled([...document.querySelectorAll<HTMLImageElement>(".vault-print img")].map(image => image.decode()));
-        if (format === "pdf") {
-          window.addEventListener("afterprint", () => setPrintCards([]), { once: true });
-          window.print();
-          printing = true;
-        }
-        else {
-          const { saveCardImages } = await import("./card-image-export");
-          const faces = [...document.querySelectorAll<HTMLElement>(".vault-print [data-export-face]")].map(face => ({
-            canvas: face.querySelector<HTMLElement>(".design-canvas")!,
-            filename: face.dataset.exportFace!,
-          }));
-          await saveCardImages(faces);
-        }
-      }
+      const saved = await cardArchive(event.title, cards);
+      download(
+        "TheDigitalCardBox-CardVault.json",
+        JSON.stringify(saved, null, 2),
+        "application/json",
+      );
+      notify(
+        "Your cards and animations are saved together. Keep the file somewhere private.",
+      );
     } catch (error) {
       setExportError(
         error instanceof Error
@@ -897,131 +760,120 @@ function CardsInbox({ event }: { event: Occasion }) {
           : "Your cards could not be exported. Please try again.",
       );
     } finally {
-      if (!printing) setPrintCards([]);
       setExporting(false);
     }
   }
-  return <>
-    <Heading title="Cards">
-      <p>Every card your guests sent. Open one to read it; select several to organize them.</p>
-    </Heading>
-    {exportError && <p role="alert">{exportError}</p>}
-    <div className="vault-toolbar">
-      <input type="search" aria-label="Search names or words" placeholder="Search names or words" value={query}
-        onChange={event => setQuery(event.target.value)} />
-      <select aria-label="Show" value={filter} onChange={event => setFilter(event.target.value)}>
-        <option value="all">All</option><option value="unread">Unread</option><option value="favorites">Favorites</option>
-        <option value="book">In keepsake</option><option value="private">Host only</option><option value="thanks">Not thanked</option>
-      </select>
-      <select aria-label="Sort" value={sort} onChange={event => { setSort(event.target.value); setAnchor(undefined); }}>
-        <option value="newest">Newest</option><option value="oldest">Oldest</option>
-        <option value="name">Name A–Z</option><option value="relationship">Relationship</option>
-      </select>
-      <button type="button" className="secondary" aria-pressed={selecting} onClick={() => {
-        setSelecting(!selecting); setSelected([]); setAnchor(undefined);
-      }}>Select</button>
-      {payToKeep && !canExport ? <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Keepsake options</Link>
-        : <details className="vault-download">
-          <summary className="secondary" aria-label="Download"><span>Download</span><span aria-hidden="true">⋯</span></summary>
-          <div>
-            <button type="button" className="secondary" disabled={exporting} onClick={() => void exportCards("pdf")}>Cards (PDF)</button>
-            <button type="button" className="secondary" disabled={exporting} onClick={() => void exportCards("zip")}>Card images (ZIP)</button>
-            <button type="button" className="secondary" disabled={exporting} onClick={() => void exportCards("csv")}>Thank-you list (CSV)</button>
-          </div>
-        </details>}
-    </div>
-    {entries.length ? <div className="vault-grid" ref={vaultGrid}>
-      {entries.map((entry, index) => {
-        const front = <span className="vault-thumbnail" aria-hidden="true" inert>
-          <DesignCanvas value={design(entry)} face="front" artUrl={artwork(entry)} still />
-        </span>;
-        const favorite = () => actions.moderateCard(entry.id, entry.favorite ? "unfavorite" : "favorite");
-        const thanked = () => actions.moderateCard(entry.id, entry.thanked ? "unthank" : "thank");
-        return <article key={entry.id} className="vault-card" data-card-id={entry.id}
-          onPointerDown={event => {
-            if (selecting || event.pointerType !== "touch" || !(event.target instanceof Element) ||
-                !event.target.closest(".vault-cover")) return;
-            const { clientX: x, clientY: y } = event;
-            press.current = { x, y, timer: window.setTimeout(() => {
-              setSelected([entry.id]); setAnchor(entry.id); setSelecting(true); press.current = null;
-            }, 500) };
-          }}
-          onPointerMove={event => {
-            if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 12) cancelPress();
-          }}
-          onPointerUp={cancelPress} onPointerCancel={cancelPress}
-          onContextMenu={event => { if (press.current || selecting) event.preventDefault(); }}>
-          <div className="vault-cover-controls template-tile">
-            {selecting
-              ? <button type="button" className="vault-cover" aria-label={`Select card from ${entry.name}`}
-                  aria-pressed={selected.includes(entry.id)} onClick={event => toggleSelection(entry.id, event.shiftKey)}>
-                  {front}<span className="vault-selection" aria-hidden="true">{selected.includes(entry.id) ? "✓" : ""}</span>
-                </button>
-              : <CardViewer design={design(entry)} artUrl={artwork(entry)} sender={entry.name} recipient={entry.design?.envelope?.to ?? event.hosts}
-                  sentAt={entry.createdAt} note={entry.note} sealed={!entry.openedAt} label={`Open card from ${entry.name}`}
-                  toolbarTitle={`From ${entry.name}`} tile={front}
-                  onViewing={open => setActiveCard(open ? entry.id : undefined)}
-                  position={{ current: index + 1, total: entries.length }}
-                  onBrowse={direction => {
-                    const next = entries[index + direction];
-                    vaultGrid.current?.querySelector<HTMLButtonElement>(`[data-card-id="${CSS.escape(next.id)}"] .vault-cover`)?.click();
-                  }}
-                  onOpen={() => { if (!entry.openedAt) void actions.moderateCard(entry.id, "open"); }}
-                  actions={<>
-                    <button type="button" className="secondary" aria-pressed={!!entry.favorite} disabled={busy} onClick={favorite}>Favorite</button>
-                    <button type="button" className="secondary" aria-pressed={!!entry.thanked} disabled={busy} onClick={thanked}>Thanked</button>
-                    {entry.consent && <button type="button" className="secondary" disabled={busy}
-                      onClick={() => actions.moderateCard(entry.id, entry.hidden ? "restore" : "hide")}>
-                      {entry.hidden ? "Restore to keepsake" : "Host only"}
-                    </button>}
-                    <button type="button" className="text-link" onClick={() => {
-                      try { sessionStorage.setItem("dcb-thank-you-name", entry.name); } catch { /* The sender can enter the name. */ }
-                      go("/send");
-                    }}>Write a thank-you card</button>
-                    <button type="button" className="text-link danger" disabled={busy} onClick={async () => {
-                      if (window.confirm("Remove this card? This cannot be undone.") && await actions.moderateCard(entry.id, "remove"))
-                        notify("The card was removed.");
-                    }}>Remove card</button>
-                  </>} />}
-            {!selecting && <>
-              <span className="vault-badges">
-                {!entry.openedAt && <span className="vault-unread"><span className="sr-only">Unread</span></span>}
-                {(!entry.consent || entry.hidden) && <span className="vault-private">Host only</span>}
-              </span>
-              <button type="button" className="secondary template-favorite" aria-label={`Favorite card from ${entry.name}`}
-                aria-pressed={!!entry.favorite} disabled={busy} onClick={favorite} data-spacing-exempt>
-                <span data-heart-circle aria-hidden="true">{entry.favorite ? "♥" : "♡"}</span>
+  return (
+    <>
+      <Heading
+        eyebrow="Your CardVault"
+        title="Every word, kept close."
+        action={
+          <button
+            className="secondary"
+            disabled={exporting}
+            onClick={exportCards}
+          >
+            {exporting ? "Saving animations…" : "Export cards ↓"}
+          </button>
+        }
+      />
+      {exportError && <p role="alert">{exportError}</p>}
+      <div className="filter-bar">
+        <div>
+          <label htmlFor="card-search">Find a card</label>
+          <input
+            id="card-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search names or words"
+          />
+        </div>
+        <div>
+          <label htmlFor="card-filter">Show</label>
+          <select
+            id="card-filter"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="all">All cards</option>
+            <option value="book">Included in book</option>
+            <option value="hidden">Hidden</option>
+          </select>
+        </div>
+      </div>
+      {entries.length ? (
+        <div className="inbox-grid">
+          {entries.map((entry) => (
+            <section className="inbox-item" key={entry.id}>
+              <Card small entry={entry} />
+              <div className="row-between">
+                <h3>{entry.name}</h3>
+                <Status>
+                  {entry.hidden
+                    ? "Hidden"
+                    : entry.consent
+                      ? "In event book"
+                      : "Host only"}
+                </Status>
+              </div>
+              <button
+                className="text-link"
+                onClick={() => setOpened(opened === entry.id ? "" : entry.id)}
+                aria-expanded={opened === entry.id}
+              >
+                Read & manage card {opened === entry.id ? "−" : "+"}
               </button>
-            </>}
-          </div>
-          <p className="vault-name">From {entry.name}</p>
-          <p className="vault-info">{[entry.relationship, date(entry)].filter(Boolean).join(" · ")}</p>
-        </article>;
-      })}
-    </div> : <Empty title="No cards found"><p>Try a different name or filter.</p></Empty>}
-    {selecting && <div className="vault-selection-bar" aria-label="Selected cards">
-      <strong aria-live="polite">{selected.length} selected</strong>
-      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("restore", "restored where guests agreed to inclusion")}>Restore</button>
-      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("hide", "set to Host only")}>Host only</button>
-      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("favorite", "favorited")}>Favorite</button>
-      <button type="button" className="secondary" disabled={!selected.length || busy} onClick={() => void organize("thank", "marked thanked")}>Mark thanked</button>
-      <button type="button" className="secondary" onClick={() => setSelected(entries.slice(0, 300).map(entry => entry.id))}>Select {Math.min(300, entries.length)}</button>
-      <button type="button" className="secondary" onClick={() => { setSelecting(false); setSelected([]); }}>Done</button>
-    </div>}
-    {!!printCards.length && <div className="vault-print" aria-hidden="true">
-      {printCards.map((entry, index) => <article key={entry.id}>
-        <div>{(["front", "insideLeft", "insideRight", ...(imagesOnly ? ["back" as const] : [])] as const).map(face => {
-          const name = entry.name.normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "guest";
-          const label = { front: "front", insideLeft: "inside-left", insideRight: "inside-right", back: "back" }[face];
-          return <div key={face} data-export-face={`${String(index + 1).padStart(2, "0")}-${name}-${label}.png`}>
-            <DesignCanvas value={design(entry)} face={face} artUrl={artwork(entry)}
-              noteOverride={face === "insideRight" ? entry.note : undefined} sender={entry.name} still />
-          </div>;
-        })}</div>
-        <p>{["From " + entry.name, entry.relationship, date(entry)].filter(Boolean).join(" · ")}</p>
-      </article>)}
-    </div>}
-  </>;
+              {opened === entry.id && (
+                <div className="card-management">
+                  <p>{entry.note}</p>
+                  <p className="small">
+                    {entry.consent
+                      ? "The sender agreed to include this card in the event book."
+                      : "The sender chose host-only visibility. This card is excluded from the event book."}
+                  </p>
+                  <div className="buttons">
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        actions.moderateCard(
+                          entry.id,
+                          entry.hidden ? "restore" : "hide",
+                        )
+                      }
+                    >
+                      {entry.hidden ? "Restore card" : "Hide from book"}
+                    </button>
+                    <button
+                      className="text-link danger"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (
+                          window.confirm(
+                            "Remove this card? This cannot be undone.",
+                          ) &&
+                          (await actions.moderateCard(entry.id, "remove"))
+                        )
+                          notify("The card was removed.");
+                      }}
+                    >
+                      Remove card
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <Empty title="No cards found">
+          <p>Try a different name or filter.</p>
+        </Empty>
+      )}
+    </>
+  );
 }
 function Gifts({ event }: { event: Occasion }) {
   const { data, actions, notify } = useStore();
@@ -1044,7 +896,8 @@ function Gifts({ event }: { event: Occasion }) {
         title="A name. A note. A clearer connection."
       />
       <Notice>
-        Check your payment app before marking a gift received.
+        Check your own payment account before marking receipt. Guest details and
+        reference codes help you match a gift; they do not verify a transfer.
       </Notice>
       <div className="filter-bar">
         <div>
@@ -1170,8 +1023,8 @@ function Gifts({ event }: { event: Occasion }) {
           </Empty>
         )}
       </div>
-      <details className="panel">
-        <summary>When two guests share a name</summary>
+      <section className="panel">
+        <h2>When two guests share a name.</h2>
         <p>
           Compare the guest’s full name, their payment-app name, the intended
           amount and the DCB reference in the payment memo. Open their linked
@@ -1181,7 +1034,7 @@ function Gifts({ event }: { event: Occasion }) {
           Provider transaction imports are not connected. No transaction is
           automatically matched or marked received.
         </p>
-      </details>
+      </section>
     </>
   );
 }
@@ -1318,7 +1171,7 @@ function DestinationForm({
           }}
         />
         <span>
-          Preview only for fictional recipients.
+          Preview only: keep this fictional recipient inside the website.
         </span>
       </label>
       <p className="small">
@@ -1369,11 +1222,15 @@ function EventSettings({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        title="Card box settings"
+        eyebrow="Event settings"
+        title="Thoughtful control, in your hands."
       />
       <section className="panel">
         <h2>Guest access</h2>
-        <p className="audit-desktop">Pause access or replace the link and QR.</p>
+        <p>
+          Pause your invitation when you need a moment. Rotating the guest link
+          invalidates the previous link and QR.
+        </p>
         <div className="buttons">
           <button
             className="secondary"
@@ -1407,15 +1264,14 @@ function EventSettings({ event }: { event: Occasion }) {
           </button>
         </div>
       </section>
-      <section className="panel host-optional-gifts">
       <h2>Optional external gifts</h2>
       <p>
-        Verify received gifts in your payment app.
+        Choose the services you use. Keep fictional recipients in preview mode.
+        TheDigitalCardBox does not process or independently verify transfers.
       </p>
       {services.map((service) => (
-        <details key={service} className="audit-destination">
-          <summary>{service} settings</summary>
         <DestinationForm
+          key={service}
           event={event}
           destination={
             event.destinations.find((x) => x.service === service) || {
@@ -1429,9 +1285,142 @@ function EventSettings({ event }: { event: Occasion }) {
             }
           }
         />
-        </details>
       ))}
-      </section>
+    </>
+  );
+}
+export function Account() {
+  const { data, setData, actions, notify, mode, busy, account } = useStore();
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get("name")).trim();
+    if (!name) {
+      notify("Please add a name.");
+      return;
+    }
+    if (
+      await actions.saveProfile({
+        ...data.profile,
+        name,
+        email: String(f.get("email")).trim(),
+      })
+    )
+      notify("Your preferences are saved.");
+  }
+  return (
+    <>
+      <Heading eyebrow="Account & preferences" title="Make yourself at home." />
+      <div className="two-column">
+        <form className="panel" onSubmit={save}>
+          <h2>Your details</h2>
+          <label htmlFor="profile-name">Name</label>
+          <input
+            id="profile-name"
+            name="name"
+            defaultValue={data.profile.name}
+            maxLength={80}
+            required
+          />
+          <label htmlFor="profile-email">Email</label>
+          <input
+            id="profile-email"
+            name="email"
+            defaultValue={data.profile.email}
+            type="email"
+            readOnly={mode === "server"}
+            required
+          />
+          <p className="small">
+            {mode === "server"
+              ? "Your name and motion preference are saved on the test server. This test account email cannot be changed."
+              : "Saved on this device. This does not create or update a connected account."}
+          </p>
+          <button className="primary" disabled={busy}>
+            Save preferences
+          </button>
+        </form>
+        <section className="panel">
+          <h2>A comfortable experience</h2>
+          <label className="check">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={data.profile.reducedMotion}
+              onChange={(e) =>
+                actions.saveProfile({
+                  ...data.profile,
+                  reducedMotion: e.target.checked,
+                })
+              }
+            />
+            <span>Reduce motion and keep GIFs still</span>
+          </label>
+          <p>
+            Cards can always be read as text. Animations respect your motion
+            preference.
+          </p>
+          <Link className="text-link" to="/accessibility">
+            Accessibility statement ↗
+          </Link>
+          <hr />
+          {mode === "server" ? (
+            <>
+              <h3>Your test account</h3>
+              <p className="small">
+                Your events and accepted cards remain on this test server when
+                you sign out.
+              </p>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={async () => {
+                  await actions.logout();
+                  go("/start");
+                }}
+              >
+                Sign out
+              </button>
+              {account?.role === "operator" && (
+                <p>
+                  <Link to="/admin" className="text-link">
+                    Open administrator workspace ↗
+                  </Link>
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <h3>Design workspace</h3>
+              <p className="small">
+                All records are fictional and editable without signing in.
+                Resetting restores the original fictional events and removes
+                your local changes.
+              </p>
+              <button
+                className="secondary danger"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Reset all workspace changes on this device?",
+                    )
+                  ) {
+                    setData(initialStore());
+                    notify("The design workspace was reset.");
+                  }
+                }}
+              >
+                Reset workspace
+              </button>
+              <div className="buttons">
+                <Link to="/admin" className="text-link">
+                  Open administrator workspace ↗
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
     </>
   );
 }

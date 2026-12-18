@@ -1,4 +1,3 @@
-import { unzipSync, strFromU8 } from "fflate";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -66,7 +65,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
     page.locator(".purchase-panel").getByRole("status"),
   ).toContainText("Paid access is not confirmed");
   await expect(
-    page.getByRole("button", { name: /Download digital keepsake|Download keepsake archive/ }),
+    page.getByRole("button", { name: /Download digital keepsake/ }),
   ).toHaveCount(0);
   expect(
     await page.evaluate(
@@ -97,16 +96,6 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
     expect(html).not.toContain("<script>");
     expect(html).toContain('class="' + layout + '"');
   }
-  const archiveDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: /Download keepsake archive/ }).click();
-  const archive = await archiveDownload;
-  expect(archive.suggestedFilename()).toMatch(/collage-keepsake\.zip$/);
-  const files = unzipSync(await readFile((await archive.path())!));
-  expect(strFromU8(files["keepsake.html"])).toContain("A keepsake &amp; a promise");
-  expect(JSON.parse(strFromU8(files["cards.json"])).cards).toMatchObject([
-    { name: "A loving guest", note: "A full note. <script>never execute</script>" },
-  ]);
-  expect(Object.keys(files).some(path => path.startsWith("artwork/"))).toBe(true);
   entitled = false;
   status = "refunded";
   await page.getByRole("button", { name: "Refresh payment status" }).click();
@@ -115,7 +104,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
   ).toContainText("fully refunded");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
+      name: /Download digital keepsake|Return to Stripe/,
     }),
   ).toHaveCount(0);
 });
@@ -127,7 +116,7 @@ test("an invalid or inaccessible purchase cannot reveal private content", async 
   await expect(page.getByRole("alert")).toContainText("not valid");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
+      name: /Download digital keepsake|Return to Stripe/,
     }),
   ).toHaveCount(0);
 });
@@ -231,7 +220,7 @@ test("portable books retain original Studio SVG and painted artwork as offline b
   expect(saved).not.toContain('src="/templates/studio/');
 });
 
-test("purchase methods list available options and prevent unconfigured checkout providers", async ({ page }) => {
+test("purchase methods describe all five options and prevent unconfigured checkout providers", async ({ page }) => {
   let paypalReady = false;
   // This presentation fixture must not consume the shared sign-in abuse quota;
   // real buyer authorization is covered by the API and connected journey tests.
@@ -273,9 +262,9 @@ test("purchase methods list available options and prevent unconfigured checkout 
   await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
   await page.goto("/workspace/events/test-baby-shower/book");
   const purchase = page.getByRole("region", { name: "Digital keepsake purchase" });
-  for (const label of ["Credit card", "Apple Pay", "Google Pay"])
+  for (const label of ["Credit card", "Apple Pay", "Google Pay", "Amazon Pay", "PayPal"])
     await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
-  await expect(purchase.locator(".purchase-methods li").filter({ hasText: "Amazon Pay" })).toHaveCount(0);
+  await expect(purchase.getByText("Amazon Pay · available after setup", { exact: true })).toBeVisible();
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
   await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();

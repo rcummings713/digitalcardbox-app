@@ -9,7 +9,6 @@ export const keyFingerprint = (key) => {
 export const manifestDigest = (migrations) => createHash("sha256")
   .update(JSON.stringify(migrations.map(({ version, digest }) => ({ version: Number(version), digest })).sort((a, b) => a.version - b.version)))
   .digest("hex");
-export const pilotReceiptKey = (digest) => "pilot_recovery_receipt:" + digest;
 
 export function signPilotReceipt(payload, backupKey) {
   if (!hex(backupKey)) throw new Error("invalid_recovery_key");
@@ -31,7 +30,7 @@ export function recoveryStatus(env, deployment, expectedManifest, now = Date.now
     return { ...base, ready: recent(deployment.recovery_verified_at), verifiedAt: deployment.recovery_verified_at || null, coverage: "production-recovery-approval" };
   if (profile !== "free_pilot" || env.DCB_ENV !== "prod" || !hex(env.DCB_BACKUP_ENCRYPTION_KEY) || !hex(env.DCB_DATA_ENCRYPTION_KEY)) return base;
   try {
-    const raw = deployment[pilotReceiptKey(expectedManifest)] ?? deployment.pilot_recovery_receipt;
+    const raw = deployment.pilot_recovery_receipt;
     if (typeof raw !== "string" || raw.length > 4096) return base;
     const receipt = JSON.parse(raw), p = receipt.payload;
     if (!p || !hex(receipt.mac) || p.version !== 1 || p.environment !== "prod" ||

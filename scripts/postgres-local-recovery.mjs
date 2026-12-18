@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { decryptArchive } from "../server/postgres/archive.mjs";
 import { schemas } from "../server/postgres/tables.mjs";
-import { migrate, migrationManifest } from "../server/postgres/migrate.mjs";
+import { migrationManifest } from "../server/postgres/migrate.mjs";
 import { keyFingerprint, manifestDigest, signPilotReceipt } from "../server/postgres/recovery.mjs";
 
 export async function fileDigest(path) {
@@ -31,21 +31,18 @@ export async function tableCounts(client) {
   return counts;
 }
 
-export async function localRecovery({ config, privateKeys, archive, manifestFile, pgBin, rehearseUpgrade = false }) {
+export async function localRecovery({ config, privateKeys, archive, manifestFile, pgBin }) {
   if (config.environment !== "prod" || !archive || !manifestFile || !pgBin || process.platform === "win32")
     throw new Error("local_drill_requires_private_prod_archive_manifest_and_postgres_tools");
   for (const file of [archive, manifestFile])
     if ((await stat(file)).mode & 0o077) throw new Error("private_file_permissions");
   const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
   const expectedMigrations = migrationManifest();
-  const archivedMigrations = manifest.migrations || [];
-  const restoreMigrations = rehearseUpgrade ? expectedMigrations.slice(0, archivedMigrations.length) : expectedMigrations;
   const age = Date.now() - Date.parse(manifest.createdAt);
   if (manifest.version !== 1 || manifest.environment !== "prod" || manifest.projectUrl !== config.projectUrl ||
       !Number.isFinite(age) || age < -60000 || age > 86400000 ||
       manifest.keyFingerprint !== keyFingerprint(privateKeys.DCB_DATA_ENCRYPTION_KEY) ||
-      manifestDigest(archivedMigrations) !== manifestDigest(restoreMigrations) ||
-      (rehearseUpgrade && (!restoreMigrations.length || restoreMigrations.length >= expectedMigrations.length)) ||
+      manifestDigest(manifest.migrations || []) !== manifestDigest(expectedMigrations) ||
       manifest.archiveSha256 !== await fileDigest(archive)) throw new Error("recovery_manifest_mismatch");
   const directory = await mkdtemp(join(process.platform === "darwin" ? "/private/tmp" : tmpdir(), "dcb-recovery-"));
   const data = join(directory, "data"), socket = join(directory, "socket"), dump = join(directory, "authenticated.dump");
@@ -83,22 +80,11 @@ export async function localRecovery({ config, privateKeys, archive, manifestFile
     const migrations = (await client.query("SELECT version,digest FROM platform.schema_migrations ORDER BY version")).rows;
     const identity = Object.fromEntries((await client.query("SELECT key,value FROM platform.deployment_metadata")).rows.map(r => [r.key,r.value]));
     const counts = await tableCounts(client);
-    if (manifestDigest(migrations) !== manifestDigest(restoreMigrations) ||
+    if (manifestDigest(migrations) !== manifestDigest(expectedMigrations) ||
         identity.environment !== "prod" || identity.auth_issuer !== config.projectUrl ||
         identity.data_key_fingerprint !== manifest.keyFingerprint ||
         JSON.stringify(counts) !== JSON.stringify(manifest.tableCounts)) throw new Error("restored_identity_or_counts_mismatch");
     await client.query("INSERT INTO platform.deployment_metadata(key,value) VALUES('recovery_quarantine','true') ON CONFLICT(key) DO UPDATE SET value='true'");
-    if (rehearseUpgrade) {
-      await migrate(client);
-      const installed = (await client.query("SELECT version,digest FROM platform.schema_migrations ORDER BY version")).rows;
-      const upgraded = await tableCounts(client);
-      const unchanged = Object.entries(counts).every(([table, count]) =>
-        ["platform.deployment_metadata", "platform.schema_migrations"].includes(table) || upgraded[table] === count,
-      );
-      if (manifestDigest(installed) !== manifestDigest(expectedMigrations) || !unchanged)
-        throw new Error("rehearsed_upgrade_manifest_or_counts_mismatch");
-      return { fromSchema: Number(migrations.at(-1).version), toSchema: Number(installed.at(-1).version), verifiedApplicationTables: Object.keys(upgraded).length };
-    }
     const payload = {
       version: 1, environment: "prod", scope: "application-postgresql-local-restore",
       projectUrl: config.projectUrl, completedAt: new Date().toISOString(),

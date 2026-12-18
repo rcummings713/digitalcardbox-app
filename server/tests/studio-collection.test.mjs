@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { studioCollection } from "../../src/modules/media/studio-collection.ts";
-import { cardCategory } from "../../src/modules/media/card-occasions.ts";
 import { studioArtwork } from "../../src/modules/media/studio-art.ts";
 import { eventTypes } from "../../src/modules/events/occasions.ts";
 import {
@@ -26,7 +25,7 @@ test("the Studio collection supports every occasion, save-the-dates and GIFs wit
       ]) {
         const doc = createDesign(kind, occasion, t.id, variant);
         assert.equal(validateDesign(doc).template, t.id);
-        assert.equal(validateDesign(doc).occasion, kind === "card" ? cardCategory(t.category) : occasion);
+        assert.equal(validateDesign(doc).occasion, occasion);
         assert.equal(
           validateDesign(withDesignGif(doc, "noto-1f970")).gif,
           "noto-1f970",

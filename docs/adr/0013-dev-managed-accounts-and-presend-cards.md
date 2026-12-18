@@ -41,9 +41,3 @@ Free setup; paid Supabase custom domains require a later explicit cost decision
 and reviewed identity/callback migration. Preserve existing SMTP subdomains.
 The owner reports UAT Google sign-in passed; DEV/PROD acceptance and Google
 branding verification remain pending. See [branding setup](../specs/GOOGLE_SIGNIN_BRANDING.md).
-
-17 December 2026. Use the fixed GPT Image 2.6 Flare model for card and
-invitation artwork. OpenAI retires the previous GPT Image 2 snapshot on
-10 February 2027. The existing moderation, private access, and quota policy
-continues to govern the same Images API request. See the
-[PROD artwork setup](../specs/AI_ARTWORK_PROD_SETUP.md).

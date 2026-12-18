@@ -44,10 +44,9 @@ removes only that cluster. Native errors may create an owner-only diagnostic
 file beside the private config; never publish that file. No DEV/UAT/PROD data is
 restored, erased or paused.
 
-Only after success does `--record-pilot true` record a receipt by schema manifest
-in `platform.deployment_metadata` through the private admin connection. The
-existing `pilot_recovery_receipt` entry can continue serving the previous Worker
-during cutover. Its separate HMAC binds scope, timestamp, project URL, key fingerprint,
+Only after success does `--record-pilot true` record
+`platform.deployment_metadata.pilot_recovery_receipt` through the private admin
+connection. Its separate HMAC binds scope, timestamp, project URL, key fingerprint,
 migration manifest and archive/count digests using the existing independent
 backup key. The restricted Worker cannot forge/update deployment metadata.
 `DCB_RECOVERY_PROFILE=free_pilot` requires that proof within 31 days and rejects
@@ -55,14 +54,6 @@ unknown profiles, wrong projects/keys/migrations, tampering and future/stale
 timestamps. Full `recovery_verified_at` is untouched. Other intake/live switches
 and normal owner-reviewed release controls still apply. Callbacks retain their
 signature/mode verification during a recovery pause.
-
-Before advancing an existing production schema, run the local drill with
-`--rehearse-upgrade true` from the candidate checkout and pass the current
-encrypted archive and manifest. It accepts an exact prefix of the candidate's
-immutable migrations, applies the remaining migrations in the disposable
-restore and verifies the old application table counts. The rehearsal produces
-no pilot receipt. After an actual migration, take a fresh archive and run the
-standard drill against that schema to record its receipt before deployment.
 
 **Actual evidence:** encrypted export `postgres-2026-12-09T16-05-45.290Z.dcbpg`
 restored on local PostgreSQL 17.12; all **41** application table counts, five

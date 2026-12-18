@@ -118,8 +118,6 @@ textarea {
   min-height: 48px;
   border-radius: 0;
 }
-input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),
-select, textarea { max-inline-size: var(--field-max, 32rem); }
 textarea {
   resize: vertical;
   line-height: 1.6;
@@ -150,7 +148,7 @@ summary {
   min-height: 48px;
   font-weight: 600;
 }
-:is(.audit-faq,.audit-included,[data-accordion]) > details, details:is(.audit-included,[data-accordion]) {
+details {
   border-top: 1px solid var(--pink-light);
 }
 details p {
@@ -253,9 +251,7 @@ nav a[aria-current="page"]::after {
 }
 .wordmark,
 .footer-wordmark {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+  display: inline-block;
   line-height: 0;
 }
 .brand-logo {
@@ -1106,7 +1102,6 @@ nav a[aria-current="page"]::after {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
-  max-inline-size: 65ch;
 }
 .stat-grid {
   display: grid;

@@ -1,6 +1,6 @@
 # Enable AI artwork in DEV
 
-Setup requirements updated on **December 17, 2026**.
+Setup requirements checked on **November 15, 2026**.
 
 The AI artwork feature is implemented, but DEV is missing `OPENAI_API_KEY`. The general assistance switch is already enabled.
 
@@ -14,7 +14,7 @@ Create a project API key with permission to use **image generation and moderatio
 
 The current application uses:
 
-- Image generation: `gpt-image-2.6-flare`
+- Image generation: `gpt-image-2-2026-04-21`
 - Moderation: `omni-moderation-latest`
 
 Confirm that the project has access to these models. See [OpenAI's image-generation requirements](https://developers.openai.com/api/docs/guides/image-generation).
@@ -58,3 +58,9 @@ Configuration readiness alone does not prove successful generation; a real gener
 The application already enforces fixed design choices, moderation before and after generation, and limits of **20 generations per day overall** and **2 per guest/studio session per day**.
 
 AI requests incur real API usage charges, including in DEV. These request limits are not a guaranteed dollar spending cap.
+
+## Scheduled model update
+
+The configured image model, `gpt-image-2-2026-04-21`, is scheduled to retire on **February 10, 2027**. This is not the current activation blocker, but the model should be updated and tested before that deadline.
+
+See [OpenAI's retirement notice](https://developers.openai.com/api/docs/deprecations).

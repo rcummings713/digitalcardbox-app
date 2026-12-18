@@ -1,10 +1,8 @@
-import { designPhotos } from "../design/contracts.ts";
-import type { DesignDocument } from "../design/contracts.ts";
 import { findGif, gifCreditText, templates } from "./catalog.ts";
 interface CardRecord {
   gif?: string;
   style?: string;
-  design?: Pick<DesignDocument, "template" | "images" | "artId">;
+  design?: { template: string };
 }
 // A portable copy contains the actual selected media, never a provider URL alone.
 export async function cardArchive<T extends CardRecord>(
@@ -16,8 +14,6 @@ export async function cardArchive<T extends CardRecord>(
   async function embed(path: string) {
     if (
       !path.startsWith("/gifs/") &&
-      !Object.values(designPhotos).some(photo => photo.url === path) &&
-      !/^\/api\/host\/studio-art\/[a-f0-9-]{36}$/.test(path) &&
       !/^\/templates\/(?:imported\/[a-z0-9-]+\.(?:png|jpg|webp)|studio\/[a-z0-9-]+\.(?:svg|webp))$/.test(
         path,
       )
@@ -94,20 +90,8 @@ export async function cardArchive<T extends CardRecord>(
         image: await embed(item.artwork),
       });
   }
-  const imageLayers = new Map<string, string>();
-  for (const { design } of cards) {
-    for (const layer of design?.images || []) {
-      const key = layer.source === "upload" ? design?.artId : layer.source;
-      if (!key || imageLayers.has(key)) continue;
-      const path = layer.source === "upload"
-        ? "/api/host/studio-art/" + key
-        : designPhotos[layer.source].url;
-      imageLayers.set(key, await embed(path));
-    }
-  }
   return {
     ...(backgrounds.length ? { backgrounds } : {}),
-    ...(imageLayers.size ? { imageLayers: Object.fromEntries(imageLayers) } : {}),
     format: "TheDigitalCardBox-card-archive",
     version: 1,
     event: title,

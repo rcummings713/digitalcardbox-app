@@ -46,9 +46,6 @@ function encodeWorkspaceCursor(row) {
     "base64url",
   );
 }
-const exportableCards =
-  "event_id=? AND delivery_state='delivered' AND removed_at IS NULL AND hidden=0";
-
 export class ReviewRepository {
   constructor(
     db,
@@ -210,10 +207,6 @@ export class ReviewRepository {
       premium: this.premiumStatus?.(row.id) ?? false,
       ...(row.premium_edition ? { premiumEdition: row.premium_edition } : {}),
       consent: !!row.consent,
-      ...(row.relationship ? { relationship: row.relationship } : {}),
-      ...(row.opened_at ? { openedAt: row.opened_at } : {}),
-      ...(row.favorite ? { favorite: true } : {}),
-      ...(row.thanked ? { thanked: true } : {}),
       hidden: !!row.hidden,
       createdAt: row.created_at,
     };
@@ -448,20 +441,19 @@ export class ReviewRepository {
       ).map((row) => row.action),
     };
   }
-  exportableCardCount(eventId) {
-    return this.one(
-      `SELECT count(*) AS n FROM cards WHERE ${exportableCards}`,
+  exportCardsPage(eventId, after, limit = 500) {
+    const eligible =
+      "event_id=? AND delivery_state='delivered' AND removed_at IS NULL AND hidden=0";
+    const total = this.one(
+      `SELECT count(*) AS n FROM cards WHERE ${eligible}`,
       eventId,
     ).n;
-  }
-  exportCardsPage(eventId, after, limit = 500) {
-    const total = this.exportableCardCount(eventId);
     const condition = after
       ? " AND (created_at > ? OR (created_at = ? AND id > ?))"
       : "";
     const values = after ? [eventId, after[0], after[0], after[1]] : [eventId];
     const rows = this.all(
-      `SELECT * FROM cards WHERE ${exportableCards}${condition} ORDER BY created_at,id LIMIT ?`,
+      `SELECT * FROM cards WHERE ${eligible}${condition} ORDER BY created_at,id LIMIT ?`,
       ...values,
       limit + 1,
     );
@@ -693,7 +685,7 @@ export class ReviewRepository {
   insertCard(eventId, guestId, value, draftEdition) {
     const id = randomUUID();
     this.run(
-      "INSERT INTO cards (id,event_id,guest_id,request_key,name,note,style,gif,consent,created_at,art_id,design_json,delivery_state,premium_edition,relationship) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO cards (id,event_id,guest_id,request_key,name,note,style,gif,consent,created_at,art_id,design_json,delivery_state,premium_edition) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       id,
       eventId,
       guestId,
@@ -708,7 +700,6 @@ export class ReviewRepository {
       value.design ? JSON.stringify(storedCardDesign(value.design)) : null,
       draftEdition ? "draft" : "delivered",
       draftEdition || null,
-      value.relationship ?? null,
     );
     if (!draftEdition)
       this.run(
@@ -747,14 +738,6 @@ export class ReviewRepository {
       id,
     );
   }
-  updateKeepsakeCard(id, action) {
-    if (action === "open")
-      this.run("UPDATE cards SET opened_at=COALESCE(opened_at,?) WHERE id=?", this.now(), id);
-    else if (action === "favorite" || action === "unfavorite")
-      this.run("UPDATE cards SET favorite=? WHERE id=?", action === "favorite" ? 1 : 0, id);
-    else
-      this.run("UPDATE cards SET thanked=? WHERE id=?", action === "thank" ? 1 : 0, id);
-  }
   bookCards(eventId) {
     return this.all(
       "SELECT * FROM cards WHERE event_id=? AND delivery_state='delivered' AND consent=1 AND hidden=0 AND removed_at IS NULL ORDER BY created_at",
@@ -763,9 +746,9 @@ export class ReviewRepository {
   }
   saveProfile(hostId, value) {
     this.run(
-      "UPDATE hosts SET name=COALESCE(?,name),reduced_motion=COALESCE(?,reduced_motion) WHERE id=?",
-      value.name ?? null,
-      value.reducedMotion === undefined ? null : value.reducedMotion ? 1 : 0,
+      "UPDATE hosts SET name=?,reduced_motion=? WHERE id=?",
+      value.name,
+      value.reducedMotion ? 1 : 0,
       hostId,
     );
     return this.host(hostId);

@@ -173,7 +173,6 @@ test("standalone wallet migration preserves Stripe history, refund FKs, cipherte
  f.repo.transaction(()=>{
   f.repo.run("DELETE FROM review_schema_versions WHERE version=11");
   f.repo.db.exec(readFileSync(new URL("../migrations/011-direct-payment-methods.sql",import.meta.url),"utf8"));
-  f.repo.run("ALTER TABLE billing_direct_attempts ADD COLUMN host_customer_id TEXT");
  });
  assert.deepEqual(f.repo.all("SELECT rowid,* FROM billing_direct_attempts"),before.attempts);
  assert.deepEqual(f.repo.all("SELECT rowid,* FROM billing_direct_refunds"),before.refunds);

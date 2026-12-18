@@ -71,7 +71,6 @@
           "DCB_SMS_MODE": "outbox",
           "DCB_PREVIEW_BASE_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
           "AI_CARDS_ENABLED": "true",
-          "DCB_STUDIO_UPLOADS": "true",
           "BILLING_ENABLED": "true",
           "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true"
         },
@@ -95,7 +94,6 @@
         "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
         "BILLING_RETURN_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
         "AI_CARDS_ENABLED": "true",
-        "DCB_STUDIO_UPLOADS": "true",
         "BILLING_ENABLED": "true",
         "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "true",
         "DCB_SMS_MODE": "outbox"
@@ -138,9 +136,6 @@
         "AI_CARDS_ENABLED": "true",
         "BILLING_ENABLED": "true",
         "BILLING_ALLOW_EARLY_BOOK_PREVIEW": "false",
-        "DCB_CARD_PRICE_MINOR": "299",
-        "DCB_PAY_TO_KEEP": "true",
-        "DCB_INVITATION_EMAIL_MODE": "resend",
         "DCB_NONPROD_AUTH_URL": "https://khisehiglabbldatbmpl.supabase.co",
         "DCB_STORAGE_DRIVER": "postgres",
         "DCB_RECOVERY_PROFILE": "free_pilot",

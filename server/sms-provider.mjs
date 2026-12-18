@@ -66,7 +66,7 @@ export class SmsProvider {
         this.viralApproved)
     );
   }
-  async send(to, body, id, callbackPath = "/api/direct/sms/status/" + id) {
+  async send(to, body, id) {
     if (!this.configured)
       fail(
         503,
@@ -94,7 +94,7 @@ export class SmsProvider {
             To: to,
             MessagingServiceSid: this.messagingServiceSid,
             Body: body,
-            StatusCallback: this.origin + callbackPath,
+            StatusCallback: this.origin + "/api/direct/sms/status/" + id,
           }).toString(),
           signal: AbortSignal.timeout(10000),
         },

@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { overlappingCardText, sizeReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
-async function verify(page: import("@playwright/test").Page, phone: string, next = "Review my card & delivery") {
+async function verify(page: import("@playwright/test").Page, phone: string) {
   await page.getByLabel("Your mobile number", { exact: true }).fill(phone);
   await page
     .getByLabel(/Text me a verification code and transactional updates/)
@@ -21,12 +20,12 @@ async function verify(page: import("@playwright/test").Page, phone: string, next
     .click();
   await expect(
     page.getByRole("button", {
-      name: next,
+      name: "Review my card & delivery",
       exact: true,
     }),
   ).toBeEnabled();
 }
-async function address(page: import("@playwright/test").Page, name = "Sam", paidCollection = false, phone = "+12025550122") {
+async function address(page: import("@playwright/test").Page, name = "Sam") {
   await page.getByLabel("Your full name", { exact: true }).fill("Alex Rivera");
   await page
     .getByLabel("Your email for customer support", { exact: true })
@@ -34,13 +33,9 @@ async function address(page: import("@playwright/test").Page, name = "Sam", paid
   await page.getByLabel("Recipient’s name", { exact: true }).fill(name);
   await page
     .getByLabel("Recipient’s US mobile number", { exact: true })
-    .fill(phone);
-  if (paidCollection) {
-    await page.getByLabel(/I checked their number and have permission/).check();
-  } else {
-    await page.getByLabel(/This is a one-time personal card/).check();
-    await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
-  }
+    .fill("+12025550122");
+  await page.getByLabel(/This is a one-time personal card/).check();
+  await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
 }
 test("account-free phone flow texts a private card, keeps gifts unconfirmed and offers signup only after sending", async ({
   page,
@@ -49,22 +44,22 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/send");
+  await page
+    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .waitFor();
   await expect(
     page.getByRole("link", { name: "Create an account", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.getByRole("button", { name: "Inside right", exact: true }).click();
   const message = page.locator('.editor-stage [data-layer-id="message"]');
-  await message.click();
+  await message.dblclick();
   const edit = page.locator(".editor-stage .design-inline-input");
   await edit.fill(
     "You bring so much happiness to our days. Happy birthday, Sam!",
   );
   await edit.press("Control+Enter");
   await expect(edit).toHaveCount(0);
-  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: "Continue", exact: true })
+    .getByRole("button", { name: "Continue to delivery details", exact: true })
     .click();
   await verify(page, "+12025550121");
   await address(page);
@@ -107,17 +102,12 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
       exact: true,
     }),
   ).toBeVisible();
-  await expect(recipient.locator(".site-header, .site-footer")).toHaveCount(0);
-  await recipient.getByRole("button", { name: /Open your card/ }).click();
-  const email = page.getByRole("link", { name: "Share from my email app" });
-  await expect(email).toHaveAttribute("href", /^mailto:/);
-  expect(decodeURIComponent((await email.getAttribute("href"))!)).toContain(href);
-  expect(decodeURIComponent((await email.getAttribute("href"))!)).not.toContain("/sent/");
-  const viewer = recipient.getByRole("dialog", { name: "Open your card" });
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
-  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
-  await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toContainText("Happy birthday, Sam!");
-  await viewer.getByRole("button", { name: "Close", exact: true }).click();
+  await recipient
+    .getByRole("button", { name: "Open my card", exact: true })
+    .click();
+  await expect(
+    recipient.getByRole("group", { name: "Your personal greeting card" }),
+  ).toContainText("Happy birthday, Sam!");
   await expect(
     recipient.getByText(/has not confirmed a transfer/),
   ).toBeVisible();
@@ -136,37 +126,20 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
 test("a premium standalone draft shows its price before delivery and cannot be sent without confirmed checkout", async ({
   page,
 }) => {
-  await page.route("**/api/direct/session", async route => {
-    const response = await route.fetch();
-    const data = await response.json();
-    data.configuration.paidCollection = true;
-    await route.fulfill({ response, json: data });
-  });
   await page.goto("/send");
-  await page.getByRole("button", { name: "Little Meadow", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Front", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const toolbar = await page.getByRole("navigation", { name: "Design tools" }).boundingBox();
-  const canvas = await page.locator(".design-editor .design-canvas").boundingBox();
-  expect(toolbar!.x + toolbar!.width).toBeLessThanOrEqual(canvas!.x);
-  await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.locator('[data-layer-id="message"]').click();
-  await page.locator(".design-inline-input").fill("A paid private card.");
-  await page.locator(".design-inline-input").press("Control+Enter");
-  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: "Continue", exact: true })
+    .getByRole("button", { name: "Signature collection · $4.99", exact: true })
     .click();
-  await expect(page.getByLabel("Your mobile number", { exact: true })).toHaveCount(0);
-  await address(page, "Jordan", true, "2125550124");
-  await page.getByRole("button", { name: "Review my card", exact: true }).click();
-  await expect(page.locator(".direct-review-summary")).toContainText(
-    "For Jordan at (212) 555-0124.",
-  );
-  await expect(page.getByRole("heading", { name: "Review your card" })).toBeVisible();
-  await verify(page, "+12025550131", "Continue to checkout");
-  await page.getByRole("button", { name: "Continue to checkout" }).click();
+  await page
+    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .click();
+  await verify(page, "+12025550131");
+  await address(page, "Jordan");
+  await page
+    .getByRole("button", { name: "Review my card & delivery", exact: true })
+    .click();
   await expect(
-    page.getByText("Card · $4.99", { exact: true }),
+    page.getByText("Signature card · $4.99", { exact: true }),
   ).toBeVisible();
   await page.getByLabel(/I have reviewed this card and the recipient/).check();
   await expect(
@@ -214,79 +187,4 @@ test("standalone PayPal return lists all methods, requires explicit capture, and
   await page.getByRole("checkbox",{name:/I have reviewed this card/}).check();
   await expect(page.getByRole("button",{name:"Text my card",exact:true})).toBeEnabled();
   await expect(page.getByText("Order status",{exact:true})).toBeVisible();
-});
-
-test("Details and Review show only the cover and keep the complete preview available", async ({ page }) => {
-  await page.route("**/api/direct/session", async route => {
-    const response = await route.fetch();
-    const data = await response.json();
-    data.configuration.paidCollection = true;
-    await route.fulfill({ response, json: data });
-  });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/send?template=studio-black-tie-v1");
-  const editor = page.getByRole("region", { name: "Personalize your design" });
-  for (const [width, height] of [[320, 568], [382, 580], [385, 571]]) {
-    await page.setViewportSize({ width, height });
-    const canvas = editor.locator(".editor-stage .design-canvas");
-    await expect(canvas).toBeInViewport({ ratio: 0.98 });
-    expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(200);
-    await expect(editor.getByRole("navigation", { name: "Card panels" })).toBeInViewport({ ratio: 0.98 });
-    await expect(editor.getByRole("navigation", { name: "Design tools" })).toBeInViewport({ ratio: 0.98 });
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await editor.getByRole("button", { name: "Envelope", exact: true }).click();
-  await editor.getByRole("button", { name: "To", exact: true }).click();
-  await editor.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
-  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
-  await editor.locator('[data-layer-id="message"]').click();
-  await editor.locator(".design-inline-input").fill("This belongs inside.");
-  await editor.locator(".design-inline-input").press("Control+Enter");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Sam");
-  await address(page, "Jordan", true);
-  const details = page.locator(".direct-details-preview .design-canvas");
-  await expect(details).toHaveAttribute("data-card-face", "front");
-  await expect(details).toContainText("With love, always.");
-  await expect(details).not.toContainText("This belongs inside.");
-  expect(await overlappingCardText(page, ".direct-details-preview")).toEqual([]);
-  const detailBox = (await details.boundingBox())!;
-  const totalBox = (await page.locator(".direct-details-preview > p").boundingBox())!;
-  expect(Math.abs(detailBox.x - totalBox.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(detailBox.width - totalBox.width)).toBeLessThanOrEqual(2);
-  await page.getByRole("button", { name: "Review my card", exact: true }).click();
-  const cover = page.locator(".direct-review-card .design-canvas");
-  await expect(cover).toHaveAttribute("data-card-face", "front");
-  await expect(cover).toContainText("With love, always.");
-  await expect(cover).not.toContainText("This belongs inside.");
-  for (const [width, height] of [
-    [320, 568], [360, 780], [382, 580], [385, 571], [390, 844], [430, 932],
-    [594, 368], [669, 867], [768, 1024], [844, 390], [951, 585], [1024, 768],
-    [1280, 800], [1440, 900], [1920, 1080], [2560, 1440],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const box = (await cover.boundingBox())!;
-    expect(box.width, `${width}×${height} Review width`).toBeGreaterThanOrEqual(139);
-    expect(box.width).toBeLessThanOrEqual(width < 768 ? 261 : 301);
-    expect(box.height).toBeLessThanOrEqual(height * 0.7 + 1);
-    const summary = (await page.locator(".direct-review-summary").boundingBox())!;
-    const verification = (await page.locator(".direct-review-verify").boundingBox())!;
-    if (width >= 768 || width > height && height <= 500) {
-      expect(box.x).toBeGreaterThanOrEqual(summary.x + summary.width);
-    } else {
-      expect(box.y).toBeGreaterThanOrEqual(summary.y + summary.height);
-      expect(verification.y).toBeGreaterThanOrEqual(box.y + box.height);
-    }
-    expect(await sizeReport(page), `${width}×${height}`).toEqual([]);
-    expect(await overlappingCardText(page, ".direct-review-card")).toEqual([]);
-  }
-  await page.getByRole("button", { name: "Preview card", exact: true }).click();
-  const preview = page.getByRole("dialog", { name: "Preview card" });
-  await expect(preview).toContainText("Jordan");
-  await expect(preview).toContainText("Alex Rivera");
-  await preview.getByRole("button", { name: /Tap to open/ }).click();
-  await preview.getByRole("button", { name: "Next" }).click();
-  await expect(preview.getByRole("article", { name: "Inside right" })).toContainText("This belongs inside.");
-  await expect(preview.getByRole("article", { name: "Inside left" })).not.toContainText("This belongs inside.");
 });

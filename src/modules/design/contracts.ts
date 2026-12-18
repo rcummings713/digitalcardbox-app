@@ -1,13 +1,5 @@
-import { findCardConcept } from "../media/card-concepts.ts";
-import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
-import { letteringCover, letteringPresets, printedSentimentSize } from "./lettering.ts";
-import { studioCardCopy } from "../media/studio-card-copy.ts";
-import { fontChoices } from "./fonts.ts";
-export { fontChoices } from "./fonts.ts";
-import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
-import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
-import { studioCardHeadingPositions, studioTextBlocks } from "./studio-presets.ts";
+import { studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
 import type { PremiumEdition } from "../cards/premium.ts";
 import { templates, findGif } from "../media/catalog.ts";
@@ -39,18 +31,6 @@ export const palettes = {
     ink: "#fff5de",
     accent: "#d9bc79",
   },
-  pine: {
-    name: "Evergreen",
-    paper: "#223e34",
-    ink: "#f2f9ed",
-    accent: "#bbce9b",
-  },
-  plum: {
-    name: "Deep plum",
-    paper: "#492a45",
-    ink: "#fff1f8",
-    accent: "#e0b5ce",
-  },
   lilac: {
     name: "Soft lilac",
     paper: "#f0e7f3",
@@ -64,6 +44,11 @@ export const palettes = {
     accent: "#738c9d",
   },
 } as const;
+export const fontChoices = {
+  serif: "Editorial serif",
+  sans: "Modern sans",
+  script: "Handwritten",
+} as const;
 export const motionChoices = {
   none: "Still",
   fade: "Soft fade",
@@ -74,50 +59,13 @@ export const motionChoices = {
 } as const;
 export type DesignMotion = keyof typeof motionChoices;
 export const motionSpeeds = {
-  quick: { label: "Quick", duration: 800, stagger: 90 },
-  standard: { label: "Standard", duration: 1200, stagger: 140 },
-  slow: { label: "Slow", duration: 2000, stagger: 230 },
+  standard: { label: "Standard", duration: 1800, stagger: 260 },
+  slow: { label: "Slow", duration: 3200, stagger: 450 },
   relaxed: { label: "Very slow", duration: 5200, stagger: 700 },
 } as const;
 export type MotionSpeed = keyof typeof motionSpeeds;
 export type DesignVariant = "save-the-date";
-export const designPhotos = {
-  flowers: { label: "Pink flowers", url: "/images/flowers.jpg" },
-  celebration: { label: "Candlelit celebration", url: "/images/celebration.jpg" },
-  tea: { label: "A quiet moment", url: "/images/tea.jpg" },
-  weddingTable: { label: "Wedding table", url: "/images/occasion-wedding.webp" },
-  graduationCap: { label: "Graduation setting", url: "/images/occasion-graduation.webp" },
-  birthdayCake: { label: "Birthday scene", url: "/images/occasion-birthday.webp" },
-  bridalFlowers: { label: "Bridal shower flowers", url: "/images/occasion-bridal-shower.webp" },
-  babyDetails: { label: "Baby shower details", url: "/images/occasion-baby-shower.webp" },
-} as const;
-export const maxDesignImages = 4;
-export const maxStudioImageBytes = 1_500_000;
-export const maxStudioImageSide = 2400;
-export const photoFrames = ["rectangle", "arch", "circle", "oval", "rounded", "polaroid", "torn edge", "scalloped"] as const;
-export type LayerPlacement = {
-  panel?: PanelName;
-  order?: number;
-  hidden?: boolean;
-  locked?: boolean;
-  motion?: DesignMotion;
-};
-export type DesignImage = LayerPlacement & {
-  id: string;
-  source: "upload" | keyof typeof designPhotos;
-  alt: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  fit: "cover" | "contain";
-  frame?: (typeof photoFrames)[number];
-  rotation?: number;
-  focusX?: number;
-  focusY?: number;
-};
-
-export interface DesignBlock extends LayerPlacement {
+export interface DesignBlock {
   id: string;
   label: string;
   text: string;
@@ -131,21 +79,16 @@ export interface DesignBlock extends LayerPlacement {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
-  color?: string;
   motion?: DesignMotion;
 }
 export interface DesignDocument {
-  version: 1 | 2;
-  pages?: CardPanels;
-  envelope?: Envelope;
+  version: 1;
   kind: DesignKind;
   occasion: string;
   template: TemplateId;
   palette: keyof typeof palettes;
   font: keyof typeof fontChoices;
   blocks: DesignBlock[];
-  background?: string;
-  images?: DesignImage[];
   gif?: string;
   artId?: string;
   variant?: DesignVariant;
@@ -158,32 +101,25 @@ const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const only = (v: Record<string, unknown>, keys: string[]) =>
   Object.keys(v).every((key) => keys.includes(key));
-const hexColor = (value: unknown): value is string =>
-  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
-
 export function validateDesign(
   value: unknown,
   kind?: DesignKind,
 ): DesignDocument {
   const invalid = () => {
     throw new Error(
-      "Choose a valid design with bounded text layers and bounded layout settings.",
+      "Choose a valid design with up to six text layers and bounded layout settings.",
     );
   };
   if (
     !plain(value) ||
     !only(value, [
       "version",
-      "pages",
-      "envelope",
       "kind",
       "occasion",
       "template",
       "palette",
       "font",
       "blocks",
-      "background",
-      "images",
       "gif",
       "artId",
       "variant",
@@ -195,18 +131,16 @@ export function validateDesign(
   )
     return invalid();
   if (
-    (value.version !== 1 && value.version !== 2) ||
-    (value.version === 2 && value.kind !== "card") ||
-    (value.version === 1 && (value.pages !== undefined || value.envelope !== undefined)) ||
+    value.version !== 1 ||
     !["card", "invitation"].includes(String(value.kind)) ||
     (kind && value.kind !== kind) ||
-    (!eventTypes.includes(String(value.occasion)) && !(value.kind === "card" && cardOccasions.has(String(value.occasion)))) ||
+    !eventTypes.includes(String(value.occasion)) ||
     !templates.some((t) => t.id === value.template) ||
     !Object.hasOwn(palettes, String(value.palette)) ||
     !Object.hasOwn(fontChoices, String(value.font)) ||
     !Array.isArray(value.blocks) ||
     value.blocks.length < 1 ||
-    value.blocks.length > (value.version === 2 ? 20 : 6)
+    value.blocks.length > 6
   )
     return invalid();
   const ids = new Set();
@@ -228,8 +162,7 @@ export function validateDesign(
         "bold",
         "italic",
         "underline",
-        "color",
-        "motion", "panel", "order", "hidden", "locked",
+        "motion",
       ]) ||
       typeof block.id !== "string" ||
       !/^[a-z0-9-]{1,40}$/.test(block.id) ||
@@ -242,7 +175,6 @@ export function validateDesign(
     )
       return invalid();
     if (
-      (block.color !== undefined && !hexColor(block.color)) ||
       (block.font !== undefined &&
         (typeof block.font !== "string" ||
           !Object.hasOwn(fontChoices, block.font))) ||
@@ -270,7 +202,7 @@ export function validateDesign(
       b.x + b.width > 97.1 ||
       b.y + b.height > 97.1 ||
       b.size < 12 ||
-      b.size > (value.version === 2 && b.panel === "front" && b.id.startsWith("lettering-") ? 120 : 40)
+      b.size > 40
     )
       return invalid();
     return {
@@ -287,9 +219,7 @@ export function validateDesign(
       ...(b.bold ? { bold: true } : {}),
       ...(b.italic ? { italic: true } : {}),
       ...(b.underline ? { underline: true } : {}),
-      ...(b.color ? { color: b.color } : {}),
       ...(b.motion ? { motion: b.motion } : {}),
-      ...validateLayerPlacement(block, value.version === 2),
     };
   });
   if (
@@ -313,47 +243,14 @@ export function validateDesign(
       (typeof value.artId !== "string" || !/^[a-f0-9-]{36}$/.test(value.artId)))
   )
     return invalid();
-  if (value.background !== undefined && !hexColor(value.background)) return invalid();
-  if (value.images !== undefined && (!Array.isArray(value.images) || value.images.length > maxDesignImages))
-    return invalid();
-  let hasUpload = false;
-  const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "panel", "order", "hidden", "locked", "motion"]) ||
-      typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
-      typeof image.alt !== "string" || image.alt.length > 160 ||
-      (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
-      (image.fit !== "cover" && image.fit !== "contain"))
-      return invalid();
-    const { id, source, alt, x, y, width, height, fit, frame, focusX, focusY, rotation } = image;
-    if (rotation !== undefined && (typeof rotation !== "number" || !Number.isFinite(rotation) || rotation < -180 || rotation > 180)) return invalid();
-    if ((frame !== undefined && !photoFrames.includes(frame as DesignImage["frame"] & string)) ||
-        [focusX, focusY].some(focus => focus !== undefined && (typeof focus !== "number" || !Number.isFinite(focus) || focus < 0 || focus > 100))) return invalid();
-    if (typeof x !== "number" || typeof y !== "number" || typeof width !== "number" || typeof height !== "number" ||
-      ![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 ||
-      width < 10 || height < 10 || x + width > 100 || y + height > 100)
-      return invalid();
-    if (source === "upload") {
-      if (hasUpload || !value.artId) return invalid();
-      hasUpload = true;
-    }
-    ids.add(id);
-    return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit,
-      ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
-      ...(typeof rotation === "number" ? { rotation } : {}),
-      ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}),
-      ...validateLayerPlacement(image, value.version === 2) };
-  });
-  const design: DesignDocument = {
-    version: value.version,
-    ...(value.version === 2 ? validatePanels(value.pages, value.envelope) : {}),
+  return {
+    version: 1,
     kind: value.kind as DesignKind,
     occasion: String(value.occasion),
     template: value.template as TemplateId,
     palette: value.palette as DesignDocument["palette"],
     font: value.font as DesignDocument["font"],
     blocks,
-    ...(value.background ? { background: value.background as string } : {}),
-    ...(images?.length ? { images } : {}),
     ...(value.gif ? { gif: String(value.gif) } : {}),
     ...(value.artId ? { artId: String(value.artId) } : {}),
     ...(value.variant ? { variant: "save-the-date" as const } : {}),
@@ -368,7 +265,6 @@ export function validateDesign(
       ? { artworkMotion: value.artworkMotion as DesignMotion }
       : {}),
   };
-  return design.version === 2 ? foldCard(design) : design;
 }
 export function templatePalette(id: TemplateId): DesignDocument["palette"] {
   const item = templates.find((template) => template.id === id)!;
@@ -385,9 +281,9 @@ function createBaseDesign(
   occasion = "Wedding",
   template: TemplateId = "botanical",
 ): DesignDocument {
-  const safe = eventTypes.includes(occasion) || (kind === "card" && cardOccasions.has(occasion)) ? occasion : kind === "card" ? "Thinking of you" : "Wedding";
+  const safe = eventTypes.includes(occasion) ? occasion : "Wedding";
   const studio = studioCollection.find((item) => item.id === template);
-  if (studio && kind === "invitation")
+  if (studio)
     return {
       version: 1,
       kind,
@@ -535,39 +431,18 @@ export const invitationTemplates = [
 export const draftKey = (kind: DesignKind, variant?: DesignVariant) =>
   "dcb-design-studio-" + (variant || kind) + "-v1";
 
-export const templateSampleOccasions: Record<string, string> = {
-  Baby: "Baby shower",
-  Remembrance: "Wake / Celebration of Life",
-  Everyday: "Everyday",
-  Thanks: "Thanks",
-  Celebration: "Celebration",
-};
 export function createDesign(
   kind: DesignKind,
   occasion = "Wedding",
   template: TemplateId = "botanical",
   variant?: DesignVariant,
 ): DesignDocument {
-  return buildDesign(kind, occasion, template, variant);
-}
-
-// A submission that predates the layout payload has only its occasion and style.
-export function reconstructStoredCard(occasion: string, template: TemplateId) {
-  return buildDesign("card", occasion, template, undefined, true);
-}
-
-function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, variant?: DesignVariant, legacyCard = false): DesignDocument {
-  const sampleOccasion = templateSampleOccasions[occasion] || occasion;
-  const item = templates.find((item) => item.id === template)!;
-  const concept = kind === "card" ? findCardConcept(template) : undefined;
-  const validOccasion = kind === "card" && !legacyCard
-    ? template === "blank" ? cardCategory(occasion) : concept?.occasion ?? cardCategory(item.category)
-    : eventTypes.includes(sampleOccasion) ? sampleOccasion : sampleOccasion === occasion ? "Wedding" : "Other dated event";
-  let value = createBaseDesign(kind, validOccasion, template);
+  let value = createBaseDesign(kind, occasion, template);
   value = applyTemplate(value, template);
+  const item = templates.find((item) => item.id === template)!;
   const recipe =
-    kind === "card" ? undefined : "collection" in item
-      ? studioTextBlocks(kind, sampleOccasion, item.composition, item.key)
+    "collection" in item
+      ? createBaseDesign(kind, occasion, template).blocks
       : "textLayouts" in item
         ? item.textLayouts?.[kind]
         : undefined;
@@ -593,34 +468,6 @@ function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, v
             : b,
       ),
     };
-  if (kind === "card" && template !== "blank") {
-    const legacy = studioCardCopy[template];
-    const illustrated = "greeting" in item;
-    if (concept || legacy || illustrated) {
-      const front = concept?.front ?? legacy?.[0] ?? (illustrated ? item.greeting : "");
-      const payoff = concept?.inside_right ?? legacy?.[1] ?? (illustrated ? item.punchline : "");
-      const signoff = concept?.signoff ?? "";
-      const coverSize = front.length > 64 ? 28 : front.length > 42 ? 34 : 40;
-      const lettering = !legacyCard && concept ? letteringPresets[concept.id] : undefined;
-      value = { ...value, ...(lettering?.palette ? { palette: lettering.palette } : {}), blocks: [
-        ...(lettering ? letteringCover(front, lettering) : [{
-          id: "heading", label: "Cover greeting", text: front, panel: "front" as const, x: 9, y: illustrated ? 18 : 12,
-          width: 82, height: 30, size: coverSize, align: "center" as const, font: "serif" as const, bold: !!concept,
-          ...(!legacyCard ? studioCardHeadingPositions[template] : undefined),
-        }]),
-        { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
-          width: 80, height: 24, size: printedSentimentSize(payoff), align: "center", font: "serif" },
-        { id: "message", label: "Your message", text: "", panel: "insideRight", x: 10, y: 51,
-          width: 80, height: 27, size: 19, align: "center" },
-        { id: "signature", label: "Signature", text: signoff, panel: "insideRight", x: 12, y: 81,
-          width: 76, height: 14, size: 18, align: "center", font: "script" },
-      ] };
-    }
-  }
-  if (template === "blank") value = { ...value, ...(kind === "card" ? { background: "#ffffff" } : {}), blocks: value.blocks.filter(b => b.id === "message").map(b => ({ ...b, text: "", x: 15, y: 35, width: 70, height: 30 })) };
-  if (kind === "card") return legacyCard
-    ? (concept || studioCardCopy[template] || "greeting" in item ? foldCard(value) : value)
-    : foldCard(value, true);
   return recipe && variant ? fitAnnouncement(value) : value;
 }
 function fitAnnouncement(value: DesignDocument): DesignDocument {
@@ -720,7 +567,7 @@ export function applyTemplate(
     ...value,
     template,
     palette: templatePalette(template),
-    artId: value.images?.some(image => image.source === "upload") ? value.artId : undefined,
+    artId: undefined,
     blocks: value.blocks
       .filter((block) => {
         const original = previousRecipe?.find((seed) => seed.id === block.id);
@@ -870,19 +717,25 @@ export function withDesignGif(
 export function storedCardDesign(
   value?: DesignDocument | null,
 ): DesignDocument | null {
-  return value ? cardDesignWithNote(value, "") : null;
+  return value
+    ? {
+        ...value,
+        blocks: value.blocks.map((block) =>
+          block.id === "message" ? { ...block, text: "" } : block,
+        ),
+      }
+    : null;
 }
 export function cardDesignWithNote(
   value: DesignDocument,
   note: string,
 ): DesignDocument {
-  const design = {
+  return {
     ...value,
     blocks: value.blocks.map((block) =>
       block.id === "message" ? { ...block, text: note } : block,
     ),
   };
-  return design.version === 2 ? foldCard(design) : design;
 }
 
 export function designContinuation(search: string): string {

@@ -1,72 +1,122 @@
-import { FoldedCard3D } from "./FoldedCard3D";
-import { groupChapters } from "./KeepsakeViews";
 import { PurchasePanel } from "./Billing";
 import { cardArchive } from "../modules/media/archive";
 import { GifCredit } from "./GifCredit";
 import { findGif, gifCreditText } from "../modules/media/catalog";
 import { useState } from "react";
-import { bookEntries, eventWindow, formatDate } from "./model";
+import { bookEntries, formatDate } from "./model";
 import type { Occasion } from "./model";
 import { Botanical, Card, Empty, Heading, download } from "./shared";
 import { useStore } from "./state";
 
 export function EventBook({ event }: { event: Occasion }) {
-  const { data, notify, configuration } = useStore();
+  const { data, actions, notify, busy } = useStore();
   const layout = event.bookLayout || "editorial";
   const [spread, setSpread] = useState(0);
+  const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const chapters = groupChapters(bookEntries(data, event.id), event);
-  const entries = chapters.flatMap(chapter => chapter.entries);
-  const favoriteEntries = entries.filter(entry => entry.favorite).slice(0, 12);
+  const entries = bookEntries(data, event.id);
   const pages = Math.ceil(entries.length / 2) + 1;
   const safeSpread = Math.min(spread, pages - 1);
-  const payToKeep = configuration.billing.payToKeep;
-  const count = payToKeep
-    ? data.entries.filter(entry => entry.eventId === event.id && !entry.hidden).length
-    : entries.length;
-  const price = count < 100 ? 15 : count < 300 ? 30 : 79;
-  const closed = event.status !== "draft" &&
-    ["closed", "gift-only"].includes(eventWindow({ ...event, status: "published" }));
+  const visible = entries.slice((safeSpread - 1) * 2, (safeSpread - 1) * 2 + 2);
+  const price = entries.length < 100 ? 15 : entries.length < 300 ? 30 : 79;
   if (!data.flags.books)
     return (
-      <Empty title="Keepsakes are taking a little pause">
-        <p>Your cards remain in your Card Vault.</p>
+      <Empty title="Event books are taking a little pause">
+        <p>Your cards remain in your CardVault.</p>
       </Empty>
     );
   return (
     <>
       <Heading
-        title="Keepsake"
+        eyebrow="Your event book"
+        title="Some feelings deserve a whole book."
       >
-        <p className="audit-desktop">Your guests’ cards, gathered into one story to keep.</p>
+        <p>Only cards whose senders agreed to book inclusion appear here.</p>
       </Heading>
+      <div className="book-toolbar">
+        <fieldset className="book-style-choices">
+          <legend>Choose your book style</legend>
+          <div className="book-style-options">
+            {(
+              [
+                {
+                  value: "editorial",
+                  name: "The Editorial",
+                  description:
+                    "An elegant album with airy typography and curated photo spreads.",
+                },
+                {
+                  value: "collage",
+                  name: "The Collage",
+                  description:
+                    "A rich scrapbook with layered cards, notes and photographs.",
+                },
+              ] as const
+            ).map((style) => (
+              <button
+                key={style.value}
+                className="book-style-option"
+                aria-label={style.name}
+                aria-describedby={`book-style-${style.value}`}
+                aria-pressed={layout === style.value}
+                disabled={busy}
+                onClick={() =>
+                  actions.updateEvent(event.id, { bookLayout: style.value })
+                }
+              >
+                <strong>{style.name}</strong>
+                <span id={`book-style-${style.value}`}>
+                  {style.description}
+                </span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <button
+          className="secondary"
+          onClick={() => setReading(!reading)}
+          aria-expanded={reading}
+        >
+          {reading ? "Return to book" : "Read as text"}
+        </button>
+      </div>
       {!entries.length ? (
         <Empty title="Your story is still gathering">
           <p>
-            Cards appear here as guests send them.
+            Consented cards will find their place here as guests contribute.
           </p>
         </Empty>
+      ) : reading ? (
+        <div className="panel book-transcript">
+          <h2>{event.title}</h2>
+          {entries.map((entry) => (
+            <article key={entry.id}>
+              <h3>From {entry.name}</h3>
+              <p>{entry.note}</p>
+              {entry.photo && (
+                <img src={entry.photo} alt={"Memory shared by " + entry.name} />
+              )}
+            </article>
+          ))}
+        </div>
       ) : (
         <section
           className={`book-stage book-${layout}`}
-          aria-label="Keepsake"
+          aria-label="Event book"
         >
-          <div className="keepsake-book-stage" aria-live="polite">
-            <FoldedCard3D page={safeSpread * 2 + 1} wide book faces={[
-              { label: "", content: null },
-              { label: "Book cover", content:
-                <div className="book-cover" key="cover">
+          <div className="book-spread" aria-live="polite">
+            {safeSpread === 0 ? (
+              <>
+                <div className="book-cover">
                   <Botanical />
-                  <p className="eyebrow audit-desktop">A collection of love</p>
+                  <p className="eyebrow">A collection of love</p>
                   <h2>{event.title}</h2>
                   <div className="cover-rule" />
                   <p>{formatDate(event.date)}</p>
-                  <span className="script-accent audit-desktop">the words we’ll keep</span>
+                  <span className="script-accent">the words we’ll keep</span>
                 </div>
-              },
-              { label: "Dedication", content:
-                <div className="book-opening audit-desktop">
+                <div className="book-opening">
                   <p className="eyebrow">Our people. Our beginning.</p>
                   <h3>
                     Some days become
@@ -86,8 +136,9 @@ export function EventBook({ event }: { event: Occasion }) {
                   </p>
                   <span className="book-folio">i</span>
                 </div>
-              },
-              ...entries.map((entry, i) => ({ label: `Book page ${i + 1}`, content:
+              </>
+            ) : (
+              visible.map((entry, i) => (
                 <div
                   className={
                     "book-page " + (!entry.photo ? "book-page-words" : "")
@@ -95,7 +146,7 @@ export function EventBook({ event }: { event: Occasion }) {
                   key={entry.id}
                 >
                   <p className="eyebrow">
-                    {chapters.find(chapter => chapter.entries.includes(entry))?.title}
+                    {i % 2 ? "Love, in their words" : "A memory worth keeping"}
                   </p>
                   {layout === "collage" ? (
                     <Card entry={entry} small />
@@ -127,13 +178,11 @@ export function EventBook({ event }: { event: Occasion }) {
                     </>
                   )}
                   <span className="book-folio">
-                    {i + 1}
+                    {(safeSpread - 1) * 2 + i + 1}
                   </span>
                 </div>
-              })),
-              ...(entries.length % 2 ? [{ label: "", content: null }] : []),
-              { label: "Back cover", content: null },
-            ]} />
+              ))
+            )}
           </div>
           <div className="book-pagination">
             <button
@@ -141,7 +190,7 @@ export function EventBook({ event }: { event: Occasion }) {
               disabled={safeSpread === 0}
               onClick={() => setSpread(safeSpread - 1)}
             >
-              Previous
+              ← Previous
             </button>
             <span>
               Spread {safeSpread + 1} of {pages}
@@ -151,35 +200,23 @@ export function EventBook({ event }: { event: Occasion }) {
               disabled={safeSpread === pages - 1}
               onClick={() => setSpread(safeSpread + 1)}
             >
-              Next
+              Next →
             </button>
           </div>
         </section>
       )}
-      {entries.length > 0 && <details className="keepsake-index">
-        <summary>Index of names</summary>
-        {chapters.map(chapter => <button key={chapter.title} type="button" className="text-link"
-          onClick={() => { setSpread(1 + Math.floor(entries.indexOf(chapter.entries[0]!) / 2)); }}>{chapter.title}</button>)}
-        <ol>{[...entries].sort((a, b) => a.name.localeCompare(b.name)).map(entry => {
-          const spreadNumber = 1 + Math.floor(entries.indexOf(entry) / 2);
-          return <li key={entry.id}><button type="button" className="text-link" onClick={() => {
-            setSpread(spreadNumber);
-          }}>{entry.name} · Spread {spreadNumber + 1}</button></li>;
-        })}</ol>
-      </details>}
-      {favoriteEntries.length > 0 && <details className="keepsake-index"><summary>Favorite words</summary>
-        {favoriteEntries.map(entry => <blockquote key={entry.id}>{entry.note}<footer>{entry.name}</footer></blockquote>)}
-      </details>}
       <div className="book-summary">
         <section>
-          <h2>Keep your cards</h2>
+          <h2>A keepsake, on your terms.</h2>
           <p>
-            {payToKeep
-              ? `${count} cards · ${closed ? "Keepsake price" : "Estimated keepsake price"} $${price}. Download your cards and book after cards close.`
-              : `${entries.length} cards · estimated $${price}.`}
+            {entries.length} included{" "}
+            {entries.length === 1 ? "entry" : "entries"} · projected polished
+            book ${price}. Final price follows the included entry count when
+            contributions close. Your basic CardVault export remains available
+            without purchasing.
           </p>
           {saveError && <p role="alert">{saveError}</p>}
-          {!payToKeep && <div className="buttons">
+          <div className="buttons">
             <button
               className="secondary"
               disabled={saving}
@@ -228,14 +265,14 @@ export function EventBook({ event }: { event: Occasion }) {
             <button className="secondary" onClick={() => window.print()}>
               Print this view
             </button>
-          </div>}
+          </div>
         </section>
-        {(!payToKeep || closed) && <PurchasePanel
+        <PurchasePanel
           product="event-book"
           targetId={event.id}
           prefix="/api/billing"
           back={"/workspace/events/" + event.id + "/book"}
-        />}
+        />
       </div>
     </>
   );

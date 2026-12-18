@@ -1,5 +1,5 @@
 import { fail, keys } from "./domain/events.mjs";
-export async function providerForm(request) {
+async function providerForm(request) {
   if (
     !/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(
       request.headers["content-type"] || "",
@@ -247,7 +247,7 @@ export async function directHttp({
       const input = await readBody(request);
       keys(input, ["provider"]);
       return output(
-        await direct.billing.checkout(app, hostSession, {...actor, ...(hostSession ? {hostId: hostSession.host.id} : {})}, o.id, input.provider),
+        await direct.billing.checkout(app, hostSession, actor, o.id, input.provider),
       );
     }
     if (method === "POST" && order[2] === "capture") {

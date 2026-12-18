@@ -1,7 +1,5 @@
 # ADR 0017 Standalone cards, guest purchases and one-time text delivery
 
-12 December redesign preview. Keep the existing sender verification, delivery and receipt boundaries. Opening a sent recipient URL now presents the animated design immediately. The sender may share that recipient URL in their email app after sending. The single-card composer can open and save the same validated private design files as the studio. See [the release plan](../../planning/WEBSITE_REDESIGN.md).
-
 8 December: [ADR 0021](0021-payment-environments-and-standalone.md) extends the historical Stripe-only/three-gift standalone scope below to the requested Stripe/PayPal purchase methods and all four external gifts. Provider activation, explicit Send and launch gates remain.
 
 Accepted for local/DEV implementation · 3 December 2026 · DCB-E21 #108–114.

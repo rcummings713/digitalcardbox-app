@@ -177,7 +177,6 @@ export function KeepsakeCard({
   occasion = "baby",
   animate,
   small = false,
-  onDemandAnimation = false,
 }: {
   name?: string;
   note?: string;
@@ -186,7 +185,6 @@ export function KeepsakeCard({
   active?: boolean;
   occasion?: OccasionCard;
   animate?: boolean;
-  onDemandAnimation?: boolean;
   small?: boolean;
 }) {
   const reduced = useReducedMotion();
@@ -211,14 +209,14 @@ export function KeepsakeCard({
       touched.current = false;
       return;
     }
-    if (!open || !item || reduced || onDemandAnimation) {
+    if (!open || !item || reduced) {
       setPlaying(false);
       return;
     }
     setPlaying(true);
     const stop = setTimeout(() => setPlaying(false), 4400);
     return () => clearTimeout(stop);
-  }, [active, open, item?.id, reduced, interactive, onDemandAnimation]);
+  }, [active, open, item?.id, reduced, interactive]);
   const motion =
     active &&
     !reduced &&
@@ -258,9 +256,7 @@ export function KeepsakeCard({
             }
           >
             <div className="little-star-inner">
-              {item && (onDemandAnimation && motion ? (
-                <video className="little-star-gif" src={`/gifs/${item.id}.mp4`} autoPlay muted playsInline loop aria-label={item.name} />
-              ) : (
+              {item && (
                 <img
                   className="little-star-gif"
                   src={motion ? item.url : item.poster}
@@ -268,7 +264,7 @@ export function KeepsakeCard({
                   width="498"
                   height="205"
                 />
-              ))}
+              )}
               {occasion !== "baby" && (
                 <>
                   <div className="little-star-greeting">
@@ -336,7 +332,7 @@ export function KeepsakeCard({
               setPlaying(!playing);
             }}
           >
-            {onDemandAnimation ? (playing ? "Pause" : "Play") : (playing ? "Pause GIF" : "Play GIF")}
+            {playing ? "Pause GIF" : "Play GIF"}
           </button>
           {reduced && (
             <span className="sr-only">

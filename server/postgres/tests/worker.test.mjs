@@ -26,7 +26,7 @@ test(
       [project],
     );
     // Explicit fixture evidence, never a real PROD recovery attestation.
-    const receipt = signPilotReceipt({ version: 1, environment: "prod", scope: "application-postgresql-local-restore", projectUrl: project, completedAt: new Date().toISOString(), keyFingerprint: keyFingerprint(f.key.toString("hex")), manifestDigest: manifestDigest(migrationManifest()), archiveSha256: "ab".repeat(32), rowCountsDigest: "cd".repeat(32), postgresMajor: 17, tableCount: 42 }, backupKey);
+    const receipt = signPilotReceipt({ version: 1, environment: "prod", scope: "application-postgresql-local-restore", projectUrl: project, completedAt: new Date().toISOString(), keyFingerprint: keyFingerprint(f.key.toString("hex")), manifestDigest: manifestDigest(migrationManifest()), archiveSha256: "ab".repeat(32), rowCountsDigest: "cd".repeat(32), postgresMajor: 17, tableCount: 41 }, backupKey);
     await f.admin.query("INSERT INTO platform.deployment_metadata(key,value) VALUES('pilot_recovery_receipt',$1)", [JSON.stringify(receipt)]);
     const directory = await mkdtemp(join(tmpdir(), "dcb-pg-worker-"));
     const listener = createServer();
@@ -137,7 +137,7 @@ test(
     }
     const status = await response.json();
     assert.equal(status.driver, "postgres");
-    assert.equal(status.schemaVersion, migrationManifest().at(-1).version);
+    assert.equal(status.schemaVersion, 5);
     assert.equal(status.recoveryProfile, "free_pilot");
     assert.equal(status.recoveryReady, true);
     assert.equal(status.intakeEnabled, true);

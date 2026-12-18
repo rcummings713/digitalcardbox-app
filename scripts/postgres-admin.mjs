@@ -19,7 +19,7 @@ import { schemas } from "../server/postgres/tables.mjs";
 import { encryptArchive, decryptArchive } from "../server/postgres/archive.mjs";
 import { needsDatabasePassword, fillDatabasePassword } from "./postgres-connection.mjs";
 import { fileDigest, tableCounts, localRecovery } from "./postgres-local-recovery.mjs";
-import { keyFingerprint, manifestDigest, pilotReceiptKey } from "../server/postgres/recovery.mjs";
+import { keyFingerprint, manifestDigest } from "../server/postgres/recovery.mjs";
 
 const [action, ...args] = process.argv.slice(2),
   flags = {};
@@ -280,17 +280,7 @@ async function checkedIdentity(client, config, privateKeys) {
   return migrations;
 }
 async function localDrill(config, privateKeys) {
-  const rehearseUpgrade = flags["rehearse-upgrade"] === "true";
-  if (rehearseUpgrade && flags["record-pilot"] === "true")
-    throw new Error("rehearsed_upgrade_cannot_record_pilot");
-  const receipt = await localRecovery({
-    config, privateKeys, archive: flags.archive && resolve(flags.archive),
-    manifestFile: flags.manifest && resolve(flags.manifest), pgBin: flags["pg-bin"], rehearseUpgrade,
-  });
-  if (rehearseUpgrade) {
-    console.log(JSON.stringify({ ...receipt, recordedPilot: false }));
-    return;
-  }
+  const receipt = await localRecovery({ config, privateKeys, archive: flags.archive && resolve(flags.archive), manifestFile: flags.manifest && resolve(flags.manifest), pgBin: flags["pg-bin"] });
   const path = join(dirname(configPath), "postgres-local-recovery-" + randomUUID() + ".json");
   await writeFile(path, JSON.stringify({ ...receipt, privateMediaVerified: false, authRestoreVerified: false, erasureReplayVerified: false }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
   if (flags["record-pilot"] === "true") {
@@ -298,10 +288,7 @@ async function localDrill(config, privateKeys) {
     try {
       await client.query("BEGIN");
       await checkedIdentity(client, config, privateKeys);
-      await client.query(
-        "INSERT INTO platform.deployment_metadata(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",
-        [pilotReceiptKey(receipt.payload.manifestDigest), JSON.stringify({ payload: receipt.payload, mac: receipt.mac })],
-      );
+      await client.query("INSERT INTO platform.deployment_metadata(key,value) VALUES('pilot_recovery_receipt',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ payload: receipt.payload, mac: receipt.mac })]);
       await client.query("COMMIT");
     } catch (error) { await client.query("ROLLBACK"); throw error; }
     finally { await client.end(); }
@@ -407,8 +394,6 @@ try {
       const client = await connect(config);
       try {
         if (action === "migrate") {
-          await client.query("SET lock_timeout TO '5s'");
-          await client.query("SET statement_timeout TO '60s'");
           await migrate(client);
           await provisionRuntime(client, {
             environment: config.environment,

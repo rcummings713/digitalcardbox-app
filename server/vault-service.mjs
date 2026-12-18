@@ -6,7 +6,7 @@ export class VaultService {
   constructor(repo) {
     this.repo = repo;
   }
-  exportPage(app, session, eventId, input, billing) {
+  exportPage(app, session, eventId, input) {
     keys(input, ["cursor"]);
     if (input.cursor !== undefined &&
       (typeof input.cursor !== "string" || input.cursor.length > 2000))
@@ -14,7 +14,6 @@ export class VaultService {
     return this.repo.transaction(() => {
       const event = app.ownedEvent(session, eventId);
       app.requireRecentAuthentication(session);
-      if (billing) billing.requireKeepsakeExport(event);
       let prior;
       if (input.cursor) {
         try {

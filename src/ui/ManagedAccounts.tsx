@@ -87,24 +87,29 @@ export function ManagedAccounts({
       {mode !== "recover" && (
         <>
           <div className="provider-list">
-            {(["google", "apple"] as const).filter(provider => auth?.[provider]).map((provider) => (
+            {(["google", "apple"] as const).map((provider) => (
               <ProviderButton
                 key={provider}
                 provider={provider}
-                disabled={busy}
+                disabled={busy || !auth?.[provider]}
                 onClick={() => social(provider)}
               />
             ))}
           </div>
-          {(auth?.google || auth?.apple) && (
-            <div className="or-rule"><span>or use email</span></div>
+          {(!auth?.google || !auth?.apple) && (
+            <p className="small">
+              Unavailable sign-in options will appear when they’re ready.
+            </p>
           )}
+          <div className="or-rule">
+            <span>or use email</span>
+          </div>
         </>
       )}
       {!auth?.email && (
         <p role="status">
           {configuration.reviewSessions
-            ? "You can explore the preview without an account."
+            ? "Email sign-in is temporarily unavailable. You can continue without signing in."
             : "Account setup is temporarily unavailable. You can still explore the cards and invitations."}
         </p>
       )}
@@ -207,7 +212,7 @@ export function ManagedAccounts({
               if (account || (await actions.startReview())) go(returnTo);
             }}
           >
-            Continue without signing in
+            Continue without signing in ↗
           </button>
         </div>
       )}

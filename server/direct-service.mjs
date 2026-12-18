@@ -5,8 +5,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { secret, hash } from "./domain/identity.mjs";
-import { checkCardText, checkTextLimit, fail, keys, text } from "./domain/events.mjs";
-import { textLimits } from "../src/modules/limits.ts";
+import { fail, keys, text } from "./domain/events.mjs";
 import { consume } from "./media-service.mjs";
 import {
   validateDesign,
@@ -62,8 +61,7 @@ export class DirectService {
       premiumReady: !!this.billing?.configuration().premiumCards,
       paymentProviders: this.billing?.configuration().productProviders["premium-card"] || {stripe: false, paypal: false},
       paymentMethods: this.billing?.configuration().methods || [],
-      premiumPriceMinor: this.billing?.cardPriceMinor || 499,
-      paidCollection: (this.billing?.cardPriceMinor || 499) <= 299,
+      premiumPriceMinor: 499,
       testMode: this.billing?.configuration().testMode !== false,
     };
   }
@@ -328,7 +326,6 @@ export class DirectService {
         "In the DEV text preview, use a reserved 555-0100 to 555-0199 recipient number.",
       );
     const design = validateDesign(input.design);
-    if ((this.billing?.cardPriceMinor || 499) <= 299) design.premiumEdition = "gilded";
     if (design.kind !== "card") fail(422, "Choose a greeting card.");
     if (design.gif && !this.repo.flags().gifs)
       fail(409, "GIFs are temporarily paused.");
@@ -406,9 +403,6 @@ export class DirectService {
           fail(409, "This reference belongs to a different card.");
         return this.view(old);
       }
-      checkTextLimit(v.sender.name, "your name", textLimits.sender);
-      checkTextLimit(v.recipient.name, "the recipient name", textLimits.recipient);
-      checkCardText(v.design);
       this.quota("cards:sender:" + s.phone_hash, 20);
       this.quota("cards:all", 200);
       const id = randomUUID(),

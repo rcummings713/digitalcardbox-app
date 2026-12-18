@@ -6,13 +6,13 @@ export const priceIds = {
   "book-medium": "price_medium_test",
   "book-large": "price_large_test",
 };
-export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
+export function stripeFixture({ liveMode = false } = {}) {
   const sessions = new Map(),
     refunds = new Map(),
     disputes = new Map(),
     calls = [];
   const amounts = {
-    price_card_test: cardPriceMinor,
+    price_card_test: 499,
     price_small_test: 1500,
     price_medium_test: 3000,
     price_large_test: 7900,

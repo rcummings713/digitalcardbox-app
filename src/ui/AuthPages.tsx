@@ -2,7 +2,6 @@ import { ManagedAccounts } from "./ManagedAccounts";
 import { ProviderButton } from "./ProviderButton";
 import { designContinuation } from "../modules/design/contracts";
 import { useState } from "react";
-import { dataMode } from "./api";
 import { Link, go } from "./shared";
 import { useStore } from "./state";
 export function SignIn({
@@ -12,7 +11,7 @@ export function SignIn({
   returnTo?: string;
   showChoices?: boolean;
 }) {
-  const { actions, busy, notify, account, configuration, ready } = useStore();
+  const { actions, busy, notify, account, configuration } = useStore();
   const [email, setEmail] = useState(
     new URLSearchParams(location.search).get("access") === "operator" ||
       returnTo.startsWith("/admin")
@@ -26,9 +25,6 @@ export function SignIn({
   async function signIn(address: string, value: string) {
     if (await actions.login(address, value)) go(next);
   }
-  if (!ready) return <p role="status">Loading sign-in options…</p>;
-  if (dataMode === "server" && !configuration.connected)
-    return <p role="status">Sign-in is temporarily unavailable. Reload this page to try again.</p>;
   if (
     configuration.hosted &&
     !configuration.reviewSessions &&
@@ -134,7 +130,7 @@ export function SignIn({
           }}
         >
           {configuration.reviewSessions
-            ? "Continue without signing in"
+            ? "Continue without signing in ↗"
             : "Continue with test host ↗"}
         </button>
         <p className="small">

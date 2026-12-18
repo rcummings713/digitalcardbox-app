@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        image: postgres:17
         env:
           POSTGRES_DB: postgres
           POSTGRES_USER: postgres
@@ -79,17 +79,6 @@ jobs:
         run: npm run test:ui
       - name: Verify connected host and guest workflow
         run: npm run test:connected
-      - name: Save responsive viewport screenshots
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: responsive-viewports-${{ github.run_id }}
-          path: |
-            test-results/ui/**/editor.png
-            test-results/ui/**/viewer.png
-            test-results/connected/**/round14-*.png
-            test-results/connected/**/video*.webm
-          if-no-files-found: error
-          retention-days: 14
       - name: Preserve browser failure screenshots
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

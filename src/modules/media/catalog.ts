@@ -1,5 +1,3 @@
-import { publishedCardConcepts } from "./card-concepts.ts";
-import { studioCardCopy } from "./studio-card-copy.ts";
 import { studioCollection } from "./studio-collection.ts";
 import { importedTemplates } from "./imported-catalog.ts";
 import { stationeryTemplates } from "./stationery-catalog.ts";
@@ -8,7 +6,6 @@ import { notoAnimations } from "./noto-catalog.ts";
 
 // Versioned card artwork and retained animations. IDs are shared by the UI and API.
 const originalTemplates = [
-  { id: "blank", name: "Blank", description: "An empty canvas", motif: "none", paper: "#fffaf3", ink: "#302e2b", accent: "#b78864", category: "Everyday" },
   {
     id: "little-star",
     name: "A Little Star",
@@ -270,35 +267,16 @@ const originalTemplates = [
     category: "Thanks",
   },
 ] as const;
-const launchTemplates = publishedCardConcepts.map(concept => ({
-  id: concept.template_id,
-  name: concept.front,
-  description: concept.inside_right,
-  category: concept.occasion,
-  tone: concept.tone,
-  concept,
-  motif: "none",
-  paper: "#fffaf3",
-  ink: "#302e2b",
-  accent: "#9b6642",
-  kinds: ["card"],
-} as const));
 export const templates = [
   ...studioCollection,
-  ...launchTemplates,
   ...originalTemplates,
   ...stationeryTemplates,
   ...importedTemplates,
 ] as const;
-// Earlier editions remain readable through templates, including invitation-only card art.
-const galleryHighlights = ["studio-rosewater-v1", "studio-black-tie-v1", "studio-little-meadow-v1"];
-const archivedCardEditions = templates.filter(item => item.id === "blank" ||
-  ("greeting" in item && !("archived" in item && item.archived)) || Object.hasOwn(studioCardCopy, item.id));
-export const cardTemplates = [
-  ...archivedCardEditions.filter(item => galleryHighlights.includes(item.id)),
-  ...launchTemplates,
-  ...archivedCardEditions.filter(item => !galleryHighlights.includes(item.id)),
-];
+// Invitation-only stationery stays out of guest greeting-card choices.
+export const cardTemplates = templates.filter(
+  (item) => !("kinds" in item) || !item.kinds || item.kinds.includes("card"),
+);
 export type TemplateId = (typeof templates)[number]["id"];
 const originalGifStore = [
   {

@@ -1,10 +1,7 @@
-import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
-import { directHttp, providerForm } from "./direct-http.mjs";
-import { CompositionDrafts } from "./composition-drafts.mjs";
+import { directHttp } from "./direct-http.mjs";
 import { CardDraftService } from "./card-drafts.mjs";
-import { InvitationService } from "./invitation-service.mjs";
 import { VaultService } from "./vault-service.mjs";
 import { AuthService } from "./auth-service.mjs";
 import { authHttp } from "./auth-http.mjs";
@@ -29,7 +26,7 @@ function cookies(request) {
 function cookie(name, value, path, secure, maxAge = 28800) {
   return `${name}=${value}; Path=${path}; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
 }
-async function body(request, maxBytes = 32768) {
+async function body(request) {
   if (
     !/^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")
   )
@@ -38,7 +35,7 @@ async function body(request, maxBytes = 32768) {
   let length = 0;
   for await (const chunk of request) {
     length += chunk.length;
-    if (length > maxBytes) fail(413, "This request is too large.");
+    if (length > 32768) fail(413, "This request is too large.");
     chunks.push(chunk);
   }
   try {
@@ -58,15 +55,11 @@ export function createApiHandler(
     hosted = false,
     reviewSessions = hosted,
     production = false,
-    studioUploads = false,
-    compositionDrafts = !production,
-    includeNewCards = false,
     publicSiteUrl = "",
   } = {},
 ) {
   const media = services.media ?? new MediaService(repository);
-  const studio = services.studio ?? new StudioService(repository, media);
-  const allowStudioUploads = studioUploads && (!production || !!repository.artworkStore);
+  const studio = new StudioService(repository, media);
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
@@ -80,10 +73,6 @@ export function createApiHandler(
   direct.billing = new DirectBillingService(
     repository,
     {
-      cardPriceMinor: billing.cardPriceMinor,
-      baseCardPriceMinor: billing.baseCardPriceMinor,
-      baseCardPriceId: billing.baseCardPriceId,
-      cardPromotion: billing.cardPromotion,
       enabled: billing.enabled,
       liveMode: billing.provider.liveMode,
       priceIds: billing.priceIds,
@@ -105,24 +94,14 @@ export function createApiHandler(
     repository,
     identity ?? new LocalTestIdentity(repository),
     {
-      paidCards: billing.baseCardPriceMinor <= 299,
-      includeNewCards,
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },
   );
-  const composition = new CompositionDrafts(repository);
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
   );
   const vault = new VaultService(repository);
-  const invitations = new InvitationService(repository, {
-    emailMode: production ? "off" : "outbox",
-    ...services.invitationOptions,
-    sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
-    wake: services.invitationWake,
-  });
-  services.registerInvitations?.(() => invitations.flush(direct));
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
@@ -177,7 +156,7 @@ export function createApiHandler(
           "/api/direct/sms/status",
           "/api/direct/sms/inbound",
         ].includes(path) &&
-        !/^\/api\/(?:direct|stationery)\/sms\/status\/[a-f0-9-]{36}$/.test(path)
+        !/^\/api\/direct\/sms\/status\/[a-f0-9-]{36}$/.test(path)
       ) {
         const origin = request.headers.origin;
         const selfOrigin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
@@ -196,7 +175,7 @@ export function createApiHandler(
       const session =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
+          : path.startsWith("/api/direct/")
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       const requireCsrf = () => {
@@ -214,8 +193,6 @@ export function createApiHandler(
         hosted,
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
-        studioUploads: allowStudioUploads,
-        compositionDrafts,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -259,44 +236,6 @@ export function createApiHandler(
         })
       )
         return;
-      if (/^\/api\/stationery\/sms\/status\/[a-f0-9-]{36}$/.test(path)) {
-        if (method !== "POST") fail(405, "Use POST for delivery status.");
-        return send(200,invitations.smsStatus(path, await providerForm(request), request.headers["x-twilio-signature"]));
-      }
-      const compositionPath = path.match(/^\/api\/host\/composition-drafts(?:\/([a-f0-9-]{36}))?$/);
-      if (compositionPath && compositionDrafts) {
-        const host = app.requireHost(session);
-        if (production && !host.registered) fail(403, "Sign in with a verified account to save drafts.");
-        const id = compositionPath[1];
-        if (read && !id) return send(200, { drafts: composition.list(host.id), csrfToken: session.csrf_token });
-        requireCsrf();
-        if (method === "POST" && id) {
-          throttle("composition:" + host.id, 90);
-          return send(200, { draft: composition.save(host.id, id, await body(request)) });
-        }
-        if (method === "DELETE" && id) {
-          const revision = request.headers["if-match"];
-          return send(200, composition.remove(host.id, id, revision === undefined ? undefined : Number(revision)));
-        }
-        fail(405, "Choose a draft to update.");
-      }
-      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);
-      if (stationery) {
-        const [, eventId, operation] = stationery;
-        if (read && !operation) return send(200, invitations.list(app, session, eventId));
-        if (method !== "POST") fail(405, "Use POST to update stationery.");
-        requireCsrf();
-        const input = await body(request, operation === "send" ? 65536 : 32768);
-        if (operation === "select") return send(200, invitations.select(app, session, eventId, input, jar.dcb_studio));
-        if (operation === "send") {
-          throttle("stationery:" + session.host.id, 10);
-          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin);
-          if (services.invitationWake) await invitations.wake(1000);
-          else await invitations.flush(direct);
-          return send(result.repeated ? 200 : 202, result);
-        }
-        return send(200, invitations.save(app, session, eventId, input, jar.dcb_studio));
-      }
       const purchase = await billingHttp({
         billing,
         directBilling: direct.billing,
@@ -320,13 +259,6 @@ export function createApiHandler(
         );
         response.end(bytes);
       };
-      const delivered = path.match(/^\/api\/invitations\/([a-zA-Z0-9_-]{20,100})\/stationery\/([a-f0-9-]{36})(\/artwork)?$/);
-      if (delivered && read) {
-        const result = invitations.delivered(delivered[1], delivered[2]);
-        if(delivered[3]) return await sendImage(studio.stationeryArtwork(result.eventId,result.design.artId));
-        return send(200,{design:result.design,title:result.title});
-      }
-
       if (path === "/api/studio/session" && read) {
         throttle(`studio:${request.socket.remoteAddress}`, 20);
         const value = studio.session(
@@ -345,16 +277,6 @@ export function createApiHandler(
             ),
           );
         return send(200, { csrfToken: value.csrfToken });
-      }
-      if (path === "/api/studio/photos" && method === "POST") {
-        if (!allowStudioUploads) fail(404, "Photo uploads are unavailable.");
-        const value = await studio.upload(
-          jar.dcb_studio,
-          request.headers["x-csrf-token"] || "",
-          await body(request, maxStudioUploadRequest),
-          request.socket.remoteAddress,
-        );
-        return send(value.repeated ? 200 : 201, value);
       }
       if (path === "/api/studio/art" && method === "POST") {
         const value = await studio.generate(
@@ -591,7 +513,7 @@ export function createApiHandler(
         throttle(`export:${session.host.id}`, 120);
         return send(
           200,
-          vault.exportPage(app, session, match[1], await body(request), billing),
+          vault.exportPage(app, session, match[1], await body(request)),
         );
       }
       match = path.match(/^\/api\/host\/events\/([^/]+)\/destinations$/);
@@ -644,13 +566,6 @@ export function createApiHandler(
             event: app.rotateLink(session, id, request.headers["if-match"]),
           });
         }
-      }
-      match = path.match(/^\/api\/host\/events\/([^/]+)\/cards$/);
-      if (match && method === "PATCH") {
-        requireCsrf();
-        const input = await body(request);
-        keys(input, ["ids", "action"]);
-        return send(200, app.moderateCards(session, match[1], input.ids, input.action));
       }
       match = path.match(/^\/api\/host\/cards\/([^/]+)$/);
       if (match && (method === "PATCH" || method === "DELETE")) {

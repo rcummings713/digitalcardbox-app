@@ -1,4 +1,3 @@
-import type { Relationship } from "../modules/cards/keepsake";
 import type { PremiumEdition } from "../modules/cards/premium";
 import type { DesignDocument } from "../modules/design/contracts";
 import { cardTemplates as templates, gifStore } from "../modules/media/catalog";
@@ -30,7 +29,6 @@ export interface Occasion {
   welcome: string;
   status: "draft" | "published" | "paused";
   cover: string;
-  includesNewCards?: boolean;
   bookLayout?: "editorial" | "collage";
   destinations: Destination[];
   invitation?: DesignDocument;
@@ -49,10 +47,6 @@ export interface Entry {
   photo?: string;
   gif?: string;
   consent: boolean;
-  relationship?: Relationship;
-  openedAt?: string;
-  favorite?: boolean;
-  thanked?: boolean;
   hidden: boolean;
   createdAt: string;
 }

@@ -47,48 +47,27 @@ export class ApiError extends Error {
     super(message);
   }
 }
-let sessionRequest: Promise<unknown> | undefined;
-
-export function request<T>(
-  path: string,
-  init: RequestInit = {},
-  csrfToken?: string | null,
-  retryAuthentication = true,
-): Promise<T> {
-  if (path === "/api/session" && Object.keys(init).length === 0) {
-    sessionRequest ??= fetchRequest<T>(path, init, csrfToken, retryAuthentication)
-      .finally(() => { sessionRequest = undefined; });
-    return sessionRequest as Promise<T>;
-  }
-  return fetchRequest<T>(path, init, csrfToken, retryAuthentication);
-}
-
-async function fetchRequest<T>(
+export async function request<T>(
   path: string,
   init: RequestInit = {},
   csrfToken?: string | null,
   retryAuthentication = true,
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  const method = init.method?.toUpperCase() ?? "GET";
-  const write = method !== "GET" && method !== "HEAD";
-  if (write) {
+  if (init.method && init.method !== "GET") {
     headers.set("Content-Type", "application/json");
     headers.set("X-DCB-Request", "1");
     if (csrfToken) headers.set("X-CSRF-Token", csrfToken);
   }
   let response: Response;
-  const signal = init.signal ?? AbortSignal.timeout(12000);
   try {
     response = await fetch(path, {
       ...init,
       headers,
       credentials: "same-origin",
-      signal,
+      signal: init.signal ?? AbortSignal.timeout(12000),
     });
   } catch {
-    if (write && signal.aborted && signal.reason?.name === "TimeoutError")
-      throw new ApiError(0, "timeout", "This is taking longer than usual. Your action may still go through; check again before retrying.");
     throw new ApiError(
       0,
       "unavailable",
@@ -205,8 +184,6 @@ export interface PublicConfiguration {
   hosted: boolean;
   publicSiteUrl: string;
   reviewSessions: boolean;
-  studioUploads?: boolean;
-  compositionDrafts?: boolean;
   gifCount: number;
   ai: { available: boolean; dailyLimit: number; perGuest: number };
   feedback: boolean;

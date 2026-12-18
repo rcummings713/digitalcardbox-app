@@ -1,12 +1,3 @@
-import { textLimits } from "../modules/limits";
-import { FieldLimit } from "./FieldLimit";
-import { findCardConcept } from "../modules/media/card-concepts";
-import { isHumorTemplate } from "../modules/media/studio-collection";
-import { relationships, type Relationship } from "../modules/cards/keepsake";
-import { foldCard } from "../modules/design/folded-card";
-import { DraftConflict, DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
-import { addressedTemplate, designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
-import { TemplateGallery } from "./TemplateGallery";
 import { PremiumCardChoices } from "./PremiumCardChoices";
 import { premiumEditions } from "../modules/cards/premium";
 import type { PremiumEdition } from "../modules/cards/premium";
@@ -48,12 +39,10 @@ interface Draft {
   style: CardStyle;
   artId?: string;
   design?: DesignDocument;
-  compositionId?: string;
   generatedArtId?: string;
   photo?: string;
   gif?: string;
   consent: boolean;
-  relationship?: Relationship;
   reference: string;
   submitted: boolean;
   premiumEdition?: PremiumEdition;
@@ -73,34 +62,11 @@ function freshDraft(): Draft {
     submitted: false,
   };
 }
-function guestTemplate(design: DesignDocument, paid: boolean, sender = "") {
-  return foldCard({
-    ...design,
-    premiumEdition: paid ? "gilded" : undefined,
-    blocks: design.blocks.map(block => block.id === "message" ? { ...block, text: "" }
-      : block.id === "signature" && sender && !findCardConcept(design.template) && !isHumorTemplate(design.template) ? { ...block, text: "With love,\n" + sender } : block),
-  });
-}
 function loadDraft(token: string): Draft {
   try {
-    let draft = JSON.parse(sessionStorage.getItem("dcb-draft-" + token) || "null");
-    if (draft?.compositionId && !draft.submitted && !draft.premiumDraftId) {
-      const library = JSON.parse(localStorage.getItem("dcb-composition-drafts:guest-" + token) || "[]");
-      if (!library.some((row: { id: string }) => row.id === draft.compositionId)) return freshDraft();
-    }
-    if (!draft) {
-      const saved = JSON.parse(localStorage.getItem("dcb-guest-composition-" + token) || "null");
-      if (saved?.composition && (saved.expiresAt === undefined || saved.expiresAt > Date.now())) {
-        const { name, note, style, consent, design, relationship, compositionId } = saved.composition;
-        if (compositionId) {
-          const library = JSON.parse(localStorage.getItem("dcb-composition-drafts:guest-" + token) || "[]");
-          if (!library.some((row: { id: string }) => row.id === compositionId)) return freshDraft();
-        }
-        draft = { ...freshDraft(), name, note, style, compositionId, consent: consent === true, design, relationship: relationships.includes(relationship) ? relationship : undefined };
-      } else if (saved) {
-        localStorage.removeItem("dcb-guest-composition-" + token);
-      }
-    }
+    const draft = JSON.parse(
+      sessionStorage.getItem("dcb-draft-" + token) || "null",
+    );
     if (
       draft?.id &&
       typeof draft.name === "string" &&
@@ -179,7 +145,7 @@ function ConnectedGuestPage({ token, step }: { token: string; step: string }) {
   if (failure)
     return (
       <Empty title="Your invitation is not available.">
-        {failure !== "Your invitation is not available." && <p>{failure}</p>}
+        <p>{failure}</p>
         <p>
           Check the complete link with your host. Events cannot be found by
           searching.
@@ -213,41 +179,8 @@ function GuestJourney({
   step: string;
   authoritativeWindow?: string;
 }) {
-  const { data, setData, actions, notify, mode, busy, configuration } =
-    useStore();
-  const paidCollection = mode === "server" && configuration.billing.prices["premium-card"] <= 299;
-  const cardPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
-    .format((paidCollection ? configuration.billing.prices["premium-card"] : 299) / 100);
-  const [draft, setDraft] = useState<Draft>(() => {
-    const saved = loadDraft(event.token);
-    if (step !== "card" || !addressedTemplate() || saved.submitted || saved.premiumDraftId ||
-        saved.design?.template === addressedTemplate()) return saved;
-    const template = designFromTemplateAddress("card", event.type, undefined, true);
-    if (!template) return { ...saved, design: undefined };
-    return { ...freshDraft(), name: saved.name, relationship: saved.relationship,
-      design: guestTemplate(template, paidCollection, saved.name), style: template.template };
-  });
-  const { editing, open, gallery } = useTemplateStep(!!draft.design);
-  const compositions = useCompositionDrafts("guest-" + event.token, true, draft.compositionId);
-  const [selectedDraft, setSelectedDraft] = useState(draft.compositionId || "");
-  const [candidate, setCandidate] = useState<DesignDocument>();
-  const restoredId: string | undefined = history.state?.draftId;
-  useEffect(() => {
-    if (step !== "card" || !editing || (restoredId && selectedDraft === restoredId) || draft.submitted || draft.premiumDraftId) return;
-    const restored = restoredId && compositions.restore(restoredId);
-    const addressed = designFromTemplateAddress("card", event.type, undefined, true);
-    if (!restored && (!addressed || addressed.template === draft.design?.template)) return;
-    const design = restored || guestTemplate(addressed!, paidCollection, draft.name);
-    if (restoredId) {
-      compositions.activate(design, restoredId);
-      setSelectedDraft(restoredId);
-    }
-    setDraft(current => ({
-      ...current, compositionId: restored ? restoredId : undefined, design, style: design.template,
-      note: design.blocks.find(block => block.id === "message")?.text || "",
-    }));
-  }, [editing, restoredId, selectedDraft, compositions.records, step]);
-
+  const { data, setData, actions, notify, mode, busy } = useStore();
+  const [draft, setDraft] = useState<Draft>(() => loadDraft(event.token));
   const [error, setError] = useState("");
   const [premium, setPremium] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -307,28 +240,6 @@ function GuestJourney({
     }
   }, [draft, event.token]);
   useEffect(() => {
-    const key = "dcb-guest-composition-" + event.token;
-    try {
-      if (!canContribute || draft.submitted || draft.premiumDraftId) {
-        localStorage.removeItem(key);
-        return;
-      }
-      if (!draft.design && !draft.note) return;
-      const { name, note, design, style, consent, relationship, compositionId } = draft;
-      const safeDesign = design && {
-        ...design,
-        artId: undefined,
-        images: design.images?.filter(image => image.source !== "upload"),
-      };
-      if (style !== "ai-art")
-        localStorage.setItem(key, JSON.stringify({
-          composition: { name, note, design: safeDesign, style, consent, relationship, compositionId },
-        }));
-    } catch {
-      // The current tab still has its private draft.
-    }
-  }, [draft, event.token, canContribute]);
-  useEffect(() => {
     const key = selected ? selected.service + ":" + selected.version : "";
     if (previousVersion.current !== key) {
       setAck(false);
@@ -364,34 +275,15 @@ function GuestJourney({
           blocks: next.design.blocks.map((block) =>
             block.id === "message" && Object.hasOwn(value, "note")
               ? { ...block, text: next.note }
-              : block.id === "signature" && Object.hasOwn(value, "name") && !findCardConcept(next.design!.template) && !isHumorTemplate(next.design!.template)
+              : block.id === "signature" && Object.hasOwn(value, "name")
                 ? { ...block, text: "With love,\n" + next.name }
                 : block,
           ),
         };
-        if (next.design.version === 2) next.design = foldCard(next.design);
       }
       return next;
     });
     setError("");
-  }
-  function openDesign(design: DesignDocument, id?: string) {
-    const premiumEdition = paidCollection ? "gilded" : undefined;
-    const chosen = id ? foldCard({ ...design, premiumEdition }) : guestTemplate(design, paidCollection, draft.name);
-    const key = compositions.activate(chosen, id);
-    setSelectedDraft(key);
-    setDraft(current => ({
-      ...freshDraft(),
-      name: current.name,
-      relationship: current.relationship,
-      design: chosen,
-      compositionId: id,
-      style: chosen.template,
-      premiumEdition,
-      note: id ? chosen.blocks.find(block => block.id === "message")?.text || "" : "",
-    }));
-    setCandidate(undefined);
-    open(chosen.template, key);
   }
   async function photo(file?: File) {
     if (!file) return;
@@ -426,11 +318,10 @@ function GuestJourney({
       setError("Add your name and a few words before continuing.");
       return;
     }
-    const edition = draft.premiumEdition || (paidCollection ? "gilded" : undefined);
-    if (edition) {
+    if (draft.premiumEdition) {
       if (mode !== "server") {
         setError(
-          "Checkout is available on the connected site.",
+          "Premium checkout is available on the connected DEV site. You can send a free card here.",
         );
         return;
       }
@@ -447,20 +338,19 @@ function GuestJourney({
               style: draft.style,
               artId: draft.style === "ai-art" ? draft.artId : null,
               gif: data.flags.gifs ? draft.gif : null,
-              consent: event.includesNewCards ? true : draft.consent,
-              relationship: draft.relationship,
+              consent: draft.consent,
               design: draft.design
                 ? {
                     ...cardDesignWithNote(draft.design, draft.note.trim()),
                     gif: data.flags.gifs ? draft.gif : undefined,
                   }
                 : null,
-              premiumEdition: edition,
+              premiumEdition: draft.premiumEdition,
             }),
           },
           actions.guestCsrf(event.token),
         );
-        setDraft((d) => ({ ...d, premiumDraftId: value.entry.id, premiumEdition: edition }));
+        setDraft((d) => ({ ...d, premiumDraftId: value.entry.id }));
       } catch (e) {
         setError((e as Error).message);
         return;
@@ -492,16 +382,15 @@ function GuestJourney({
         : undefined,
       photo: draft.photo,
       gif: data.flags.gifs ? draft.gif : undefined,
-      consent: event.includesNewCards ? true : draft.consent,
-      relationship: draft.relationship,
+      consent: draft.consent,
       hidden: false,
       createdAt: new Date().toISOString(),
     };
     if (mode === "server") {
       let receipt;
-      if (paidCollection || draft.premiumEdition) {
+      if (draft.premiumEdition) {
         if (!draft.premiumDraftId || !premium) {
-          setError("Complete checkout before sending your card.");
+          setError("Complete checkout before sending your premium card.");
           return;
         }
         setPreparing(true);
@@ -523,7 +412,6 @@ function GuestJourney({
       } else receipt = await actions.submitCard(event.token, entry);
       if (!receipt) return;
       setDraft((d) => ({ ...d, submitted: true, receiptId: receipt.id }));
-      if (selectedDraft) void compositions.remove(selectedDraft).catch(() => {});
       notify("Your card has been delivered to the host’s card box.");
       go(canGift && services.length ? base + "/gift" : base + "/thanks");
       return;
@@ -540,7 +428,6 @@ function GuestJourney({
           },
     );
     setDraft((d) => ({ ...d, submitted: true }));
-    if (selectedDraft) void compositions.remove(selectedDraft).catch(() => {});
     notify("Your card has been added to this device’s card box.");
     go(canGift && services.length ? base + "/gift" : base + "/thanks");
   }
@@ -781,8 +668,8 @@ function GuestJourney({
           </div>
         )}
         <div className="invitation-copy">
-          <p className="eyebrow">Leave a card for</p>
-          <h1>{event.hosts || event.title}</h1>
+          <p className="eyebrow">You’re invited to leave a little love</p>
+          <h1>{event.title}</h1>
           <p className="invitation-date">
             {formatDate(event.date)}
             {event.location && (
@@ -795,18 +682,22 @@ function GuestJourney({
           <div className="fine-rule" />
           <p>{event.welcome}</p>
           {canContribute ? (
-            <>
-              <p><strong>Cards are {cardPrice} each.</strong> No app or account needed.</p>
-              <div className="audit-bottom-action">
-                <Link to={base + "/card"} className="primary">Write your card</Link>
-              </div>
-            </>
+            <Link to={base + "/card"} className="primary">
+              Choose a card & leave a note ↗
+            </Link>
           ) : (
-            <Notice>{services.length ? "Cards are closed. Gifts are still open." : "Cards are closed."}</Notice>
+            <Notice>Cards are closed. Wedding gifts are still open.</Notice>
           )}
-          {services.length > 0 && (
-            <Link to={base + "/gift"} className="text-link">Leave an optional gift</Link>
+          {canGift && services.length > 0 && (
+            <Link to={base + "/gift"} className="text-link">
+              I’d just like to leave a gift
+            </Link>
           )}
+          <p className="small">
+            A note is enough. A gift is always optional.
+            <br />
+            No account needed to leave your kind words.
+          </p>
         </div>
       </section>
     );
@@ -1029,14 +920,13 @@ function GuestJourney({
     return (
       <>
         <Heading
-          title="Ready to send?"
+          eyebrow="One last little look"
+          title="Made by you. Meant for them."
         />
         <div className="guest-layout">
           <div className="live-card">
             <Card
               guestToken={event.token}
-              showEdition={!paidCollection}
-              previewDraft={!draft.premiumDraftId && !draft.submitted}
               entry={{
                 ...draft,
                 premium: !!draft.premiumEdition,
@@ -1045,7 +935,7 @@ function GuestJourney({
             />
           </div>
           <section className="panel review-panel">
-            <h2>{paidCollection ? "Send your card" : cardPrice + " per card"}</h2>
+            <h2>Your words, just right.</h2>
             {draft.premiumEdition && draft.premiumDraftId && (
               <PurchasePanel
                 product="premium-card"
@@ -1053,40 +943,43 @@ function GuestJourney({
                 prefix={`/api/invitations/${event.token}/billing`}
                 back={base + "/review"}
                 beforeSend
-                concise={paidCollection}
                 onAccess={setPremium}
               />
             )}
             {error && <p role="alert">{error}</p>}
 
+            <p className="review-note">{draft.note}</p>
             <p>From {draft.name || "you"}</p>
             <p className="small">
-              {event.includesNewCards
-                ? `Your card goes to ${event.hosts} to keep and share.`
-                : draft.consent
+              {draft.consent
                 ? "Included in the host’s event book if they choose to keep it."
                 : "Visible to the host only. Excluded from the event book."}
             </p>
-            {paidCollection && !draft.premiumDraftId && !draft.submitted && (
-              <p>Finish your draft before checkout.</p>
-            )}
-            <div className={premium ? "buttons audit-bottom-action" : "buttons"}>
+            <p className="small">
+              {mode === "server"
+                ? draft.premiumEdition
+                  ? "Your draft stays private. After checkout is confirmed, choose Send to deliver it to the host."
+                  : "Send this free card directly to the host. No payment is required."
+                : "Sending adds this card to the card box on this device. Nothing is delivered to a server."}
+            </p>
+            <div className="buttons">
               {draft.submitted ? (
                 <Link to={base + "/thanks"} className="primary">
                   View your sent card
                 </Link>
-              ) : ((!paidCollection && !draft.premiumEdition) || premium) && (
+              ) : (
                 <button
                   className="primary"
                   disabled={
                     busy ||
                     preparing ||
+                    (!!draft.premiumEdition && !premium) ||
                     !draft.name.trim() ||
                     !draft.note.trim()
                   }
                   onClick={submit}
                 >
-                  {busy || preparing ? "Sending your card…" : "Send my card"}
+                  {busy || preparing ? "Sending your card…" : "Send my card ↗"}
                 </button>
               )}
               <Link to={base + "/card"} className="secondary">
@@ -1096,89 +989,6 @@ function GuestJourney({
           </section>
         </div>
       </>
-    );
-  const relationshipField = (
-    <label className="guest-relationship">How do you know them? <small>(optional)</small>
-      <select value={draft.relationship || ""} onChange={event => update({
-        relationship: relationships.find(choice => choice === event.target.value),
-      })}>
-        <option value="">Choose a relationship</option>
-        {relationships.map(choice => <option key={choice} value={choice}>{choice === "Neighbours" ? "Neighbors" : choice}</option>)}
-      </select>
-    </label>
-  );
-  if (step === "card")
-    return (
-      <form onSubmit={review} className="streamlined-guest">
-        {draft.submitted ? (
-          <Link className="primary" to={base + "/thanks"}>View your sent card</Link>
-        ) : !editing || !draft.design ? (
-          <>
-            <Heading title={`Pick a card for ${event.hosts || event.title}`} />
-            <DraftsRow library={compositions} onResume={row => openDesign(row.design, row.id)} />
-            {draft.design && !draft.compositionId && !compositions.records.length && <button type="button" className="secondary"
-              onClick={() => open(draft.design!.template)}>Resume saved card</button>}
-            {candidate && <NewCardDialog onKeep={() => {
-              setCandidate(undefined);
-              if (draft.design) open(draft.design.template, selectedDraft || undefined);
-            }} onStart={() => openDesign(candidate)} />}
-            <TemplateGallery
-              guest
-              value={createDesign("card", event.type, "blank")}
-              defaultOccasion={/baby|gender reveal|sip and see/i.test(event.type) ? "Baby"
-                : /wedding|bridal|engagement/i.test(event.type) ? "Wedding"
-                : /birthday|sweet 16|quince/i.test(event.type) ? "Birthday"
-                : /graduation/i.test(event.type) ? "Graduation"
-                : /wake|remembrance|celebration of life/i.test(event.type) ? "Remembrance" : ""}
-
-              onChoose={design => {
-                if (compositions.unsaved) setCandidate(design);
-                else openDesign(design);
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <h1 className="composer-step">Leave a card · Personalize</h1>
-            <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur sender={draft.name} recipient={event.hosts || event.title}
-              onTemplates={gallery}
-              draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
-              artUrl={designArtworkUrl(draft.design, event.token)}
-              onChange={design => {
-                compositions.save(design);
-                update({ design, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
-              }} />
-            <label htmlFor="guest-name">Your name</label>
-            <input id="guest-name" required maxLength={textLimits.sender} autoComplete="name" value={draft.name}
-              aria-describedby="guest-name-limit"
-              onChange={(e) => update({ name: e.target.value })} />
-            <FieldLimit id="guest-name-limit" value={draft.name} limit={textLimits.sender} />
-            {mode !== "server" && (
-              <><label htmlFor="guest-photo">Photo (optional)</label>
-                <input type="file" id="guest-photo" accept="image/jpeg,image/png,image/webp"
-                  onChange={e => void photo(e.target.files?.[0])} /></>
-            )}
-            {relationshipField}
-            {event.includesNewCards ? (
-              <p className="small">Your card goes to {event.hosts} to keep and share.</p>
-            ) : <details>
-              <summary>Card options</summary>
-              <label className="check">
-                <input type="checkbox" checked={draft.consent} onChange={(e) => update({ consent: e.target.checked })} />
-                Include my card in their keepsake book.
-              </label>
-            </details>}
-            {error && <p role="alert">{error}</p>}
-            {!draft.note.trim() && <p>Add a message to continue.</p>}
-            <div className="audit-bottom-action">
-              <button className="primary" disabled={busy || preparing || !draft.note.trim() || !draft.name.trim()}>
-                {paidCollection ? "Continue · " + cardPrice : "Review my card"}
-              </button>
-            </div>
-          </>
-        )}
-      </form>
     );
   return (
     <>
@@ -1428,25 +1238,25 @@ function GuestJourney({
               <input
                 id="sender-name"
                 required
-                maxLength={textLimits.sender}
-                aria-describedby="guest-sender-name-limit"
+                maxLength={80}
                 autoComplete="name"
                 value={draft.name}
                 onChange={(e) => update({ name: e.target.value })}
               />
-              <FieldLimit id="guest-sender-name-limit" value={draft.name} limit={textLimits.sender} />
               <label htmlFor="note">Your note</label>
               <textarea
                 id="note"
                 required
                 rows={7}
-                maxLength={textLimits.message}
+                maxLength={3000}
                 value={draft.note}
                 onChange={(e) => update({ note: e.target.value })}
                 placeholder="Start with a memory. End with a little love."
                 aria-describedby="note-count"
               />
-              <FieldLimit id="note-count" value={draft.note} limit={textLimits.message} />
+              <p id="note-count" className="small">
+                {draft.note.length}/3,000 characters
+              </p>
               {data.flags.assistance && (
                 <>
                   <button
@@ -1461,7 +1271,7 @@ function GuestJourney({
                   {suggestions && (
                     <WritingAssist
                       hosts={event.hosts}
-                      onChoose={(text) => update({ note: text.slice(0, textLimits.message) })}
+                      onChoose={(text) => update({ note: text.slice(0, 3000) })}
                     />
                   )}
                 </>
@@ -1554,10 +1364,7 @@ function GuestJourney({
                   )}
                 </>
               )}
-              {relationshipField}
-            {event.includesNewCards ? (
-              <p className="small">Your card goes to {event.hosts} to keep and share.</p>
-            ) : <label className="check">
+              <label className="check">
                 <input
                   type="checkbox"
                   checked={draft.consent}
@@ -1567,7 +1374,7 @@ function GuestJourney({
                   Include my card and attached photo in the host’s event book.
                   Otherwise, keep them for the host only.
                 </span>
-              </label>}
+              </label>
             </section>
             {error && (
               <p role="alert" className="field-error">
