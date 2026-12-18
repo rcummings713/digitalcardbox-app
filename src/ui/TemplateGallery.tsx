@@ -10,6 +10,9 @@ import { DesignCanvas } from "./DesignEditor";
 import { TemplateFavorite } from "./TemplateFavorite";
 import { readGallery, saveGallery } from "./useTemplateStep";
 
+// Mix the two collections on the first page, keeping saved IDs and URL ordering stable.
+const featureOrder = ["moraine", "cake", "tv", "supper", "fox", "disco", "manhattan", "skate", "arbor",
+  "otters", "caps", "gondola", "cassette", "bunny", "basket", "sand", "tulips", "popcorn"];
 const batch = 24;
 const tones = ["Funny", "Heartfelt", "Sweet", "Faith"];
 const recipients = ["Partner", "Mom", "Dad", "Grandparent", "Kid", "Friend", "Coworker", "Sibling", "Teacher", "Couple", "New parents"];
@@ -65,7 +68,7 @@ export function TemplateGallery({
     const tone = "tone" in item ? item.tone : "Heartfelt";
     const mappedRecipients = new Set<string>();
     const mappedKeywords = new Set<string>();
-    for (const value of concept?.for ?? []) {
+    for (const value of concept?.for ?? ("recipient" in item ? [item.recipient] : [])) {
       if (value === "Anyone") {
         mappedRecipients.add(value);
         continue;
@@ -94,19 +97,28 @@ export function TemplateGallery({
       occasion: cardCategory(item.category),
       tone: toneNames[tone] ?? tone,
       recipients: [...mappedRecipients],
-      keywords: [...new Set([...conceptKeywords, ...mappedKeywords])],
+      keywords: [...new Set([...conceptKeywords, ...mappedKeywords, ...("scene" in item ? item.keywords : [])])],
     };
   });
+  const featured = options.filter(({ item }) => "scene" in item && featureOrder.includes(item.scene))
+    .sort((a, b) => featureOrder.indexOf("scene" in a.item ? a.item.scene : "") - featureOrder.indexOf("scene" in b.item ? b.item.scene : ""));
+  const older = options.filter(({item}) => !("scene" in item));
+  const recent = options.filter(option => "scene" in option.item && !featured.includes(option));
+  const ordered = [...older.slice(0, 3), ...featured];
+  for (let i = 0; i < Math.max(older.length - 3, recent.length); i++) {
+    if (older[i + 3]) ordered.push(older[i + 3]);
+    if (recent[i]) ordered.push(recent[i]);
+  }
   const occasions = [...new Set(options.map(option => option.occasion))].sort();
   const actual = query.trim().toLowerCase();
-  const searchable = options.filter(({ item, concept, keywords }) =>
-    [item.name, item.description, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
+  const searchable = ordered.filter(({ item, concept, keywords }) =>
+    [item.name, item.description, item.category, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
       .join(" ").toLowerCase().includes(actual));
   function results(selection: typeof filters, facet?: Facet, candidate?: string) {
     const lists = { ...selection, ...(facet && candidate ? { [facet]: [candidate] } : {}) };
     return searchable.filter(option => {
       const selectedOccasion = lists.occasions.length ? lists.occasions.includes(option.occasion)
-        : lists.favorites || !holidayNames.has(option.occasion) || seasons.has(option.occasion);
+        : lists.favorites || !!actual || !holidayNames.has(option.occasion) || seasons.has(option.occasion);
       return selectedOccasion &&
         (!lists.tones.length || lists.tones.includes(option.tone)) &&
         (!lists.recipients.length || lists.recipients.some(name => option.recipients.includes(name))) &&
@@ -270,7 +282,7 @@ export function TemplateGallery({
   return (
     <section className="template-browser" aria-label="Choose a template">
       <h2>{heading}</h2>
-      <input type="search" aria-label="Search templates" placeholder="Search templates" value={query}
+      <input type="search" aria-label="Search templates" placeholder="Try scenery, pop culture or 3D" value={query}
         onChange={event => { setQuery(event.target.value); setFilter({}); }} />
       {!card ? <div className="template-filters gallery-filters">
         {onVariant && <select aria-label="Design category" value={value.variant || "invitation"}

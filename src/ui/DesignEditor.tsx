@@ -392,6 +392,9 @@ export function DesignCanvas({
   const paper = selectedFinish?.color || value.background || palette.paper;
   const ink = selectedFinish && contrastRatio(palette.ink, paper) < 6 ? "#21170f" : palette.ink;
   const stops = foil ? readableFoil(foil, paper) : undefined;
+  const artStyle = motionStyle(value.artworkMotion);
+  const unfold = "scene" in template && artStyle.animationName &&
+    (motionPreview?.effect || value.artworkMotion || value.motion) === "stagger";
   const protectCover = isCover && "key" in template && template.key.endsWith("-scene") && coverBoxes.length > 0;
   return (
     <div className="design-presentation">
@@ -428,11 +431,14 @@ export function DesignCanvas({
       >
         {isCover && <div
           className="design-artwork-layer"
-          style={{ ...motionStyle(value.artworkMotion), ...(protectCover ? { mask: `url(#${coverMask})` } : {}) }}
+          data-unfold={unfold || undefined}
+          style={unfold ? { "--scene-duration": artStyle.animationDuration } as CSSProperties
+            : { ...artStyle, ...(protectCover ? { mask: `url(#${coverMask})` } : {}) }}
         >
           <TemplateArt
             id={value.template}
             eager={label === "Front"}
+            saveDate={!!value.variant}
             omitAccents={paperParade}
             lettering={lettering}
             accent={palette.accent}
@@ -456,7 +462,7 @@ export function DesignCanvas({
           <mask id={coverMask} maskContentUnits="objectBoundingBox">
             <rect width="1" height="1" fill="white" />
             {coverBoxes.map(block => <rect key={block.id} x={(block.x - 1) / 100} y={(block.y - 1) / 100}
-              width={(block.width + 2) / 100} height={(block.height + 2) / 100} fill="black" />)}
+              width={(block.width + 2) / 100} height={(block.height + 2) / 100} rx=".027" fill="black" />)}
           </mask>
         </defs></svg>}
         {paperParade && <svg className="cover-sparkles" aria-hidden="true" viewBox="0 0 100 140">

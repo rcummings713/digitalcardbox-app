@@ -48,3 +48,18 @@ Selecting a Studio design in the guest picker creates its native layout before
 editing/sending. No new image URL/upload field, persistence schema or runtime
 provider is added. The owner authorizes committing and publishing all pending
 work to the **stable DEV main deployment**, not the customer PROD Worker.
+
+## Illustrated collection in UAT, December 2026
+
+The new collection uses versioned scene IDs for 106 cards and 145 paired
+invitation and save-the-date designs. Each pair shares one picture. The
+announcement has its own layout, date emphasis and closing line. The shared
+design document retains editable copy, existing motion choices and speed.
+Stagger playback opens two hinged panels over the illustration. Stills, print
+and reduced motion reveal the picture immediately. Sensitive occasions start
+still. Earlier artwork files and saved words remain available.
+
+All new pictures use the existing same-origin Studio WebP path. The
+[register](../licensing/scene-collection-v1.json) records the original
+illustration prompts, source hashes, photo credits, grants and final hashes.
+The owner will review the TEST release preview before any production decision.

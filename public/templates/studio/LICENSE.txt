@@ -11,3 +11,9 @@ The vector sources, painted-art prompts, retained-file hashes and provenance
 records are included in the project's Studio collection documentation. Third-party
 stationery sites were consulted as design references; their artwork is not
 included. Existing imported designs retain their own separate source notices.
+
+December 2026 illustrated collection
+The additional scene artwork includes original AI-assisted illustrations and
+ten photographs dedicated under CC0 1.0. Source links and individual creator
+credits are retained with the designs and in docs/licensing/scene-collection-v1.json.
+The project archive and sharing permissions above apply to the new originals.

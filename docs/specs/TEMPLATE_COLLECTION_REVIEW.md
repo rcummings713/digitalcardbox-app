@@ -134,3 +134,31 @@ No migration, binding, payment price, provider key or environment configuration
 changes are included. Hosted verification checks the deployed catalog/art and
 existing public authentication/billing capabilities.
 
+
+## December 2026 UAT review
+
+The public gallery excludes the blank canvas, retired editions, hidden art
+briefs and legacy designs that remain readable only through prior links.
+Each of the 31 card categories and eight stationery categories doubles.
+
+| Gallery | Previous | Added | Total |
+| --- | ---: | ---: | ---: |
+| Greeting cards | 106 | 106 | 212 |
+| Invitations | 145 | 145 | 290 |
+| Save-the-dates | 145 | 145 | 290 |
+
+Invitations and announcements share artwork. Search **new collection** for
+all new work, **scenery** for real photographs or **pop culture** for music,
+film, television and sports references. **3D** finds the miniature and paper
+art series. Seasonal cards stay out of the unfiltered view outside their
+season. Explicit searches and occasion filters can find them all year.
+
+The [artwork register](../licensing/scene-collection-v1.json) covers 146
+AI-assisted original illustrations and 10 CC0 photographs. Earlier imported
+artwork stays intact. Native placeholders have been replaced with editable
+fictional examples. Event title, date and location still come from the host
+when selecting a design in an event. Review these details before sending.
+
+Check the gallery, editor, recipient preview, original saved wording, finite
+motion, reduced motion and archive bytes on the TEST release branch. No
+production promotion is authorized by this review.
