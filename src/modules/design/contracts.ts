@@ -1,4 +1,4 @@
-import { sceneHeading, sceneInvitation, sceneInvitations } from "../media/scene-collection.ts";
+import { reissuedInvitations, sceneHeading, sceneInvitation, sceneInvitations } from "../media/scene-collection.ts";
 import { findCardConcept } from "../media/card-concepts.ts";
 import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
 import { letteringCover, letteringPresets, printedSentimentSize } from "./lettering.ts";
@@ -529,7 +529,8 @@ const originalInvitationTemplates = [
   .filter((id) => templates.some((t) => t.id === id))
   .map((id) => templates.find((t) => t.id === id)!);
 export const invitationTemplates = [
-  ...studioCollection,
+  ...studioCollection.filter(item => item.medium !== "painted"),
+  ...reissuedInvitations,
   ...originalInvitationTemplates,
   ...sceneInvitations,
   ...templates.filter((t) => "layout" in t && !("collection" in t)),
@@ -628,7 +629,7 @@ function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, v
           id: "heading", label: "Cover greeting", text: front, panel: "front" as const, x: 9, y: illustrated ? 18 : 12,
           width: 82, height: 30, size: coverSize, align: "center" as const, font: "serif" as const, bold: !!concept,
           ...(!legacyCard && "collection" in item ? studioCover(template) : undefined),
-          ...("scene" in item ? sceneHeading(item.frame, front) : undefined),
+          ...("scene" in item ? sceneHeading(item, front) : undefined),
         }]),
         { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
           width: 80, height: 24, size: printedSentimentSize(payoff), align: "center", font: "serif" },

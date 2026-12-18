@@ -519,7 +519,7 @@ test("new scenes open once, retain editable words and respect reduced motion", a
   await page.getByRole("button", { name: "Curtain Call", exact: true }).click();
   const editor = page.locator(".design-editor");
   const art = editor.locator(".editor-stage .scene-mount");
-  await expect(art.locator("img")).toHaveAttribute("src", "/templates/studio/scene-cake-v1.webp");
+  await expect(art.locator("img")).toHaveAttribute("src", "/templates/studio/scene-cake-v2.svg");
   await expect(editor.locator('button[data-layer-id="heading"]')).toHaveText("Make a scene.");
   await editor.getByRole("button", { name: "Animate", exact: true }).click();
   const play = editor.getByRole("button", { name: "Play page animation" });

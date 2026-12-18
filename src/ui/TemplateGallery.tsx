@@ -11,7 +11,7 @@ import { TemplateFavorite } from "./TemplateFavorite";
 import { readGallery, saveGallery } from "./useTemplateStep";
 
 // Mix the two collections on the first page, keeping saved IDs and URL ordering stable.
-const featureOrder = ["moraine", "cake", "tv", "supper", "fox", "disco", "manhattan", "skate", "arbor",
+const featureOrder = ["moraine", "canoe", "cake", "rosewater", "meadow", "tv", "summitview", "supper", "fox", "disco", "manhattan", "skate", "arbor", "afterdark", "citrus",
   "otters", "caps", "gondola", "cassette", "bunny", "basket", "sand", "tulips", "popcorn"];
 const batch = 24;
 const tones = ["Funny", "Heartfelt", "Sweet", "Faith"];
@@ -104,7 +104,7 @@ export function TemplateGallery({
     .sort((a, b) => featureOrder.indexOf("scene" in a.item ? a.item.scene : "") - featureOrder.indexOf("scene" in b.item ? b.item.scene : ""));
   const older = options.filter(({item}) => !("scene" in item));
   const recent = options.filter(option => "scene" in option.item && !featured.includes(option));
-  const ordered = [...older.slice(0, 3), ...featured];
+  const ordered = [...featured.slice(0, 2), ...older.slice(0, 1), ...featured.slice(2, 6), ...older.slice(1, 3), ...featured.slice(6)];
   for (let i = 0; i < Math.max(older.length - 3, recent.length); i++) {
     if (older[i + 3]) ordered.push(older[i + 3]);
     if (recent[i]) ordered.push(recent[i]);
@@ -375,7 +375,7 @@ export function TemplateGallery({
             <button type="button" className="template-choice" aria-label={item.name} data-gallery-anchor={item.id}
               onClick={() => choose(designFor(item.id, eventDetails ? value.occasion : item.category))}>
               <span className="template-thumbnail" aria-hidden="true" inert>
-                <DesignCanvas face={card ? "front" : undefined} still value={designFor(item.id, eventDetails ? value.occasion : item.category)} />
+                <DesignCanvas face={card ? "front" : undefined} still thumbnail value={designFor(item.id, eventDetails ? value.occasion : item.category)} />
               </span>
               <span className="template-name-pill" aria-hidden="true">{item.name}</span>
             </button>

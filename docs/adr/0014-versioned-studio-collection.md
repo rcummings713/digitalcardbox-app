@@ -63,3 +63,19 @@ All new pictures use the existing same-origin Studio WebP path. The
 [register](../licensing/scene-collection-v1.json) records the original
 illustration prompts, source hashes, photo credits, grants and final hashes.
 The owner will review the TEST release preview before any production decision.
+
+## Photographs and historical artwork in UAT, December 2026
+
+Use new versioned IDs for the 156 illustrated pictures and for replacements
+of the 13 earlier painted Studio backgrounds. Preserve old bytes, text layers
+and addresses. A saved layout can depend on the location of details in an
+image. Replacing a file in place would break that alignment.
+
+The [second edition register](../licensing/scene-collection-v2.json) identifies
+each source, its license and the delivered file hash. Photographs and museum
+works use locally encoded WebP files with their native aspect ratios. Cropping
+and text protection are presentation choices. The gallery uses smaller
+WebP previews. Editors, recipients and archives use the full artwork. The mounted works show the entire
+sheet. The cut-paper series uses self-contained SVG files. No browser request
+to an artwork provider, new upload permission or new storage schema is needed.
+This decision applies to the TEST review. Production approval is pending.

@@ -24,6 +24,7 @@ export function TemplateArt({
   paper,
   ink,
   eager = false,
+  thumbnail = false,
   saveDate = false,
   omitAccents = false,
   lettering = false,
@@ -33,6 +34,7 @@ export function TemplateArt({
   paper?: string;
   ink?: string;
   eager?: boolean;
+  thumbnail?: boolean;
   saveDate?: boolean;
   omitAccents?: boolean;
   lettering?: boolean;
@@ -41,7 +43,7 @@ export function TemplateArt({
   const design = templates.find((item) => item.id === id)!;
   if (id === "blank") return null;
   if ("scene" in design)
-    return <SceneArt frame={design.frame} src={design.artwork} card={"greeting" in design} saveDate={saveDate} eager={eager} />;
+    return <SceneArt medium={design.medium} focus={design.focus} ink={ink ?? design.ink} frame={design.frame} src={thumbnail ? design.preview : design.artwork} card={"greeting" in design} saveDate={saveDate} eager={eager} />;
   if ("concept" in design) {
     if (lettering) return <LetteringAccent id={design.concept.id} />;
     const mark = accents[design.concept.id] ?? "stars";

@@ -1,3 +1,4 @@
+import { contrastRatio } from "../modules/design/contrast";
 import { picturePosition } from "../modules/media/scene-collection";
 import type { SceneFrame } from "../modules/media/scene-collection";
 import "./scene-art.css";
@@ -15,20 +16,24 @@ const cornerPaths: Record<SceneFrame, string> = {
   folio: "M0 36V0H36M6 10V6H10",
 };
 
-export function SceneArt({ frame, src, card, saveDate, eager }: {
+export function SceneArt({ medium, focus, ink, frame, src, card, saveDate, eager }: {
+  medium: "legacy" | "photo" | "print" | "paper"; focus: number; ink: string;
   frame: SceneFrame; src: string; card: boolean; saveDate: boolean; eager: boolean;
 }) {
-  const position = picturePosition(frame, card ? "card" : "invitation", saveDate);
+  const photo = medium === "photo";
+  const position = photo ? "full" : medium === "print" ? "top" : picturePosition(frame, card ? "card" : "invitation", saveDate);
   const stars = ["deco", "arch", "ticket", "film"].includes(frame);
-  return <span aria-hidden="true" className="scene-mount" data-frame={frame} data-position={position}>
+  return <span aria-hidden="true" className="scene-mount" data-frame={frame} data-position={position}
+    data-medium={medium} data-light={photo && contrastRatio(ink, "#000000") < 4.5 || undefined}>
     <span className="scene-window">
       <span className="scene-print">
-        <img src={src} width="504" height="333" decoding="async" loading={eager ? "eager" : "lazy"} alt="" />
-        {stars && <span className="scene-lustre" />}
+        <img style={photo ? { objectPosition: `${focus}% center` } : undefined} src={src} width="504" height="333" decoding="async" loading={eager ? "eager" : "lazy"} alt="" />
+        {photo && <span className="photo-shade" />}
+        {stars && !photo && <span className="scene-lustre" />}
         <span className="scene-wing" /><span className="scene-wing scene-right" />
       </span>
     </span>
-    <svg className="scene-trim" viewBox="0 0 400 560" preserveAspectRatio="none" fill="none" stroke="currentColor">
+    {medium === "legacy" && <svg className="scene-trim" viewBox="0 0 400 560" preserveAspectRatio="none" fill="none" stroke="currentColor">
       <rect x="13" y="13" width="374" height="534" opacity=".75" strokeWidth="1.2"
         strokeDasharray={frame === "stamp" ? "1 6" : undefined} strokeLinecap="round" />
       {["translate(17 17)", "translate(383 17) scale(-1 1)", "translate(17 543) scale(1 -1)", "translate(383 543) scale(-1)"].map(transform =>
@@ -38,6 +43,6 @@ export function SceneArt({ frame, src, card, saveDate, eager }: {
         {stars ? <path fill="currentColor" d="M0-12Q1 0 12 0Q1 0 0 12Q-1 0-12 0Q-1 0 0-12Z" /> :
           <path d="M-27 0C-8-1-4-13 0-8C7 1-16 12-14 3C-10-7 12 10 14 3C16-6-6-1 0 7Q5 12 10 6L27 0" />}
       </g>}
-    </svg>
+    </svg>}
   </span>;
 }

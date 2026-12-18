@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#9ad7de"/>
+<g transform="translate(51 71) scale(0.93)">
+<path fill="#fff1d6" d="M-64 7Q-62-6-41-4Q-38-25-14-18C-7-54 43-37 36-10Q54-17 65 7Z"/>
+</g>
+<g transform="translate(361 165) scale(1.27)">
+<path fill="#fff1d6" d="M-64 7Q-62-6-41-4Q-38-25-14-18C-7-54 43-37 36-10Q54-17 65 7Z"/>
+</g>
+<path fill="none" stroke="#0e454b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M-10 19Q184 136 410 28"/>
+<g filter="url(#lift)">
+<g transform="rotate(14 114 80)">
+<path fill="#e84c33" d="M90 67L69 120L95 128L103 95L107 176L131 171L122 75Z"/>
+</g>
+<g transform="rotate(-11 289 79)">
+<path fill="#ffbf37" d="M283 75L273 151Q293 177 317 144L305 134V71Z"/>
+<rect x="279" y="75" width="31" height="13" rx="0" fill="#fff1d6"/>
+</g>
+<path fill="#fff1d6" d="M165 81L185 77Q200 100 214 77L237 81L259 119L238 129L232 116V172Q214 173 212 189H185Q183 173 166 172V116L158 130L141 116Z"/>
+<g transform="translate(199 134) scale(1.6)">
+<path fill="#ff794f" d="M0 10C-3 7-13 2-11-5Q-8-13 0-6Q7-13 11-6C14 0 4 7 0 10"/>
+</g>
+</g>
+<g transform="rotate(-8 108 63)">
+<rect x="108" y="39.96" width="8" height="39" rx="2" fill="#4f292a"/>
+</g>
+<g transform="rotate(9 173 63)">
+<rect x="173" y="47.76" width="8" height="39" rx="2" fill="#4f292a"/>
+</g>
+<g transform="rotate(-8 228 63)">
+<rect x="228" y="47.64" width="8" height="39" rx="2" fill="#4f292a"/>
+</g>
+<g transform="rotate(9 292 63)">
+<rect x="292" y="39.96" width="8" height="39" rx="2" fill="#4f292a"/>
+</g>
+</svg>

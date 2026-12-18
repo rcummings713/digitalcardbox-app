@@ -148,16 +148,26 @@ Each of the 31 card categories and eight stationery categories doubles.
 | Save-the-dates | 145 | 145 | 290 |
 
 Invitations and announcements share artwork. Search **new collection** for
-all new work, **scenery** for real photographs or **pop culture** for music,
-film, television and sports references. **3D** finds the miniature and paper
-art series. Seasonal cards stay out of the unfiltered view outside their
-season. Explicit searches and occasion filters can find them all year.
+the 106 additional cards and 145 additional stationery designs. **Photography**
+finds photographs, **scenery** narrows that set to landscapes and city views,
+and **museum** finds historical prints, drawings, paintings and textiles.
+**Paper cut** and **3D** find the layered vector series. **Pop culture** finds
+music, film, television and sports references. Seasonal cards stay out of the
+unfiltered view outside their season. Explicit searches and occasion filters
+can find them all year.
 
-The [artwork register](../licensing/scene-collection-v1.json) covers 146
-AI-assisted original illustrations and 10 CC0 photographs. Earlier imported
-artwork stays intact. Native placeholders have been replaced with editable
-fictional examples. Event title, date and location still come from the host
-when selecting a design in an event. Review these details before sending.
+The [second edition register](../licensing/scene-collection-v2.json) covers
+73 photographs and 47 works from the Cleveland Museum of Art under CC0,
+plus 49 original AI-assisted vector compositions. The 169 unique pictures
+include replacements for 13 early painted Studio designs. Existing imported
+artwork stays intact. Earlier designs and the [first edition register](../licensing/scene-collection-v1.json)
+remain available for saved documents and direct links.
+
+Photographs fill the design to the edges. Each has a horizontal focal point
+for portrait crops. Live text sits over a gradient, leaving the center open.
+Museum artwork appears in full on a colored mount. Text stays editable.
+Event title, date and location still come from the host when selecting a
+design in an event. Review these details before sending.
 
 Check the gallery, editor, recipient preview, original saved wording, finite
 motion, reduced motion and archive bytes on the TEST release branch. No

@@ -139,7 +139,7 @@ function HeroMedia() {
         width="1600" height="1067" fetchPriority="high"
         alt="A wedding guest scanning a card box sign" />
       <div className="audit-hero-card" aria-hidden="true" inert>
-        <DesignCanvas face="front" value={createDesign("card", "Wedding", "studio-rosewater-v1")} />
+        <DesignCanvas still face="front" value={createDesign("card", "Wedding", "scene-card-rosewater-v2")} />
       </div>
       {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop poster="/images/wedding-walkthrough.webp"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
@@ -180,7 +180,7 @@ export function AuditHome() {
         <div className="audit-product-split"><div><h2>Three steps. No envelopes.</h2>
         <ol className="audit-steps">
           {steps.map(([title, description]) => <li key={title}><strong>{title}</strong><p>{description}</p></li>)}
-        </ol></div><div className="audit-desktop audit-step-example"><DesignCanvas value={createDesign("invitation", "Wedding", "studio-rosewater-v1")} /></div></div>
+        </ol></div><div className="audit-desktop audit-step-example"><DesignCanvas still value={createDesign("invitation", "Wedding", "scene-invite-rosewater-v2")} /></div></div>
       </Section>
       <Section className="audit-desktop">
         <h2>Gifts go straight to them.</h2>
@@ -253,7 +253,7 @@ const sampleMessages = [
   ["Cameron", "All my love for the road ahead, wherever it takes you."],
   ["Priya", "Cheers to the two of you and the life you’re choosing together."],
 ];
-const sampleTemplates = ["studio-rosewater-v1", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1", "studio-pearl-v1", "studio-citrus-v1"] as const;
+const sampleTemplates = ["scene-card-rosewater-v2", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1", "studio-pearl-v1", "scene-card-citrus-v2"] as const;
 function sampleDesign(index: number) {
   const [name, note] = sampleMessages[index]!;
   const design = cardDesignWithNote(createDesign("card", "Wedding", sampleTemplates[index % sampleTemplates.length]), note);
@@ -279,8 +279,8 @@ function SampleCards({ count = 3, canOpen = false }: { count?: number; canOpen?:
 
 export function CardExamples() {
   const examples = [
-    ["Wedding", "studio-rosewater-v1"],
-    ["New baby", "studio-little-meadow-v1"],
+    ["Wedding", "scene-card-rosewater-v2"],
+    ["New baby", "scene-card-meadow-v2"],
     ["Graduation", "studio-laurel-v1"],
     ["Birthday", "studio-cherry-v1"],
   ] as const;

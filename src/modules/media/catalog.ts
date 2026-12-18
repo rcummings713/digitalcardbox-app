@@ -1,4 +1,4 @@
-import { sceneCards, sceneInvitations } from "./scene-collection.ts";
+import { archivedScenes, reissuedCards, reissuedInvitations, sceneCards, sceneInvitations } from "./scene-collection.ts";
 import { publishedCardConcepts } from "./card-concepts.ts";
 import { studioCardCopy } from "./studio-card-copy.ts";
 import { studioCollection } from "./studio-collection.ts";
@@ -285,23 +285,27 @@ const launchTemplates = publishedCardConcepts.map(concept => ({
   kinds: ["card"],
 } as const));
 export const templates = [
-  ...studioCollection,
+  ...studioCollection.map(item => item.medium === "painted" ? { ...item, archived: true as const } : item),
   ...launchTemplates,
   ...originalTemplates,
   ...stationeryTemplates,
   ...importedTemplates,
   ...sceneCards,
   ...sceneInvitations,
+  ...reissuedCards,
+  ...reissuedInvitations,
+  ...archivedScenes,
 ] as const;
 // Earlier editions remain readable through templates, including invitation-only card art.
-const galleryHighlights = ["studio-rosewater-v1", "studio-black-tie-v1", "studio-little-meadow-v1"];
+const galleryHighlights = ["studio-black-tie-v1"];
 const archivedCardEditions = templates.filter(item => item.id === "blank" ||
-  ("greeting" in item && !("scene" in item) && !("archived" in item && item.archived)) || Object.hasOwn(studioCardCopy, item.id));
+  (!("scene" in item) && !("archived" in item && item.archived) && ("greeting" in item || Object.hasOwn(studioCardCopy, item.id))));
 export const cardTemplates = [
   ...archivedCardEditions.filter(item => galleryHighlights.includes(item.id)),
   ...launchTemplates,
   ...archivedCardEditions.filter(item => !galleryHighlights.includes(item.id)),
   ...sceneCards,
+  ...reissuedCards,
 ];
 export type TemplateId = (typeof templates)[number]["id"];
 const originalGifStore = [

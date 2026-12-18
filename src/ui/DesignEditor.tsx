@@ -101,7 +101,7 @@ export function DesignCanvas({
   onImageMove,
   decorationEditing,
   fallbackArtUrl,
-  face, noteOverride, sender, sentAt, motionPreview, still = false,
+  face, noteOverride, sender, sentAt, motionPreview, still = false, thumbnail = false,
 }: {
   value: DesignDocument;
   selected?: string;
@@ -119,6 +119,7 @@ export function DesignCanvas({
   fallbackArtUrl?: string;
   face?: PanelName;
   still?: boolean;
+  thumbnail?: boolean;
   noteOverride?: string;
   sender?: string;
   sentAt?: string;
@@ -438,6 +439,7 @@ export function DesignCanvas({
           <TemplateArt
             id={value.template}
             eager={label === "Front"}
+            thumbnail={thumbnail}
             saveDate={!!value.variant}
             omitAccents={paperParade}
             lettering={lettering}
