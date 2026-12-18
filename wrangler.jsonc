@@ -90,6 +90,8 @@
       },
       "vars": {
         "DCB_ENV": "test",
+        "DCB_CARD_PRICE_MINOR": "299",
+        "DCB_PAY_TO_KEEP": "true",
         "PAYPAL_ENVIRONMENT": "sandbox",
         "STRIPE_AMAZON_PAY_ENABLED": "true",
         "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-test.rcummings71300.workers.dev",
