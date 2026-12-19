@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
+import { Agent } from "../../server/tests/helpers.mjs";
+
+test("native TEST enables private studio uploads for acceptance", { timeout: 60000 }, async (t) => {
+  const probe = createServer();
+  await new Promise(resolve => probe.listen(0, "127.0.0.1", resolve));
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  const directory = await mkdtemp(join(tmpdir(), "dcb-test-uploads-"));
+  const base = `http://127.0.0.1:${port}`;
+  const worker = spawn(process.execPath, [
+    "node_modules/wrangler/bin/wrangler.js", "dev", "--env", "test",
+    "--ip", "127.0.0.1", "--port", String(port), "--persist-to", directory,
+    "--var", "DCB_LOCAL_TEST:true", "--var", "AI_CARDS_ENABLED:false",
+  ], { env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: ["ignore", "pipe", "pipe"] });
+  let logs = "";
+  for (const stream of [worker.stdout, worker.stderr])
+    stream.on("data", chunk => { logs = (logs + chunk).slice(-6000); });
+  t.after(async () => {
+    if (worker.exitCode === null) {
+      worker.kill("SIGTERM");
+      await Promise.race([new Promise(resolve => worker.once("exit", resolve)), delay(3000)]);
+      if (worker.exitCode === null) worker.kill("SIGKILL");
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+  for (let attempt = 0; attempt < 160; attempt++) {
+    if (await fetch(base + "/api/health").then(result => result.ok).catch(() => false)) break;
+    if (worker.exitCode !== null || attempt === 159) throw Error("TEST Worker startup failed: " + logs);
+    await delay(150);
+  }
+  const owner = new Agent(base), other = new Agent(base);
+  const config = await owner.call("/api/config");
+  assert.equal(config.status, 200);
+  assert.equal(config.data.studioUploads, true);
+  for (const visitor of [owner, other])
+    assert.equal((await visitor.call("/api/studio/session")).status, 200);
+  const image = await readFile(new URL("../../public/images/wedding-welcome-small.webp", import.meta.url));
+  const input = { kind: "card", image: image.toString("base64"), requestKey: randomUUID() };
+  assert.equal((await owner.call("/api/studio/photos", "POST", input, { "x-csrf-token": "wrong" })).status, 403);
+  const uploaded = await owner.call("/api/studio/photos", "POST", input);
+  assert.equal(uploaded.status, 201);
+  assert.equal((await owner.call("/api/studio/photos", "POST", input)).data.artId, uploaded.data.artId);
+  assert.equal((await other.call("/api/studio/art/" + uploaded.data.artId)).status, 404);
+});

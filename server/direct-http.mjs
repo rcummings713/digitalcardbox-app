@@ -1,5 +1,5 @@
 import { fail, keys } from "./domain/events.mjs";
-async function providerForm(request) {
+export async function providerForm(request) {
   if (
     !/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(
       request.headers["content-type"] || "",
@@ -180,7 +180,7 @@ export async function directHttp({
     direct.sms.mode === "twilio" &&
     direct.sms.origin !== deploymentOrigin &&
     method === "POST" &&
-    (path === "/api/direct/verification" || path.endsWith("/send"))
+    path === "/api/direct/verification"
   )
     fail(503, "Text delivery is not configured for this website address.");
   if (path === "/api/direct/session/new" && method === "POST") {
@@ -197,6 +197,14 @@ export async function directHttp({
     );
   if (path === "/api/direct/verification/confirm" && method === "POST")
     return output(direct.verifyCode(s, await readBody(request)));
+  if (path === "/api/direct/email/verification" && method === "POST") {
+    if (direct.emailDelivery.mode === "resend" && direct.emailDelivery.publicOrigin !== deploymentOrigin) fail(503, "Email delivery is not configured for this website address.");
+    return output(await direct.requestEmailCode(s, await readBody(request), request.socket.remoteAddress));
+  }
+  if (path === "/api/direct/email/verification/confirm" && method === "POST")
+    return output(direct.verifyEmailCode(s, await readBody(request)));
+  if (path === "/api/direct/email/outbox" && method === "GET")
+    return output(direct.emailOutbox(s));
   if (path === "/api/direct/outbox" && method === "GET")
     return output(direct.outbox(s));
   if (path === "/api/direct/cards" && method === "POST")
@@ -222,13 +230,16 @@ export async function directHttp({
     if (card[2] === "review-gift")
       return output({ card: direct.reviewGift(s, c.id, input) });
     if (card[2] === "handoff") return output(direct.handoff(s, c.id, input));
-    if (card[2] === "send")
+    if (card[2] === "send") {
+      if (c.delivery_channel !== "email" && direct.sms.mode === "twilio" && direct.sms.origin !== deploymentOrigin) fail(503, "Text delivery is not configured for this website address.");
+      if (c.delivery_channel === "email" && direct.emailDelivery.mode === "resend" && direct.emailDelivery.publicOrigin !== deploymentOrigin) fail(503, "Email delivery is not configured for this website address.");
       return output({ card: await direct.send(s, c.id, input) });
+    }
     if (card[2] === "refund-request")
       return output({ card: direct.refundRequest(s, c.id, input) });
     if (card[2] === "quote") {
-      keys(input, []);
-      return output({ order: direct.billing.quoteDirect(s, c) });
+      keys(input, ["promotionCode"]);
+      return output({ order: direct.billing.quoteDirect(s, c, input, hostSession) });
     }
     if (card[2] === "revoke") {
       keys(input, []);
@@ -247,19 +258,19 @@ export async function directHttp({
       const input = await readBody(request);
       keys(input, ["provider"]);
       return output(
-        await direct.billing.checkout(app, hostSession, actor, o.id, input.provider),
+        await direct.billing.checkout(app, hostSession, {...actor, ...(hostSession ? {hostId: hostSession.host.id} : {})}, o.id, input.provider),
       );
     }
     if (method === "POST" && order[2] === "capture") {
       keys(await readBody(request), []);
       const result = await direct.billing.capture(app, hostSession, actor, o.id);
-      await direct.wake(); await direct.flushSms();
+      await direct.wake(); await direct.flushDelivery();
       return output({card: {...direct.view(direct.own(s, c.id)), order: result.order}});
     }
     if (method === "GET" && !order[2]) {
       const status = await direct.billing.status(actor, o.id);
       await direct.wake();
-      await direct.flushSms();
+      await direct.flushDelivery();
       return output({ card: {...direct.view(direct.own(s, c.id)), order: status} });
     }
   }

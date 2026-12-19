@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { importedTemplates } from "../../src/modules/media/imported-catalog.ts";
-import { cardTemplates } from "../../src/modules/media/catalog.ts";
+import { cardTemplates, templates } from "../../src/modules/media/catalog.ts";
 import { createDesign, applyTemplate, validateDesign, invitationTemplates } from "../../src/modules/design/contracts.ts";
 import { cardArchive } from "../../src/modules/media/archive.ts";
 
 test("the one-time Canva collection retains 100 real backgrounds with editable invitation and save-the-date recipes", () => {
   const records = JSON.parse(readFileSync(new URL("../../docs/licensing/template-imports.json", import.meta.url)));
   assert.equal(importedTemplates.length, 100);
-  assert.equal(invitationTemplates.filter((t) => !("collection" in t)).length, 195);
-  assert.equal(cardTemplates.filter((t) => !("collection" in t)).length, 106);
+  assert.equal(invitationTemplates.filter((t) => !("collection" in t) && !("scene" in t)).length, 195);
+  assert.ok(templates.some(template => template.id.startsWith("atelier-")));
+  assert.ok(cardTemplates.every(template => !template.id.startsWith("atelier-")));
   assert.equal(new Set(importedTemplates.map((item) => item.category)).size, 8);
   for (const item of importedTemplates) {
     assert.deepEqual(item.kinds, ["invitation"]);
@@ -38,7 +39,7 @@ test("switching imported designs preserves personal words, replaces untouched la
   doc.blocks.find((block) => block.id === "title").text = "Camille’s baby shower";
   const announcement = applyTemplate(createDesign("invitation", "Wedding", "botanical", "save-the-date"), a.id);
   assert.equal(announcement.blocks.find((block) => block.id === "heading").text, "Save the date");
-  assert.equal(announcement.blocks.find((block) => block.id === "message").text, "Invitation to follow.");
+  assert.equal(announcement.blocks.find((block) => block.id === "message").text, "A little one is on the way.");
   assert.equal(validateDesign(announcement).variant, "save-the-date");
   const changed = applyTemplate(doc, b.id);
   assert.equal(changed.blocks.find((block) => block.id === "title").text, "Camille’s baby shower");

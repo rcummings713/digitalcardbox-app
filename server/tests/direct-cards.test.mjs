@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { Agent, setup } from "./helpers.mjs";
 import { stripeFixture } from "./billing-fixture.mjs";
-import { createDesign } from "../../src/modules/design/contracts.ts";
+import { cardDesignWithNote, createDesign } from "../../src/modules/design/contracts.ts";
 import { DirectService } from "../direct-service.mjs";
 import { SmsProvider, smsOptions } from "../sms-provider.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
@@ -33,7 +33,7 @@ const payload = (extra = {}) => ({
   requestKey: crypto.randomUUID(),
   sender: { name: "Alex Sender", email: "alex@example.test" },
   recipient: { name: "Sam Recipient", phone: "+12025550122" },
-  design: createDesign("card", "Birthday", "studio-cherry-v1"),
+  design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
   gift: null,
   privacyConsent: true,
   personalDelivery: true,
@@ -418,7 +418,7 @@ test("premium direct checkout verifies $4.99, captures a guest customer, waits f
     });
   await verified(f.host);
   const d = {
-      ...createDesign("card", "Wedding", "studio-rosewater-v1"),
+      ...cardDesignWithNote(createDesign("card", "Wedding", "studio-rosewater-v1"), "A few personal words from the test sender."),
       premiumEdition: "gilded",
     },
     c = await create(f.host, payload({ design: d }));
@@ -618,7 +618,7 @@ test("operator lookup/refunds require role, CSRF and fresh authentication and re
     f.host,
     payload({
       design: {
-        ...createDesign("card", "Birthday", "studio-cherry-v1"),
+        ...cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
         premiumEdition: "celebration",
       },
     }),
@@ -714,7 +714,7 @@ test("mismatched provider amounts fail closed and refund-before-paid or dispute 
     f.host,
     payload({
       design: {
-        ...createDesign("card", "Wedding", "studio-rosewater-v1"),
+        ...cardDesignWithNote(createDesign("card", "Wedding", "studio-rosewater-v1"), "A few personal words from the test sender."),
         premiumEdition: "gilded",
       },
     }),
@@ -783,7 +783,7 @@ test("creator-owned AI art is claimed to one direct card and survives studio ses
     bytes,
     f.repo.now(),
   );
-  const d = { ...createDesign("card", "Birthday", "studio-cherry-v1"), artId };
+  const d = { ...cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."), artId };
   const c = await create(f.host, payload({ design: d }));
   await verified(f.other, "+12025550131");
   const otherCsrf = f.other.csrf;
@@ -985,7 +985,7 @@ test("a paid card remains recorded while SMS is paused and an authorized resume 
     });
   await verified(f.host);
   const d = {
-    ...createDesign("card", "Birthday", "studio-cherry-v1"),
+    ...cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
     premiumEdition: "gilded",
   };
   const c = await create(f.host, payload({ design: d }));
@@ -1054,4 +1054,48 @@ test("hosted DEV defaults to a reserved-number outbox while other hosted environ
     smsOptions({ DCB_ENV: "dev", DCB_SMS_MODE: "twilio" }, true).mode,
     "twilio",
   );
+});
+
+
+test("email cards verify their sender and deliver privately while SMS is off", async (t) => {
+  const stripe = payments();
+  const f = await setup(t, { smsOptions: { mode: "off" }, billingOptions: { ...stripe.options, fetcher: stripe.fetcher } });
+  await f.host.call("/api/direct/session");
+  const form = payload({ deliveryChannel: "email", recipient: { name: "Sam Recipient", email: "sam@example.test" } });
+  assert.equal((await f.host.call("/api/direct/cards", "POST", form)).status, 403);
+  const issued = await f.host.call("/api/direct/email/verification", "POST", { email: form.sender.email, emailConsent: true });
+  assert.equal(issued.status, 200, JSON.stringify(issued.data));
+  const out = await f.host.call("/api/direct/email/outbox");
+  const code = out.data.messages.find(m => m.kind === "verification").body.match(/code: (\d{6})/)[1];
+  await f.other.call("/api/direct/session");
+  assert.equal((await f.other.call("/api/direct/email/verification/confirm", "POST", { challengeId: issued.data.challengeId, code })).status, 422);
+  const checked = await f.host.call("/api/direct/email/verification/confirm", "POST", { challengeId: issued.data.challengeId, code });
+  assert.equal(checked.data.verifiedEmail, form.sender.email);
+  assert.equal(checked.data.verifiedPhone, null);
+  assert.equal((await f.host.call("/api/direct/cards", "POST", { ...form, sender: { ...form.sender, email: "other@example.test" } })).status, 403);
+  form.design.premiumEdition = "gilded";
+  const c = await create(f.host, form);
+  assert.equal(c.deliveryChannel, "email");
+  assert.equal((await create(f.host, form)).id, c.id);
+  assert.equal((await f.host.call(`/api/direct/cards/${c.id}/send`, "POST", { confirmed: true })).status, 402);
+  const order = await purchase(f, stripe, c);
+  assert.equal((await stripe.webhook(f.base, "checkout.session.completed", stripe.pay())).status, 200);
+  const state = await f.host.call(order.path);
+  assert.equal(state.data.card.order.entitled, true);
+  const sent = await f.host.call(`/api/direct/cards/${c.id}/send`, "POST", { confirmed: true });
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal((await f.host.call(`/api/direct/cards/${c.id}/send`, "POST", { confirmed: true })).status, 200);
+  assert.equal(f.repo.one("SELECT count(*) n FROM direct_email_outbox WHERE card_id=? AND kind='recipient'", c.id).n, 1);
+  assert.equal(f.repo.one("SELECT count(*) n FROM direct_sms_outbox WHERE card_id=?", c.id).n, 0);
+  const token = sent.data.card.cardPath.split("/").pop();
+  const received = await f.guest.call("/api/direct/received/" + token);
+  assert.equal(received.status, 200);
+  assert.equal(received.data.deliveryChannel, "email");
+  assert.ok(!JSON.stringify(received.data).includes(form.sender.email));
+  assert.ok(!JSON.stringify(received.data).includes(form.recipient.email));
+  assert.equal((await f.guest.call("/api/direct/received/" + token + "/opt-out", "POST", { actionToken: received.data.actionToken })).status, 200);
+  const next = await create(f.host, { ...form, requestKey: crypto.randomUUID() });
+  assert.equal((await f.host.call(`/api/direct/cards/${next.id}/send`, "POST", { confirmed: true })).status, 409);
+  await f.host.call(`/api/direct/cards/${c.id}/revoke`, "POST", {});
+  assert.equal((await f.guest.call("/api/direct/received/" + token)).status, 404);
 });

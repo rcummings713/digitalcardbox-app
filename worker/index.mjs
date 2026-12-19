@@ -1,7 +1,17 @@
+import migration16 from "../server/migrations/016-composition-drafts.sql";
+import migration15 from "../server/migrations/015-private-keepsake.sql";
+import { renderPageMetadata, sitemap } from "./site-metadata.mjs";
+import migration14 from "../server/migrations/014-invitation-delivery.sql";
+import { invitationOptions } from "../server/invitation-service.mjs";
+import migration13 from "../server/migrations/013-account-billing.sql";
+import migration12 from "../server/migrations/012-card-collection-pricing.sql";
 import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
+import { directEmailOptions } from "../server/email-provider.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
+import migration18 from "../server/migrations/018-promotions-access.sql";
+import migration17 from "../server/migrations/017-direct-card-email.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
 import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.mjs";
 import { AuthService, authOptions } from "../server/auth-service.mjs";
@@ -88,6 +98,13 @@ export class ReviewStore extends DurableObject {
           { version: 9, sql: migration9 },
           { version: 10, sql: migration10 },
           { version: 11, sql: migration11 },
+          { version: 12, sql: migration12 },
+          { version: 13, sql: migration13 },
+          { version: 14, sql: migration14 },
+          { version: 15, sql: migration15 },
+          { version: 16, sql: migration16 },
+          { version: 17, sql: migration17 },
+          { version: 18, sql: migration18 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -111,26 +128,39 @@ export class ReviewStore extends DurableObject {
         aiEnabled: env.AI_CARDS_ENABLED === "true",
       });
       this.billing = new BillingService(this.repo, billingOptions(env));
+      this.auth = new AuthService(this.repo, authOptions(env));
       this.handler = createApiHandler(this.repo, {
         secureCookies: env.DCB_LOCAL_TEST !== "true",
         hosted: true,
         reviewSessions: env.DCB_ENV !== "prod",
         production: env.DCB_ENV === "prod",
+        ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
+        includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
+        studioUploads: ["dev", "test"].includes(env.DCB_ENV) && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
           smsOptions: smsOptions(env, true),
+          directEmailOptions: directEmailOptions(env, true),
           smsWake: () => ctx.storage.setAlarm(Date.now() + 1000),
+          invitationWake: async (delay) => {
+            const wanted = Date.now() + delay;
+            const scheduled = await ctx.storage.getAlarm();
+            if (scheduled === null || scheduled <= Date.now() || wanted < scheduled)
+              await ctx.storage.setAlarm(wanted);
+          },
           registerDirect: (direct) => {
             this.direct = direct;
           },
           media: this.media,
-          auth: new AuthService(this.repo, authOptions(env)),
+          auth: this.auth,
+          invitationOptions: invitationOptions(env),
+          registerInvitations: (flush) => { this.flushInvitations = flush; },
           billing: this.billing,
         },
       });
       if (
         this.repo.one(
-          "SELECT count(*) AS n FROM direct_sms_outbox WHERE state IN ('pending','sending')",
+          "SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM invitation_messages WHERE state IN ('pending','sending')) AS n",
         ).n
       )
         await ctx.storage.setAlarm(Date.now() + 1000);
@@ -187,11 +217,11 @@ export class ReviewStore extends DurableObject {
   }
   async alarm() {
     await this.ready;
-    await this.direct.flushSms();
-    const pending = this.repo.one(
-      "SELECT count(*) AS n FROM direct_sms_outbox WHERE state IN ('pending','sending')",
-    ).n;
-    if (pending && this.direct.configuration().smsReady) {
+    await this.direct.flushDelivery();
+    await this.flushInvitations?.();
+    const config = this.direct.configuration();
+    const pending = this.repo.one("SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending') AND ?=1) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending') AND ?=1) AS n", Number(config.smsReady), Number(config.emailReady)).n;
+    if (pending) {
       const next = this.direct.quotaPaused
         ? new Date(
             new Date().toISOString().slice(0, 10) + "T00:00:00Z",
@@ -199,7 +229,8 @@ export class ReviewStore extends DurableObject {
           86400000 +
           1000
         : Date.now() + 60000;
-      await this.smsStorage.setAlarm(next);
+      const scheduled = await this.smsStorage.getAlarm();
+      if (scheduled === null || scheduled <= Date.now() || next < scheduled) await this.smsStorage.setAlarm(next);
     }
   }
   async fetch(request) {
@@ -207,7 +238,7 @@ export class ReviewStore extends DurableObject {
     if (
       this.environment.DCB_ENV === "prod" &&
       !["GET", "HEAD"].includes(request.method) &&
-      !/^\/api\/(?:billing\/stripe\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+      !/^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
         new URL(request.url).pathname,
       )
     ) {
@@ -228,6 +259,7 @@ export class ReviewStore extends DurableObject {
     const url = new URL(request.url);
     const previewOrigin = approvedPreviewOrigin(this.environment, request.url);
     if (previewOrigin) {
+      this.auth.origin = this.auth.origin || previewOrigin;
       this.billing.provider.origin = previewOrigin;
       this.direct.billing.provider.origin = previewOrigin;
       if (this.direct.sms.mode === "outbox")
@@ -373,7 +405,7 @@ export default {
       if (env.DCB_ENV === "prod") {
         const missing = productionConfiguration(env);
         const callback =
-          /^\/api\/(?:billing\/stripe\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+          /^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
             path,
           );
         if (
@@ -437,6 +469,7 @@ export default {
         );
       }
     }
+    if (path === "/sitemap.xml" && env.DCB_ENV === "prod") return sitemap();
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");
@@ -454,6 +487,8 @@ export default {
       "Content-Security-Policy",
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
     );
-    return response;
+    return response.headers.get("Content-Type")?.includes("text/html")
+      ? renderPageMetadata(response, new URL(request.url), env.DCB_ENV === "prod")
+      : response;
   },
 };

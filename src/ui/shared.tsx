@@ -6,33 +6,38 @@ import type { CSSProperties } from "react";
 import { useReducedMotion } from "./KeepsakeCard";
 import { GifCredit } from "./GifCredit";
 import { templates } from "../modules/media/catalog";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import QRCode from "qrcode";
 import type { CardStyle, Entry } from "./model";
 import { gifCollection } from "./model";
 import { KeepsakeCard } from "./KeepsakeCard";
 
-export function go(path: string) {
-  window.history.pushState({}, "", path);
+export function go(path: string, state: Record<string, unknown> = {}) {
+  window.history.pushState(state, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 export function Link({
   to,
   children,
   className = "",
+  onClick,
+  state,
   ...rest
 }: {
   to: string;
   children: ReactNode;
   className?: string;
+  onClick?: () => void;
+  state?: Record<string, unknown>;
   "aria-current"?: "page";
   "aria-label"?: string;
 }) {
   function click(e: MouseEvent<HTMLAnchorElement>) {
+    onClick?.();
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    go(to);
+    go(to, state);
   }
   return (
     <a href={to} className={className} onClick={click} {...rest}>
@@ -41,34 +46,9 @@ export function Link({
   );
 }
 export function Logo({ compact = false }: { compact?: boolean }) {
-  const toneId = `brand-logo-tone-${useId()}`;
   return (
     <span className={`brand-logo${compact ? " brand-logo-compact" : ""}`}>
-      <svg
-        className="brand-logo-treatment"
-        width="0"
-        height="0"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <defs>
-          {/* Lift the baked-in cream to white before CSS blends it into the page. */}
-          <filter id={toneId} colorInterpolationFilters="sRGB">
-            <feComponentTransfer>
-              <feFuncR type="linear" slope="1.07" />
-              <feFuncG type="linear" slope="1.16" />
-              <feFuncB type="linear" slope="1.27" />
-            </feComponentTransfer>
-          </filter>
-        </defs>
-      </svg>
-      <img
-        src="/images/company-logo.png?brand=thedigitalcardbox"
-        alt="TheDigitalCardBox — Elevating events & memories"
-        width="1742"
-        height="903"
-        style={{ filter: `url("#${toneId}")` }}
-      />
+      <img src="/images/wordmark.svg" alt="TheDigitalCardBox" width="252" height="42" />
     </span>
   );
 }
@@ -225,7 +205,7 @@ export function MotionSticker({
     />
   );
 }
-export function Card(props: Parameters<typeof CardContent>[0]) {
+export function Card({ showEdition = true, ...props }: Parameters<typeof CardContent>[0] & { showEdition?: boolean }) {
   return props.entry.premium ? (
     <div
       className={
@@ -233,7 +213,7 @@ export function Card(props: Parameters<typeof CardContent>[0]) {
         (props.entry.premiumEdition || "gilded")
       }
     >
-      <span className="premium-card-seal">Signature Edition</span>
+      {showEdition && <span className="premium-card-seal">Signature Edition</span>}
       <CardContent {...props} />
     </div>
   ) : (
@@ -245,6 +225,7 @@ function CardContent({
   small = false,
   animate,
   guestToken,
+  previewDraft = false,
 }: {
   entry: Pick<
     Entry,
@@ -261,6 +242,7 @@ function CardContent({
   small?: boolean;
   animate?: boolean;
   guestToken?: string;
+  previewDraft?: boolean;
 }) {
   const reduced = useReducedMotion();
   const [autoPlaying, setAutoPlaying] = useState(false);
@@ -280,6 +262,8 @@ function CardContent({
         <DesignCanvas
           value={{ ...entry.design, gif: entry.gif }}
           animate={motion}
+          face="front"
+          fallbackArtUrl={previewDraft ? designArtworkUrl(entry.design) : undefined}
           artUrl={
             entry.style === "ai-art" && entry.artId
               ? guestToken
@@ -288,6 +272,7 @@ function CardContent({
               : designArtworkUrl(entry.design, guestToken, !guestToken)
           }
         />
+        {entry.note && <div className="card-inside-message" aria-label="Inside the card"><p>{entry.note}</p></div>}
         {entry.photo && (
           <img
             className="design-attached-photo"

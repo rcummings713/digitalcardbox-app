@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
 import { setup, invitation, card } from "./helpers.mjs";
+import { foldCard } from "../../src/modules/design/folded-card.ts";
 import { templates } from "../../src/modules/media/catalog.ts";
 import {
   createDesign,
@@ -195,11 +196,15 @@ test("save-the-dates persist separately, keep event ownership and revision check
 test("inline card typography and entrance effects persist with one authoritative note and idempotent receipt", async (t) => {
   const f = await setup(t);
   const { path, event } = await invitation(f);
-  const design = createDesign(
+  const design = foldCard(createDesign(
     "card",
     "Baby shower",
     "atelier-moonlit-welcome-editorial",
-  );
+  ));
+  design.envelope.to = "  Jamie and Morgan  ";
+  assert.throws(() => validateDesign({ ...design, envelope: { ...design.envelope, to: "x".repeat(41) } }));
+  assert.throws(() => validateDesign({ ...design, envelope: { ...design.envelope, to: "Jamie\nMorgan" } }));
+  assert.equal(validateDesign(design).envelope.to, "Jamie and Morgan");
   design.motion = "stagger";
   design.artworkMotion = "fade";
   design.blocks = design.blocks.map((b) =>
@@ -241,9 +246,11 @@ test("inline card typography and entrance effects persist with one authoritative
     "",
   );
   assert.equal(row.note, input.note);
+  assert.equal(JSON.parse(row.design_json).envelope.to, "Jamie and Morgan");
   const received = f.repo
     .workspace(f.repo.findHost("host@digitalcardbox.test"))
     .entries.find((e) => e.id === row.id);
+  assert.equal(received.design.envelope.to, "Jamie and Morgan");
   assert.equal(
     received.design.blocks.find((b) => b.id === "message").bold,
     true,
@@ -386,7 +393,7 @@ test("migration 005 preserves all v4 destination ciphertext, versions, notes, in
       );
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        11,
+        18,
       );
       assert.deepEqual(reopened.all("PRAGMA foreign_key_check"), []);
       assert.equal(reopened.one("PRAGMA quick_check").quick_check, "ok");

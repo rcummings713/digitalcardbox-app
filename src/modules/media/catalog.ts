@@ -1,3 +1,6 @@
+import { archivedScenes, pressCards, pressInvitations, reissuedCards, reissuedInvitations, sceneCards, sceneInvitations } from "./scene-collection.ts";
+import { publishedCardConcepts } from "./card-concepts.ts";
+import { studioCardCopy } from "./studio-card-copy.ts";
 import { studioCollection } from "./studio-collection.ts";
 import { importedTemplates } from "./imported-catalog.ts";
 import { stationeryTemplates } from "./stationery-catalog.ts";
@@ -6,6 +9,7 @@ import { notoAnimations } from "./noto-catalog.ts";
 
 // Versioned card artwork and retained animations. IDs are shared by the UI and API.
 const originalTemplates = [
+  { id: "blank", name: "Blank", description: "An empty canvas", motif: "none", paper: "#fffaf3", ink: "#302e2b", accent: "#b78864", category: "Everyday" },
   {
     id: "little-star",
     name: "A Little Star",
@@ -267,16 +271,45 @@ const originalTemplates = [
     category: "Thanks",
   },
 ] as const;
+const launchTemplates = publishedCardConcepts.map(concept => ({
+  id: concept.template_id,
+  name: concept.front,
+  description: concept.inside_right,
+  category: concept.occasion,
+  tone: concept.tone,
+  concept,
+  motif: "none",
+  paper: "#fffaf3",
+  ink: "#302e2b",
+  accent: "#9b6642",
+  kinds: ["card"],
+} as const));
 export const templates = [
-  ...studioCollection,
+  ...studioCollection.map(item => item.medium === "painted" ? { ...item, archived: true as const } : item),
+  ...launchTemplates,
   ...originalTemplates,
   ...stationeryTemplates,
   ...importedTemplates,
+  ...sceneCards,
+  ...sceneInvitations,
+  ...reissuedCards,
+  ...pressCards,
+  ...reissuedInvitations,
+  ...pressInvitations,
+  ...archivedScenes,
 ] as const;
-// Invitation-only stationery stays out of guest greeting-card choices.
-export const cardTemplates = templates.filter(
-  (item) => !("kinds" in item) || !item.kinds || item.kinds.includes("card"),
-);
+// Earlier editions remain readable through templates, including invitation-only card art.
+const galleryHighlights = ["studio-black-tie-v1"];
+const archivedCardEditions = templates.filter(item => item.id === "blank" ||
+  (!("scene" in item) && !("archived" in item && item.archived) && ("greeting" in item || Object.hasOwn(studioCardCopy, item.id))));
+export const cardTemplates = [
+  ...archivedCardEditions.filter(item => galleryHighlights.includes(item.id)),
+  ...launchTemplates,
+  ...archivedCardEditions.filter(item => !galleryHighlights.includes(item.id)),
+  ...sceneCards,
+  ...reissuedCards,
+  ...pressCards,
+];
 export type TemplateId = (typeof templates)[number]["id"];
 const originalGifStore = [
   {

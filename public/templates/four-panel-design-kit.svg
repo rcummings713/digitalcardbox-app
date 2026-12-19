@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6880" height="2360" viewBox="0 0 6880 2360">
+  <title>TheDigitalCardBox four-panel design guide</title>
+  <desc>Four portrait artboards in viewer order. Solid lines mark 1600 by 2240 pixel trim. Dashed lines mark the approximate 8 percent text-safe margin.</desc>
+  <defs>
+    <g id="panel">
+      <rect width="1600" height="2240" fill="#fff9ed" stroke="#51422f" stroke-width="5"/>
+      <rect x="128" y="128" width="1344" height="1984" fill="none" stroke="#ac884e" stroke-width="4" stroke-dasharray="18 12"/>
+    </g>
+  </defs>
+  <rect width="6880" height="2360" fill="#e7dfd5"/>
+  <use href="#panel" x="40" y="80"/><use href="#panel" x="1760" y="80"/>
+  <use href="#panel" x="3480" y="80"/><use href="#panel" x="5200" y="80"/>
+  <g font-family="sans-serif" font-size="34" fill="#51422f">
+    <text x="40" y="55">Front</text><text x="1760" y="55">Inside left</text>
+    <text x="3480" y="55">Inside right · editable message area</text><text x="5200" y="55">Back</text>
+  </g>
+</svg>

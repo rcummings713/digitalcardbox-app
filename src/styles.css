@@ -118,6 +118,8 @@ textarea {
   min-height: 48px;
   border-radius: 0;
 }
+input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),
+select, textarea { max-inline-size: var(--field-max, 32rem); }
 textarea {
   resize: vertical;
   line-height: 1.6;
@@ -148,7 +150,7 @@ summary {
   min-height: 48px;
   font-weight: 600;
 }
-details {
+:is(.audit-faq,.audit-included,[data-accordion]) > details, details:is(.audit-included,[data-accordion]) {
   border-top: 1px solid var(--pink-light);
 }
 details p {
@@ -251,7 +253,9 @@ nav a[aria-current="page"]::after {
 }
 .wordmark,
 .footer-wordmark {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   line-height: 0;
 }
 .brand-logo {
@@ -1102,6 +1106,7 @@ nav a[aria-current="page"]::after {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
+  max-inline-size: 65ch;
 }
 .stat-grid {
   display: grid;
@@ -2538,4 +2543,18 @@ h3 {
   .book-style-option > span {
     font-size: 11px;
   }
+}
+
+.promotion-admin .panel { margin-block: 18px; }
+.promotion-admin .form-grid { gap: 14px 20px; }
+.promotion-admin .form-grid label { display: grid; gap: 5px; min-width: 0; }
+.promotion-admin .form-grid input, .promotion-admin .form-grid select { width: 100%; min-width: 0; }
+.promotion-admin .form-grid > button { grid-column: 1 / -1; justify-self: start; }
+.promotion-admin .admin-tabs button { min-height: 44px; padding: 8px 16px; border: 0; background: transparent; color: inherit; }
+.promotion-admin .admin-tabs button[aria-current="page"] { border-bottom: 2px solid currentColor; font-weight: 700; }
+.promotion-admin .promotion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.promotion-admin .flag-row > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .promotion-admin .form-grid { grid-template-columns: 1fr; }
+  .promotion-admin .flag-row { align-items: flex-start; flex-direction: column; gap: 12px; }
 }

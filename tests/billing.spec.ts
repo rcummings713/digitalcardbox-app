@@ -1,3 +1,4 @@
+import { unzipSync, strFromU8 } from "fflate";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -65,7 +66,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
     page.locator(".purchase-panel").getByRole("status"),
   ).toContainText("Paid access is not confirmed");
   await expect(
-    page.getByRole("button", { name: /Download digital keepsake/ }),
+    page.getByRole("button", { name: /Download digital keepsake|Download keepsake archive/ }),
   ).toHaveCount(0);
   expect(
     await page.evaluate(
@@ -96,6 +97,16 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
     expect(html).not.toContain("<script>");
     expect(html).toContain('class="' + layout + '"');
   }
+  const archiveDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download keepsake archive/ }).click();
+  const archive = await archiveDownload;
+  expect(archive.suggestedFilename()).toMatch(/collage-keepsake\.zip$/);
+  const files = unzipSync(await readFile((await archive.path())!));
+  expect(strFromU8(files["keepsake.html"])).toContain("A keepsake &amp; a promise");
+  expect(JSON.parse(strFromU8(files["cards.json"])).cards).toMatchObject([
+    { name: "A loving guest", note: "A full note. <script>never execute</script>" },
+  ]);
+  expect(Object.keys(files).some(path => path.startsWith("artwork/"))).toBe(true);
   entitled = false;
   status = "refunded";
   await page.getByRole("button", { name: "Refresh payment status" }).click();
@@ -104,7 +115,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
   ).toContainText("fully refunded");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Return to Stripe/,
+      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
     }),
   ).toHaveCount(0);
 });
@@ -116,7 +127,7 @@ test("an invalid or inaccessible purchase cannot reveal private content", async 
   await expect(page.getByRole("alert")).toContainText("not valid");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Return to Stripe/,
+      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
     }),
   ).toHaveCount(0);
 });
@@ -220,7 +231,7 @@ test("portable books retain original Studio SVG and painted artwork as offline b
   expect(saved).not.toContain('src="/templates/studio/');
 });
 
-test("purchase methods describe all five options and prevent unconfigured checkout providers", async ({ page }) => {
+test("purchase methods list available options and prevent unconfigured checkout providers", async ({ page }) => {
   let paypalReady = false;
   // This presentation fixture must not consume the shared sign-in abuse quota;
   // real buyer authorization is covered by the API and connected journey tests.
@@ -262,9 +273,9 @@ test("purchase methods describe all five options and prevent unconfigured checko
   await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
   await page.goto("/workspace/events/test-baby-shower/book");
   const purchase = page.getByRole("region", { name: "Digital keepsake purchase" });
-  for (const label of ["Credit card", "Apple Pay", "Google Pay", "Amazon Pay", "PayPal"])
+  for (const label of ["Credit card", "Apple Pay", "Google Pay"])
     await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
-  await expect(purchase.getByText("Amazon Pay · available after setup", { exact: true })).toBeVisible();
+  await expect(purchase.locator(".purchase-methods li").filter({ hasText: "Amazon Pay" })).toHaveCount(0);
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
   await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();
@@ -341,4 +352,40 @@ test("PayPal checkout rejects foreign origins, live checkout, extra query fields
     await expect(page.getByRole("alert")).toContainText("link could not be verified");
     await expect(page).toHaveURL(new RegExp("/checkout/return\\?order=" + id + "$"));
   }
+});
+
+test("owner promotion management and developer grants fit phone and desktop layouts", async ({ page }) => {
+  const workspace = structuredClone(initialStore());
+  await page.route("**/api/host/workspace**", route => route.fulfill({json:workspace}));
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.account = {id:"owner-fixture",name:"Business Owner",email:"owner@example.test",role:"host",registered:true,adminRole:"owner",reducedMotion:false};
+    body.csrfToken = "owner-test-token";
+    return route.fulfill({json:body});
+  });
+  await page.route("**/api/admin/mfa", route => route.fulfill({json:{role:"owner",verified:true,factors:[]}}));
+  let promotion: Record<string,unknown> | undefined;
+  await page.route("**/api/admin/promotions", route => {
+    if (route.request().method()==="POST") {
+      expect(route.request().headers()["x-csrf-token"]).toBe("owner-test-token");
+      promotion = route.request().postDataJSON();
+      expect(promotion).toMatchObject({code:"HOLIDAY2026",kind:"price",value:100,product:"premium-card",audience:"public"});
+    }
+    return route.fulfill({json:{promotions:promotion?[{...promotion,starts_at:promotion.startsAt,ends_at:promotion.endsAt,max_uses:promotion.maxUses,reserved:0,completed:0,gross_minor:0,enabled:1}]:[]}});
+  });
+  await page.route("**/api/admin/access", route => route.fulfill({json:{grants:[]}}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/admin");
+  await expect(page.getByRole("heading",{name:"Create a promotion"})).toBeVisible();
+  await page.getByLabel("Promotion name").fill("Holiday card offer");
+  await page.getByLabel("Code",{exact:true}).fill("HOLIDAY2026");
+  await page.getByRole("button",{name:"Create promotion"}).click();
+  await expect(page.getByRole("heading",{name:"Holiday card offer · HOLIDAY2026"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("button",{name:"Developer access",exact:true}).click();
+  await expect(page.getByLabel("Developer account ID")).toBeVisible();
+  await expect(page.getByLabel("Verified developer email")).toBeVisible();
+  await page.setViewportSize({width:1440,height:900});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

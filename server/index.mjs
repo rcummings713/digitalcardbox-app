@@ -1,3 +1,4 @@
+import { invitationOptions } from "./invitation-service.mjs";
 import { smsOptions } from "./sms-provider.mjs";
 import { AuthService, authOptions } from "./auth-service.mjs";
 import { BillingService } from "./billing-service.mjs";
@@ -18,12 +19,19 @@ const repo = new SqliteReviewRepository(
   resolve(process.env.DCB_DATABASE_PATH || ".data/review.sqlite"),
 );
 const server = createApiServer(repo, {
+  ownerSubject: process.env.DCB_ADMIN_OWNER_SUBJECT || "",
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
+  studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
     smsOptions: {
       ...smsOptions(process.env),
       publicOrigin:
         process.env.DCB_SMS_PUBLIC_ORIGIN || "http://localhost:5173",
+    },
+    invitationOptions: invitationOptions(process.env),
+    registerInvitations: (flush) => {
+      const timer = setInterval(() => { void flush().catch(() => {}); }, 2000);
+      timer.unref();
     },
     auth: new AuthService(repo, {
       ...authOptions(process.env),

@@ -10,6 +10,7 @@ import { BillingService } from "../../postgres-runtime/billing-service.mjs";
 import { AuthService } from "../../postgres-runtime/auth-service.mjs";
 import { MediaService } from "../../postgres-runtime/media-service.mjs";
 import { Agent } from "../../tests/helpers.mjs";
+import { postgresRuntime } from "../runtime.mjs";
 
 export function testConfiguration() {
   if (process.env.DCB_TEST_PG_CONFIG_FILE) {
@@ -81,9 +82,19 @@ export async function fixture(t, options = {}) {
   const billing = new BillingService(repo, options.billingOptions),
     auth = new AuthService(repo, options.authOptions),
     media = new MediaService(repo, options.mediaOptions);
+  const production = options.productionRuntime && await postgresRuntime(pool, {
+    DCB_ENV: "prod",
+    DCB_DATA_ENCRYPTION_KEY: key.toString("hex"),
+    ...options.productionRuntime.env,
+  }, {
+    hosted: false,
+    verifyDeployment: false,
+    services: { auth, invitationFetcher: options.productionRuntime.invitationFetcher, directEmailFetcher: options.productionRuntime.directEmailFetcher },
+  });
   const server = createServer(
-    createApiHandler(repo, {
+    production?.handler ?? createApiHandler(repo, {
       rateLimit: false,
+      ownerSubject: options.ownerSubject,
       services: { billing, auth, media, smsOptions: options.smsOptions },
     }),
   );
@@ -111,6 +122,7 @@ export async function fixture(t, options = {}) {
     billing,
     auth,
     media,
+    production,
     server,
     name,
     config,

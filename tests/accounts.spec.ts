@@ -3,6 +3,62 @@ import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
 
+test("the account entry waits for hosted sign-in options", async ({ page }) => {
+  let resume!: () => void;
+  const waiting = new Promise<void>(resolve => { resume = resolve; });
+  await page.route("**/api/session", async route => {
+    await waiting;
+    const session = await (await route.fetch()).json();
+    await route.fulfill({ json: {
+      ...session,
+      configuration: {
+        ...session.configuration,
+        hosted: true, reviewSessions: false,
+        auth: { configured: true, email: true, google: true, apple: true },
+      },
+    } });
+  });
+  await page.goto("/start");
+  try {
+    await expect(page.getByText("Loading sign-in options…", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /continue with test host/i })).toHaveCount(0);
+  } finally {
+    resume();
+  }
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+});
+
+test("managed account actions fit and clear the preceding field on phones and desktops", async ({ page }) => {
+  await page.route("**/api/session", async route => {
+    const session = await (await route.fetch()).json();
+    await route.fulfill({ json: {
+      ...session,
+      configuration: {
+        ...session.configuration,
+        hosted: true, reviewSessions: true,
+        auth: { configured: true, email: true, google: true, apple: true },
+      },
+    } });
+  });
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const [path, action] of [["/workspace", "Sign in"], ["/auth/register", "Create my account"]]) {
+      await page.goto(path);
+      const panel = page.locator(".managed-account-panel");
+      await expect(panel.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+      const button = panel.getByRole("button", { name: action, exact: true });
+      const skip = panel.getByRole("button", { name: "Continue without signing in" });
+      const password = panel.getByLabel("Password", { exact: true });
+      expect((await button.boundingBox())!.width).toBeLessThanOrEqual(420);
+      expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(420);
+      if (action === "Sign in") {
+        const [field, submit] = await Promise.all([password.boundingBox(), button.boundingBox()]);
+        expect(submit!.y - field!.y - field!.height).toBeGreaterThanOrEqual(7.75);
+      }
+    }
+  }
+});
+
 // Presentation fixtures only. auth.test.mjs verifies the real backend's managed
 // credentials, cookies, identity scope, PKCE, recovery and revocation handling.
 test("mobile account creation, confirmed login, provider cancellation and recovery have usable customer screens", async ({
@@ -75,8 +131,8 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await page.goto("/auth/register");
   await expect(
     page.getByRole("button", { name: "Continue with Apple", exact: true }),
-  ).toBeDisabled();
-  for (const provider of ["Google", "Apple"]) {
+  ).toHaveCount(0);
+  for (const provider of ["Google"]) {
     const button = page.getByRole("button", {
       name: `Continue with ${provider}`,
       exact: true,
@@ -128,9 +184,9 @@ test("mobile account creation, confirmed login, provider cancellation and recove
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.locator("main")).toContainText("Alex");
-  await expect(page.locator(".workspace-reviewbar")).toContainText(
-    "Your workspace · alex@example.invalid",
-  );
+  await page.getByRole("button", { name: "Account menu for Alex" }).click();
+  await expect(page.getByRole("navigation", { name: "Your account" }).getByRole("link", { name: "Account & settings" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/auth/callback?error=access_denied");
   await expect(page.getByRole("alert")).toContainText("cancelled");
   expect(new URL(page.url()).search).toBe("");
@@ -175,6 +231,7 @@ test("stale destination edits preserve the form through password confirmation, c
   await page.goto("/workspace");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
   await page.goto("/workspace/events/test-baby-shower/settings");
+  await page.getByText("PayPal settings", { exact: true }).click();
   const form = page.locator(".destination-form").filter({
     has: page.getByRole("heading", { name: "PayPal", exact: true }),
   });
@@ -249,6 +306,7 @@ for (const provider of ["google", "apple"] as const) {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/workspace/events/test-baby-shower/settings");
+    await page.getByText("PayPal settings", { exact: true }).click();
     const form = page.locator(".destination-form").filter({ has: page.getByRole("heading", { name: "PayPal", exact: true }) });
     await form.getByLabel("Recipient shown in the service", { exact: true }).fill(`Synthetic ${provider} host`);
     await form.getByLabel("PayPal.Me handle (letters and numbers only)", { exact: true }).fill(`Dcb${provider}Verify`);
@@ -285,3 +343,100 @@ for (const provider of ["google", "apple"] as const) {
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("browser-fixture-code");
   });
 }
+
+test("profile menu replaces the bottom toolbar and account billing fits mobile and desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+  await page
+    .getByLabel("Email address", { exact: true })
+    .fill("host@digitalcardbox.test");
+  await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const trigger = page.getByRole("button", { name: /Account menu for/ });
+  await expect(trigger).toBeVisible();
+  await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
+  await trigger.click();
+  const menu = page.getByRole("navigation", { name: "Your account" });
+  for (const name of [
+    "My card boxes",
+    "Account & settings",
+    "Help",
+    "Feedback",
+  ])
+    await expect(menu.getByRole("link", { name })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(menu).toHaveCount(0);
+  await trigger.click();
+  await menu.getByRole("link", { name: "Account & settings" }).click();
+  await expect(menu).toHaveCount(0);
+  const account = page.getByRole("navigation", { name: "Account settings" });
+  await expect(account.getByRole("link", { name: "Profile", exact: true })).toBeVisible();
+  await account.getByRole("link", { name: "Payment methods", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Payment methods", exact: true })).toBeVisible();
+  await expect(page.getByText("No saved payment methods.", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "All account settings", exact: true }).click();
+  await account.getByRole("link", { name: "Purchases", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Purchases", exact: true })).toBeVisible();
+  await expect(page.getByText("No purchases yet", { exact: true })).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 });
+    if (width === 768) {
+      const nav = (await page.locator(".site-header .audit-main-nav").boundingBox())!;
+      const logo = (await page.locator(".site-header .navigation-logo").boundingBox())!;
+      const profile = (await trigger.boundingBox())!;
+      expect(nav.y - Math.max(logo.y + logo.height, profile.y + profile.height)).toBeGreaterThanOrEqual(8);
+    }
+    await trigger.click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    if (width !== 320)
+      await page.screenshot({
+        path: test.info().outputPath(`account-${width}.png`),
+        fullPage: true,
+      });
+  }
+  await page.route("**/api/billing/account", (route) =>
+    route.fulfill({
+      json: {
+        transactions: [
+          {
+            id: "12345678-1234-1234-1234-123456789012",
+            product: "event-book",
+            amount: 1500,
+            currency: "usd",
+            status: "refunded",
+            createdAt: "2026-12-14T12:00:00Z",
+          },
+        ],
+        nextCursor: null,
+        paymentMethodsAvailable: true,
+        testMode: true,
+      },
+    }),
+  );
+  await page.route("**/api/billing/account/payment-methods", (route) =>
+    route.fulfill({
+      json: {
+        cards: [{ brand: "visa", last4: "4242", expMonth: 12, expYear: 2030 }],
+      },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText("Refunded", { exact: true })).toBeVisible();
+  await account.getByRole("link", { name: "Payment methods", exact: true }).click();
+  await page
+    .getByRole("button", { name: "View saved cards", exact: true })
+    .click();
+  await expect(page.getByText("•••• 4242", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Manage payment methods ↗", exact: true }),
+  ).toBeVisible();
+});

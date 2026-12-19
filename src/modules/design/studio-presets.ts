@@ -1,6 +1,16 @@
 import type { DesignBlock, DesignKind } from "./contracts.ts";
 import type { StudioComposition } from "../media/studio-collection.ts";
 
+const studioCardHeadingPositions: Record<string, Pick<DesignBlock, "x" | "y" | "width" | "height">> = {
+  "studio-porcelain-v1": { x: 15, y: 64, width: 70, height: 19 },
+  "studio-pearl-v1": { x: 20, y: 58, width: 58, height: 19 },
+  "studio-black-tie-v1": { x: 16, y: 60, width: 68, height: 19 },
+  "studio-ribbon-v1": { x: 14, y: 36, width: 72, height: 21 },
+  "studio-citrus-v1": { x: 18, y: 41, width: 64, height: 20 },
+  "studio-rosewater-v1": { x: 19, y: 52, width: 62, height: 21 },
+  "studio-night-garden-v1": { x: 29, y: 34, width: 62, height: 25 },
+};
+
 /** Editable typography, kept separate from all decorative artwork. */
 export function studioTextBlocks(
   kind: DesignKind,
@@ -39,6 +49,8 @@ export function studioTextBlocks(
   const typography = (blocks: DesignBlock[]) =>
     blocks.map((b) => {
       if (b.id !== (kind === "card" ? "heading" : "title")) return b;
+      if (kind === "card" && key === "confetti-editorial")
+        return { ...b, x: 11, y: 22, width: 70, height: 27, size: 40, font: "sans" as const, bold: true };
       if (["linen", "graduate", "confetti", "sunshine", "disco"].includes(key))
         return {
           ...b,
@@ -118,6 +130,11 @@ export function studioTextBlocks(
                     message: [16, 89, 68, 8, 12],
                   }
               : {};
+    if (key === "confetti-editorial" && kind === "invitation")
+      return typography(blocks.map(b => ({ ...b, x: 10, width: 77, align: "left" as const,
+        y: ({ heading: 8, title: 17, details: 37, message: 53 } as Record<string, number>)[b.id]!,
+        height: ({ heading: 8, title: 20, details: 16, message: 9 } as Record<string, number>)[b.id]!,
+      })));
     let composed = blocks.map((block) => {
       const p = positions[block.id];
       return p
@@ -168,26 +185,21 @@ export function studioTextBlocks(
     return typography(composed);
   };
   if (kind === "card") {
-    const title = remembrance
-      ? "Forever\nin our hearts."
+    const [title, message] = remembrance
+      ? ["With deepest sympathy.", "Holding you close in this hard time."]
       : baby
-        ? "Small wonder.\nEndless love."
+        ? ["Welcome, little one.", "A whole world of love is waiting for you. We can’t wait to meet you."]
         : wedding
-          ? "With love,\nalways."
+          ? ["With love, always.", "Here’s to the quiet mornings, the great adventures, and a lifetime of choosing each other."]
           : graduation
-            ? "Dream big.\nShine bright."
+            ? ["Here’s to what’s next.", "You worked for this. Take your curiosity and courage everywhere you go."]
             : birthday
-              ? "Make a wish.\nMake it yours."
-              : "A moment.\nA memory.";
-    const message = remembrance
-      ? "May the stories we share keep their light close. Thinking of you with love."
-      : baby
-        ? "A whole world of love is waiting for you. Here’s to the sweetest new beginning."
-        : wedding
-          ? "Here’s to the quiet mornings, the great adventures, and a lifetime of choosing each other."
-          : graduation
-            ? "So proud of who you are and excited for where you’re going. The best is still ahead."
-            : "Wishing you laughter, a little adventure, and all the people who make life beautiful.";
+              ? ["Make a wish.", "Wishing you laughter, a little adventure, and all the people who make life beautiful."]
+              : occasion === "Thanks"
+                ? ["Thank you, truly.", "What you did meant more than you know."]
+                : occasion === "Celebration"
+                  ? ["Cheers to you.", "This moment is yours. Enjoy every second of it."]
+                  : ["Thinking of you.", "Just a note to say you’re on my mind, and I’m glad you’re in my life."];
     return compose([
       layer(
         "heading",
@@ -228,32 +240,35 @@ export function studioTextBlocks(
       ),
     ]);
   }
-  const heading = remembrance
+  const gratitude = occasion === "Thanks";
+  const heading = gratitude ? "You made the difference" : remembrance
     ? "In loving memory"
     : wedding
       ? "Together with our families"
       : baby
-        ? "A little joy is on the way"
+        ? "A baby shower for"
         : graduation
-          ? "The future is yours"
+          ? "Our graduate, our pride"
           : birthday
-            ? "Make a little room for magic"
+            ? "Save room for cake"
             : "You’re warmly invited";
-  const title = remembrance
-    ? "A life\nwell lived"
+  const title = gratitude ? "A toast\nto you" : key === "olive-monogram" && wedding ? "Olivia\n& James" : remembrance
+    ? "Robin\nEllis"
     : wedding
-      ? "Olivia\n& James"
+      ? ["Maya\n& Alex", "Olivia\n& James", "Jordan\n& Avery", "Sam\n& Riley", "Emma\n& Noah", "Amara\n& Leo"][
+          [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 6
+        ]!
       : baby
-        ? "A little\nwonder"
+        ? "Riley & Sam"
         : occasion === "Sweet 16"
           ? "Sweet\nsixteen"
           : occasion === "Quinceañera"
             ? "Mis quince\naños"
             : graduation
-              ? "Here’s to\nwhat’s next"
+              ? "Jordan Lee"
               : birthday
-                ? "Another year.\nMore to love."
-                : "Let’s\ncelebrate";
+                ? "Maya’s\nbirthday"
+                : "Dinner\nat ours";
   return compose([
     layer(
       "heading",
@@ -296,7 +311,9 @@ export function studioTextBlocks(
     layer(
       "message",
       "Personal invitation",
-      remembrance ? "Together, we remember." : "Come celebrate with us.",
+      remembrance ? "Bring a memory to share." : wedding ? "Stay for the first dance."
+        : baby ? "Bring a book for bedtime." : graduation ? "Add a note to the yearbook."
+        : birthday ? "We saved you a slice." : gratitude ? "Let us treat you." : "Come hungry. Stay late.",
       editorial
         ? [12, 86, 76, 8, 15]
         : floral
@@ -306,4 +323,28 @@ export function studioTextBlocks(
             : [22, 84, 56, 8, 14],
     ),
   ]);
+}
+
+// Keep the clear type area specific to the illustration. Stored layouts bypass these defaults.
+export function studioCover(id: string): Partial<DesignBlock> {
+  const existing = studioCardHeadingPositions[id];
+  if (existing) return { ...existing, font: /rosewater|ribbon|pearl/.test(id) ? "parisienne" : "dm-serif-display" };
+  if (id.endsWith("-v4")) {
+    const caption = /wedding-remote|grad-next|friendship-stuck|just-because-post|thanks-you/.test(id);
+    const split = /birthday-age|retirement-plan|get-well-orders|love-small/.test(id);
+    return caption ? { x: 11, width: 78, y: 67, height: 22, size: 36, font: "fraunces" }
+      : split ? { x: 8, width: 54, y: 12, height: 30, size: 36, font: "dm-serif-display", align: "left" }
+      : { x: 12, width: 76, y: 13, height: 26, font: "abril-fatface" };
+  }
+  if (/confetti|little-meadow/.test(id)) return {};
+  const editorial = /linen|sage-press|graduate|candle|sunshine/.test(id);
+  const compact = /fiesta|golden-hour|leopard/.test(id);
+  const playful = /disco|leopard|cherry|birthday|fiesta/.test(id);
+  const delicate = /moon-baby|teddy|cloud-nine|violets|evening-star/.test(id);
+  return {
+    x: compact ? 17 : 13, width: compact ? 66 : 74, y: compact ? 33 : 32, height: 31,
+    size: compact ? 33 : 38, align: editorial ? "left" : "center",
+    font: playful ? "fraunces" : editorial ? "dm-serif-display" : delicate ? "lora" : "playfair-display",
+    italic: /coastal|lily|crimson|quiet-olive/.test(id),
+  };
 }

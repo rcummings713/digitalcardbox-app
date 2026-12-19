@@ -4,6 +4,8 @@ export interface PurchaseOrder {
   targetId: string;
   eventId: string;
   amountMinor: number;
+  promotionCode?: string;
+  originalAmountMinor?: number;
   currency: string;
   status: string;
   entitled: boolean;
@@ -26,6 +28,7 @@ export interface BillingConfiguration {
   premiumCards: boolean;
   eventBooks: boolean;
   earlyBookPreview: boolean;
+  payToKeep?: boolean;
   prices: Record<string, number>;
   methods: Array<{
     id: "card" | "apple_pay" | "google_pay" | "amazon_pay" | "paypal";

@@ -5,8 +5,11 @@ import { createApiHandler } from "../postgres-runtime/http.mjs";
 import { AuthService, authOptions } from "../postgres-runtime/auth-service.mjs";
 import { BillingService } from "../postgres-runtime/billing-service.mjs";
 import { MediaService } from "../postgres-runtime/media-service.mjs";
+import { StudioService } from "../postgres-runtime/studio-service.mjs";
 import { billingOptions } from "../billing-options.mjs";
+import { directEmailOptions } from "../email-provider.mjs";
 import { smsOptions } from "../sms-provider.mjs";
+import { invitationOptions } from "../postgres-runtime/invitation-service.mjs";
 import { PostgresDatabase } from "./database.mjs";
 import { PrivateArtwork } from "./artwork.mjs";
 import { migrations } from "../postgres-runtime/schema-manifest.mjs";
@@ -79,25 +82,43 @@ export async function postgresRuntime(
   const billing =
     services.billing || new BillingService(repo, billingOptions(env));
   const auth = services.auth || new AuthService(repo, authOptions(env));
+  const studio = new StudioService(repo, media);
+  const production = env.DCB_ENV === "prod";
   let direct;
+  let flushInvitations;
   const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
     hosted,
-    production: env.DCB_ENV === "prod",
-    reviewSessions: hosted && env.DCB_ENV !== "prod",
+    production,
+    ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
+    studioUploads: !!artworkStore && env.DCB_STUDIO_UPLOADS === "true",
+    compositionDrafts: !production || env.DCB_COMPOSITION_DRAFTS === "true",
+    reviewSessions: hosted && !production,
     secureCookies: hosted,
+    publicSiteUrl: env.DCB_AUTH_ORIGIN || "",
     identity: hosted ? new HostedReviewIdentity(repo, env) : undefined,
     services: {
       rateLimit: (scope, maximum, period) => limiter.consume(scope, maximum, period),
       media,
+      studio,
       billing,
       auth,
       smsOptions: smsOptions(env, hosted),
+      directEmailOptions: { ...directEmailOptions(env, hosted), fetcher: services.directEmailFetcher },
+      invitationOptions: { ...invitationOptions(env), fetcher: services.invitationFetcher },
+      // The PostgreSQL Worker drains the durable queue on its scheduled run.
+      invitationWake: async () => {},
+      registerInvitations(flush) {
+        flushInvitations = flush;
+      },
       smsWake: async () => {},
       registerDirect(value) {
         direct = value;
       },
     },
   });
-  return { repo, db, handler, direct, auth, billing, media, deployment, limiter, schemaManifestDigest: manifestDigest(migrations) };
+  return {
+    repo, db, handler, direct, flushInvitations, auth, billing, media, studio,
+    deployment, limiter, schemaManifestDigest: manifestDigest(migrations),
+  };
 }

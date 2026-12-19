@@ -113,3 +113,18 @@ Supabase MCP created the separate PROD project and installed the four reviewed a
 ## 8 December standalone payment compatibility
 
 ADR 0021 adds SQLite 011 and PostgreSQL 005 for standalone Stripe/PayPal provider scoping while preserving IDs, ciphertext, refund FKs, row ordering and keys. Billing receipts dispatch to the correct event/standalone records; external PayPal gifts remain encrypted unconfirmed handoffs, with no financial gift ledger. Foundation, indexing/load, immutable history, recovery and owner provider acceptance remain open.
+
+
+## 14 December 2026 account payment information
+
+The owner extends Billing #103/#100 with provider-hosted saved-card management
+and account-owned existing purchase history. SQLite 013 / PostgreSQL 006 add only
+Billing customer references/retry identity and a history index. DCB-E18 retains
+foundation/recovery ownership. No duplicate identity, gift ledger, raw card data
+or implicit anonymous-buyer linking. PostgreSQL compatibility is tested locally;
+managed PROD migration and recovery-receipt refresh are not part of DEV deployment.
+Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
+
+18 December 2026: DCB-E21 owns direct-card email verification, delivery and suppression. Additive SQLite 017 / PostgreSQL 011 extend the existing direct-card aggregate and add private email verification and outbox/suppression tables. DCB-E18 retains migration, isolation and recovery ownership. Existing purchases under DCB-E10 use the same separate PayPal/Stripe attempts; external gift activity is unconfirmed.
+
+18 December 2026 — ADR 0036 extends #72 and #103–105/#111 with managed owner/developer grants and Billing promotions. SQLite 018 and PostgreSQL 012 add scoped grants and immutable redemption snapshots with fixed original/effective amounts. DCB-E18 retains migration and recovery acceptance. No new payment or identity epic is required.

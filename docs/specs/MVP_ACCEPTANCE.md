@@ -110,3 +110,153 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 
 9 December live preparation update: actual live Stripe access/charges/payouts and all four account-owned methods are verified; the owner approved one-time tax-exclusive live prices, which are created and installed alongside the private PROD Supabase connection. Source prepares Stripe live mode/Amazon only, retaining closed purchase/intake gates and sandbox isolation. Build and nine production-mode/deployment/configuration checks pass. Private live API key/database setup, R2/Hyperdrive/runtime/domain, identity/SMS/recovery and actual real payment/refund/device acceptance remain. PayPal is deferred. See STRIPE_ENVIRONMENT_STATUS.md for exact evidence; configuration is not a completed live purchase.
+
+14 December redesign acceptance adds blank-first template search/filter, direct text editing and undo, fixed tool access on phones, event-bound invitation/save-the-date save, signed-in Card boxes navigation, and envelope-before-card presentation. Verify new $2.99 and scheduled promotion quotes on the server, missing/mismatched provider prices, unpaid-send rejection, and preservation of old order amounts/refunds through migration 012. Production photo uploads and actual new-price provider checkout remain separate evidence.
+
+For Round 22 production, use the matching $2.99 Stripe price and confirm both
+checkout settlement and refunds. Verify invitation email from the approved
+Resend sender with explicit Send and provider acceptance. Check production photo
+authorization, expired unclaimed cleanup and account drafts from two browsers
+before enabling their opt-ins. Verify the recovery receipt for the exact schema
+used by the candidate Worker.
+
+
+## 14 December 2026 account billing acceptance
+
+Verify the named header menu at 320px/mobile/desktop, route/outside/Escape closure,
+keyboard focus and the original logo. Verify account history cannot expose another
+host/guest's orders, including via cursor; retain recorded paid/refund/pending
+states and existing receipt authorization. Verify portal POST CSRF, recent-auth
+on portal and saved-card reads, fixed provider/return origins, mode and customer
+matching, minimal masked responses, stable interrupted-creation retries and
+stale reservation refusal. Run retained-data migrations on both adapters. Actual
+Stripe portal configuration and hosted add/update acceptance remain separate
+from fixtures. See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).
+
+Verify event stationery on DEV by saving two designs in an owned card box,
+selecting one, and sending through the labeled outbox to one manual guest and
+one CSV guest. Exercise both channels, retry deduplication, private draft and
+history access, and the sent snapshot after the template is edited. Check
+closed, paused and revoked link handling. Verify saved-card setup in the Stripe
+sandbox separately, including choosing that card on an unpaid hosted checkout.
+
+## Website audit preview verification
+
+Exercise unpaid direct guest submission with and without a design. Confirm that
+a verified payment authorizes only the scoped guest draft and that the guest
+still chooses Send. Verify host export rejection before close, before checkout
+settlement, after revocation and across host accounts. Verify that a private
+export includes visible host-only cards while the book still excludes them.
+Check 99/100/299/300 tier boundaries and disabled book and gift controls.
+
+For [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md), verify
+blank text and image controls on a phone, upload MIME/dimension/size rejection,
+wrong-session and wrong-CSRF rejection, private draft reload, and the retained
+image through owned stationery save and guest or recipient rendering.
+Stable UAT and TEST previews enable private uploads for synthetic acceptance
+fixtures. Production uses its separately gated encrypted R2 storage path.
+
+For the next website audit pass, verify 300- and 600-character guest notes
+without an inner scrollbar at 390px and 1440px. Check the guest preview, Card
+Vault and both keepsake layouts. Open a draft in a second browser tab and check
+that it restores the composition while excluding photos and checkout details.
+Check the phone header signed in and signed out. Verify that the deployed
+homepage transfers under 1.5 MB on its first load and that public marketing
+routes deliver readable page content with JavaScript disabled.
+
+For folded cards, verify the review preview is at least 280px wide at 390px and
+1440px. Open a legacy card and a version 2 card. Check live inside text, both
+halves of a 600-character message, keyboard and touch navigation, dialog focus,
+reduced motion, and immutable sent artwork. Check rejected panel fields and
+photo dimensions in the shared server validation. Hardware acceptance on
+iPhone Safari and Android includes page transitions, rendering and timing.
+
+For the fifth-review viewer, check the front, inside, and back at 360px,
+390px, and 430px. At normal zoom the viewer must have no horizontal overflow.
+Check position, size and rotation changes by pointer and keyboard, and confirm
+the same geometry survives a saved draft reload. Keep the physical-device
+animation check and commissioned-art rights review open until verified.
+
+For the private keepsake, verify that the host can open, favourite and mark their own delivered cards as thanked. Check that those changes persist after reload, and that the book, author index and slideshow exclude guest-private and host-hidden cards. Verify the paid ZIP opens offline, contains the same eligible snapshot as the HTML edition and is unavailable once the entitlement is revoked.
+
+For the eighth website review, use all 15 audited viewport sizes, including the five iPhone Duo sizes. Verify that editor controls fit on two compact rows, the design tools occupy one compact row, and the open inspector and viewer controls leave the card visible. On the website-audit DEV preview, verify that a new guest sees the disclosure instead of a book checkbox, the delivered card appears in the private book by default, existing private cards stay out, and hidden cards remain available in the owner's private box.
+
+For the tenth website review, verify that a retained draft opens with its message and signature inside, the cover agrees with the recipient view, and the user can arrange photos, decor and text in one stack. Save a draft after editing its liner and re-open it. Verify the same settings and native text appear in the recipient view. Exercise a long message with continuation pages, reduced motion and the fitted compact viewer.
+
+Verify the Round 11 journey at 390×844 and 1440×900. Open a template, edit with one tap, return to the gallery with Back, and restore the same draft with Forward and reload. Exercise each tool on the four card faces, customize the envelope, and record the opening and page turns. Blank cards show no printed placeholder, interior art or fit warning.
+
+For Round 12, close the editor tab, open the gallery in a fresh tab and recover
+an edited draft. Verify the save time appears after an edit. Click the middle of
+an existing word and check the insertion point. At 390×844 verify that the card
+stays in view as you open each sheet. At 1440×900 check that the full card and
+page tabs show as soon as you open a template. Exercise account isolation,
+conditional writes and encryption for signed-in drafts.
+
+For Round 13, close the sealed preview and use Signed as at every audited
+viewport. Check that page labels fit and the page tabs are clear of the dock
+on entry. On the draft row verify a cover thumbnail, rename, delete and Undo.
+Edit the same account draft in two tabs and exercise both recovery choices.
+
+For Round 14, reload and traverse history before editing the Little Meadow
+template. Verify that a new humor card shows art on the left and only the
+punchline and empty-message prompt on the right. Check that the canvas, page
+tabs and dock are visible on entry at all 15 sizes, with a canvas at least
+200px tall at 844×390. Check draft cover click targets and menu controls, and
+verify the new-card prompt after a failed save.
+
+## Round 15 card editor and preview
+
+Verify the same recipient name in the Personal Cards envelope, Details, and sealed Review preview. Check that an edited guest addressee survives draft reload and appears on the submitted card. Check older cards using the event host name. Confirm that Details, Review, and receipts show only the cover, then open the Review preview to see all four faces. At compact phone sizes, confirm the canvas, panel tabs, and tool dock fit together and that opening a tool preserves a usable canvas. Exercise the sender Review layout before requesting verification.
+
+## Round 16 editing and layout
+
+Open a Personal Card, a blank card, a guest card, and a studio invitation from
+template links. Reload each before editing and verify that no draft exists. Edit
+and reload each twice, checking that the same draft retains the content and
+envelope addressee. At 320, 360, 390, and 430 pixels wide, check that the typing
+hint stays within the card and clears without moving the page tabs. Compare FAQ
+dividers and tap targets, compact save labels, and solid paper behind blank text.
+
+## Round 17 card collection and viewer
+
+Check the 35 available lettering editions against their versioned copy. Confirm
+the front and inside-right payoff are distinct, the personal note starts empty,
+and saved legacy cards retain their edited words. Verify zero listed concepts
+that still require art. Test holiday and recipient filters, all result batches,
+and return focus through All templates and Back. Save a favorite in one tab and
+check it in the editor and a second tab. Exercise forward and reverse turns,
+continuation pages, dot jumps and reduced motion in the card preview. Confirm
+the keepsake book keeps its pages mounted while a leaf turns. Check that the
+opening effect plays once and is removed within 2.5 seconds.
+
+## Round 18 gallery, lettering and panels
+
+Open the full catalog and confirm each card's saved occasion, a clear inside
+left and the matching envelope. Open a stored version 1 card and a version 2
+card with previously printed text. Add a left-panel note and verify that the
+phone viewer includes it, then verify the empty panel is skipped on another
+card. Measure foil contrast against each paper, check the 30th birthday
+numeral, Christmas list and New Year clock, and inspect the inside-right paper
+around the printed payoff.
+
+Exercise multi-select facet counts, quick chips, empty-result recovery,
+URL restoration and keyboard focus after closing the popover and phone sheet.
+Measure the height of the controls, caption and favorite targets at phone,
+tablet and desktop widths, including the two-row signed-in header at 768px.
+
+## Round 21 audit preview
+
+Check editable and preview fit for the Christmas list, 50th birthday,
+Congratulations and New Year lettering templates on phone and desktop. Verify
+the viewer's sealed and open states, focus return, gift wording, and the phone
+host toolbar's clearance. Verify that a mixed-event bulk card selection is
+rejected before any card changes, the gallery never obscures the card artwork,
+and private downloads remain gated by the existing export authorization.
+
+## 18 December 2026 — beta core delivery and checkout
+
+The owner requests Personal Card email delivery while Twilio provisioning remains pending, and activates the existing separate product PayPal checkout alongside Stripe once the live business app and webhook are verified. Standalone cards retain account-free, channel-specific sender verification, one explicit Send after a verified purchase, and private receipt/recipient links. Email uses the verified business Resend domain and a six-digit expiring verification code. A sender must verify the same email used for their receipt; recipient email delivery is one-time, explicitly authorized, rate-limited and suppressible. The recipient can stop future Personal Card emails using the received-card preferences. Live PayPal remains subject to its own merchant/app credentials, signed settlement, original-method refunds, and controlled acceptance. External gift transfers remain separately reviewed and unconfirmed. See ADR 0030 and the existing checkout and delivery setup guides.
+
+## Promotions and managed administration — ADR 0036
+
+Across DEV and UAT verify valid, expired, paused, exhausted, unauthorized and mismatched codes, fixed $1 card pricing, percentage and dollar reductions, quote retry/concurrency, and the same promotion on guest cards, standalone cards and eligible keepsakes. Verify customer-specific account binding, secure owner TOTP enrollment and challenge, ordinary customer denial, developer-only diagnostics and internal checkout, CSRF, expiry, revocation and owner-only grant management. Verify Stripe's exact original subtotal and actual discount and total, webhook signature/replay, $0 completion without a PaymentIntent, PayPal positive discounted amount, refund of the actual charge, explicit Send and unchanged original orders. Confirm completed complimentary orders contribute zero revenue. PROD requires matching migration and recovery evidence, verified provider configuration and owner browser acceptance.

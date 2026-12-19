@@ -2,7 +2,11 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
-## Visual direction
+## December redesign preview
+
+The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
+
+## Earlier visual direction
 
 12 December 2026 customer workspace correction: registered managed accounts
 display **Your workspace · signed-in email** in DEV, UAT and PROD. The shared
@@ -283,3 +287,14 @@ designs join the Studio collection (45 current designs). New arrivals filters
 them; earlier designs remain available. Photo, newspaper and split-panel text
 regions, editable monograms/milestones and GIF placement use the existing native
 document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provenance.
+
+
+## 14 December 2026 profile and billing correction
+
+The owner replaces the fixed host action toolbar with a compact avatar/name
+menu in the header. Account & settings contains profile/preferences, secure
+payment management and paginated purchase history. Responsive panels retain
+the original logo and current colors/type. Card numbers are entered at Stripe;
+only masked summaries appear here after explicit verification. Unconfigured
+billing shows an honest unavailable state. Gift activity remains separate.
+See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).

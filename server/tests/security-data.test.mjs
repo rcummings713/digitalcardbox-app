@@ -242,3 +242,20 @@ test("private export HTTP pages require ownership, CSRF and recent authenticatio
   assert.equal(stale.status, 401);
   assert.equal(stale.data.error.code, "reauthentication_required");
 });
+
+test("Card Vault batch actions validate every card before committing any change", (t) => {
+  const { app, repo, session, host } = fixture(t);
+  const other = app.createEvent(session, {
+    title: "Separate card box", hosts: "Synthetic host", type: "Baby shower", date: "2026-11-30", timezone: "America/New_York",
+  });
+  const ids = insertCards(repo, 3);
+  const [differentEvent] = insertCards(repo, 1, other.id);
+  assert.throws(() => app.moderateCards(session, "test-baby-shower", [ids[0], differentEvent], "hide"), { status: 404 });
+  assert.throws(() => app.moderateCards({ ...session, host: repo.host("review-other") }, "test-baby-shower", ids, "hide"), { status: 404 });
+  assert.equal(repo.ownedCard(host.id, ids[0]).hidden, 0);
+  assert.deepEqual(app.moderateCards(session, "test-baby-shower", [...ids, ids[0]], "hide"), { count: 3 });
+  assert.ok(ids.every(id => repo.ownedCard(host.id, id).hidden === 1));
+  assert.equal(repo.ownedCard(host.id, differentEvent).hidden, 0);
+  assert.deepEqual(app.moderateCards(session, "test-baby-shower", ids, "restore"), { count: 3 });
+  assert.ok(ids.every(id => repo.ownedCard(host.id, id).consent === 0));
+});

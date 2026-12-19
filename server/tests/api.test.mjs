@@ -114,16 +114,17 @@ test("cards persist across fresh browsers and repository reopening; retries add 
   const f = await setup(t);
   const { path } = await invitation(f);
   const before = f.repo.one("SELECT count(*) AS n FROM cards").n;
-  const first = await f.guest.call(path + "/cards", "POST", card());
+  const payload = { ...card(), relationship: "Friends" };
+  const first = await f.guest.call(path + "/cards", "POST", payload);
   assert.equal(first.status, 201);
-  const repeat = await f.guest.call(path + "/cards", "POST", card());
+  const repeat = await f.guest.call(path + "/cards", "POST", payload);
   assert.equal(repeat.status, 200);
   assert.equal(first.data.entry.id, repeat.data.entry.id);
   assert.equal(
     (
       await f.guest.call(path + "/cards", "POST", {
-        ...card(),
-        note: "changed after sending",
+        ...payload,
+        relationship: "Family",
       })
     ).status,
     409,
@@ -133,7 +134,7 @@ test("cards persist across fresh browsers and repository reopening; retries add 
   await freshHost.login();
   assert(
     (await freshHost.call("/api/host/workspace")).data.entries.some(
-      (e) => e.id === first.data.entry.id && e.gif === "cosmic",
+      (e) => e.id === first.data.entry.id && e.gif === "cosmic" && e.relationship === "Friends",
     ),
   );
   const secondRepo = new SqliteReviewRepository(f.path, { clock });
@@ -178,6 +179,17 @@ test("consent and host moderation filter book data on the server without deletin
   assert(
     (await book()).data.entries.some((e) => e.id === allowed.data.entry.id),
   );
+  const moderation = "/api/host/cards/" + allowed.data.entry.id;
+  assert.equal((await f.guest.call(moderation, "PATCH", { action: "favorite" })).status, 401);
+  for (const action of ["open", "favorite", "thank"]) {
+    assert.equal((await f.host.call(moderation, "PATCH", { action })).status, 200);
+  }
+  const updated = (await f.host.call("/api/host/workspace")).data.entries.find(
+    (entry) => entry.id === allowed.data.entry.id,
+  );
+  assert.ok(updated.openedAt);
+  assert.equal(updated.favorite, true);
+  assert.equal(updated.thanked, true);
   await f.host.call("/api/host/cards/" + allowed.data.entry.id, "DELETE", {});
   assert(
     !(await book()).data.entries.some((e) => e.id === allowed.data.entry.id),
@@ -187,6 +199,34 @@ test("consent and host moderation filter book data on the server without deletin
       (e) => e.id === privateCard.data.entry.id,
     ),
   );
+});
+test("DEV automatic book inclusion applies to new guest cards and preserves recorded private cards", async (t) => {
+  const f = await setup(t, { includeNewCards: true });
+  const { event, path } = await invitation(f);
+  assert.equal((await f.guest.call(path)).data.event.includesNewCards, true);
+  const payload = { ...card("new-default-book"), relationship: "Family" };
+  delete payload.consent;
+  const created = await f.guest.call(path + "/cards", "POST", payload);
+  assert.equal(created.status, 201);
+  const first = created.data.entry.id;
+  const draft = await f.guest.call(path + "/card-drafts", "POST", {
+    ...payload, requestKey: "new-default-draft", premiumEdition: "gilded",
+  });
+  assert.equal(draft.status, 201);
+  assert.equal((await f.guest.call(path + "/card-drafts/" + draft.data.entry.id + "/send", "POST", {})).status, 402);
+  assert.equal((await f.guest.call(path + "/cards", "POST", payload)).status, 200);
+  const conflicting = await f.guest.call(path + "/cards", "POST", card("new-default-other", false));
+  assert.equal(conflicting.status, 201);
+  const second = conflicting.data.entry.id;
+  f.repo.run("UPDATE cards SET consent=0 WHERE id=?", second);
+  const book = () => f.host.call(`/api/host/events/${event.id}/book`);
+  assert((await book()).data.entries.some(entry => entry.id === first));
+  assert(!(await book()).data.entries.some(entry => entry.id === second));
+  assert.equal((await f.guest.call(`/api/host/events/${event.id}/book`)).status, 401);
+  assert.equal((await f.host.call("/api/host/cards/" + first, "PATCH", { action: "hide" })).status, 200);
+  assert(!(await book()).data.entries.some(entry => entry.id === first));
+  const workspace = await f.host.call("/api/host/workspace");
+  assert(workspace.data.entries.some(entry => entry.id === first && entry.hidden));
 });
 test("date locks survive deletion; stale edits and link rotation are enforced atomically", async (t) => {
   const f = await setup(t);
@@ -265,10 +305,10 @@ test("drafts, pauses, event windows, feature controls and input validation canno
     (
       await f.guest.call(path + "/cards", "POST", {
         ...card(),
-        note: "x".repeat(5001),
+        note: "x".repeat(601),
       })
     ).status,
-    422,
+    400,
   );
   assert.equal(
     (

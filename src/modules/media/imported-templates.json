@@ -29,24 +29,24 @@
           "height": 8,
           "size": 12,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Ada & Lou",
           "x": 23.11,
           "y": 33.11,
           "width": 52.78,
           "height": 17.25,
           "size": 34.25,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nRose Hall",
           "x": 34.5,
           "y": 59.77,
           "width": 30,
@@ -57,8 +57,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Join us for supper",
           "x": 34.5,
           "y": 80.57,
           "width": 30,
@@ -70,7 +70,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "invite you to their wedding",
           "x": 23.56,
           "y": 54.06,
           "width": 51.87,
@@ -112,24 +112,24 @@
           "height": 12.89,
           "size": 24.65,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Lea & Sam",
           "x": 16.32,
           "y": 36.33,
           "width": 65.99,
           "height": 8.13,
           "size": 29.58,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nOak House",
           "x": 34.55,
           "y": 59.03,
           "width": 30,
@@ -140,8 +140,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Reply by May 20",
           "x": 33.52,
           "y": 81.15,
           "width": 32.07,
@@ -153,7 +153,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate\ntheir wedding",
+          "text": "Wedding ceremony",
           "x": 26.59,
           "y": 46.87,
           "width": 45.92,
@@ -195,24 +195,24 @@
           "height": 9.98,
           "size": 35.25,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Nina & Kai",
           "x": 11.99,
           "y": 47.02,
           "width": 74.32,
           "height": 8.86,
           "size": 32.62,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nThe Pier",
           "x": 41.47,
           "y": 63.28,
           "width": 30,
@@ -223,8 +223,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Dancing to follow",
           "x": 34.15,
           "y": 88.18,
           "width": 30,
@@ -236,7 +236,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "invite you to their wedding",
           "x": 17.88,
           "y": 55.81,
           "width": 62.54,
@@ -278,24 +278,24 @@
           "height": 8,
           "size": 12,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Cleo & Ryan",
           "x": 8.24,
           "y": 65.19,
           "width": 81.82,
           "height": 8,
           "size": 25.55,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nJuniper",
           "x": 38.94,
           "y": 76.61,
           "width": 30,
@@ -306,8 +306,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Stay for a toast",
           "x": 38.64,
           "y": 89,
           "width": 30,
@@ -319,7 +319,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "Wedding ceremony",
           "x": 11.24,
           "y": 71.48,
           "width": 75.83,
@@ -361,24 +361,24 @@
           "height": 28.45,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[couple names]",
+          "text": "Ash & Zoe",
           "x": 21.75,
           "y": 38.67,
           "width": 55.1,
           "height": 8,
           "size": 24.16,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n7 PM\nMesa Vista",
           "x": 34.3,
           "y": 50.39,
           "width": 30,
@@ -389,8 +389,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Meet us at dusk",
           "x": 34.3,
           "y": 66.21,
           "width": 30,
@@ -402,7 +402,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "Wedding ceremony",
           "x": 20.84,
           "y": 44.68,
           "width": 56.92,
@@ -444,24 +444,24 @@
           "height": 18.89,
           "size": 37.1,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[couple names]",
+          "text": "Jo & Jules",
           "x": 23.39,
           "y": 49.95,
           "width": 52.04,
           "height": 8,
           "size": 20.37,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n7 PM\nThe Loft",
           "x": 34.41,
           "y": 61.96,
           "width": 30,
@@ -472,8 +472,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Under the stars",
           "x": 34.41,
           "y": 81.88,
           "width": 30,
@@ -485,7 +485,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "Wedding ceremony",
           "x": 20.27,
           "y": 55.81,
           "width": 58.27,
@@ -527,24 +527,24 @@
           "height": 16.64,
           "size": 30.19,
           "align": "right",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Max & Ren",
           "x": 33.85,
           "y": 42.19,
           "width": 59.14,
           "height": 8,
           "size": 23.39,
           "align": "right",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nThe Dunes",
           "x": 46.3,
           "y": 58.74,
           "width": 30,
@@ -555,8 +555,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Bare feet welcome",
           "x": 49.44,
           "y": 75.0,
           "width": 30,
@@ -568,7 +568,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "Wedding ceremony",
           "x": 39.08,
           "y": 52.73,
           "width": 48.9,
@@ -610,24 +610,24 @@
           "height": 26.95,
           "size": 35.88,
           "align": "right",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[couple names]",
+          "text": "Will & Leo",
           "x": 48.5,
           "y": 45.41,
           "width": 45.8,
           "height": 8,
           "size": 19.01,
           "align": "right",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n3 PM\nThe Grove",
           "x": 56.4,
           "y": 62.11,
           "width": 30,
@@ -638,8 +638,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Stay for tea",
           "x": 56.4,
           "y": 84.08,
           "width": 30,
@@ -651,7 +651,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate\ntheir wedding",
+          "text": "Wedding ceremony",
           "x": 52.33,
           "y": 51.41,
           "width": 38.14,
@@ -693,24 +693,24 @@
           "height": 8.13,
           "size": 29.57,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Ava & Eli",
           "x": 14.36,
           "y": 35.74,
           "width": 69.59,
           "height": 8.15,
           "size": 29.64,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n3 PM\nRose Hall",
           "x": 34.15,
           "y": 60.06,
           "width": 30,
@@ -721,8 +721,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Dinner to follow",
           "x": 34.15,
           "y": 82.77,
           "width": 30,
@@ -734,7 +734,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "invite you to celebrate their wedding",
+          "text": "Wedding ceremony",
           "x": 15.66,
           "y": 48.98,
           "width": 66.99,
@@ -776,24 +776,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Ada & Lou",
           "x": 7.1,
           "y": 57.86,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nOak House",
           "x": 7.1,
           "y": 69.43,
           "width": 85.8,
@@ -804,8 +804,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "A toast at sunset",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -860,24 +860,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Lea & Sam",
           "x": 7.1,
           "y": 60.0,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nThe Pier",
           "x": 7.1,
           "y": 70.71,
           "width": 85.8,
@@ -888,8 +888,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a story",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -944,24 +944,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Luca Gray",
           "x": 7.1,
           "y": 52.86,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 7.1,
           "y": 68.14,
           "width": 85.8,
@@ -972,8 +972,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Tea and cake",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -1028,24 +1028,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Mira Lane",
           "x": 7.1,
           "y": 59.29,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nLake Park",
           "x": 7.1,
           "y": 70.71,
           "width": 85.8,
@@ -1056,8 +1056,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Pearls welcome",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -1117,7 +1117,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Ash & Zoe",
           "x": 7.1,
           "y": 62.57,
           "width": 85.8,
@@ -1129,7 +1129,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nThe Loft",
           "x": 7.1,
           "y": 73.14,
           "width": 85.8,
@@ -1140,8 +1140,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Save us a dance",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -1201,7 +1201,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Jo & Jules",
           "x": 7.1,
           "y": 62.14,
           "width": 85.8,
@@ -1213,7 +1213,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nElm Court",
           "x": 7.1,
           "y": 73.29,
           "width": 85.8,
@@ -1224,8 +1224,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Dress for the city",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -1280,24 +1280,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Max & Ren",
           "x": 7.1,
           "y": 53.57,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Grove",
           "x": 7.1,
           "y": 65.0,
           "width": 85.8,
@@ -1308,8 +1308,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a blanket",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -1364,24 +1364,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Will & Leo",
           "x": 7.1,
           "y": 59.71,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 11 AM\nRose Hall",
           "x": 7.1,
           "y": 71.0,
           "width": 85.8,
@@ -1392,8 +1392,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Stay for brunch",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -1448,24 +1448,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Ava & Eli",
           "x": 7.1,
           "y": 40.0,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nSea Cliff",
           "x": 7.1,
           "y": 51.86,
           "width": 85.8,
@@ -1476,8 +1476,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Supper by the sea",
           "x": 7.1,
           "y": 68.71,
           "width": 85.8,
@@ -1530,26 +1530,27 @@
           "y": 56.11,
           "width": 75.33,
           "height": 9.05,
-          "size": 33.4,
+          "size": 26,
           "align": "center",
-          "font": "serif"
+          "font": "lora",
+          "color": "#ffffff"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "June Bell",
           "x": 25.82,
           "y": 71.93,
           "width": 46.9,
           "height": 8,
           "size": 15.66,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Pier",
           "x": 25.73,
           "y": 78.66,
           "width": 47.33,
@@ -1560,8 +1561,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Drop in anytime",
           "x": 33.51,
           "y": 89,
           "width": 31.52,
@@ -1573,7 +1574,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a housewarming",
+          "text": "Housewarming",
           "x": 13.44,
           "y": 66.8,
           "width": 71.67,
@@ -1615,24 +1616,24 @@
           "height": 39.86,
           "size": 40,
           "align": "left",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Olivia Ray",
           "x": 7.11,
           "y": 57.28,
           "width": 42.41,
           "height": 8,
           "size": 15.01,
           "align": "left",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nJuniper",
           "x": 3.78,
           "y": 64.31,
           "width": 30,
@@ -1643,8 +1644,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Come as you are",
           "x": 7.5,
           "y": 84.82,
           "width": 32.47,
@@ -1656,7 +1657,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a housewarming",
+          "text": "Housewarming",
           "x": 7.37,
           "y": 49.95,
           "width": 45.84,
@@ -1698,24 +1699,24 @@
           "height": 34.89,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Drew Cole",
           "x": 29.0,
           "y": 48.49,
           "width": 40.31,
           "height": 8,
           "size": 13,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nLake Park",
           "x": 34.15,
           "y": 52.59,
           "width": 30,
@@ -1726,8 +1727,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Find the blue door",
           "x": 33.19,
           "y": 64.31,
           "width": 31.93,
@@ -1739,7 +1740,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a housewarming",
+          "text": "Housewarming",
           "x": 15.25,
           "y": 44.09,
           "width": 67.81,
@@ -1781,24 +1782,24 @@
           "height": 17.54,
           "size": 34.3,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[honoree name]",
+          "text": "Amaya Lin",
           "x": 11.4,
           "y": 66.21,
           "width": 75.51,
           "height": 8,
           "size": 26.94,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n3 PM\nThe Loft",
           "x": 34.15,
           "y": 76.32,
           "width": 30,
@@ -1809,8 +1810,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Stay for a toast",
           "x": 34.15,
           "y": 89,
           "width": 30,
@@ -1822,7 +1823,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "please join us to celebrate a retirement",
+          "text": "Retirement dinner",
           "x": 8.4,
           "y": 62.4,
           "width": 81.5,
@@ -1864,24 +1865,24 @@
           "height": 43.18,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[honoree name]",
+          "text": "Rory Hall",
           "x": 7.45,
           "y": 60.35,
           "width": 37.47,
           "height": 8,
           "size": 14.87,
           "align": "left",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n3 PM\nElm Court",
           "x": 3,
           "y": 67.09,
           "width": 30,
@@ -1892,8 +1893,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: · [rsvp]",
+          "label": "Invitation note",
+          "text": "Golf to follow",
           "x": 5.19,
           "y": 86.13,
           "width": 30,
@@ -1905,7 +1906,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us to\ncelebrate a retirement",
+          "text": "Retirement picnic",
           "x": 10.03,
           "y": 48.04,
           "width": 39.08,
@@ -1940,31 +1941,31 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Celebrating\na remarkable chapter",
+          "text": "One last\nstanding ovation",
           "x": 15.85,
           "y": 8.21,
           "width": 66.77,
           "height": 27.64,
           "size": 37.25,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Luca Gray",
           "x": 20.12,
           "y": 51.86,
           "width": 58.24,
           "height": 8,
           "size": 24.14,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nThe Grove",
           "x": 36.95,
           "y": 70.9,
           "width": 30,
@@ -1975,8 +1976,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Share a memory",
           "x": 41.04,
           "y": 88.48,
           "width": 31.03,
@@ -1988,7 +1989,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us to celebrate a retirement",
+          "text": "Retirement reception",
           "x": 20.1,
           "y": 38.96,
           "width": 58.28,
@@ -2023,31 +2024,31 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Join us\nFor a\nBaptism",
+          "text": "A blessing\nfor our little one",
           "x": 20.49,
           "y": 15.38,
           "width": 57.32,
           "height": 29.93,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Mira Lane",
           "x": 21.22,
           "y": 49.07,
           "width": 55.86,
           "height": 8,
           "size": 22.24,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n11 AM\nRose Hall",
           "x": 34.15,
           "y": 56.1,
           "width": 30,
@@ -2058,8 +2059,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Lunch to follow",
           "x": 34.15,
           "y": 71.92,
           "width": 30,
@@ -2071,7 +2072,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a baptism",
+          "text": "Baptism",
           "x": 25.49,
           "y": 44.09,
           "width": 47.32,
@@ -2113,24 +2114,24 @@
           "height": 8,
           "size": 24.81,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Avery Lee",
           "x": 9.02,
           "y": 65.19,
           "width": 80.26,
           "height": 10.61,
           "size": 39.87,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n11 AM\nOak House",
           "x": 34.15,
           "y": 75.15,
           "width": 30,
@@ -2141,8 +2142,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Stay for tea",
           "x": 33.21,
           "y": 89,
           "width": 31.89,
@@ -2154,7 +2155,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a baptism",
+          "text": "Baptism",
           "x": 23.18,
           "y": 60.79,
           "width": 51.95,
@@ -2196,24 +2197,24 @@
           "height": 17.56,
           "size": 34.1,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Elena Cruz",
           "x": 21.18,
           "y": 46.14,
           "width": 55.95,
           "height": 8,
           "size": 18.42,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n11 AM\nThe Pier",
           "x": 34.15,
           "y": 55.37,
           "width": 30,
@@ -2224,8 +2225,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Join us for lunch",
           "x": 34.15,
           "y": 79.54,
           "width": 30,
@@ -2237,7 +2238,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a First Communion",
+          "text": "First Communion",
           "x": 22.03,
           "y": 39.26,
           "width": 54.25,
@@ -2279,24 +2280,24 @@
           "height": 16.42,
           "size": 33,
           "align": "right",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Alex Park",
           "x": 47.02,
           "y": 48.63,
           "width": 39.58,
           "height": 8,
           "size": 17.64,
           "align": "right",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n11 AM\nJuniper",
           "x": 51.81,
           "y": 57.72,
           "width": 30,
@@ -2307,8 +2308,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Family lunch after",
           "x": 51.81,
           "y": 83.94,
           "width": 30,
@@ -2320,7 +2321,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a Confirmation",
+          "text": "Confirmation",
           "x": 45.64,
           "y": 37.36,
           "width": 42.34,
@@ -2355,31 +2356,31 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Join us for a Bar Mitzvah",
+          "text": "A new chapter\nin faith",
           "x": 17.2,
-          "y": 32.38,
+          "y": 29,
           "width": 63.91,
           "height": 8,
           "size": 19.41,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Noah Fox",
           "x": 7.48,
-          "y": 42.64,
+          "y": 46,
           "width": 84.93,
-          "height": 16.28,
+          "height": 12,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nLake Park",
           "x": 34.15,
           "y": 58.3,
           "width": 30,
@@ -2390,8 +2391,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Stay for the hora",
           "x": 30.5,
           "y": 77.05,
           "width": 37.31,
@@ -2403,9 +2404,9 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a Bar Mitzvah",
+          "text": "Bar Mitzvah",
           "x": 20.96,
-          "y": 38.24,
+          "y": 38,
           "width": 56.37,
           "height": 8,
           "size": 13.51,
@@ -2438,31 +2439,31 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Join us for a\nBat Mitzvah",
+          "text": "With joy and\npride",
           "x": 12.52,
           "y": 16.55,
           "width": 73.26,
           "height": 24.72,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Lena James",
           "x": 19.8,
           "y": 47.61,
           "width": 58.7,
           "height": 8,
           "size": 24.92,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nThe Loft",
           "x": 34.15,
           "y": 60.5,
           "width": 30,
@@ -2473,8 +2474,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Dancing after dark",
           "x": 34.15,
           "y": 79.69,
           "width": 30,
@@ -2486,7 +2487,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a Bat Mitzvah",
+          "text": "Bat Mitzvah",
           "x": 23.3,
           "y": 42.04,
           "width": 51.71,
@@ -2528,24 +2529,24 @@
           "height": 46.66,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[host name]",
+          "text": "June Bell",
           "x": 30.69,
           "y": 60.36,
           "width": 37.59,
           "height": 8,
           "size": 19.41,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n7 PM\nElm Court",
           "x": 34.49,
           "y": 67.68,
           "width": 30,
@@ -2556,8 +2557,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Bring your friends",
           "x": 34.21,
           "y": 89,
           "width": 30.56,
@@ -2569,7 +2570,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a prom celebration",
+          "text": "Prom night",
           "x": 19.59,
           "y": 53.18,
           "width": 59.64,
@@ -2611,24 +2612,24 @@
           "height": 36.9,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Host Name]",
+          "text": "Olivia Ray",
           "x": 34.9,
           "y": 51.57,
           "width": 30,
           "height": 8,
           "size": 15.12,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nRose Hall",
           "x": 34.9,
           "y": 58.3,
           "width": 30,
@@ -2639,8 +2640,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Photos at three",
           "x": 34.9,
           "y": 78.81,
           "width": 30,
@@ -2652,7 +2653,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a pre-prom party",
+          "text": "Pre-prom party",
           "x": 22.37,
           "y": 45.26,
           "width": 55.06,
@@ -2694,24 +2695,24 @@
           "height": 19.26,
           "size": 37.12,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Drew Cole",
           "x": 22.57,
           "y": 51.27,
           "width": 54.31,
           "height": 8,
           "size": 22.12,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n7 PM\nRose Hall",
           "x": 34.73,
           "y": 58.45,
           "width": 30,
@@ -2722,8 +2723,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Dress in white",
           "x": 34.73,
           "y": 78.37,
           "width": 30,
@@ -2735,7 +2736,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for a debutante ball",
+          "text": "Debutante ball",
           "x": 24.21,
           "y": 39.85,
           "width": 51.04,
@@ -2777,24 +2778,24 @@
           "height": 23.48,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[host name]",
+          "text": "Supper at Ours",
           "x": 34.15,
           "y": 41.89,
           "width": 30,
           "height": 8,
           "size": 16.47,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 12\n3 PM\nOak House",
           "x": 34.15,
           "y": 48.34,
           "width": 30,
@@ -2805,8 +2806,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Bring an appetite",
           "x": 34.15,
           "y": 67.97,
           "width": 30,
@@ -2818,7 +2819,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for [OCCASION]",
+          "text": "Family dinner",
           "x": 24.81,
           "y": 34.28,
           "width": 48.68,
@@ -2860,24 +2861,24 @@
           "height": 23.22,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Host Name]",
+          "text": "The Block Party",
           "x": 29.48,
           "y": 38.68,
           "width": 40.88,
           "height": 8,
           "size": 19.41,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date]\n[Time]\n[Venue]",
+          "text": "Jun 12\n3 PM\nThe Pier",
           "x": 34.92,
           "y": 44.68,
           "width": 30,
@@ -2888,8 +2889,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "All ages welcome",
           "x": 34.92,
           "y": 59.47,
           "width": 30,
@@ -2901,7 +2902,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for [OCCASION]",
+          "text": "Neighborhood picnic",
           "x": 23.82,
           "y": 33.84,
           "width": 51.66,
@@ -2943,24 +2944,24 @@
           "height": 45.23,
           "size": 40,
           "align": "left",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[host name]",
+          "text": "Sunday Brunch",
           "x": 5.11,
           "y": 57.86,
           "width": 30,
           "height": 8,
           "size": 13.58,
           "align": "left",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date]\n[time]\n[venue]",
+          "text": "Jun 13\n11 AM\nJuniper",
           "x": 3,
           "y": 64.16,
           "width": 30,
@@ -2971,8 +2972,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Coffee on us",
           "x": 4.89,
           "y": 78.66,
           "width": 30,
@@ -2984,7 +2985,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Please join us for [OCCASION]",
+          "text": "Coffee & croissants",
           "x": 6.76,
           "y": 51.85,
           "width": 48.17,
@@ -3026,24 +3027,24 @@
           "height": 37.22,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Mira Lane",
           "x": 28.96,
           "y": 44.68,
           "width": 61.97,
           "height": 8,
           "size": 24.03,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] - [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nLake Park",
           "x": 45.86,
           "y": 56.1,
           "width": 32.94,
@@ -3054,8 +3055,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Disco dress code",
           "x": 47.33,
           "y": 70.61,
           "width": 30,
@@ -3067,7 +3068,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "You’re invited to celebrate",
+          "text": "An evening with",
           "x": 39.97,
           "y": 41.75,
           "width": 44.29,
@@ -3109,24 +3110,24 @@
           "height": 32.65,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[honoree name]",
+          "text": "Avery Lee",
           "x": 23.23,
           "y": 75.0,
           "width": 53.15,
           "height": 8,
           "size": 21.58,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date] • [time]\n[venue]",
+          "text": "Jun 12 · 7 PM\nThe Loft",
           "x": 31.59,
           "y": 82.18,
           "width": 36.43,
@@ -3137,8 +3138,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Poolside at dusk",
           "x": 34.08,
           "y": 89,
           "width": 31.46,
@@ -3150,7 +3151,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "You’re invited to celebrate",
+          "text": "Poolside with",
           "x": 27.03,
           "y": 71.63,
           "width": 45.55,
@@ -3192,24 +3193,24 @@
           "height": 43.02,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Class of 2027",
           "x": 16.12,
           "y": 62.68,
           "width": 68.98,
           "height": 8,
           "size": 26.36,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nElm Court",
           "x": 29.59,
           "y": 74.86,
           "width": 40.77,
@@ -3220,8 +3221,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Save us a dance",
           "x": 33.28,
           "y": 88.04,
           "width": 33.38,
@@ -3233,7 +3234,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "You’re invited\nto celebrate",
+          "text": "Let’s hear it for",
           "x": 32.33,
           "y": 54.06,
           "width": 35.29,
@@ -3275,24 +3276,24 @@
           "height": 29.93,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Cleo & Ryan",
           "x": 20.04,
           "y": 70.31,
           "width": 58.62,
           "height": 8,
           "size": 23.63,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Grove",
           "x": 30.21,
           "y": 77.78,
           "width": 38.29,
@@ -3303,8 +3304,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Stay for a toast",
           "x": 32.74,
           "y": 89,
           "width": 33.22,
@@ -3316,7 +3317,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Join us to celebrate",
+          "text": "In honor of",
           "x": 29.11,
           "y": 66.94,
           "width": 40.49,
@@ -3328,7 +3329,7 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[Anniversary Year]",
+          "text": "25 years",
           "x": 16.51,
           "y": 41.02,
           "width": 65.68,
@@ -3370,24 +3371,24 @@
           "height": 15.9,
           "size": 31.5,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Ash & Zoe",
           "x": 23.64,
           "y": 70.32,
           "width": 51.23,
           "height": 8,
           "size": 19.95,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nRose Hall",
           "x": 30.8,
           "y": 78.67,
           "width": 36.9,
@@ -3398,8 +3399,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Dinner by candlelight",
           "x": 34.25,
           "y": 89,
           "width": 30,
@@ -3411,7 +3412,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "You’re invited to celebrate",
+          "text": "An anniversary for",
           "x": 26.8,
           "y": 66.95,
           "width": 44.9,
@@ -3446,31 +3447,31 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "A love\nworth celebrating\n[ Anniversary ] Number]",
+          "text": "A decade\nof us",
           "x": 13.39,
           "y": 14.5,
           "width": 71.53,
           "height": 36.16,
           "size": 36.75,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Couple Names]",
+          "text": "Jo & Jules",
           "x": 22.69,
           "y": 62.26,
           "width": 52.93,
           "height": 8,
           "size": 19.6,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nOak House",
           "x": 32.55,
           "y": 72.22,
           "width": 33.2,
@@ -3481,8 +3482,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Share a memory",
           "x": 34.15,
           "y": 84.67,
           "width": 30,
@@ -3494,7 +3495,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "Join us to celebrate",
+          "text": "Ten years together",
           "x": 29.28,
           "y": 57.86,
           "width": 39.74,
@@ -3536,24 +3537,24 @@
           "height": 29.91,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "June Bell",
           "x": 15.44,
           "y": 70.6,
           "width": 67.42,
           "height": 8,
           "size": 25.77,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Pier",
           "x": 37.21,
           "y": 78.37,
           "width": 33.58,
@@ -3564,8 +3565,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "First round on us",
           "x": 37.24,
           "y": 89,
           "width": 30.7,
@@ -3577,7 +3578,7 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "You’re invited to celebrate",
+          "text": "Raise a glass to",
           "x": 23.8,
           "y": 67.68,
           "width": 50.71,
@@ -3619,24 +3620,24 @@
           "height": 31.3,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "Hosted by [HOST NAME]",
+          "text": "The Garden Club",
           "x": 33.5,
           "y": 48.78,
           "width": 46.45,
           "height": 8,
           "size": 13.51,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date] · [time]\n[venue]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 41.11,
           "y": 57.86,
           "width": 31.24,
@@ -3647,8 +3648,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "rsvp: [rsvp]",
+          "label": "Invitation note",
+          "text": "Meet on the lawn",
           "x": 41.73,
           "y": 75.88,
           "width": 30,
@@ -3683,31 +3684,31 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Let’s Celebrate\nTogether",
+          "text": "Meet us\nafter dark",
           "x": 14.13,
           "y": 12.45,
           "width": 70.04,
           "height": 31.9,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Club Neon",
           "x": 22.03,
           "y": 47.17,
           "width": 54.24,
           "height": 13.47,
           "size": 32,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nLake Park",
           "x": 29.21,
           "y": 62.55,
           "width": 39.89,
@@ -3718,8 +3719,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP: [RSVP]",
+          "label": "Invitation note",
+          "text": "Wear neon",
           "x": 32.34,
           "y": 80.42,
           "width": 33.62,
@@ -3773,24 +3774,24 @@
           "height": 13.5,
           "size": 26.49,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "The Masked Ball",
           "x": 7.1,
           "y": 62.71,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nThe Loft",
           "x": 7.1,
           "y": 73.71,
           "width": 85.8,
@@ -3801,8 +3802,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Masks encouraged",
           "x": 7.1,
           "y": 89,
           "width": 85.8,
@@ -3857,24 +3858,24 @@
           "height": 8,
           "size": 27.99,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Camp Reunion",
           "x": 7.1,
           "y": 51.43,
           "width": 85.8,
           "height": 8,
           "size": 21.59,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nPine Lake",
           "x": 7.1,
           "y": 63.57,
           "width": 85.8,
@@ -3885,8 +3886,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a blanket",
           "x": 7.1,
           "y": 77.71,
           "width": 85.8,
@@ -3934,7 +3935,7 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "The more\nthe merrier",
+          "text": "Come outside\nand play",
           "x": 7.1,
           "y": 34.43,
           "width": 85.8,
@@ -3946,7 +3947,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Oak Street",
           "x": 7.1,
           "y": 51.14,
           "width": 85.8,
@@ -3958,7 +3959,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Grove",
           "x": 7.1,
           "y": 62.57,
           "width": 85.8,
@@ -3969,8 +3970,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a neighbor",
           "x": 7.1,
           "y": 74.29,
           "width": 85.8,
@@ -4025,24 +4026,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Mira Lane",
           "x": 6.5,
           "y": 45.71,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nRose Hall",
           "x": 6.5,
           "y": 60.86,
           "width": 87.0,
@@ -4053,8 +4054,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Brunch to follow",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4109,24 +4110,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Avery Lee",
           "x": 6.5,
           "y": 50.0,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nOak House",
           "x": 6.5,
           "y": 63.86,
           "width": 87.0,
@@ -4137,8 +4138,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Wear pastels",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4193,24 +4194,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Elena Cruz",
           "x": 6.5,
           "y": 41.43,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Pier",
           "x": 6.5,
           "y": 54.71,
           "width": 87.0,
@@ -4221,8 +4222,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "All aboard",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4277,24 +4278,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Alex Park",
           "x": 6.5,
           "y": 42.0,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 6.5,
           "y": 55.71,
           "width": 87.0,
@@ -4305,8 +4306,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a book",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4361,24 +4362,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Noah Fox",
           "x": 6.5,
           "y": 41.14,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nLake Park",
           "x": 6.5,
           "y": 55.43,
           "width": 87.0,
@@ -4389,8 +4390,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Share a story",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4445,24 +4446,24 @@
           "height": 12.82,
           "size": 25.19,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Lena James",
           "x": 6.5,
           "y": 46.29,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Loft",
           "x": 6.5,
           "y": 61.57,
           "width": 87.0,
@@ -4473,8 +4474,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Berry pie for all",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4529,24 +4530,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "June Bell",
           "x": 6.5,
           "y": 45.57,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nElm Court",
           "x": 6.5,
           "y": 59.14,
           "width": 87.0,
@@ -4557,8 +4558,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Lunch in the garden",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4613,24 +4614,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Olivia Ray",
           "x": 6.5,
           "y": 55.43,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 11 AM\nThe Grove",
           "x": 6.5,
           "y": 68.71,
           "width": 87.0,
@@ -4641,8 +4642,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Tea on the lawn",
           "x": 6.5,
           "y": 88.71,
           "width": 87.0,
@@ -4697,24 +4698,24 @@
           "height": 13.17,
           "size": 25.99,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Drew Cole",
           "x": 6.5,
           "y": 60.14,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nRose Hall",
           "x": 6.5,
           "y": 72.0,
           "width": 87.0,
@@ -4725,8 +4726,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Guesses welcome",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4781,24 +4782,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Amaya Lin",
           "x": 6.5,
           "y": 45.0,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nOak House",
           "x": 6.5,
           "y": 59.0,
           "width": 87.0,
@@ -4809,8 +4810,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Cast your vote",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -4865,24 +4866,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Baby’s Name]",
+          "text": "Rory Hall",
           "x": 6.5,
           "y": 51.29,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 11 AM\nThe Pier",
           "x": 6.5,
           "y": 65.86,
           "width": 87.0,
@@ -4893,8 +4894,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Coffee and cuddles",
           "x": 6.5,
           "y": 88.86,
           "width": 87.0,
@@ -4949,24 +4950,24 @@
           "height": 13.52,
           "size": 27.04,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Baby’s Name]",
+          "text": "Luca Gray",
           "x": 6.5,
           "y": 50.86,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 11 AM\nJuniper",
           "x": 6.5,
           "y": 65.29,
           "width": 87.0,
@@ -4977,8 +4978,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Drop in anytime",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5033,24 +5034,24 @@
           "height": 12.82,
           "size": 25.19,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Mira Lane",
           "x": 6.5,
           "y": 62.43,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nLake Park",
           "x": 6.5,
           "y": 74.29,
           "width": 87.0,
@@ -5061,8 +5062,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a sweet tooth",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5117,24 +5118,24 @@
           "height": 14.91,
           "size": 29.74,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Avery Lee",
           "x": 6.5,
           "y": 41.29,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Loft",
           "x": 6.5,
           "y": 55.57,
           "width": 87.0,
@@ -5145,8 +5146,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Save room for cake",
           "x": 6.5,
           "y": 68.0,
           "width": 87.0,
@@ -5201,24 +5202,24 @@
           "height": 13.86,
           "size": 27.34,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Elena Cruz",
           "x": 6.5,
           "y": 58.71,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nStar Rink",
           "x": 6.5,
           "y": 70.29,
           "width": 87.0,
@@ -5229,8 +5230,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Skates provided",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5290,7 +5291,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Alex Park",
           "x": 6.5,
           "y": 45.71,
           "width": 87.0,
@@ -5302,7 +5303,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Grove",
           "x": 6.5,
           "y": 59.0,
           "width": 87.0,
@@ -5313,8 +5314,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a teammate",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5339,7 +5340,7 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[Age]",
+          "text": "10",
           "x": 26.5,
           "y": 11.14,
           "width": 47.0,
@@ -5387,19 +5388,19 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Noah Fox",
           "x": 6.5,
           "y": 42.14,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nRose Hall",
           "x": 6.5,
           "y": 56.43,
           "width": 87.0,
@@ -5410,8 +5411,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Roar with us",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5472,19 +5473,19 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Lena James",
           "x": 6.5,
           "y": 56.71,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Pool",
           "x": 6.5,
           "y": 68.43,
           "width": 87.0,
@@ -5495,8 +5496,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Towels provided",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5551,24 +5552,24 @@
           "height": 17.17,
           "size": 22.79,
           "align": "right",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "June Bell",
           "x": 50.3,
           "y": 46.0,
           "width": 43.0,
           "height": 8,
           "size": 22.39,
           "align": "right",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nThe Pier",
           "x": 50.3,
           "y": 59.86,
           "width": 43.0,
@@ -5579,8 +5580,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Bring a record",
           "x": 50.3,
           "y": 79.29,
           "width": 43.0,
@@ -5635,24 +5636,24 @@
           "height": 13.17,
           "size": 25.99,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Olivia Ray",
           "x": 6.5,
           "y": 48.14,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 6.5,
           "y": 61.71,
           "width": 87.0,
@@ -5663,8 +5664,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Dress for a mess",
           "x": 6.5,
           "y": 88.86,
           "width": 87.0,
@@ -5719,24 +5720,24 @@
           "height": 14.91,
           "size": 29.74,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Drew Cole",
           "x": 6.5,
           "y": 52.43,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nLake Park",
           "x": 6.5,
           "y": 66.57,
           "width": 87.0,
@@ -5747,8 +5748,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Dance until late",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5815,24 +5816,24 @@
           "height": 13.17,
           "size": 25.99,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Amaya Lin",
           "x": 6.5,
           "y": 55.0,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Loft",
           "x": 6.5,
           "y": 68.71,
           "width": 87.0,
@@ -5843,8 +5844,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Tea in the garden",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -5911,24 +5912,24 @@
           "height": 14.91,
           "size": 29.74,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Lucía",
           "x": 6.5,
           "y": 55.86,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nElm Court",
           "x": 6.5,
           "y": 69.29,
           "width": 87.0,
@@ -5939,8 +5940,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Ven a bailar",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -6007,24 +6008,24 @@
           "height": 13.17,
           "size": 25.99,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Sofía",
           "x": 6.5,
           "y": 53.14,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nThe Grove",
           "x": 6.5,
           "y": 67.14,
           "width": 87.0,
@@ -6035,8 +6036,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Te esperamos",
           "x": 6.5,
           "y": 88.57,
           "width": 87.0,
@@ -6091,24 +6092,24 @@
           "height": 12.82,
           "size": 25.19,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Mira Lane",
           "x": 6.5,
           "y": 59.29,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nRose Hall",
           "x": 6.5,
           "y": 72.43,
           "width": 87.0,
@@ -6119,8 +6120,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "A toast at sunset",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -6145,7 +6146,7 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[Age]",
+          "text": "50",
           "x": 32.5,
           "y": 20.43,
           "width": 35.0,
@@ -6187,24 +6188,24 @@
           "height": 12.82,
           "size": 25.19,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Avery Lee",
           "x": 6.5,
           "y": 60.14,
           "width": 87.0,
           "height": 8,
           "size": 22.39,
           "align": "center",
-          "font": "serif"
+          "font": "dm-serif-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nOak House",
           "x": 6.5,
           "y": 72.43,
           "width": 87.0,
@@ -6215,8 +6216,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "Kindly RSVP · [Contact]",
+          "label": "Invitation note",
+          "text": "Sequins welcome",
           "x": 6.5,
           "y": 89,
           "width": 87.0,
@@ -6277,19 +6278,19 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Elena Cruz",
           "x": 24.13,
           "y": 59.55,
           "width": 52.78,
           "height": 8,
           "size": 20,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nThe Pier",
           "x": 35.14,
           "y": 72.62,
           "width": 30,
@@ -6301,8 +6302,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Toss your cap",
           "x": 35.23,
           "y": 85.84,
           "width": 30,
@@ -6337,19 +6338,19 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Special delivery: a new graduate",
+          "text": "A new graduate",
           "x": 9.11,
           "y": 29.41,
           "width": 71.89,
           "height": 14.06,
           "size": 28,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Alex Park",
           "x": 9.11,
           "y": 41.98,
           "width": 71.89,
@@ -6362,7 +6363,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 8.46,
           "y": 72.62,
           "width": 30,
@@ -6374,8 +6375,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Wear school colors",
           "x": 5.91,
           "y": 85.84,
           "width": 30,
@@ -6443,12 +6444,12 @@
           "height": 9.14,
           "size": 25.6,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Noah Fox",
           "x": 23.64,
           "y": 58.16,
           "width": 53.77,
@@ -6461,7 +6462,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nLake Park",
           "x": 35.14,
           "y": 72.62,
           "width": 30,
@@ -6473,8 +6474,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Stay for supper",
           "x": 35.23,
           "y": 85.84,
           "width": 30,
@@ -6498,7 +6499,7 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[YEAR]",
+          "text": "2027",
           "x": 31.78,
           "y": 23.41,
           "width": 37.17,
@@ -6533,11 +6534,11 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "CLASS\nClass dismissed, celebration begins",
+          "text": "CLASS OF",
           "x": 3.31,
-          "y": 3,
+          "y": 6,
           "width": 91.7,
-          "height": 56.09,
+          "height": 12,
           "size": 24,
           "align": "center",
           "font": "sans",
@@ -6546,7 +6547,7 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Lena James",
           "x": 5.91,
           "y": 57.18,
           "width": 89.1,
@@ -6559,7 +6560,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nThe Loft",
           "x": 5.26,
           "y": 74.05,
           "width": 30,
@@ -6571,8 +6572,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Bring a camera",
           "x": 3,
           "y": 87.27,
           "width": 30,
@@ -6584,11 +6585,11 @@
         {
           "id": "ornament",
           "label": "Milestone number",
-          "text": "[YEAR]",
+          "text": "2027",
           "x": 4.31,
-          "y": 19.34,
-          "width": 32.78,
-          "height": 11.7,
+          "y": 18,
+          "width": 75,
+          "height": 14,
           "size": 31.6,
           "align": "left",
           "font": "sans",
@@ -6627,12 +6628,12 @@
           "height": 9.39,
           "size": 26.4,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "June Bell",
           "x": 23.64,
           "y": 50.59,
           "width": 53.77,
@@ -6645,7 +6646,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nElm Court",
           "x": 35.14,
           "y": 71.48,
           "width": 30,
@@ -6657,8 +6658,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Pack a story",
           "x": 35.23,
           "y": 84.7,
           "width": 30,
@@ -6719,19 +6720,19 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Dream big, celebrate bigger",
+          "text": "Reach for the stars",
           "x": 10.68,
           "y": 45.45,
           "width": 80.22,
           "height": 9.39,
           "size": 26.4,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Olivia Ray",
           "x": 24.6,
           "y": 59.78,
           "width": 51.82,
@@ -6744,7 +6745,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 7 PM\nThe Grove",
           "x": 35.14,
           "y": 72.91,
           "width": 30,
@@ -6756,8 +6757,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Stay for stargazing",
           "x": 35.23,
           "y": 86.13,
           "width": 30,
@@ -6792,19 +6793,19 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "A new chapter of achievement",
+          "text": "A degree earned",
           "x": 23.33,
           "y": 21.41,
           "width": 54.42,
           "height": 14.23,
           "size": 28,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Drew Cole",
           "x": 23.33,
           "y": 34.15,
           "width": 54.42,
@@ -6817,7 +6818,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nRose Hall",
           "x": 35.14,
           "y": 52.33,
           "width": 30,
@@ -6829,8 +6830,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Raise a glass",
           "x": 35.23,
           "y": 65.55,
           "width": 30,
@@ -6878,19 +6879,19 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Cheers to the next chapter",
+          "text": "A well-earned promotion",
           "x": 9.92,
           "y": 40.41,
           "width": 81.76,
           "height": 10.16,
           "size": 28.8,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Amaya Lin",
           "x": 22.48,
           "y": 56.88,
           "width": 56.14,
@@ -6903,7 +6904,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 7 PM\nOak House",
           "x": 35.14,
           "y": 72.77,
           "width": 30,
@@ -6915,8 +6916,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Drinks on the roof",
           "x": 35.23,
           "y": 85.98,
           "width": 30,
@@ -6953,9 +6954,9 @@
           "label": "Opening line",
           "text": "The next chapter is chosen",
           "x": 19.27,
-          "y": 39.59,
+          "y": 37,
           "width": 62.69,
-          "height": 10.81,
+          "height": 11,
           "size": 21.05,
           "align": "center",
           "font": "sans",
@@ -6964,19 +6965,19 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[STUDENT NAME]",
+          "text": "Rory Hall",
           "x": 19.27,
-          "y": 48.91,
+          "y": 49,
           "width": 62.69,
-          "height": 10.81,
+          "height": 10,
           "size": 20.8,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nThe Pier",
           "x": 35.14,
           "y": 73.77,
           "width": 30,
@@ -6988,8 +6989,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Wear team colors",
           "x": 35.23,
           "y": 86.98,
           "width": 30,
@@ -7001,11 +7002,11 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "[FUTURE SCHOOL]",
+          "text": "Westlake University",
           "x": 19.27,
-          "y": 58.22,
+          "y": 60,
           "width": 62.69,
-          "height": 10.81,
+          "height": 10,
           "size": 12.8,
           "align": "center",
           "font": "sans",
@@ -7037,19 +7038,19 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "One chapter ends, another begins",
+          "text": "Turn the page with us",
           "x": 10.97,
           "y": 10.26,
           "width": 79.62,
           "height": 13.9,
           "size": 27.5,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[GRADUATE NAME]",
+          "text": "Luca Gray",
           "x": 10.97,
           "y": 22.66,
           "width": 79.62,
@@ -7062,7 +7063,7 @@
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 35.14,
           "y": 40.18,
           "width": 30,
@@ -7074,8 +7075,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP · [DETAILS]",
+          "label": "Invitation note",
+          "text": "Sign the yearbook",
           "x": 35.23,
           "y": 53.4,
           "width": 30,
@@ -7117,38 +7118,38 @@
           "height": 23.64,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[honoree name]",
+          "text": "Mira Lane",
           "x": 17.61,
           "y": 59.9,
           "width": 63.09,
           "height": 8,
           "size": 20.89,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date] • [time]\n[venue]",
+          "text": "Jun 12 · 3 PM\nLake Park",
           "x": 29.45,
-          "y": 80.27,
+          "y": 78,
           "width": 39.39,
-          "height": 9.44,
+          "height": 9,
           "size": 17.51,
           "align": "center",
           "font": "sans"
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP details]",
+          "label": "Invitation note",
+          "text": "All are welcome",
           "x": 29.45,
-          "y": 87.89,
+          "y": 88,
           "width": 39.39,
           "height": 8,
           "size": 17.51,
@@ -7200,24 +7201,24 @@
           "height": 8,
           "size": 22.12,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Avery Lee",
           "x": 3.03,
           "y": 53.32,
           "width": 92,
           "height": 9.57,
           "size": 35.55,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nThe Loft",
           "x": 26.38,
           "y": 77.05,
           "width": 45.55,
@@ -7228,8 +7229,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP Details]",
+          "label": "Invitation note",
+          "text": "Bring a candle",
           "x": 27.16,
           "y": 87.89,
           "width": 43.99,
@@ -7283,24 +7284,24 @@
           "height": 20.03,
           "size": 39.48,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HONOREE NAME]",
+          "text": "Elena Cruz",
           "x": 10.41,
           "y": 45.41,
           "width": 77.48,
           "height": 8.79,
           "size": 32.33,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[date] • [time]\n[venue]",
+          "text": "Jun 12 · 7 PM\nElm Court",
           "x": 31.0,
           "y": 62.85,
           "width": 36.3,
@@ -7311,8 +7312,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[rsvp details]",
+          "label": "Invitation note",
+          "text": "Join us at dusk",
           "x": 30.47,
           "y": 72.95,
           "width": 37.36,
@@ -7366,24 +7367,24 @@
           "height": 8.15,
           "size": 29.64,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Alex Park",
           "x": 8.73,
           "y": 18.61,
           "width": 80.85,
           "height": 10.35,
           "size": 38.8,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nRose Park",
           "x": 32.74,
           "y": 81.89,
           "width": 32.83,
@@ -7394,8 +7395,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP Details]",
+          "label": "Invitation note",
+          "text": "Bring a flower",
           "x": 32.57,
           "y": 89,
           "width": 33.17,
@@ -7449,24 +7450,24 @@
           "height": 8,
           "size": 20.17,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Noah Fox",
           "x": 6.69,
           "y": 29.59,
           "width": 84.93,
           "height": 9.32,
           "size": 34.51,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nRose Hall",
           "x": 34.15,
           "y": 76.76,
           "width": 30,
@@ -7477,8 +7478,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP details]",
+          "label": "Invitation note",
+          "text": "Share a photo",
           "x": 34.15,
           "y": 84.08,
           "width": 30,
@@ -7532,24 +7533,24 @@
           "height": 22.96,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Lena James",
           "x": 24.81,
           "y": 44.53,
           "width": 72.19,
           "height": 8.28,
           "size": 30.18,
           "align": "right",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] · [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nOak House",
           "x": 59.2,
           "y": 75.29,
           "width": 30.91,
@@ -7560,8 +7561,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP Details]",
+          "label": "Invitation note",
+          "text": "Walk with us",
           "x": 59.19,
           "y": 85.69,
           "width": 31.47,
@@ -7608,43 +7609,43 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "In Loving Memory",
+          "text": "In loving memory",
           "x": 24.28,
-          "y": 61.82,
+          "y": 56,
           "width": 49.74,
           "height": 8,
-          "size": 25.34,
+          "size": 19,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "June Bell",
           "x": 13.05,
-          "y": 66.21,
+          "y": 65,
           "width": 72.2,
-          "height": 8.53,
+          "height": 10,
           "size": 31.25,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 7 PM\nThe Pier",
           "x": 33.04,
-          "y": 82.91,
+          "y": 82,
           "width": 32.23,
-          "height": 9.65,
+          "height": 8,
           "size": 12,
           "align": "center",
           "font": "sans"
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP Details]",
+          "label": "Invitation note",
+          "text": "Under the stars",
           "x": 32.8,
           "y": 89,
           "width": 32.7,
@@ -7658,10 +7659,10 @@
           "label": "Invitation message",
           "text": "Please join us for a celebration of life",
           "x": 17.33,
-          "y": 77.35,
+          "y": 75,
           "width": 63.64,
           "height": 8,
-          "size": 12.98,
+          "size": 12,
           "align": "center",
           "font": "sans"
         }
@@ -7698,24 +7699,24 @@
           "height": 8,
           "size": 15.12,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[Honoree Name]",
+          "text": "Olivia Ray",
           "x": 13.42,
           "y": 36.48,
           "width": 71.47,
           "height": 8.4,
           "size": 30.72,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[Date] • [Time]\n[Venue]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 33.57,
           "y": 65.19,
           "width": 31.17,
@@ -7726,8 +7727,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "[RSVP Details]",
+          "label": "Invitation note",
+          "text": "Stay for tea",
           "x": 33.13,
           "y": 79.98,
           "width": 32.05,
@@ -7781,25 +7782,25 @@
           "height": 19.49,
           "size": 37.78,
           "align": "center",
-          "font": "serif",
+          "font": "playfair-display",
           "italic": true
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Our Volunteers",
           "x": 32.22,
           "y": 37.59,
           "width": 36.17,
           "height": 10.64,
           "size": 18.89,
           "align": "center",
-          "font": "serif"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Jun 12 · 3 PM\nLake Park",
           "x": 32.22,
           "y": 46.45,
           "width": 36.17,
@@ -7810,8 +7811,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "A meal in your honor",
           "x": 35.21,
           "y": 89,
           "width": 30,
@@ -7878,25 +7879,25 @@
           "height": 19.19,
           "size": 35.56,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "The Garden Club",
           "x": 40.56,
           "y": 45.76,
           "width": 33.69,
           "height": 8,
           "size": 16.67,
           "align": "center",
-          "font": "serif",
+          "font": "lora",
           "bold": true
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nThe Loft",
           "x": 38.47,
           "y": 55.3,
           "width": 30,
@@ -7907,8 +7908,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Flowers for you",
           "x": 38.45,
           "y": 71.79,
           "width": 30,
@@ -7920,11 +7921,11 @@
         {
           "id": "intro",
           "label": "Invitation message",
-          "text": "YOU'RE INVITED\nBOUQUET FOR YOU",
+          "text": "A BOUQUET FOR YOU",
           "x": 35.28,
-          "y": 10.3,
+          "y": 6,
           "width": 30.32,
-          "height": 65,
+          "height": 9,
           "size": 12,
           "align": "center",
           "font": "sans"
@@ -7955,33 +7956,33 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Thank you, let's brunch",
+          "text": "Let’s linger over brunch",
           "x": 27.32,
           "y": 15.92,
           "width": 46.16,
           "height": 17.9,
           "size": 34.44,
           "align": "center",
-          "font": "serif",
+          "font": "playfair-display",
           "italic": true
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Our Mentors",
           "x": 31.56,
           "y": 59.61,
           "width": 37.51,
           "height": 8,
           "size": 18.89,
           "align": "center",
-          "font": "serif",
+          "font": "lora",
           "bold": true
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Jun 12 · 11 AM\nElm Court",
           "x": 35.21,
           "y": 68.98,
           "width": 30,
@@ -7992,8 +7993,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Brunch is on us",
           "x": 35.21,
           "y": 84.08,
           "width": 30,
@@ -8005,7 +8006,7 @@
         {
           "id": "eyebrow",
           "label": "Occasion label",
-          "text": "GOOD COMPANY BRUNCH",
+          "text": "GOOD COMPANY",
           "x": 31.32,
           "y": 10.89,
           "width": 38.01,
@@ -8053,19 +8054,19 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "The Care Team",
           "x": 26.87,
           "y": 46.02,
           "width": 47.08,
           "height": 17.89,
           "size": 16.67,
           "align": "center",
-          "font": "sans"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME]\n[VENUE]",
+          "text": "Jun 12 · 3 PM\nThe Grove",
           "x": 35.19,
           "y": 65.23,
           "width": 30,
@@ -8076,8 +8077,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Take home a bloom",
           "x": 35.19,
           "y": 76.97,
           "width": 30,
@@ -8131,25 +8132,25 @@
           "height": 26.1,
           "size": 40,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Team Atlas",
           "x": 32.74,
           "y": 41.63,
           "width": 35.1,
           "height": 8,
           "size": 18.89,
           "align": "center",
-          "font": "serif",
+          "font": "lora",
           "italic": true
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Jun 12 · 7 PM\nRose Hall",
           "x": 35.21,
           "y": 80.69,
           "width": 30,
@@ -8160,8 +8161,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Join us at dusk",
           "x": 35.19,
           "y": 89,
           "width": 30,
@@ -8221,19 +8222,19 @@
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Oak Street",
           "x": 20.92,
           "y": 62.91,
           "width": 59.22,
           "height": 14.4,
           "size": 17.78,
           "align": "center",
-          "font": "sans"
+          "font": "lora"
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Jun 12 · 7 PM\nOak House",
           "x": 35.21,
           "y": 78.7,
           "width": 30,
@@ -8244,8 +8245,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Picnic on the lawn",
           "x": 35.2,
           "y": 89,
           "width": 30,
@@ -8287,25 +8288,25 @@
           "height": 19.19,
           "size": 35.56,
           "align": "center",
-          "font": "serif"
+          "font": "playfair-display"
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "The Green Team",
           "x": 32.74,
           "y": 39.45,
           "width": 35.1,
           "height": 8,
           "size": 18.89,
           "align": "center",
-          "font": "serif",
+          "font": "lora",
           "italic": true
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Jun 12 · 3 PM\nThe Pier",
           "x": 35.21,
           "y": 48.35,
           "width": 30,
@@ -8316,8 +8317,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Supper in the garden",
           "x": 35.21,
           "y": 61.47,
           "width": 30,
@@ -8376,33 +8377,33 @@
         {
           "id": "heading",
           "label": "Opening line",
-          "text": "Good people deserve a celebration",
+          "text": "A note of thanks",
           "x": 7.22,
           "y": 15.28,
           "width": 53.62,
           "height": 18.64,
           "size": 25.06,
           "align": "left",
-          "font": "serif",
+          "font": "playfair-display",
           "bold": true
         },
         {
           "id": "title",
           "label": "Event title",
-          "text": "[HOST NAME]",
+          "text": "Our Neighbors",
           "x": 7.22,
           "y": 32.42,
           "width": 53.62,
           "height": 18.64,
           "size": 18.89,
           "align": "left",
-          "font": "serif",
+          "font": "lora",
           "italic": true
         },
         {
           "id": "details",
           "label": "Date & place",
-          "text": "[DATE] · [TIME] [VENUE]",
+          "text": "Jun 12 · 3 PM\nJuniper",
           "x": 5.63,
           "y": 51.92,
           "width": 30,
@@ -8413,8 +8414,8 @@
         },
         {
           "id": "message",
-          "label": "RSVP details",
-          "text": "RSVP [DETAILS]",
+          "label": "Invitation note",
+          "text": "Tea and letters",
           "x": 35.21,
           "y": 89,
           "width": 30,
@@ -8426,7 +8427,7 @@
         {
           "id": "eyebrow",
           "label": "Occasion label",
-          "text": "KINDNESS POST",
+          "text": "SPECIAL DELIVERY",
           "x": 6.22,
           "y": 7.7,
           "width": 30,

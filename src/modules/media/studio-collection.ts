@@ -450,6 +450,16 @@ const designs = [
     "vector",
     "An abundant engraved floral frame and a romantic paper finish.",
   ],
+  ["quiet-olive", "Quiet Olive", "Remembrance", "sage", "Botanical", "editorial", "vector",
+    "An olive branch on soft green paper."],
+  ["soft-horizon", "Soft Horizon", "Remembrance", "ocean", "Classic", "centered", "vector",
+    "A quiet horizon drawn in slate blue."],
+  ["remembering-lily", "Remembering Lily", "Remembrance", "ivory", "Botanical", "floral", "vector",
+    "A single engraved lily with room for a personal note."],
+  ["evening-star", "Evening Star", "Remembrance", "midnight", "Celestial", "arch", "vector",
+    "A small light over a midnight arch."],
+  ["pressed-violets", "Pressed Violets", "Remembrance", "lilac", "Illustrated", "framed", "vector",
+    "Small violets on a softly colored frame."],
 ] as const;
 const tones = {
   blush: ["#f9eeea", "#573d39", "#ac756a"],
@@ -459,7 +469,7 @@ const tones = {
   lilac: ["#f0e7f3", "#553d5d", "#a57ba9"],
   ocean: ["#e7eef1", "#354e60", "#738c9d"],
 } as const;
-export const studioCollection = designs.map(
+const coreStudioCollection = designs.map(
   (
     [key, name, category, palette, style, composition, medium, description],
     index,
@@ -468,6 +478,7 @@ export const studioCollection = designs.map(
     collection: "studio-2026-v1" as const,
     series: index < 24 ? ("studio" as const) : ("celebration" as const),
     key,
+    kinds: index >= designs.length - 5 ? (["card"] as const) : undefined,
     name,
     category,
     palette,
@@ -493,5 +504,48 @@ export const studioCollection = designs.map(
     artwork: `/templates/studio/${key}-v1.${medium === "painted" ? "webp" : "svg"}`,
   }),
 );
+const toneDesigns = [
+  ["birthday-candles", "Fire Department on Standby", "Birthday", "Funny", "Another year older.", "At this point, the candles need their own cake.", "confetti"],
+  ["birthday-age", "Age Is Just a Number", "Birthday", "Cheeky", "Age is just a number.", "Yours just happens to be a big one.", "confetti"],
+  ["wedding-remote", "The Shared Remote", "Wedding", "Witty", "Two hearts. One home.", "One remote. Good luck.", "linen"],
+  ["baby-laundry", "Tiny Socks", "Baby", "Cute", "Tiny human. Giant love.", "And an even bigger laundry pile.", "little-meadow"],
+  ["grad-next", "What’s Next?", "Graduation", "Funny", "You did it!", "Now go explain to everyone what you’re doing next.", "linen"],
+  ["retirement-plan", "Calendar Cleared", "Retirement", "Witty", "Your retirement plan", "1. Sleep in. 2. Repeat.", "linen"],
+  ["thanks-you", "You Nailed It", "Thanks", "Witty", "Thank you for being you.", "It’s a tough job, and you nailed it.", "confetti"],
+  ["anniversary-fries", "A Side of Fries", "Anniversary", "Funny", "Happy anniversary to my favorite person", "to share fries with.", "rosewater"],
+  ["get-well-orders", "Doctor’s Orders", "Get well", "Funny", "Doctor’s orders:", "Rest, fluids and this card.", "rosewater"],
+  ["friendship-stuck", "Stuck With Me", "Friendship", "Funny", "Just checking in", "to remind you you’re stuck with me.", "confetti"],
+  ["love-small", "The Small Things", "Love", "Heartfelt", "Every ordinary day", "is a little better with you in it.", "rosewater"],
+  ["just-because-post", "A Little Hello", "Just because", "Cute", "An unscheduled hello", "because thinking of you seemed like a good enough reason.", "little-meadow"],
+  ["congratulations-applause", "Round of Applause", "Congratulations", "Heartfelt", "Look what you made happen.", "I hope you take a moment to enjoy it.", "linen"],
+] as const;
+
+export const studioCollection = [
+  ...coreStudioCollection.map(template => template.key === "confetti" && template.id === "studio-confetti-v1"
+    ? { ...template, key: "confetti-editorial", id: "studio-confetti-v2" as const, artwork: "/templates/studio/confetti-v2.svg" }
+    : template),
+  ...coreStudioCollection.filter(template => template.key === "confetti" && template.id === "studio-confetti-v1")
+    .map(template => ({ ...template, archived: true })),
+  ...toneDesigns.flatMap(([key, name, category, tone, greeting, punchline, artwork]) => {
+    const base = coreStudioCollection.find(template => template.key === artwork) ?? coreStudioCollection[0]!;
+    const details = { name, category, tone, greeting, punchline, kinds: ["card"] as const,
+      description: `${tone} card for ${category.toLowerCase()}.` };
+    return [
+      { ...base, ...details, id: `studio-${key}-v1` as const, archived: true },
+      { ...base, ...details, key, id: `studio-${key}-v2` as const,
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v2.svg`, archived: true },
+      { ...base, ...details, key: key + "-illustrated", id: `studio-${key}-v3` as const,
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v3.svg`, archived: true },
+      { ...base, ...details, key: key + "-scene", id: `studio-${key}-v4` as const,
+        motif: `studio-${key}`, medium: "vector" as const, artwork: `/templates/studio/${key}-v4.svg` },
+    ];
+  }),
+];
 export type StudioTemplate = (typeof studioCollection)[number];
 export type StudioComposition = StudioTemplate["composition"];
+
+
+export function isHumorTemplate(id: string) {
+  const template = studioCollection.find(item => item.id === id);
+  return !!template && "tone" in template && ["Funny", "Witty", "Cheeky"].includes(template.tone);
+}

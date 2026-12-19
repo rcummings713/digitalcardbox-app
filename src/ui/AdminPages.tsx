@@ -1,3 +1,4 @@
+import { PromotionAdmin } from "./PromotionAdmin";
 import { DirectCardsAdmin } from "./DirectCards";
 import { BillingAdmin } from "./Billing";
 import { FeedbackInbox } from "./FeedbackPages";
@@ -224,7 +225,8 @@ function ReviewAdmin({ tab }: { tab: string }) {
 }
 
 export function Admin({ tab }: { tab: string }) {
-  const { mode } = useStore();
+  const { mode, account } = useStore();
+  if (mode === "server" && (account?.registered || ["promotions", "access"].includes(tab))) return <PromotionAdmin />;
   return mode === "server" ? (
     <ConnectedAdmin tab={tab} />
   ) : (

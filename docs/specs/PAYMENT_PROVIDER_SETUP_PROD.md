@@ -1,5 +1,13 @@
 # PROD payment-provider preparation and release
 
+## Round 22 production candidate
+
+The candidate uses an active, one-time $2.99 USD Stripe price for guest and
+Personal Cards. Install its live Price ID as `STRIPE_PRICE_CARD_299` on the
+production Worker and use the separate sandbox Price ID in TEST. Preserve the
+$4.99 price and historical order references for prior purchases and refunds.
+The new price needs a completed checkout and refund exercise before cutover.
+
 **Deployment policy — 12 December 2026:** at the owner's explicit request,
 checked `master` builds now deploy to PROD automatically, with no required
 reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
@@ -104,7 +112,7 @@ The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it c
 
 ### PayPal purchases
 
-Deferred for the current release. Do not require this account/app setup before the Stripe card/wallet launch.
+The owner requested integrated PayPal checkout on 18 December 2026. Activate the separate live REST app after its merchant, credentials and webhook are verified; Stripe stays available independently.
 
 PayPal purchases use the separate PayPal REST integration. Stripe's PayPal method does not support this US merchant location. [Stripe PayPal eligibility](https://docs.stripe.com/payments/paypal).
 
@@ -254,3 +262,7 @@ Before a host publishes a real gift route, enter its identifier twice, review th
 - [ ] Record the deployed version, monitoring owner and rollback plan. Preserve purchase/content history and keys during recovery.
 
 Until these tasks are complete, keep real product sales disabled. Product checkout status must never be used as proof that an external gift was received.
+
+## Owner-managed promotions preparation
+
+ADR 0036 adds Stripe fixed-amount coupon creation for authorized discounted purchases. Grant Coupons Write on the existing restricted key after review. The new runtime requires PostgreSQL 012 and matching recovery evidence. Configure the exact verified owner subject and TOTP through [the promotions and administration setup](PROMOTIONS_AND_ADMIN_SETUP.md). Real provider and owner acceptance remain required.

@@ -37,7 +37,7 @@ const examples: {
     gif: "graduate",
   },
 ];
-export function CardCarousel() {
+export function CardCarousel({ onDemandAnimation = false }: { onDemandAnimation?: boolean } = {}) {
   const [active, setActive] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
@@ -74,6 +74,7 @@ export function CardCarousel() {
         tabIndex={0}
         aria-label="Swipe or use arrow keys to browse example cards"
         onKeyDown={(event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
           if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
             event.preventDefault();
             show(active + (event.key === "ArrowRight" ? 1 : -1));
@@ -110,6 +111,7 @@ export function CardCarousel() {
               name={example.name}
               note={example.note}
               gif={example.gif}
+              onDemandAnimation={onDemandAnimation}
             />
           </div>
         ))}

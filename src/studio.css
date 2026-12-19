@@ -172,19 +172,15 @@
 .design-text-layer {
   display: block;
   position: absolute;
-  padding: 1px 3px;
+  padding: 0.25cqw 0.75cqw;
   margin: 0;
   white-space: pre-wrap;
-  overflow: auto;
+  overflow: visible;
   overflow-wrap: anywhere;
   line-height: 1.35;
   letter-spacing: normal;
   border: 1px solid transparent;
-  background: radial-gradient(
-    ellipse,
-    var(--design-paper) 40%,
-    transparent 85%
-  );
+  background: none;
   color: var(--design-ink);
   font-family: var(--font-heading);
   text-transform: none;
@@ -192,6 +188,9 @@
   min-width: 0;
   max-width: none;
   scrollbar-width: thin;
+}
+.design-canvas:where(:has(.design-artwork-layer :is(img, svg), .studio-image-layer)) .design-text-layer {
+  background: radial-gradient(ellipse, var(--design-paper) 40%, transparent 85%);
 }
 .design-font-sans .design-text-layer {
   font-family: var(--font-body);
@@ -205,7 +204,7 @@
   touch-action: none;
 }
 .is-editable .design-text-layer.is-selected {
-  border: 1px dashed #806153;
+  border: 1px solid var(--design-accent);
   background: color-mix(in srgb, var(--design-paper) 92%, transparent);
 }
 .is-editable .design-text-layer:focus-visible {
@@ -220,41 +219,6 @@
   height: 14%;
   object-fit: contain;
   pointer-events: none;
-}
-.editor-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.editor-toolbar > div {
-  display: flex;
-  gap: 8px;
-}
-.editor-toolbar .secondary {
-  padding: 8px 12px;
-  min-height: 38px;
-  font-size: 11px;
-}
-.editor-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.85fr);
-  gap: 42px;
-  align-items: start;
-}
-.editor-stage {
-  max-width: 400px;
-  width: 100%;
-  margin: 0 auto;
-  position: sticky;
-  top: 20px;
-}
-.editor-inspector {
-  padding: 22px;
-  background: #fffaf7;
-  border: 1px solid var(--pink-medium);
-  border-radius: 5px;
 }
 .editor-inspector label {
   font-size: 13px;
@@ -630,22 +594,8 @@
   .studio-template-grid strong {
     font-size: 10px;
   }
-  .editor-layout {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .editor-stage {
-    position: static;
-    max-width: 360px;
-  }
-  .editor-inspector {
-    padding: 16px;
-  }
   .editor-inspector select {
     font-size: 16px;
-  }
-  .editor-toolbar .text-link {
-    font-size: 12px;
   }
   .studio-extras {
     display: block;
@@ -713,16 +663,6 @@ html[data-motion="reduce"] .little-star-cover {
   width: 100%;
   margin-bottom: 12px;
 }
-.editor-inspector[hidden] {
-  display: none;
-}
-.composer .design-editor .editor-layout {
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-.composer .design-editor .editor-stage {
-  position: static;
-}
 .discovery-card .little-star-letter p {
   font-family: var(--font-heading);
   font-size: 20px;
@@ -782,8 +722,8 @@ html[data-motion="reduce"] .little-star-cover {
 .studio-ai-result p {
   font-size: 14px;
 }
-.is-editable .design-text-layer.is-selected {
-  border-color: var(--design-ink);
+.is-editable .design-text-layer:not(.is-selected):hover {
+  border-color: color-mix(in srgb, var(--design-accent) 45%, transparent);
 }
 .is-editable .design-text-layer:focus-visible {
   outline-color: var(--design-ink);
@@ -1332,3 +1272,6 @@ html[data-motion="reduce"] .little-star-cover {
   align-items: center;
   min-height: 32px;
 }
+
+.studio-left-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+.studio-left-actions > button { min-height: 44px; font-size: 14px; }

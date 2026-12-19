@@ -1,0 +1,146 @@
+.design-canvas[data-foil][data-card-face="front"] :is([data-layer-id="heading"], [data-layer-id^="lettering-"]):not(textarea, .is-selected, [data-custom-ink]) {
+  background: linear-gradient(115deg, var(--foil-dark) 38%, var(--foil-mid) 47%, var(--foil-light) 50%, var(--foil-mid) 53%, var(--foil-dark) 62%);
+  background-size: 245% 100%;
+  background-position: var(--foil-light-position, 40%) center;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.design-canvas[data-relief="emboss"] .lettering-accent { filter: drop-shadow(-1px -1px 0 #fff9) drop-shadow(1px 1px 0 #39271f60); }
+.design-canvas[data-relief="deboss"] .lettering-accent { filter: drop-shadow(1px 1px 0 #fff9) drop-shadow(-1px -1px 0 #39271f60); }
+.lettering-accent { position: absolute; inset-inline-start: 38%; inset-block-start: 63%; inline-size: 24%; color: var(--design-accent); }
+.lettering-accent svg { display: block; inline-size: 100%; }
+.lettering-sparkles { position: absolute; inset: 0; pointer-events: none; color: var(--foil-mid); }
+.lettering-sparkles span { position: absolute; font-size: 8px; opacity: .5; }
+.design-canvas[data-motion-enabled="true"] .lettering-sparkles span { animation: foil-twinkle 2s ease-in-out both; }
+.card-open-effect { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: clip; color: var(--viewer-accent); }
+.card-open-effect span { position: absolute; inset-inline-start: var(--sprite-x); inset-block-start: var(--sprite-y);
+  opacity: 0; font-size: clamp(12px, 2cqw, 26px); animation: card-sprite-fall 1.75s var(--sprite-delay) ease-out both; }
+.card-open-effect[data-effect="float"] span { animation-name: card-sprite-float; }
+.card-open-effect[data-effect="burst"] span { animation-name: card-sprite-burst; }
+.card-open-effect[data-effect="glow"] span { animation-name: foil-twinkle; }
+.card-open-effect[data-effect="snow"] span { color: #fff; text-shadow: 0 0 4px #8b9daa; }
+.card-open-effect[data-paused="true"] span { animation-play-state: paused; }
+.card-popup {
+  position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none;
+  perspective: 540px;
+}
+.card-popup > img {
+  position: absolute; inset-block-end: 4%; inline-size: 20%;
+  transform: rotateX(-90deg); opacity: 0;
+  filter: drop-shadow(0 5px 3px #39271f45);
+  transition: transform 450ms ease-out, opacity 450ms;
+}
+.card-popup > img[data-anchor="fold"] { inset-inline-start: 5%; transform-origin: left bottom; }
+.card-popup > img[data-anchor="base"] { inset-inline-start: 16%; inset-block-end: 3%; inline-size: 14%; transform-origin: center bottom; }
+.card-popup[data-open="true"] > img {
+  transform: rotateX(0deg) translateZ(calc(65px * var(--layer-depth)));
+  opacity: 1;
+  transition-delay: calc(var(--card-edge-time, 285ms) + var(--layer-delay));
+}
+@keyframes card-sprite-fall { 20% { opacity: .85; } to { opacity: 0; transform: translate(var(--sprite-drift), 80px) rotate(65deg); } }
+@keyframes card-sprite-float { 30% { opacity: .85; } to { opacity: 0; transform: translate(var(--sprite-drift), -72px) scale(1.35); } }
+@keyframes card-sprite-burst { 30% { opacity: .95; } to { opacity: 0; transform: translate(var(--sprite-drift), -24px) scale(2.5); } }
+@keyframes foil-twinkle { 40% { opacity: .9; transform: scale(1.25); } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .card-open-effect { display: none; }
+  .card-popup > img { transition: none; }
+  .lettering-sparkles span { animation: none !important; }
+}
+.lettering-accent[data-layout="clock"] { inset: 30% auto auto 22%; inline-size: 56%; }
+.lettering-accent[data-layout="list"] { inset: 62% auto auto 62%; inline-size: 17%; transform: rotate(-13deg); }
+.lettering-accent[data-layout="numeral"] { inset: 81% auto auto 41%; inline-size: 18%; }
+.lettering-accent[data-layout="numeral"][data-accent="filigree"] { inset: 24% auto auto 21%; inline-size: 58%; opacity: .33; }
+.lettering-accent[data-layout="editorial"] { inset: 59% auto auto 33%; inline-size: 37%; }
+.lettering-accent[data-lettering-id="WD-05"]:not([data-inside]) { inset: 76% auto auto 40%; inline-size: 20%; }
+.lettering-accent[data-layout="display"] { inset: 66% auto auto 34%; inline-size: 32%; }
+.design-canvas .lettering-accent[data-layout][data-inside] { inset: 55% auto auto 31%; inline-size: 38%; opacity: .12; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .design-canvas[data-foil][data-card-face="front"] :is([data-layer-id="heading"], [data-layer-id^="lettering-"]):not(textarea, .is-selected, [data-custom-ink]) {
+    background: none; color: var(--foil-mid); -webkit-text-fill-color: var(--foil-mid);
+  }
+}
+@media (forced-colors: active) {
+  .design-canvas[data-foil][data-card-face="front"] :is([data-layer-id="heading"], [data-layer-id^="lettering-"]):not(textarea, .is-selected, [data-custom-ink]) {
+    background: none; color: CanvasText; -webkit-text-fill-color: CanvasText;
+  }
+}
+
+.design-paper-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.design-paper-options button { gap: var(--space-2); padding-inline: var(--space-2); justify-content: start; }
+.design-paper-options button[aria-pressed="true"] { border-color: var(--brand); }
+.paper-swatch.panel-decor {
+  position: relative;
+  inset: auto;
+  flex: none;
+  inline-size: 22px;
+  block-size: 24px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background-color: var(--swatch-paper);
+}
+.panel-decor:is([data-paper="aged"], [data-paper="burnt-edge"], [data-paper="kraft"], [data-paper="watercolor"]) {
+  background-image: linear-gradient(120deg, transparent, #63381516), url("/images/studio/paper-grain.svg");
+  background-size: 100% 100%, 96px 96px;
+}
+.panel-decor[data-paper="aged"] { box-shadow: inset 0 0 8cqi #69432033; }
+.panel-decor[data-paper="burnt-edge"]::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: #4d2d1a;
+  mask: url("/images/studio/frame-deckle.svg") center / 100% 100% no-repeat,
+        linear-gradient(#fff 0 0) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
+  mask-composite: exclude;
+  opacity: .8;
+}
+.paper-swatch[data-paper="burnt-edge"]::after { display: none; }
+.panel-decor[data-paper="notebook"] {
+  background-image:
+    radial-gradient(circle at 5% 17%, #a69b8c90 0 1.25%, transparent 1.5%),
+    radial-gradient(circle at 5% 50%, #a69b8c90 0 1.25%, transparent 1.5%),
+    radial-gradient(circle at 5% 83%, #a69b8c90 0 1.25%, transparent 1.5%),
+    linear-gradient(90deg, transparent 12%, #b8676255 12% 12.4%, transparent 12.4%),
+    repeating-linear-gradient(transparent 0 6%, #6683a139 6% 6.5%);
+}
+.panel-decor[data-paper="watercolor"] {
+  background-image: radial-gradient(ellipse at 14% 12%, #d7a0b457, transparent 72%),
+    radial-gradient(ellipse at 96% 92%, #9eb8c562, transparent 82%), url("/images/studio/paper-grain.svg");
+  background-size: auto, auto, 96px 96px;
+}
+.panel-decor[data-paper="vellum"] { background-image: linear-gradient(125deg, #fff8ebd9, #f0e8dcd9); }
+@media print { .design-canvas[data-finish] { print-color-adjust: exact; } }
+
+html[data-motion="reduce"] .card-popup > img { transition: none; }
+
+/* Fine inset rules leave the live lettering and corner hit targets clear. */
+.design-canvas[data-lettering][data-card-face="front"] .design-artwork-layer {
+  background: repeating-linear-gradient(28deg, transparent 0 2px, #8e6a3d0a 2px 3px);
+}
+.design-canvas[data-lettering][data-card-face="front"] .design-artwork-layer::before {
+  content: "";
+  position: absolute;
+  inset: 3.3cqw;
+  border: .28cqw solid var(--design-accent);
+  box-shadow: inset 0 0 0 .75cqw var(--design-paper), inset 0 0 0 .9cqw var(--design-accent);
+  opacity: .68;
+}
+.design-canvas[data-lettering] .design-artwork-layer:has([data-layout="script"])::before {
+  border-radius: 46% 46% 3% 3% / 24% 24% 3% 3%;
+}
+.design-canvas[data-lettering] .design-artwork-layer:has([data-layout="editorial"])::before {
+  border-width: 0 0 0 .8cqw;
+  inset: 7% 5%;
+  box-shadow: none;
+}
+.lettering-accent[data-layout="clock"]:not([data-inside]) { inset: 25% auto auto 27%; inline-size: 46%; }
+.design-canvas:has([data-layer-id="lettering-detail"]) .lettering-accent[data-layout="editorial"]:not([data-inside]),
+.design-canvas:has([data-layer-id="lettering-detail"]) .lettering-accent[data-layout="script"]:not([data-inside]),
+.design-canvas:has([data-layer-id="lettering-detail"]) .lettering-accent[data-layout="display"]:not([data-inside]) {
+  inset: 76% auto auto 39%; inline-size: 22%;
+}

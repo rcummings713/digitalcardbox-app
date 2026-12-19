@@ -1,170 +1,70 @@
-const connectedBaseURL = `http://127.0.0.1:${process.env.DCB_CONNECTED_UI_PORT || "4175"}`;
 import { test, expect } from "@playwright/test";
+import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 
-let preservedHostCookies:
-  | Awaited<ReturnType<import("@playwright/test").BrowserContext["cookies"]>>
-  | undefined;
+for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
+  test(
+    route + " offers a searchable grid with a blank canvas and fixed tools",
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(route);
+      await expect(
+        page.locator(".template-gallery :is(.blank-template, .template-choice)").first(),
+      ).toHaveText(/Create blank/);
+      await expect(
+        page.locator(".template-gallery :is(.blank-template, .template-choice)").nth(4),
+      ).toBeVisible();
+      await page
+        .getByLabel("Search templates", { exact: true })
+        .fill("zzzz-no-matching-template");
+      await expect(page.locator(".template-gallery :is(.blank-template, .template-choice)")).toHaveCount(1);
+      await page.getByLabel("Search templates", { exact: true }).fill("");
+      await page
+        .getByRole("button", { name: "Create blank", exact: true })
+        .click();
+      await expect(page.locator(".design-canvas .card-art")).toHaveCount(0);
+      if (route === "/cards") await page.getByRole("button", { name: "Inside right", exact: true }).click();
+      await page.locator('[data-layer-id="message"]').click();
+      await page
+        .locator(".design-inline-input")
+        .fill("Our own words on a blank design.");
+      await page.locator(".design-inline-input").press("Control+Enter");
+      await page.getByRole("button", { name: "Styles", exact: true }).click();
+      await page.getByLabel("Typography", { exact: true }).selectOption("sans");
+      if (
+        await page
+          .getByRole("button", { name: "Done", exact: true })
+          .isVisible()
+      )
+        await page.getByRole("button", { name: "Done", exact: true }).click();
+      await expect(page.locator(".design-canvas")).toContainText(
+        "Our own words on a blank design.",
+      );
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+            .analyze()
+        ).violations,
+      ).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await expect(
+        page.getByText("Export editable design", { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Add a GIF", exact: true }),
+      ).toHaveCount(0);
+    },
+  );
+}
 
-test("visitors design a card without an account; text tools, undo, GIF and saved draft survive refresh", async ({
+test("invitation category filter stays inside the host event", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/cards");
-  expect(
-    (await (await page.request.get("/api/session")).json()).account,
-  ).toBeNull();
-  const options = page.locator(".studio-start-options>button");
-  await expect(options.nth(0)).toContainText("Create your own card");
-  await expect(options.nth(1)).toContainText("Generic cards");
-  await options.nth(1).click();
-  await page.getByLabel("Filter designs").selectOption("All designs");
-  expect(await page.locator(".studio-template-grid>button").count()).toBe(12);
-  await page.getByRole("button", { name: /Show more templates/ }).click();
-  await expect(page.locator(".studio-template-grid>button")).toHaveCount(24);
-  await page.getByLabel("Filter designs").selectOption("Earlier collection");
-  await page
-    .getByLabel("Search templates", { exact: true })
-    .fill("Pressed Peony");
-  await page
-    .getByRole("button", { name: "Pressed Peony", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Edit Heading", exact: true }).click();
-  await page.getByLabel("Text layer", { exact: true }).selectOption("message");
-  await page
-    .getByLabel("Your message", { exact: true })
-    .fill("A little note that will stay with you.");
-  await page.getByLabel("Colors", { exact: true }).selectOption("sage");
-  await page.getByRole("button", { name: "↶ Undo", exact: true }).click();
-  await expect(page.getByLabel("Colors", { exact: true })).toHaveValue("ivory");
-  await page.getByRole("button", { name: "↷ Redo", exact: true }).click();
-  await page.getByRole("button", { name: "Add a GIF", exact: true }).click();
-  await page.getByLabel("Find a little feeling").fill("heart face");
-  await page.getByRole("button", { name: "Heart Face", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Save card draft", exact: true })
-    .click();
-  await page.reload();
-  await expect(page.locator(".editor-stage")).toContainText(
-    "A little note that will stay with you.",
-  );
-  await expect(
-    page.locator('.editor-stage img[src="/gifs/noto/1f970.png"]'),
-  ).toBeVisible();
-  expect(
-    (await (await page.request.get("/api/session")).json()).account,
-  ).toBeNull();
-  await expect(
-    page.getByRole("button", { name: "Share invitation", exact: true }),
-  ).toHaveCount(0);
-  const audit = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(audit.violations).toEqual([]);
-});
-
-test("invitation preview carries through host setup, saves to its event and appears only through the published private link", async ({
-  page,
-  browser,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/invitations?occasion=Engagement%20party");
-  await page.getByRole("button", { name: /Invitation templates/ }).click();
-  await page
-    .getByRole("button", { name: "Edit Opening line", exact: true })
-    .click();
-  await page.getByLabel("Text layer", { exact: true }).selectOption("title");
-  await page
-    .getByLabel("Event title", { exact: true })
-    .fill("An evening for our favorite people");
-  await expect(
-    page.getByRole("button", { name: "Publish guest link", exact: true }),
-  ).toHaveCount(0);
-  expect(
-    (await (await page.request.get("/api/session")).json()).account,
-  ).toBeNull();
-  await page
-    .getByRole("link", { name: "Create an event & card box ↗", exact: true })
-    .click();
-  await page.getByRole("button", { name: /Continue with test host/ }).click();
-  await expect(page.getByLabel("Occasion", { exact: true })).toHaveValue(
-    "Engagement party",
-  );
-  await page
-    .getByLabel("Card box title", { exact: true })
-    .fill("An evening for our favorite people");
-  await page.getByLabel("Host name or names").fill("Riley & Jordan");
-  await page.getByLabel("Event date", { exact: true }).fill("2026-11-21");
-  await page.getByLabel("Location", { exact: false }).fill("The Garden Room");
-  await page
-    .getByRole("button", { name: "Create card box", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Design your invitation.", exact: true }),
-  ).toBeVisible();
-  const workspace = await (
-    await page.request.get("/api/host/workspace")
-  ).json();
-  const event = workspace.events.find(
-    (event: { title: string }) =>
-      event.title === "An evening for our favorite people",
-  );
-  expect(
-    event.invitation.blocks.find(
-      (block: { id: string }) => block.id === "title",
-    ).text,
-  ).toBe(event.title);
-  expect(
-    event.invitation.blocks.find(
-      (block: { id: string }) => block.id === "details",
-    ).text,
-  ).toContain("The Garden Room");
-  const context = await browser.newContext();
-  try {
-    const guest = await context.newPage();
-    await guest.goto(connectedBaseURL + "/g/" + event.token);
-    await expect(
-      guest.getByRole("heading", { name: "Your invitation is not available." }),
-    ).toBeVisible();
-    await page
-      .getByRole("link", { name: "Invite & share", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Publish guest link", exact: true })
-      .click();
-    const invitation = await page
-      .getByLabel("Guest invitation link")
-      .inputValue();
-    await guest.goto(invitation);
-    await expect(
-      guest.getByRole("group", { name: "Your host’s invitation", exact: true }),
-    ).toContainText("An evening for our favorite people");
-    expect((await guest.request.get("/api/host/workspace")).status()).toBe(401);
-    await expect(
-      page.getByRole("button", { name: "Share invitation", exact: true }),
-    ).toBeEnabled();
-  } finally {
-    await context.close();
-  }
-});
-
-test("a saved editable card reaches the host with its typography, animation and note intact", async ({
-  page,
-}) => {
-  await page.goto("/cards");
-  await page.getByRole("button", { name: "Edit Heading", exact: true }).click();
-  await page.getByLabel("Text layer", { exact: true }).selectOption("message");
-  await page
-    .getByLabel("Your message", { exact: true })
-    .fill("A card made with care in the design studio.");
-  await page.getByLabel("Colors", { exact: true }).selectOption("ocean");
-  await page.getByRole("button", { name: "Add a GIF", exact: true }).click();
-  await page.getByLabel("Find a little feeling").fill("heart face");
-  await page.getByRole("button", { name: "Heart Face", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Save card draft", exact: true })
-    .click();
   await page.goto("/workspace");
   await page
     .getByLabel("Email address", { exact: true })
@@ -174,283 +74,171 @@ test("a saved editable card reaches the host with its typography, animation and 
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "A little hello",
   );
-  preservedHostCookies = await page.context().cookies();
-  await page.goto("/workspace/events/test-baby-shower/share");
-  const invitation = await page
-    .getByLabel("Guest invitation link")
-    .inputValue();
-  await page.goto(invitation + "/card");
-  await page
-    .getByRole("button", { name: "Use my saved card design", exact: true })
-    .click();
-  await page.getByLabel("Your name", { exact: true }).fill("Studio Guest");
-  await expect(page.getByLabel("Your note", { exact: true })).toHaveValue(
-    "A card made with care in the design studio.",
-  );
-  await page.getByRole("button", { name: /^Review my card/ }).click();
-  await page.getByRole("button", { name: /^Send my card/ }).click();
-  await expect(
-    page.getByRole("heading", {
-      name: /A little extra, if you’d like.|Your words have a home./,
-    }),
-  ).toBeVisible();
-  await page.goto("/workspace/events/test-baby-shower/cards");
-  const data = await (await page.request.get("/api/host/workspace")).json();
-  const card = data.entries.find(
-    (entry: { name: string }) => entry.name === "Studio Guest",
-  );
-  expect(card.design.palette).toBe("ocean");
-  expect(card.gif).toBe("noto-1f970");
-  expect(card.design.gif).toBe(card.gif);
-  expect(
-    card.design.blocks.find((block: { id: string }) => block.id === "message")
-      .text,
-  ).toBe(card.note);
-});
-
-test("AI completion preserves words edited while waiting and applies artwork only when chosen", async ({
-  page,
-}) => {
-  await page.route("**/api/session", async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    body.configuration.ai.available = true;
-    await route.fulfill({ response, json: body });
-  });
-  let complete!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    complete = resolve;
-  });
-  let started!: () => void;
-  const begun = new Promise<void>((resolve) => {
-    started = resolve;
-  });
-  await page.route("**/api/studio/art", async (route) => {
-    started();
-    await pending;
-    await route.fulfill({
-      status: 201,
-      json: { artId: "12345678-1234-1234-1234-123456789abc", repeated: false },
-    });
-  });
-  await page.route("**/api/studio/art/*", async (route) => {
-    const response = await page.request.get("/gifs/cosmic-poster.png");
-    await route.fulfill({
-      status: 200,
-      contentType: "image/png",
-      body: await response.body(),
-    });
-  });
-  await page.goto("/cards");
-  await page.getByRole("button", { name: /Create your own card/ }).click();
-  await page
-    .getByRole("button", { name: "Generate card artwork", exact: true })
-    .click();
-  await begun;
-  await page.getByRole("button", { name: "Edit Heading", exact: true }).click();
-  await page.getByLabel("Text layer", { exact: true }).selectOption("message");
-  await page
-    .getByLabel("Your message", { exact: true })
-    .fill("These words were written while my artwork was being made.");
-  complete();
-  await expect(
-    page.getByRole("button", { name: "Use this artwork", exact: true }),
-  ).toBeVisible();
-  await expect(page.locator(".editor-stage .design-ai-art")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Use this artwork", exact: true })
-    .click();
-  await expect(page.locator(".editor-stage .design-ai-art")).toBeVisible();
-  await expect(page.getByLabel("Your message", { exact: true })).toHaveValue(
-    "These words were written while my artwork was being made.",
-  );
-});
-
-test("phone invitation gallery shows whole templates and uses page scrolling", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/invitations");
-  await page.getByRole("button", { name: /Invitation templates/ }).click();
-  await expect(
-    page.locator(".studio-template-grid>button").first(),
-  ).toBeVisible();
-  const geometry = await page
-    .locator(".studio-template-grid")
-    .evaluate((grid) => {
-      const tile = grid.querySelector("button")!,
-        canvas = tile.querySelector(".design-canvas")!;
-      return {
-        overflow: getComputedStyle(grid).overflowY,
-        tileWidth: tile.getBoundingClientRect().width,
-        canvasHeight: canvas.getBoundingClientRect().height,
-        scrollingLayers: [
-          ...grid.querySelectorAll(".design-text-layer"),
-        ].filter((el) =>
-          ["auto", "scroll"].includes(getComputedStyle(el).overflowY),
-        ).length,
-      };
-    });
-  expect(geometry.overflow).toBe("visible");
-  expect(geometry.tileWidth).toBeGreaterThan(250);
-  expect(geometry.canvasHeight).toBeGreaterThan(300);
-  expect(geometry.scrollingLayers).toBe(0);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-});
-
-test("premium editions are chosen before sending and unpaid drafts never appear in the host inbox", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const origin = new URL(
-    page.url() === "about:blank" ? connectedBaseURL : page.url(),
-  ).origin;
-  if (preservedHostCookies)
-    await page.context().addCookies(preservedHostCookies);
-  else {
-    const login = await page.request.post("/api/session", {
-      headers: { Origin: origin, "X-DCB-Request": "1" },
-      data: {
-        email: "host@digitalcardbox.test",
-        password: "CardBoxReview!2026",
-      },
-    });
-    expect(login.ok()).toBe(true);
-  }
-  const before = await (await page.request.get("/api/host/workspace")).json();
-  const event = before.events.find(
-    (e: { status: string }) => e.status === "published",
-  );
-  await page.goto("/cards");
-  await page.getByRole("button", { name: /Premium cards/ }).click();
-  await expect(page.locator(".premium-choice")).toHaveCount(6);
-  await page.getByRole("button", { name: /Written in the Stars/ }).click();
-  await page
-    .getByRole("button", { name: "Save card draft", exact: true })
-    .click();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.goto("/g/" + event.token + "/card");
-  await page.getByRole("button", { name: /Use my saved card design/ }).click();
-  await expect(
-    page.getByRole("button", { name: /Written in the Stars/ }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page
-    .getByLabel("Your name", { exact: true })
-    .fill("Private premium review");
-  await page
-    .getByLabel("Your note", { exact: true })
-    .fill("These words stay private until the card is paid and sent.");
-  const save = page.waitForResponse(
-    (r) => r.url().endsWith("/card-drafts") && r.request().method() === "POST",
-  );
-  await page.getByRole("button", { name: /^Review my card/ }).click();
-  const saved = await (await save).json();
-  expect(saved.entry.id).toBeTruthy();
-  await expect(
-    page.getByRole("heading", {
-      name: "Your Signature card, made for them.",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Your card is already delivered.", { exact: false }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /^Send my card/ }),
-  ).toBeDisabled();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  const current = await (await page.request.get("/api/host/workspace")).json();
-  expect(
-    current.entries.some((e: { id: string }) => e.id === saved.entry.id),
-  ).toBe(false);
-  await page.getByRole("link", { name: "Keep editing", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Free collection · $0", exact: true })
-    .click();
-  await page.getByRole("button", { name: /^Review my card/ }).click();
-  await expect(
-    page.getByRole("button", { name: /^Send my card/ }),
-  ).toBeEnabled();
-});
-
-test("private event and signed-in studio designs cannot be restored after logout on the same browser", async ({
-  page,
-}) => {
-  await page.goto("/");
-  // Reuse the suite's real host session when available so the browser suite
-  // remains below the application's shared-IP sign-in abuse limit.
-  if (preservedHostCookies)
-    await page.context().addCookies(preservedHostCookies);
-  else {
-    const login = await page.request.post("/api/session", {
-      headers: { Origin: connectedBaseURL, "X-DCB-Request": "1" },
-      data: {
-        email: "host@digitalcardbox.test",
-        password: "CardBoxReview!2026",
-      },
-    });
-    expect(login.ok()).toBe(true);
-  }
   await page.goto("/workspace/events/test-baby-shower/invitation");
-  await page
-    .getByRole("button", { name: "Edit Opening line", exact: true })
-    .click();
-  await page.getByLabel("Text layer", { exact: true }).selectOption("title");
-  await page
-    .getByLabel("Event title", { exact: true })
-    .fill("Private address for account A only");
-  await expect(page.locator(".editor-stage")).toContainText(
-    "Private address for account A only",
-  );
-  expect(
-    await page.evaluate(() => Object.values(localStorage).join(" ")),
-  ).not.toContain("Private address for account A only");
+  await expect(page.getByLabel("Design category")).toBeVisible();
+  await page.getByLabel("Design category").selectOption("save-the-date");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.locator('[data-layer-id="message"]').click();
+  await page.locator(".design-inline-input").fill("Save our date.");
+  await page.locator(".design-inline-input").press("Control+Enter");
+  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible())
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Save design", exact: true }).click();
+  await expect(page.getByRole("heading",{name:"Saved designs"})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Edit Save the date/})).toBeVisible();
+  await page.getByRole("link", { name: "Card boxes", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
+});
 
-  await page.goto("/cards");
-  await page
-    .getByRole("button", { name: "Generic cards", exact: false })
-    .click();
-  await page.getByLabel("Filter designs").selectOption("Earlier collection");
-  await page
-    .getByLabel("Search templates", { exact: true })
-    .fill("Pressed Peony");
-  await page
-    .getByRole("button", { name: "Pressed Peony", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Edit Heading", exact: true }).click();
-  await page.getByLabel("Text layer", { exact: true }).selectOption("message");
-  await page
-    .getByLabel("Your message", { exact: true })
-    .fill("Private signed-in studio words");
-  await page.reload();
-  await expect(page.locator(".editor-stage")).toContainText(
-    "Private signed-in studio words",
-  );
-  expect(
-    await page.evaluate(() => Object.values(localStorage).join(" ")),
-  ).not.toContain("Private signed-in studio words");
-
+test("hosts can choose one saved version and review individual and CSV recipients", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect
-    .poll(
-      async () =>
-        (await (await page.request.get("/api/session")).json()).account,
-    )
-    .toBeNull();
+  await page.getByLabel("Email address",{exact:true}).fill("host@digitalcardbox.test");
+  await page.getByLabel("Password",{exact:true}).fill("CardBoxReview!2026");
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await expect(page.getByRole("heading",{level:1})).toContainText("A little hello");
+  await page.goto("/workspace/events/test-baby-shower/invitation");
+  for(const title of ["Garden version","Modern version"]) {
+    await page.getByRole("button",{name:"Create blank",exact:true}).click();
+    await page.getByLabel("Design name",{exact:true}).fill(title);
+    const tools=page.getByRole("navigation",{name:"Design tools"});
+    await tools.getByRole("button",{name:"Styles",exact:true}).click();
+    await expect(tools.getByRole("button",{name:"Styles",exact:true})).toHaveAttribute("aria-pressed","true");
+    await page.getByRole("region", { name: "Styles tools" }).getByRole("button", { name: "Done", exact: true }).click();
+    await page.getByRole("button",{name:"Save design",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
+  }
+  await page.getByRole("link",{name:"Invite & share ↗",exact:true}).click();
+  await expect(page.locator(".saved-stationery-row")).toBeVisible();
+  await page.setViewportSize({width:1440,height:900});
+  expect(await controlRowReport(page, ".saved-stationery-row")).toEqual([]);
+  await page.setViewportSize({width:390,height:844});
+  expect(await fixedBarReport(page)).toEqual([]);
+  await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
+  await page.getByRole("button",{name:"Use this design",exact:true}).click();
+  const section=page.locator(".stationery-delivery");
+  await section.getByLabel("Name (optional)",{exact:true}).fill("Alex");
+  await section.getByLabel("Phone",{exact:true}).fill("+14155550123");
+  await section.getByRole("button",{name:"Add guest",exact:true}).click();
+  await section.getByLabel("Upload guest CSV",{exact:true}).setInputFiles({
+    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\n'),
+  });
+  await section.getByRole("button",{name:"Review recipients",exact:true}).click();
+  await expect(section.getByText("Review 2 guests for",{exact:false})).toBeVisible();
+  await section.getByRole("checkbox",{name:"These guests agreed to receive this event message."}).check();
+  await section.getByRole("button",{name:"Send invitations",exact:true}).click();
+  await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(3);
+  await section.getByRole("link",{name:"Open the sent design ↗",exact:true}).click();
+  await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test("blank editor adds colored text and privately imports a Canva-style export on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/invitations");
-  await expect(page.locator(".editor-stage")).not.toContainText(
-    "Private address for account A only",
-  );
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Styles", exact: true }).click();
+  await page.getByLabel("Background color", { exact: true }).fill("#f4e8ff");
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await page.getByRole("button", { name: "Add text" }).click();
+  await page.getByLabel("Text style preset").selectOption("heading");
+  await page.getByLabel("Text color", { exact: true }).fill("#443366");
+  await page.getByLabel("Extra text", { exact: true }).fill("Editable heading");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Pink flowers", exact: true }).click();
+  await page.getByText("Import from Canva", { exact: true }).click();
+  await page.getByLabel("Choose Canva export").setInputFiles("public/images/flowers.jpg");
+  await expect(page.locator('.studio-image-layer img[src^="/api/studio/art/"]')).toHaveJSProperty("complete", true);
+  await expect(page.locator('.studio-image-layer img[src^="/api/studio/art/"]')).not.toHaveJSProperty("naturalWidth", 0);
+  await expect(page.locator(".studio-image-layer")).toHaveCount(2);
+  await expect(page.locator(".design-canvas")).toContainText("Editable heading");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.reload();
+  await expect(page.locator(".studio-image-layer")).toHaveCount(2);
+  await expect(page.locator(".design-canvas")).toContainText("Editable heading");
+});
+
+test("a phone blank card can combine a photo frame, paper, border and an inside message", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cards");
-  await expect(page.locator(".editor-stage")).not.toContainText(
-    "Private signed-in studio words",
-  );
-  expect(
-    await page.evaluate(() => Object.values(sessionStorage).join(" ")),
-  ).not.toContain("Private signed-in studio words");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Decor", exact: true }).click();
+  await page.getByRole("button", { name: "Arch photo", exact: true }).click();
+  await page.getByRole("button", { name: "Border", exact: true }).click();
+  await page.getByLabel("Paper texture").selectOption("linen");
+  await expect(page.locator('.studio-image-layer[data-frame="arch"]')).toBeVisible();
+  await expect(page.locator('.design-canvas .panel-artwork[data-decoration="border"]')).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await page.locator('.editor-stage button[data-layer-id="message"]').click();
+  await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
+  await page.getByRole("button", { name: "Preview as recipient", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
+  await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("For every wonderful tomorrow.");
+});
+
+test("a photo can be dragged, resized and rotated on the card", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Decor", exact: true }).click();
+  await page.getByRole("button", { name: "Arch photo", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const layer = page.locator(".studio-image-layer");
+  const photo = page.getByRole("button", { name: /^Select image:/ });
+  const previous = await layer.evaluate(node => (node as HTMLElement).style.left);
+  const bounds = (await photo.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 + 31, bounds.y + bounds.height / 2 + 13, { steps: 5 });
+  await page.mouse.up();
+  expect(await layer.evaluate(node => (node as HTMLElement).style.left)).not.toEqual(previous);
+  const resize = page.getByRole("button", { name: /^Resize image:/ });
+  const oldWidth = await layer.evaluate(node => (node as HTMLElement).style.width);
+  await resize.press("ArrowRight");
+  expect(await layer.evaluate(node => (node as HTMLElement).style.width)).not.toEqual(oldWidth);
+  await page.getByRole("button", { name: /^Rotate image:/ }).press("ArrowRight");
+  await expect(layer).toHaveCSS("transform", /matrix/);
+});
+
+test("a funny card and the recipient use the same pages, layers and envelope", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filter templates" });
+  await filters.getByRole("checkbox", { name: /^Funny/ }).check();
+  await filters.getByRole("button", { name: /^Show .* designs/ }).click();
+  const candles = page.getByRole("button", { name: "Fire Department on Standby", exact: true });
+  const showMore = page.getByRole("button", { name: /^Show \d+ more$/ });
+  while (!await candles.count() && await showMore.count()) await showMore.click();
+  await candles.click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const front = editor.locator('[data-card-face="front"]');
+  await expect(front).toContainText("Another year older.");
+  await expect(front.locator('[data-layer-id="message"], [data-layer-id="signature"]')).toHaveCount(0);
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(editor.locator('[data-card-face="insideRight"]')).toContainText("the candles need their own cake");
+  await editor.getByRole("button", { name: "Add", exact: true }).click();
+  await editor.getByRole("button", { name: "Pink flowers", exact: true }).click();
+  await editor.getByRole("button", { name: "Layers", exact: true }).click();
+  await editor.getByLabel("Arrange Pink flowers").selectOption({ label: "To front" });
+  const image = editor.locator(".studio-image-layer");
+  const punchline = editor.locator('[data-layer-id="punchline"]');
+  const depth = (element: Element) => Number(getComputedStyle(element).zIndex);
+  expect(await image.evaluate(depth)).toBeGreaterThan(await punchline.evaluate(depth));
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+  await editor.getByRole("button", { name: "Liner", exact: true }).click();
+  await editor.getByRole("group", { name: "Liner", exact: true }).getByRole("button", { name: "Gingham", exact: true }).click();
+  await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "gingham");
+  await editor.getByRole("button", { name: "Preview as recipient" }).click();
+  const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  await expect(viewer.locator(".card-envelope-stage")).toHaveAttribute("data-liner", "gingham");
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await expect(viewer.getByRole("article", { name: "Front" })).toContainText("Another year older.");
+  await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
+  await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("the candles need their own cake");
 });

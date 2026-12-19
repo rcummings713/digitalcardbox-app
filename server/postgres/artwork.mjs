@@ -28,7 +28,7 @@ export class PrivateArtwork {
     );
     this.environment = environment;
   }
-  async put(value) {
+  prepare(value, id = randomUUID()) {
     const bytes = Buffer.from(value);
     if (
       bytes.length > 1500000 ||
@@ -37,23 +37,12 @@ export class PrivateArtwork {
       bytes.subarray(8, 12).toString() !== "WEBP"
     )
       fail(422, "Choose supported card artwork.");
-    const key = this.environment + "/artwork/" + randomUUID() + ".dcb",
+    const key = this.environment + "/artwork/" + id + ".dcb",
       iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", this.key, iv);
     cipher.setAAD(Buffer.from(key));
     const encrypted = Buffer.concat([cipher.update(bytes), cipher.final()]);
-    await this.bucket.put(
-      key,
-      Buffer.concat([iv, cipher.getAuthTag(), encrypted]),
-      {
-        httpMetadata: { contentType: "application/octet-stream" },
-        customMetadata: {
-          format: "dcb-artwork-v1",
-          createdAt: new Date().toISOString(),
-        },
-      },
-    );
-    return Buffer.concat([
+    const reference = Buffer.concat([
       marker,
       Buffer.from(
         JSON.stringify({
@@ -63,8 +52,24 @@ export class PrivateArtwork {
         }),
       ),
     ]);
+    return {
+      reference,
+      save: () => this.bucket.put(
+        key,
+        Buffer.concat([iv, cipher.getAuthTag(), encrypted]),
+        {
+          httpMetadata: { contentType: "application/octet-stream" },
+          customMetadata: { format: "dcb-artwork-v1", createdAt: new Date().toISOString() },
+        },
+      ),
+    };
   }
-  async read(value) {
+  async put(value) {
+    const artwork = this.prepare(value);
+    await artwork.save();
+    return artwork.reference;
+  }
+  #reference(value) {
     const bytes = Buffer.from(value);
     if (!bytes.subarray(0, marker.length).equals(marker))
       fail(503, "This artwork needs a verified private-storage migration.");
@@ -75,14 +80,22 @@ export class PrivateArtwork {
       fail(503, "Artwork is temporarily unavailable.");
     }
     if (
-      !new RegExp(
+      !reference || !new RegExp(
         "^" + this.environment + "/artwork/[a-f0-9-]{36}\\.dcb$",
       ).test(reference.key) ||
       !Number.isSafeInteger(reference.bytes) ||
       reference.bytes < 16 ||
-      reference.bytes > 1500000
+      reference.bytes > 1500000 ||
+      !/^[a-f0-9]{64}$/.test(reference.sha256)
     )
       fail(503, "Artwork is temporarily unavailable.");
+    return reference;
+  }
+  async remove(value) {
+    await this.bucket.delete(this.#reference(value).key);
+  }
+  async read(value) {
+    const reference = this.#reference(value);
     const object = await this.bucket.get(reference.key);
     if (!object || object.size > 1500028)
       fail(503, "Artwork is temporarily unavailable.");

@@ -6,8 +6,9 @@ export class BillingRepository {
   }
   order(id) {
     return this.repo.one(
-      `SELECT o.*,i.id AS item_id,i.product,i.target_id,i.card_id,i.snapshot_id,i.amount_minor,i.currency,i.price_id
-      FROM billing_orders o JOIN billing_order_items i ON i.order_id=o.id WHERE o.id=?`,
+      `SELECT o.*,i.id AS item_id,i.product,i.target_id,i.card_id,i.snapshot_id,coalesce(r.amount_minor,i.amount_minor) AS amount_minor,i.amount_minor AS base_amount_minor,i.currency,i.price_id,
+      r.code AS promotion_code,r.audience AS promotion_audience,r.authorized_host_id AS promotion_host_id
+      FROM billing_orders o JOIN billing_order_items i ON i.order_id=o.id LEFT JOIN billing_promotion_redemptions r ON r.event_order_id=o.id WHERE o.id=?`,
       id,
     );
   }
@@ -113,16 +114,17 @@ export class BillingRepository {
       id,
     );
   }
-  newAttempt(orderId, provider = "stripe") {
+  newAttempt(orderId, provider = "stripe", customer = null) {
     const id = randomUUID(),
       now = this.repo.now();
     this.repo.run(
-      "INSERT INTO billing_payment_attempts (id,order_id,state,created_at,updated_at,provider) VALUES(?,?,'creating',?,?,?)",
+      "INSERT INTO billing_payment_attempts (id,order_id,state,created_at,updated_at,provider,host_customer_id) VALUES(?,?,'creating',?,?,?,?)",
       id,
       orderId,
       now,
       now,
       provider,
+      customer,
     );
     return this.attempt(orderId);
   }

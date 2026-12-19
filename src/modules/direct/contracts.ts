@@ -1,5 +1,6 @@
 import type { BillingConfiguration } from "../billing/public";
 import type { DesignDocument } from "../design/contracts";
+export type DirectDeliveryChannel = "sms" | "email";
 export type DirectServiceName = "Cash App" | "Venmo" | "Zelle" | "PayPal";
 export interface DirectGift {
   service: DirectServiceName;
@@ -16,6 +17,8 @@ export interface DirectOrder {
   id: string;
   status: string;
   amountMinor: number;
+  promotionCode?: string;
+  originalAmountMinor?: number;
   currency: string;
   entitled: boolean;
   refundedMinor: number;
@@ -27,7 +30,8 @@ export interface DirectOrder {
 export interface DirectCard {
   id: string;
   sender: DirectContact;
-  recipient: { name: string; phone: string };
+  recipient: { name: string; phone: string; email?: string };
+  deliveryChannel?: DirectDeliveryChannel;
   note: string;
   design: DesignDocument;
   gift: DirectGift | null;
@@ -47,16 +51,20 @@ export interface DirectConfiguration {
   available: boolean;
   smsMode: "off" | "outbox" | "twilio";
   smsReady: boolean;
+  emailMode?: "off" | "outbox" | "resend";
+  emailReady?: boolean;
   premiumReady: boolean;
   paymentProviders?: {stripe: boolean; paypal: boolean};
   paymentMethods?: BillingConfiguration["methods"];
   premiumPriceMinor: number;
+  paidCollection?: boolean;
   testMode: boolean;
 }
 export interface DirectSession {
   restricted: boolean;
   csrfToken: string;
   verifiedPhone: string | null;
+  verifiedEmail?: string | null;
   cards: DirectCard[];
   configuration: DirectConfiguration;
 }
