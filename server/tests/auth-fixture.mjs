@@ -86,7 +86,7 @@ export function authFixture({ mfa = false } = {}) {
       if (path === "factors" && init.method === "POST") {
         const factor = {id:randomUUID(),factor_type:"totp",status:"unverified",friendly_name:"Test"};
         user.factors.push(factor);
-        return Response.json({...factor,totp:{secret:"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"}});
+        return Response.json({...factor,totp:{secret:"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",qr_code:"<svg>" + " ".repeat(200000) + "</svg>"}});
       }
       const factor = user.factors.find(f => path.split("/")[1] === f.id);
       if (!factor) return no();
