@@ -1,3 +1,4 @@
+import { promotionCode, reservePromotion, checkPromotionAccess } from "./promotions.mjs";
 import { inspectStripeSetup } from "./billing-setup.mjs";
 import { randomUUID } from "node:crypto";
 import { BillingRepository } from "./billing-repository.mjs";
@@ -199,8 +200,8 @@ export class BillingService {
       if (!boundary) fail(404, "Purchase history page not found.");
     }
     const rows = this.repo.all(
-      `SELECT o.id,o.status,o.created_at,i.product,i.amount_minor,i.currency
-      FROM billing_orders o JOIN billing_order_items i ON i.order_id=o.id
+      `SELECT o.id,o.status,o.created_at,i.product,coalesce(r.amount_minor,i.amount_minor) AS amount_minor,i.currency
+      FROM billing_orders o JOIN billing_order_items i ON i.order_id=o.id LEFT JOIN billing_promotion_redemptions r ON r.event_order_id=o.id
       WHERE o.buyer_host_id=? ${boundary ? "AND (o.created_at<? OR (o.created_at=? AND o.id<?))" : ""}
       ORDER BY o.created_at DESC,o.id DESC LIMIT 26`,
       actor.hostId,
@@ -332,7 +333,8 @@ export class BillingService {
     }
   }
   quote(app, session, actor, input) {
-    keys(input, ["product", "cardId", "eventId", "requestKey", "preview"]);
+    keys(input, ["product", "cardId", "eventId", "requestKey", "preview", "promotionCode"]);
+    const code = promotionCode(input.promotionCode);
     if (
       !["premium-card", "event-book"].includes(input.product) ||
       !/^[a-zA-Z0-9_-]{8,80}$/.test(input.requestKey || "") ||
@@ -346,6 +348,7 @@ export class BillingService {
         input.cardId || null,
         input.eventId || null,
         !!input.preview,
+        ...(code ? [code] : []),
       ]),
     );
     return this.repo.transaction(() => {
@@ -354,6 +357,7 @@ export class BillingService {
         if (previous.request_digest !== digest)
           fail(409, "This purchase reference belongs to another selection.");
         this.validateTarget(app, session, actor, previous);
+        checkPromotionAccess(this.repo, previous, session);
         return this.view(previous);
       }
       let eventId,
@@ -397,7 +401,11 @@ export class BillingService {
         bookPreview = !closed;
       }
       const active = this.records.activeOrder(actor, input.product, targetId);
-      if (active) return this.view(active);
+      if (active) {
+        if (code && active.promotion_code !== code) fail(409, "A quote already exists for this purchase.");
+        checkPromotionAccess(this.repo, active, session);
+        return this.view(active);
+      }
       consume(
         this.repo,
         "billing:buyer:" + (actor.hostId || actor.guestId),
@@ -426,8 +434,15 @@ export class BillingService {
         input.requestKey,
         digest,
       );
-      return this.view(order);
+      reservePromotion(this.repo, order, code, session);
+      const quoted = this.records.order(order.id);
+      this.assertComplimentaryAvailable(quoted);
+      return this.view(quoted);
     });
+  }
+  assertComplimentaryAvailable(order) {
+    if (order.amount_minor === 0 && (!this.provider.configured || !/^price_[A-Za-z0-9_]{3,200}$/.test(order.price_id)))
+      fail(503, "Complimentary Stripe checkout is currently unavailable.");
   }
   view(order) {
     const attempt = this.records.attempt(order.id);
@@ -447,6 +462,7 @@ export class BillingService {
       targetId: order.target_id,
       eventId: order.event_id,
       amountMinor: order.amount_minor,
+      ...(order.promotion_code ? { promotionCode: order.promotion_code, originalAmountMinor: order.base_amount_minor } : {}),
       currency: order.currency,
       status: order.status,
       testMode: !(attempt?.provider === "paypal"
@@ -466,6 +482,8 @@ export class BillingService {
     this.assertAvailable(this.owned(actor, id).product);
     const processor = provider === "paypal" ? this.paypal : this.provider;
     const selectedOrder = this.owned(actor, id);
+    checkPromotionAccess(this.repo, selectedOrder, session);
+    if (provider === "paypal" && selectedOrder.amount_minor === 0) fail(422, "Use Stripe to complete complimentary checkout.");
     if (
       !processor.configured ||
       (provider === "stripe" &&
@@ -479,6 +497,7 @@ export class BillingService {
     const { order, attempt } = this.repo.transaction(() => {
       const order = this.owned(actor, id);
       this.validateTarget(app, session, actor, order);
+      checkPromotionAccess(this.repo, order, session);
       if (
         ["paid", "partially_refunded", "refunded", "disputed"].includes(
           order.status,
@@ -569,6 +588,8 @@ export class BillingService {
         value.id !== attempt.provider_session_id) ||
       !this.provider.validSessionId(value.id) ||
       value.amount_total !== order.amount_minor ||
+      (order.promotion_code && (value.amount_subtotal !== order.base_amount_minor || value.total_details?.amount_discount !== order.base_amount_minor - order.amount_minor ||
+        (order.amount_minor > 0 && value.payment_status === "paid" && !value.payment_intent))) ||
       value.currency !== order.currency ||
       value.line_items?.has_more !== false ||
       value.line_items?.data?.length !== 1 ||
@@ -593,7 +614,8 @@ export class BillingService {
       this.repo.now(),
       attempt.id,
     );
-    if (value.payment_status === "paid" && value.status === "complete") {
+    const complimentary = !!order.promotion_code && order.amount_minor === 0 && !value.payment_intent && ["no_payment_required", "paid"].includes(value.payment_status);
+    if ((value.payment_status === "paid" && order.amount_minor > 0 || complimentary) && value.status === "complete") {
       this.repo.run(
         `UPDATE ${this.tables.attempts} SET state='paid' WHERE id=?`,
         attempt.id,
@@ -603,7 +625,7 @@ export class BillingService {
         this.records.revoke(order);
         return;
       }
-      if (total >= order.amount_minor) {
+      if (order.amount_minor > 0 && total >= order.amount_minor) {
         this.records.status(order.id, "refunded");
         this.records.revoke(order);
       } else {
@@ -783,7 +805,7 @@ export class BillingService {
         this.applySession(order, attempt, value);
         if (
           event.type === "checkout.session.async_payment_failed" &&
-          value.payment_status !== "paid" &&
+          value.payment_status !== "paid" && value.payment_status !== "no_payment_required" &&
           !["paid", "partially_refunded", "refunded", "disputed"].includes(
             order.status,
           ) &&
@@ -938,11 +960,11 @@ export class BillingService {
     return {
       configuration: this.configuration(),
       orders: this.repo
-        .all(`SELECT o.id,o.status,o.created_at,i.product,i.amount_minor,i.currency
-      FROM billing_orders o JOIN billing_order_items i ON o.id=i.order_id ORDER BY o.created_at DESC LIMIT 100`),
+        .all(`SELECT o.id,o.status,o.created_at,i.product,coalesce(r.amount_minor,i.amount_minor) AS amount_minor,i.currency
+      FROM billing_orders o JOIN billing_order_items i ON o.id=i.order_id LEFT JOIN billing_promotion_redemptions r ON r.event_order_id=o.id ORDER BY o.created_at DESC LIMIT 100`),
       totals: {
         paidMinor: this.repo.one(
-          "SELECT coalesce(sum(i.amount_minor),0) AS amount FROM billing_order_items i JOIN billing_orders o ON o.id=i.order_id WHERE o.status IN ('paid','partially_refunded','refunded','disputed')",
+          "SELECT coalesce(sum(coalesce(r.amount_minor,i.amount_minor)),0) AS amount FROM billing_order_items i JOIN billing_orders o ON o.id=i.order_id LEFT JOIN billing_promotion_redemptions r ON r.event_order_id=o.id WHERE o.status IN ('paid','partially_refunded','refunded','disputed')",
         ).amount,
         refundedMinor: this.repo.one(
           `SELECT coalesce(sum(amount_minor),0) AS amount FROM ${this.tables.refunds} WHERE status='succeeded'`,

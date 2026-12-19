@@ -353,3 +353,39 @@ test("PayPal checkout rejects foreign origins, live checkout, extra query fields
     await expect(page).toHaveURL(new RegExp("/checkout/return\\?order=" + id + "$"));
   }
 });
+
+test("owner promotion management and developer grants fit phone and desktop layouts", async ({ page }) => {
+  const workspace = structuredClone(initialStore());
+  await page.route("**/api/host/workspace**", route => route.fulfill({json:workspace}));
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.account = {id:"owner-fixture",name:"Business Owner",email:"owner@example.test",role:"host",registered:true,adminRole:"owner",reducedMotion:false};
+    body.csrfToken = "owner-test-token";
+    return route.fulfill({json:body});
+  });
+  await page.route("**/api/admin/mfa", route => route.fulfill({json:{role:"owner",verified:true,factors:[]}}));
+  let promotion: Record<string,unknown> | undefined;
+  await page.route("**/api/admin/promotions", route => {
+    if (route.request().method()==="POST") {
+      expect(route.request().headers()["x-csrf-token"]).toBe("owner-test-token");
+      promotion = route.request().postDataJSON();
+      expect(promotion).toMatchObject({code:"HOLIDAY2026",kind:"price",value:100,product:"premium-card",audience:"public"});
+    }
+    return route.fulfill({json:{promotions:promotion?[{...promotion,starts_at:promotion.startsAt,ends_at:promotion.endsAt,max_uses:promotion.maxUses,reserved:0,completed:0,gross_minor:0,enabled:1}]:[]}});
+  });
+  await page.route("**/api/admin/access", route => route.fulfill({json:{grants:[]}}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/admin");
+  await expect(page.getByRole("heading",{name:"Create a promotion"})).toBeVisible();
+  await page.getByLabel("Promotion name").fill("Holiday card offer");
+  await page.getByLabel("Code",{exact:true}).fill("HOLIDAY2026");
+  await page.getByRole("button",{name:"Create promotion"}).click();
+  await expect(page.getByRole("heading",{name:"Holiday card offer · HOLIDAY2026"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("button",{name:"Developer access",exact:true}).click();
+  await expect(page.getByLabel("Developer account ID")).toBeVisible();
+  await expect(page.getByLabel("Verified developer email")).toBeVisible();
+  await page.setViewportSize({width:1440,height:900});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

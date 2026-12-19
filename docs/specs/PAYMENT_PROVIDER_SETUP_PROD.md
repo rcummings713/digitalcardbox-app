@@ -262,3 +262,7 @@ Before a host publishes a real gift route, enter its identifier twice, review th
 - [ ] Record the deployed version, monitoring owner and rollback plan. Preserve purchase/content history and keys during recovery.
 
 Until these tasks are complete, keep real product sales disabled. Product checkout status must never be used as proof that an external gift was received.
+
+## Owner-managed promotions preparation
+
+ADR 0036 adds Stripe fixed-amount coupon creation for authorized discounted purchases. Grant Coupons Write on the existing restricted key after review. The new runtime requires PostgreSQL 012 and matching recovery evidence. Configure the exact verified owner subject and TOTP through [the promotions and administration setup](PROMOTIONS_AND_ADMIN_SETUP.md). Real provider and owner acceptance remain required.

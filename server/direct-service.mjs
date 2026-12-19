@@ -724,7 +724,7 @@ export class DirectService {
     keys(input, ["reason"]);
     const c = this.own(s, id),
       order = this.billing.orderForCard(c.id);
-    if (!order || !["paid", "partially_refunded"].includes(order.status))
+    if (!order || order.amountMinor <= 0 || !["paid", "partially_refunded"].includes(order.status))
       fail(409, "There is no refundable premium purchase on this card.");
     const reason =
       typeof input.reason === "string" ? input.reason.trim().slice(0, 500) : "";

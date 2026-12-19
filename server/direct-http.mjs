@@ -238,8 +238,8 @@ export async function directHttp({
     if (card[2] === "refund-request")
       return output({ card: direct.refundRequest(s, c.id, input) });
     if (card[2] === "quote") {
-      keys(input, []);
-      return output({ order: direct.billing.quoteDirect(s, c) });
+      keys(input, ["promotionCode"]);
+      return output({ order: direct.billing.quoteDirect(s, c, input, hostSession) });
     }
     if (card[2] === "revoke") {
       keys(input, []);

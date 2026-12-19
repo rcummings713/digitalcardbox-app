@@ -278,3 +278,7 @@ signing secret for another destination. TEST's explicit SMS outbox accepts only
 reserved `555-0100`–`555-0199` numbers. Use `202-555-0121` / `202-555-0122` for
 fictional sender/receiver tests. Real SMS requires approved, separate setup.
 No secrets or customer records are copied between environments automatically.
+
+## Owner-managed administration preparation
+
+ADR 0036 introduces a separate MFA-protected production administration portal for promotions, named developer grants and sanitized checkout diagnostics. The legacy review operator endpoints retain their production restriction. The exact verified owner Auth UID must be installed as an environment-specific binding, with PostgreSQL migration 012 and matching recovery verification before release. Follow [the owner setup](PROMOTIONS_AND_ADMIN_SETUP.md).

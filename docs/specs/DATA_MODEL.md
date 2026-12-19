@@ -314,3 +314,7 @@ remain in effect. The vault's batch action applies existing host moderation
 and keepsake status updates in one event-scoped transaction.
 
 SQLite 017 and PostgreSQL 011 add separately verified sender email fields to the existing direct session and explicit delivery channel and recipient email hash to direct cards. Email cards retain the single encrypted sender/recipient/content snapshot; legacy required phone-hash columns are empty when no phone was collected. Dedicated email verification, outbox and suppression tables preserve existing SMS queues and constrain the message to the same session/card or verification. Codes, addresses, and private links remain encrypted or keyed hashes. No duplicate purchase or gift ledger is added.
+
+## Owner-managed promotions and access — 18 December 2026
+
+SQLite 018/PostgreSQL 012 add identity-owned administrator grants bound to a managed host issuer/subject with owner grant, expiry and revocation, plus Billing-owned promotion definitions and immutable redemption snapshots. Each redemption references exactly one event or Personal Card purchase, with unique order scope, base/effective cents, code, audience and authorized account where applicable. Existing orders retain base prices and fixed Price IDs. Derived order views and reports calculate actual payable cents from the snapshot. DCB-E02 owns access, DCB-E10 and DCB-E21 own product behavior, and DCB-E18 retains migration/recovery. See ADR 0036.

@@ -10,6 +10,7 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
   const sessions = new Map(),
     refunds = new Map(),
     disputes = new Map(),
+    coupons = new Map(),
     calls = [];
   const amounts = {
     price_card_test: cardPriceMinor,
@@ -52,6 +53,13 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
         recurring: null,
         type: "one_time",
       };
+    } else if (path === "customers" && init.method === "POST") {
+      result = { id: "cus_fixture" + (++serial), livemode: liveMode };
+    } else if (path === "coupons") {
+      const params = new URLSearchParams(init.body);
+      const id = init.headers["Idempotency-Key"];
+      result = { id, amount_off: Number(params.get("amount_off")), currency: "usd", livemode: liveMode };
+      coupons.set(id, result);
     } else if (path === "webhook_endpoints")
       result = { data: webhooks, has_more: false };
     else if (path === "checkout/sessions" && init.method === "POST") {
@@ -103,7 +111,8 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
             (liveMode ? "live" : "test") +
             "_review" +
             (++serial).toString().padStart(5, "0"),
-          price = params.get("line_items[0][price]");
+          price = params.get("line_items[0][price]"),
+          discount = coupons.get(params.get("discounts[0][coupon]"))?.amount_off || 0;
         result = {
           id,
           livemode: liveMode,
@@ -112,10 +121,13 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
           payment_status: "unpaid",
           payment_intent: null,
           payment_method_types: methods,
-          amount_total: amounts[price],
+          amount_subtotal: amounts[price],
+          amount_total: amounts[price] - discount,
+          total_details: { amount_discount: discount },
           currency: "usd",
           url: "https://checkout.stripe.com/c/pay/" + id,
           client_reference_id: params.get("client_reference_id"),
+          ...(params.has("customer") ? {customer: params.get("customer")} : {}),
           retryKey: key,
           metadata: {
             dcb_order_id: params.get("metadata[dcb_order_id]"),
@@ -126,7 +138,7 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
             data: [
               {
                 quantity: 1,
-                amount_total: amounts[price],
+                amount_total: amounts[price] - discount,
                 price: { id: price },
               },
             ],
@@ -150,9 +162,9 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
   };
   function pay(id = [...sessions.keys()][0]) {
     const row = sessions.get(id);
-    row.payment_status = "paid";
+    row.payment_status = row.amount_total === 0 ? "no_payment_required" : "paid";
     row.status = "complete";
-    row.payment_intent = "pi_" + id;
+    row.payment_intent = row.amount_total === 0 ? null : "pi_" + id;
     return row;
   }
   async function webhook(

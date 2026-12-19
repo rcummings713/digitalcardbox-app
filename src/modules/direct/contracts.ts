@@ -17,6 +17,8 @@ export interface DirectOrder {
   id: string;
   status: string;
   amountMinor: number;
+  promotionCode?: string;
+  originalAmountMinor?: number;
   currency: string;
   entitled: boolean;
   refundedMinor: number;

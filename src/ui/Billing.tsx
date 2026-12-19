@@ -97,6 +97,7 @@ function OrderDetails({ order }: { order: PurchaseOrder }) {
             : "Digital keepsake book"}
         </dd>
       </div>
+      {order.promotionCode && <div><dt>Promotion</dt><dd>{order.promotionCode} · −{money((order.originalAmountMinor ?? order.amountMinor) - order.amountMinor)}</dd></div>}
       <div>
         <dt>Price</dt>
         <dd>{money(order.amountMinor)} USD</dd>
@@ -114,7 +115,7 @@ function OrderDetails({ order }: { order: PurchaseOrder }) {
       )}
       <div>
         <dt>Payment status</dt>
-        <dd>{order.status.replaceAll("_", " ")}</dd>
+        <dd>{order.amountMinor === 0 && order.entitled ? "Complimentary order completed" : order.status.replaceAll("_", " ")}</dd>
       </div>
       {order.provider && (
         <div>
@@ -149,6 +150,7 @@ export function PurchasePanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [promotion, setPromotion] = useState("");
   const [provider, setProvider] = useState<"stripe" | "paypal">("stripe");
   const providers = billing.productProviders?.[product] || billing.checkoutProviders || {
     stripe: billing.configured && billing.enabled,
@@ -194,12 +196,14 @@ export function PurchasePanel({
           body: JSON.stringify({
             product,
             requestKey: key.current,
+            ...(promotion.trim() ? { promotionCode: promotion.trim() } : {}),
             ...(card ? { cardId: targetId } : { eventId: targetId, preview }),
           }),
         },
         await csrfFor(prefix),
       );
       setOrder(value.order);
+      if (value.order.amountMinor === 0) setProvider("stripe");
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -239,7 +243,7 @@ export function PurchasePanel({
           <p role="status">
             {card
               ? beforeSend
-                ? "Your card is paid and ready to send."
+                ? "Your card is ready to send."
                 : "Your Signature edition is active."
               : "Your digital edition is available."}
           </p>
@@ -289,7 +293,7 @@ export function PurchasePanel({
                 <label className="check-row">
                   <input type="radio" name={"checkout-provider-" + order.id}
                     checked={provider === "paypal"}
-                    disabled={!providers.paypal || (!!order.provider && order.provider !== "paypal")}
+                    disabled={order.amountMinor === 0 || !providers.paypal || (!!order.provider && order.provider !== "paypal")}
                     onChange={() => setProvider("paypal")} />
                   PayPal
                 </label>
@@ -328,6 +332,8 @@ export function PurchasePanel({
               </button>
             </>
           ) : (
+            <>
+            <label>Promotion code (optional)<input value={promotion} maxLength={40} onChange={event => setPromotion(event.target.value)} autoComplete="off" /></label>
             <button
               className="primary"
               disabled={busy || !enabled}
@@ -339,6 +345,7 @@ export function PurchasePanel({
                   ? concise ? `Pay ${money(billing.prices["premium-card"])} and send` : "Review card purchase"
                   : billing.payToKeep ? "Review keepsake purchase" : "Review book purchase"}
             </button>
+            </>
           )}
         </>
       )}
@@ -420,8 +427,7 @@ export function CheckoutReturn() {
 {order?.testMode === false ? "Secure hosted checkout." : "Sandbox test mode · No real money is charged."}
         </p>
         <p>
-          Only a payment verified with the checkout service unlocks a product. Returning here
-          or closing checkout does not confirm a payment.
+          Your product unlocks after the checkout service verifies completion of your order.
         </p>
         {order?.provider === "paypal" && !order.entitled && (
           <p>
@@ -627,7 +633,7 @@ export function BillingAdmin() {
                     : "Digital book"}
                 </strong>{" "}
                 · {money(order.amount_minor)} ·{" "}
-                {order.status.replaceAll("_", " ")}
+                {order.amount_minor === 0 && order.status === "paid" ? "Complimentary" : order.status.replaceAll("_", " ")}
               </li>
             ))}
           </ul>
