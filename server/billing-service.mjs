@@ -1,3 +1,4 @@
+import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import { promotionCode, reservePromotion, checkPromotionAccess } from "./promotions.mjs";
 import { inspectStripeSetup } from "./billing-setup.mjs";
 import { randomUUID } from "node:crypto";
@@ -14,14 +15,6 @@ import {
 import { fail, keys, windowFor } from "./domain/events.mjs";
 import { hash } from "./domain/identity.mjs";
 import { consume } from "./media-service.mjs";
-const prices = {
-  "premium-card": 499,
-  "book-small": 1500,
-  "book-medium": 3000,
-  "book-large": 7900,
-};
-const priceKey = (count) =>
-  count < 100 ? "book-small" : count < 300 ? "book-medium" : "book-large";
 export const supportedEvents = new Set([
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
@@ -98,10 +91,7 @@ export class BillingService {
     const stripeCard =
       this.provider.configured && this.configuredPrice("premium-card");
     const stripeBooks =
-      this.provider.configured &&
-      ["book-small", "book-medium", "book-large"].every((key) =>
-        this.configuredPrice(key),
-      );
+      this.provider.configured && this.configuredPrice("event-book");
     return {
       testMode: !(this.provider.liveMode || this.paypal.liveMode),
       configured: this.provider.configured || this.paypal.configured,
@@ -154,7 +144,7 @@ export class BillingService {
       ],
       earlyBookPreview: this.allowEarlyBooks,
       payToKeep: this.payToKeep,
-      prices: { ...prices, "premium-card": this.cardPriceMinor },
+      prices: { "premium-card": this.cardPriceMinor, "event-book": keepsakePriceMinor },
     };
   }
   assertAvailable(product) {
@@ -364,7 +354,6 @@ export class BillingService {
         targetId,
         cardId,
         snapshotId,
-        key,
         bookPreview = false;
       if (input.product === "premium-card") {
         if (
@@ -376,7 +365,6 @@ export class BillingService {
           fail(422, "Choose your own delivered card.");
         eventId = actor.eventId;
         targetId = cardId = input.cardId;
-        key = "premium-card";
         this.validateTarget(app, session, actor, {
           product: input.product,
           card_id: cardId,
@@ -417,8 +405,6 @@ export class BillingService {
         const entries = app.book(session, eventId).entries;
         const snapshot = this.records.snapshot(eventId, entries, bookPreview);
         snapshotId = snapshot.id;
-        const count = this.payToKeep ? this.repo.exportableCardCount(eventId) : snapshot.included_count;
-        key = priceKey(count);
       }
       const order = this.records.create(
         actor,
@@ -428,8 +414,8 @@ export class BillingService {
           product: input.product,
           cardId,
           snapshotId,
-          amount: key === "premium-card" ? this.cardPriceMinor : prices[key],
-          priceId: this.priceIds[key] || "",
+          amount: input.product === "premium-card" ? this.cardPriceMinor : keepsakePriceMinor,
+          priceId: this.priceIds[input.product] || "",
         },
         input.requestKey,
         digest,

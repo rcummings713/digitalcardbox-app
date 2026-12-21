@@ -1,10 +1,11 @@
+import { keepsakePriceLabel } from "../src/modules/billing/pricing.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { publicPages } from "../worker/site-metadata.mjs";
 
 const summaries = {
-  "/": ["The card box, reimagined for your phone.", "Create a card box for a wedding, shower or graduation. Guests scan a QR code or open your private link to send a card. Read every card in your private Card Vault.", "Invitations and save-the-dates are free to send. Guest and Personal Cards cost $2.99 each. Download your cards and a keepsake book for $15, $30 or $79 based on card count."],
+  "/": ["The card box, reimagined for your phone.", "Create a card box for a wedding, shower or graduation. Guests scan a QR code or open your private link to send a card. Read every card in your private Card Vault.", "Invitations and save-the-dates are free to send. Guest and Personal Cards cost $2.99 each. After cards close, download your cards and a keepsake book for " + keepsakePriceLabel + " once, regardless of card count."],
   "/how-it-works": ["How TheDigitalCardBox works", "Choose an occasion and create your card box. Share a free invitation, send the private link or print a table sign. Guests write and send cards from their phones.", "Return to your private Card Vault to read the cards. Download a keepsake book in Editorial or Collage layout."],
-  "/pricing": ["Pricing", "A card box and private Card Vault are free to open. Invitations and save-the-dates are free to send. Every Guest or Personal Card costs $2.99.", "Download your cards and a keepsake book for $15 for up to 99 cards, $30 for 100–299 cards or $79 for 300 or more cards."],
+  "/pricing": ["Pricing", "A card box and private Card Vault are free to open. Invitations and save-the-dates are free to send. Every Guest or Personal Card costs $2.99.", "After cards close, download your cards and a keepsake book for " + keepsakePriceLabel + " once, regardless of card count."],
   "/sample-card-box": ["Maya & Alex", "Explore a sample wedding card box, the private Card Vault and the keepsake book. Guests can send a $2.99 card without an account. The sample accepts no payments."],
   "/table-qr": ["Table QR signs", "Publish your card box and open Invite & share to print a QR sign for your welcome table or guest book. Guests can scan the sign with their phone."],
   "/about": ["About TheDigitalCardBox", "We bring the card box tradition to your phone so people can send personal notes from the celebration or from afar. Hosts can revisit the cards together in a private Card Vault."],

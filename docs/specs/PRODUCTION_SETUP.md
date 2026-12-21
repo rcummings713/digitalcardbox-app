@@ -137,8 +137,8 @@ TheDigitalCardBox does not collect, hold, refund or pay out gift principal.
    add its payout bank account and choose its payout schedule. Review fees and
    refund/dispute responsibilities. Real product-sale proceeds accumulate in
    that Stripe balance and are paid to that bank; they do not go to the developer.
-2. Switch Stripe to **live mode** and create four active, one-time USD prices:
-   premium card **$4.99**, digital book **$15**, **$30**, **$79**. Copy the live
+2. Switch Stripe to **live mode** and verify the two active one-time USD prices
+   for cards **$2.99** and digital keepsakes **$14.99**. Copy the live
    `price_…` IDs. Sandbox IDs/keys do not work in live checkout.
 3. In PROD Worker Secrets, install:
 
@@ -146,10 +146,8 @@ TheDigitalCardBox does not collect, hold, refund or pay out gift principal.
 | --- | --- |
 | `STRIPE_MODE` | `live` — honored only by PROD |
 | `STRIPE_SECRET_KEY` | Production `sk_live_…` or appropriately restricted live key |
-| `STRIPE_PRICE_PREMIUM_CARD` | Live $4.99 Price ID |
-| `STRIPE_PRICE_BOOK_SMALL` | Live $15 Price ID |
-| `STRIPE_PRICE_BOOK_MEDIUM` | Live $30 Price ID |
-| `STRIPE_PRICE_BOOK_LARGE` | Live $79 Price ID |
+| `STRIPE_PRICE_CARD_299` | Live $2.99 Price ID |
+| `STRIPE_PRICE_BOOK_1499` | Live $14.99 Price ID |
 
    Restricted keys need the operations used for Prices, Customers, Checkout
    Sessions, PaymentIntents, Refunds and Disputes. Read-only webhook endpoint
@@ -272,7 +270,7 @@ reviews/closes issues.
 ## TEST setup
 
 TEST gets its own persistent namespace, never PROD data. Configure its own
-Supabase values (create the separate UAT Auth project using the linked Supabase instructions), Stripe sandbox key/four prices, and a separate
+Supabase values (create the separate UAT Auth project using the linked Supabase instructions), Stripe sandbox key/two current prices, and a separate
 Stripe TEST destination/signing secret at the TEST origin. Do not reuse DEV's
 signing secret for another destination. TEST's explicit SMS outbox accepts only
 reserved `555-0100`–`555-0199` numbers. Use `202-555-0121` / `202-555-0122` for
