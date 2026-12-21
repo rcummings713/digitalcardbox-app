@@ -1,5 +1,7 @@
 # PROD payment-provider preparation and release
 
+**21 December 2026 pricing decision.** New digital keepsake quotes use a single $14.99 one-time USD Stripe Price per environment in `STRIPE_PRICE_BOOK_1499`. Retain earlier prices for existing orders. Older provisioning records below describe the previous catalog. Verify the matching Price, schema and recovery status before release. See [ADR 0037](../adr/0037-flat-keepsake.md).
+
 ## Round 22 production candidate
 
 The candidate uses an active, one-time $2.99 USD Stripe price for guest and
@@ -83,13 +85,13 @@ The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it c
 1. Sign in to the business's [Stripe Dashboard](https://dashboard.stripe.com/). Use the account picker to leave the sandbox and select the business's **live account**. Complete its account onboarding and any business/representative verification requested for live processing. Enter bank and identity information only in Stripe. [Official account setup](https://docs.stripe.com/get-started/account/set-up).
 2. Verify the business country is **United States** and confirm public business name, customer-support details, website and statement descriptor.
 3. Complete the individual credit-card, Apple Pay, Google Pay and Amazon Pay steps below in the **live account**. DEV/UAT sandbox settings do not activate a live method.
-4. Under **Product catalogue**, create or verify the four **live**, one-time USD prices: Signature card **$4.99**, small book **$15**, medium **$30**, large **$79**. Retain their new live `price_…` IDs. Keep the approved fixed-total product settings; any tax/pricing change must be handled in the live checkout design before launch.
+4. Under **Product catalogue**, create or verify the **live** one-time USD prices for a **$2.99** card and a **$14.99** digital keepsake. Retain their new live `price_…` IDs. Keep the approved fixed-total product settings; any tax/pricing change must be handled in the live checkout design before launch.
 5. Keep account access limited to the required people and protect the account with MFA. Retain live API credentials only in approved private storage; installation follows the reviewed live-mode release in step 3.
 
 ### Credit card
 
 1. In the **live Stripe account**, open **Settings → Payment methods** and confirm **Cards** is enabled/available after business onboarding.
-2. Have the developer connect the approved production Stripe API credential, four **live** Price IDs and production webhook signing secret during the live-mode release. No additional card-processor signup is needed beyond Stripe.
+2. Have the developer connect the approved production Stripe API credential, two **live** Price IDs and production webhook signing secret during the live-mode release. No additional card-processor signup is needed beyond Stripe.
 3. After the approved release, verify card payment and refund using the agreed live exercise. Enter card details only on Stripe's hosted page. Record the server-confirmed order and delivery result. [Stripe Checkout](https://docs.stripe.com/payments/checkout).
 
 ### Apple Pay
@@ -133,7 +135,7 @@ These are account-preparation tasks. Live payment requests wait for the develope
 | Live payment adapters | PROD-only Stripe live mode; fixed live PayPal API/approval origins for event and standalone premium cards and books; exact seller/mode/price/order/attempt checks; durable retry and refund/dispute handling | Activate merchant accounts; register each environment's callbacks; test actual provider transactions/refunds after approval |
 | Security checks | Account/CSRF/window/route/switch/redirect/replay/privacy tests; atomic PostgreSQL request limits; per-request database-client cleanup | Production sensitive-action/operator MFA and immutable destination-history/outbox acceptance remain open under ADR 0019 |
 | Recovery/operations | Encrypted native PostgreSQL export/isolated restore tooling and runbooks | Hosted recovery rehearsal, managed identity/media recovery, approved deletion/tombstone policy, monitoring/on-call, fees/reconciliation and support ownership |
-| Prices/free gifts | Fixed $4.99/$15/$30/$79 USD products; free participation; external gifts remain unverified | Owner review of actual prices, refund/support terms and method eligibility |
+| Prices/free gifts | Cards $2.99 and digital keepsakes $14.99. External gifts remain unverified. | Owner review of actual prices, refund/support terms and method eligibility |
 | Environment configuration | Explicit modes and separate bindings; new-purchase switch defaults closed | Privately install credentials and prove separation; confirm final HTTPS origin |
 | Release acceptance | Automated fixtures/build checks | Actual UAT device/account acceptance, owner approval and controlled PROD purchase/refund evidence |
 
@@ -185,7 +187,7 @@ The production configuration record must identify these values without placing t
 | Value | PROD source |
 | --- | --- |
 | Stripe API credential | Approved live account key with the permissions required by the live implementation |
-| Four Stripe Price IDs | Live card/small/medium/large prices from step 1 |
+| Two Stripe Price IDs | Live card and keepsake prices from step 1 |
 | Stripe webhook signing secret | Verified PROD endpoint in the live account |
 | PayPal Client ID and Secret | Production **Live** REST app |
 | PayPal Merchant ID | Verified production Business seller |
@@ -200,10 +202,8 @@ The prepared Worker uses these names with **PROD-specific** values:
 STRIPE_MODE=live
 STRIPE_SECRET_KEY=<live secret or restricted key>
 STRIPE_WEBHOOK_SECRET=<this PROD destination signing secret>
-STRIPE_PRICE_PREMIUM_CARD=<live $4.99 price>
-STRIPE_PRICE_BOOK_SMALL=<live $15 price>
-STRIPE_PRICE_BOOK_MEDIUM=<live $30 price>
-STRIPE_PRICE_BOOK_LARGE=<live $79 price>
+STRIPE_PRICE_CARD_299=<live $2.99 price>
+STRIPE_PRICE_BOOK_1499=<live $14.99 price>
 PAYPAL_ENVIRONMENT=live
 PAYPAL_CLIENT_ID=<live app Client ID>
 PAYPAL_CLIENT_SECRET=<live app Secret>

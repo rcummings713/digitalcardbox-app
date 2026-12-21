@@ -1,3 +1,4 @@
+import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import { randomUUID } from "node:crypto";
 import { fail, keys, text } from "./domain/events.mjs";
 
@@ -15,7 +16,7 @@ export function createPromotion(repo, hostId, input) {
   const { kind, value, product, audience, maxUses } = input;
   const starts = Date.parse(input.startsAt), ends = Date.parse(input.endsAt);
   if (!code || !["price", "amount", "percent"].includes(kind) ||
-      !Number.isInteger(value) || value < 0 || value > (kind === "percent" ? 100 : 7900) ||
+      !Number.isInteger(value) || value < 0 || value > (kind === "percent" ? 100 : keepsakePriceMinor) ||
       (kind !== "price" && value === 0) || !["premium-card", "event-book", "all"].includes(product) ||
       !["public", "customer", "internal"].includes(audience) ||
       !Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100000 ||

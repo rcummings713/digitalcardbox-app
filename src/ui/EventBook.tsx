@@ -1,3 +1,4 @@
+import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { FoldedCard3D } from "./FoldedCard3D";
 import { groupChapters } from "./KeepsakeViews";
 import { PurchasePanel } from "./Billing";
@@ -22,10 +23,6 @@ export function EventBook({ event }: { event: Occasion }) {
   const pages = Math.ceil(entries.length / 2) + 1;
   const safeSpread = Math.min(spread, pages - 1);
   const payToKeep = configuration.billing.payToKeep;
-  const count = payToKeep
-    ? data.entries.filter(entry => entry.eventId === event.id && !entry.hidden).length
-    : entries.length;
-  const price = count < 100 ? 15 : count < 300 ? 30 : 79;
   const closed = event.status !== "draft" &&
     ["closed", "gift-only"].includes(eventWindow({ ...event, status: "published" }));
   if (!data.flags.books)
@@ -174,9 +171,10 @@ export function EventBook({ event }: { event: Occasion }) {
         <section>
           <h2>Keep your cards</h2>
           <p>
+            {entries.length} {entries.length === 1 ? "card" : "cards"} in your book.{" "}
             {payToKeep
-              ? `${count} cards · ${closed ? "Keepsake price" : "Estimated keepsake price"} $${price}. Download your cards and book after cards close.`
-              : `${entries.length} cards · estimated $${price}.`}
+              ? `Download your cards and book for ${keepsakePriceLabel} once cards close.`
+              : `A digital keepsake book costs ${keepsakePriceLabel}.`}
           </p>
           {saveError && <p role="alert">{saveError}</p>}
           {!payToKeep && <div className="buttons">

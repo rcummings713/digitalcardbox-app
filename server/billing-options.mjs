@@ -59,9 +59,7 @@ export function billingOptions(env, localOrigin = "") {
           : newCollection
             ? env.STRIPE_PRICE_CARD_299
             : env.STRIPE_PRICE_PREMIUM_CARD) || "",
-      "book-small": env.STRIPE_PRICE_BOOK_SMALL || "",
-      "book-medium": env.STRIPE_PRICE_BOOK_MEDIUM || "",
-      "book-large": env.STRIPE_PRICE_BOOK_LARGE || "",
+      "event-book": env.STRIPE_PRICE_BOOK_1499 || "",
     },
   };
 }

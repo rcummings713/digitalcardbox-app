@@ -213,14 +213,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql", "013-flat-keepsake.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "013-failing.sql"),
+    join(directory, "014-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -905,4 +905,30 @@ test("PostgreSQL verifies managed owner MFA and enforces named developer grants"
   assert.equal((await f.other.call("/api/admin/access")).status,403);
   assert.equal((await f.host.call("/api/admin/access","POST",{action:"revoke",accountId})).status,200);
   assert.equal((await f.other.call("/api/admin/mfa")).status,403);
+});
+
+test("PostgreSQL freezes the $14.99 keepsake subtotal and settles the discounted host order", async t => {
+  const stripe = stripeFixture();
+  const f = await ready(t, {billingOptions: {...stripe.options, payToKeep: true, fetcher: stripe.fetcher}});
+  const host = (await f.host.call("/api/session")).data.account.id;
+  const { createPromotion } = await import("../../postgres-runtime/promotions.mjs");
+  await f.repo.transaction(() => createPromotion(f.repo, host, {
+    code: "BOOK5", name: "Keepsake offer", kind: "amount", value: 500, product: "event-book", audience: "public",
+    startsAt: new Date(Date.now()-60000).toISOString(), endsAt: new Date(Date.now()+60000).toISOString(), maxUses: 1,
+  }));
+  await f.repo.run("UPDATE events SET date='2025-01-01' WHERE id=?", f.event.id);
+  const input = { product: "event-book", eventId: f.event.id, requestKey: randomUUID(), promotionCode: "BOOK5" };
+  const result = await f.host.call("/api/billing/quotes", "POST", input);
+  assert.equal(result.status, 201, JSON.stringify(result.data));
+  const { order } = result.data;
+  assert.equal(order.originalAmountMinor, 1499);
+  assert.equal(order.amountMinor, 999);
+  const path = "/api/billing/orders/" + order.id;
+  assert.equal((await f.host.call(path + "/checkout", "POST", {})).status, 200);
+  const paid = stripe.pay();
+  assert.equal(paid.amount_subtotal, 1499);
+  assert.equal(paid.amount_total, 999);
+  assert.equal((await stripe.webhook(f.base, "checkout.session.completed", paid)).status, 200);
+  assert.equal((await f.host.call(path)).data.order.entitled, true);
+  await assert.rejects(f.admin.query("UPDATE billing.order_items SET amount_minor = 1498 WHERE order_id = $1", [order.id]), {code:"23514"});
 });

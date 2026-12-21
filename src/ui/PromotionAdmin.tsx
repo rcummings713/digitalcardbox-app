@@ -1,3 +1,4 @@
+import { keepsakePriceMinor } from "../modules/billing/pricing";
 import { useEffect, useState } from "react";
 import { request } from "./api";
 import { Link, Heading } from "./shared";
@@ -97,7 +98,7 @@ export function PromotionAdmin() {
             <label>Promotion name<input name="name" placeholder="Holiday card offer" maxLength={80} required /></label>
             <label>Code<input name="code" placeholder="HOLIDAY2026" pattern="[A-Za-z0-9_-]{3,40}" required /></label>
             <label>Discount type<select value={kind} onChange={e => setKind(e.target.value)}><option value="price">Fixed sale price</option><option value="amount">Dollars off</option><option value="percent">Percentage off</option></select></label>
-            <label>{kind === "percent" ? "Percent" : "Amount in USD"}<input key={kind} name="value" type="number" defaultValue={kind === "percent" ? 100 : 1} min="0" max={kind === "percent" ? 100 : 79} step={kind === "percent" ? 1 : 0.01} required /></label>
+            <label>{kind === "percent" ? "Percent" : "Amount in USD"}<input key={kind} name="value" type="number" defaultValue={kind === "percent" ? 100 : 1} min="0" max={kind === "percent" ? 100 : keepsakePriceMinor / 100} step={kind === "percent" ? 1 : 0.01} required /></label>
             <label>Products<select name="product"><option value="premium-card">Greeting cards</option><option value="event-book">Keepsake books</option><option value="all">All products</option></select></label>
             <label>Audience<select value={audience} onChange={e => setAudience(e.target.value)}><option value="public">Anyone with the code</option><option value="customer">Specific verified account</option><option value="internal">Owner and approved developers</option></select></label>
             {audience === "customer" && <label>Customer account ID<input name="customer" required /></label>}

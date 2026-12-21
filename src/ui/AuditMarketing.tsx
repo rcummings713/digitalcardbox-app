@@ -1,3 +1,4 @@
+import { keepsakePriceLabel } from "../modules/billing/pricing";
 import type { PopUpLayer } from "./OpenEffect";
 import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -88,7 +89,7 @@ export function PriceRows() {
       <div><dt>Invitations and save-the-dates</dt><dd>Free to send</dd></div>
       <div><dt><ResponsiveCopy full="Guest and Personal Cards" short="Guest and Personal Cards" /></dt><dd>$2.99 each</dd></div>
       <div><dt><ResponsiveCopy full="Card box and private Card Vault" short="Private card box" /></dt><dd>Free to open</dd></div>
-      <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>$15 / $30 / $79</dd></div>
+      <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>{keepsakePriceLabel}</dd></div>
     </dl>
   );
 }
@@ -208,7 +209,7 @@ export function AuditHome() {
       </Section>
       <Section className="audit-desktop">
         <h2>Read them again in your Card Vault.</h2>
-        <p>Choose cards for your keepsake. The one-time price is $15, $30 or $79 based on your card count.</p>
+        <p>Once cards close, download your cards and keepsake book for {keepsakePriceLabel}, no matter how many cards you receive.</p>
         <SampleCards />
         <Link to="/sample-card-box" className="secondary">Explore the sample vault</Link>
       </Section>
@@ -295,14 +296,6 @@ export function CardExamples() {
   </div>;
 }
 
-function KeepsakeTiers() {
-  return <dl className="audit-price-rows">
-    <div><dt>Up to 99 cards</dt><dd>$15</dd></div>
-    <div><dt>100–299 cards</dt><dd>$30</dd></div>
-    <div><dt>300 or more cards</dt><dd>$79</dd></div>
-  </dl>;
-}
-
 function SampleFold({ index }: { index: number }) {
   const [sender, note] = sampleMessages[index]!;
   const design = sampleDesign(index);
@@ -336,7 +329,7 @@ export function SampleCardBox() {
           <SampleFold index={0} />
         </div>
         <h3>One-time keepsake price</h3>
-        <KeepsakeTiers />
+        <p><strong>{keepsakePriceLabel}</strong> for any number of cards.</p>
       </> : <>
         <p>Leave us a few words to read after the wedding.</p>
         <p>Cards are $2.99 each. No account needed.</p>

@@ -23,11 +23,11 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
           product: "event-book",
           targetId: "private-event",
           eventId: "private-event",
-          amountMinor: 1500,
+          amountMinor: 1499,
           currency: "usd",
           status,
           entitled,
-          refundedMinor: status === "refunded" ? 1500 : 0,
+          refundedMinor: status === "refunded" ? 1499 : 0,
           testMode: true,
           snapshot: {
             included_count: 1,
@@ -267,7 +267,7 @@ test("purchase methods list available options and prevent unconfigured checkout 
   const id = "bd99829c-5795-4d66-b142-a67e1e4e9284";
   const order = {
     id, product: "event-book", targetId: "test-baby-shower", eventId: "test-baby-shower",
-    amountMinor: 1500, currency: "usd", status: "created", entitled: false,
+    amountMinor: 1499, currency: "usd", status: "created", entitled: false,
     refundedMinor: 0, testMode: true,
   };
   await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
@@ -277,6 +277,7 @@ test("purchase methods list available options and prevent unconfigured checkout 
     await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
   await expect(purchase.locator(".purchase-methods li").filter({ hasText: "Amazon Pay" })).toHaveCount(0);
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
+  await expect(purchase).toContainText("$14.99");
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
   await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();
   paypalReady = true;

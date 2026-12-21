@@ -1,3 +1,4 @@
+import { keepsakePriceMinor } from "./pricing";
 export interface PurchaseOrder {
   id: string;
   product: "premium-card" | "event-book";
@@ -63,9 +64,7 @@ export const emptyBilling: BillingConfiguration = {
   ],
   prices: {
     "premium-card": 499,
-    "book-small": 1500,
-    "book-medium": 3000,
-    "book-large": 7900,
+    "event-book": keepsakePriceMinor,
   },
 };
 

@@ -2,9 +2,7 @@ import { createHmac } from "node:crypto";
 export const webhookSecret = "whsec_checkout_fixture_secret";
 export const priceIds = {
   "premium-card": "price_card_test",
-  "book-small": "price_small_test",
-  "book-medium": "price_medium_test",
-  "book-large": "price_large_test",
+  "event-book": "price_book_test",
 };
 export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
   const sessions = new Map(),
@@ -14,6 +12,7 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
     calls = [];
   const amounts = {
     price_card_test: cardPriceMinor,
+    price_book_test: 1499,
     price_small_test: 1500,
     price_medium_test: 3000,
     price_large_test: 7900,
