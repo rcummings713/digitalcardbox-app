@@ -1,0 +1,47 @@
+# Designer Studio
+
+The business owner decides which designs appear in the gallery. A commissioned artist uses a personal website account. Editing needs a desktop browser at least 1,024 pixels wide. A phone can open the library and review a submission. Customers keep their usual editor.
+
+[Desktop workspace](../reviews/designer-studio.png) · [Published card in the phone editor](../reviews/designer-customer.png) · [Decision record](../adr/0038-designer-studio.md)
+
+## Give an artist a first assignment
+
+1. Have the artist register, verify their email and sign in on the correct site. Get the application Account ID from their profile and confirm the email directly with them. Each person keeps their own credentials and authenticator.
+2. In **Administration → Open Designer Studio → Artists**, enter the account ID and verified email. Choose greeting cards, invitations or save-the-dates, and set an expiry within one year. Grant only the collections needed for the commission. Replacing access resets the scopes and expiry.
+3. For a revision to an existing original, select **Originals → Manage original**. Return to **Library → Manage** and choose the assigned artist. The original stays live until the owner publishes a revision or archives it. Use **Copy** for another listing.
+4. The artist signs in, opens **Administration**, verifies an authenticator and enters **Designer Studio**. The library shows assigned projects. **New design** starts an independent project assigned to its creator.
+5. Use **Artists → Revoke access** at the end of the contract. Reassign any ongoing work. Revocation prevents new protected requests. The owner retains the saved work. Check **Activity** for the last 150 changes.
+
+## Build and proof a design
+
+- Select an artboard. For a card, work on the front, both inside faces, the back and the envelope settings. Invitations and save-the-dates use a single face.
+- Use **Upload** or drop a PNG, JPEG or WebP onto the canvas. Keep layered master files in business-controlled storage. Upload individual transparent elements for separate editing. The browser converts each image to a still WebP within 2,400 pixels per side and 1.5 MB. Editable Photoshop, Illustrator and Canva projects cannot be imported directly.
+- Use the layer list to reorder, hide or lock objects. Shift-click for a multi-selection. Align edges or centers and distribute three or more objects. Group artwork and Alt-click a group member in the list to edit it individually. Drag a corner to resize. Shift constrains proportions or snaps rotation to 15° increments. Alt bypasses snapping while moving.
+- Reuse document colors and copy a style between two text, vector or photo layers. For photos, try an arch or a heart mask. **Replace photo** retains size, placement and effects. For text, check typeface, size, tracking, line height, alignment and contrast against the actual art.
+- Use **Proof** in Fit, 320, 390 and 600 pixel views. Inspect each face and the envelope. Text overflow is a warning for the current face. Inspect contrast, clipping, legibility and the placement of editable fields yourself.
+- Choose **Save draft** regularly. The editor holds up to 80 undo steps in memory. One design can include up to 64 artwork layers plus 20 card text blocks or 6 invitation text blocks, within the document size limit. Leave the required customer fields editable.
+- Complete **Listing** with the public name, occasion, detail, description, search terms and credit. For cards choose the tone and recipient. Record sources, usage grant, territory, limits, derivative rights, retention and export permissions. Confirm clearance and **Submit for review**.
+
+| Desktop action | Shortcut |
+| --- | --- |
+| Save draft | Cmd/Ctrl + S |
+| Undo or redo | Cmd/Ctrl + Z or Cmd/Ctrl + Shift + Z |
+| Duplicate | Cmd/Ctrl + D |
+| Copy or paste layers, including across faces | Cmd/Ctrl + C or V |
+| Copy or paste style | Cmd/Ctrl + Alt/Option + C or V |
+| Group or ungroup artwork | Cmd/Ctrl + G |
+| Nudge by 0.1% or 1% | Arrow or Shift + Arrow |
+| Pan a zoomed canvas | Space + drag |
+
+## Review, publish and retire
+
+The owner opens **Review**, compares each face with the original or an earlier edition, checks the copy and verifies the source agreement. A photo mask or crop leaves the entire source image downloadable after release. Use only material cleared for this purpose. Keep confidential agreements outside listing fields. Assigned artists can read the private notes for their projects.
+
+**Request changes** returns a draft with a note. **Approve and publish** releases the exact reviewed version. A stale page cannot approve a newer edit. A published design remains visible while a revision is in progress. **Restore as draft** copies a previous publication into the editor and requires a fresh submission. **Archive** removes a listing while retaining old customer designs. **Return to gallery** reverses an archive. The owner can delete an unpublished draft outside review. An artist can delete only an assigned, unpublished draft they created outside review.
+
+## Release checklist
+
+- Use the [owner setup](PROMOTIONS_AND_ADMIN_SETUP.md) in an isolated environment. Apply SQLite 020 for local review or PostgreSQL 014 for hosted operation before switching the application. Keep the existing encrypted MEDIA binding and environment key available. Run database and object restore checks together.
+- Run the API, PostgreSQL, Worker, UI and connected tests. With Node 22 and the browser dependencies installed, run `node scripts/designer-smoke.mjs` for isolated desktop-to-phone acceptance. Its local database, accounts and artwork are synthetic test fixtures.
+- In hosted UAT, use distinct owner and artist accounts with real authenticators. Exercise assignment, scope limits, returned work, revocation, publication and recovery for all three collections. Verify delivery, old editions, exported artwork and artist credit. Confirm draft-only images remain private. Agree on detached upload retention before onboarding artists.
+- Release only after hosted acceptance and migration recovery. Keep version-aware reads available during rollback. For a content error, archive the listing or publish a corrected version through review. Do not remove previously approved assets.

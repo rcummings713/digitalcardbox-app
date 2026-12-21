@@ -1,3 +1,4 @@
+import { cachedEdition } from "./EditionArt";
 import { detailLevels } from "../modules/media/template-detail";
 import { createDesign, type DesignKind, type DesignVariant } from "../modules/design/contracts";
 import { templates } from "../modules/media/catalog";
@@ -11,6 +12,11 @@ export function designFromTemplateAddress(
   kind: DesignKind, occasion: string, variant?: DesignVariant, guest = false,
 ) {
   const id = addressedTemplate();
+  const edition = id && cachedEdition(id);
+  if (edition && edition.kind === (variant || kind)) {
+    if (guest && edition.tone === "Funny" && /baby|graduat|remembrance|sympathy/i.test(occasion)) return undefined;
+    return edition.design;
+  }
   const template = templates.find(item => item.id === id);
   if (!template || ("kinds" in template && template.kinds && !(template.kinds as readonly string[]).includes(kind)))
     return undefined;

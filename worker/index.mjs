@@ -11,6 +11,7 @@ import { approvedPreviewOrigin } from "./preview-origin.mjs";
 import { directEmailOptions } from "../server/email-provider.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
+import migration20 from "../server/migrations/020-designer-studio.sql";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration17 from "../server/migrations/017-direct-card-email.sql";
@@ -108,6 +109,7 @@ export class ReviewStore extends DurableObject {
           { version: 17, sql: migration17 },
           { version: 18, sql: migration18 },
           { version: 19, sql: migration19 },
+          { version: 20, sql: migration20 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),

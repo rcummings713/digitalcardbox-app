@@ -215,3 +215,7 @@ The owner requests a $1 holiday card code, recurring owner-created marketing and
 ## 21 December 2026 — digital keepsake price
 
 A host can read the Card Vault for free. After cards close, a single $14.99 purchase per card box unlocks private downloads and both digital book layouts, regardless of card count. Eligible promotions apply to that base price. [ADR 0037](../adr/0037-flat-keepsake.md) supersedes earlier entry-based book prices for new orders. Greeting cards remain $2.99 in the current collection.
+
+## Artist workflow · 21 December 2026
+
+[Designer Studio](DESIGNER_STUDIO.md) gives commissioned artists a desktop workspace for greeting cards, invitations and save-the-dates. The owner grants temporary collection access and assigns individual projects. A designer can create, duplicate, rename, edit and submit work. The owner can request changes, publish the reviewed revision, restore a published version as a draft or retire a listing. Customers retain the simpler personal editor, including on phones. Saved designs keep their edition. See [ADR 0038](../adr/0038-designer-studio.md).

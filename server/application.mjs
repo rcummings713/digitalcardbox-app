@@ -1,3 +1,4 @@
+import { requireEdition } from "./designer-studio.mjs";
 import { keepsakeActions } from "../src/modules/cards/keepsake.ts";
 import { textLimits } from "../src/modules/limits.ts";
 import { paymentServices } from "../src/modules/gifts/public.ts";
@@ -151,6 +152,8 @@ export class ReviewApplication {
     const host = this.requireHost(session);
     if (!this.repo.flags().newEvents) fail(409, "New card boxes are paused.");
     const value = validateEvent(input, null, this.repo.clock());
+    requireEdition(this.repo, value.invitation);
+    requireEdition(this.repo, value.saveTheDate);
     if (value.status === "published") this.requireRecentAuthentication(session);
     if (
       (value.invitation?.gif || value.saveTheDate?.gif) &&
@@ -182,6 +185,8 @@ export class ReviewApplication {
         : null,
     };
     const value = validateEvent(input, current, this.repo.clock());
+    requireEdition(this.repo, value.invitation);
+    requireEdition(this.repo, value.saveTheDate);
     if (value.status === "published" && row.status !== "published")
       this.requireRecentAuthentication(session);
     if (
@@ -339,6 +344,7 @@ export class ReviewApplication {
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
       const value = validateCard(input, flags, this.includeNewCards, draftEdition ? previous : undefined);
+      requireEdition(this.repo, value.design);
       if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,

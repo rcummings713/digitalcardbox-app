@@ -1,0 +1,672 @@
+body:has(.ds-app[open]) {
+  overflow: hidden;
+}
+dialog.ds-app {
+  --ds-line: #dedde2;
+  --ds-purple: #6440bd;
+  --ds-pale: #eee8ff;
+  --ds-ink: #252332;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  color: var(--ds-ink);
+  background: #f8f8fa;
+  font: 14px/1.45 var(--font-body, system-ui);
+}
+.ds-app
+  :is(.ds-top, .ds-tools, .ds-rail, .ds-footer, .ds-library, .ds-small)
+  :where(button, input, select, textarea):not(.design-text-layer) {
+  color: inherit;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  box-shadow: none;
+  text-transform: none;
+  border: 1px solid var(--ds-line);
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: white;
+  font: 500 13px/1.25 var(--font-body, system-ui);
+  letter-spacing: 0;
+  margin: 0;
+}
+.ds-app :is(.ds-rail, .ds-library, .ds-top, .ds-tools, .ds-footer, .ds-small) button:not(.design-text-layer) {
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  transition:
+    background 0.12s,
+    color 0.12s;
+  min-height: 31px;
+  transform: none;
+}
+.ds-app button:disabled {
+  opacity: 0.43;
+  cursor: default;
+}
+.ds-app :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid #956aff;
+  outline-offset: 2px;
+}
+.ds-app :is(.ds-top, .ds-tools, .ds-rail, .ds-footer, .ds-library) button:not(:disabled):hover {
+  background: var(--ds-pale);
+  color: #3a2268;
+}
+.ds-app :is(.ds-tools, .ds-rail, .ds-footer, .ds-library, .ds-top) button[aria-pressed="true"] {
+  background: var(--ds-pale);
+  border-color: transparent;
+  color: #50269e;
+}
+.ds-app :is(.ds-library, .ds-top) button.ds-primary {
+  background: var(--ds-purple);
+  border: 1px solid transparent;
+  color: white;
+  padding: 10px 16px;
+}
+.ds-app .ds-top,
+.ds-app .ds-tools,
+.ds-app .ds-footer,
+.ds-app .ds-inline,
+.ds-app .ds-heading,
+.ds-app .ds-row,
+.ds-app nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ds-app .ds-top {
+  justify-content: space-between;
+  padding: 12px 22px;
+  color: white;
+  background: #24232f;
+}
+.ds-app .ds-top button:not(.ds-primary) {
+  color: white;
+  border-color: #535260;
+  background: transparent;
+}
+.ds-app .ds-top .ds-primary {
+  background: #8054de;
+}
+.ds-app .ds-top .ds-title {
+  background: #353542;
+  border: none;
+  color: white;
+  max-width: 340px;
+  width: auto;
+  flex: 1;
+  font-weight: 600;
+}
+.ds-app .ds-brand {
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ds-app .ds-brand i {
+  font: 26px/1 system-ui;
+  color: #ccadff;
+}
+.ds-app .ds-top nav button {
+  border-color: transparent;
+}
+.ds-app .ds-save {
+  flex: 1;
+  font-size: 12px;
+  color: #d5d3de;
+}
+.ds-app .ds-library {
+  max-width: 1650px;
+  padding: 36px 5vw 100px;
+  margin: auto;
+  width: 100%;
+}
+.ds-app .ds-heading,
+.ds-app .ds-row,
+.ds-app .ds-footer {
+  justify-content: space-between;
+}
+.ds-app .ds-heading {
+  margin-bottom: 24px;
+}
+.ds-app .ds-library h1 {
+  font: 500 36px/1.15 var(--font-heading);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.ds-app .ds-library h2 {
+  font-size: 22px;
+}
+.ds-app :is(.ds-library, .ds-rail) h3 {
+  margin: 14px 0 6px;
+  font: 600 15px/1.3 var(--font-body);
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+.ds-app .ds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 20px;
+  margin: 16px 0 26px;
+}
+.ds-app .ds-grid article,
+.ds-app .ds-review aside,
+.ds-app .ds-access,
+.ds-app .ds-empty {
+  border-radius: 12px;
+  border: 1px solid var(--ds-line);
+  background: white;
+  padding: 16px;
+}
+.ds-app .ds-empty {
+  text-align: center;
+  padding: 80px 16px;
+}
+.ds-app .ds-grid article > p,
+.ds-app .ds-rail p,
+.ds-app .ds-review aside p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #666274;
+  margin: 8px 0 14px;
+  overflow-wrap: anywhere;
+}
+.ds-app .ds-proof {
+  width: 100%;
+  padding: 8% 13%;
+  background: #edecf1;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  pointer-events: none;
+}
+.ds-app .ds-library button.ds-thumb {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.ds-app .ds-thumb:hover .ds-proof {
+  background: var(--ds-pale);
+}
+.ds-app .ds-badge {
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 3px 7px;
+  background: var(--ds-pale);
+  color: #4a2695;
+}
+.ds-app .ds-review {
+  display: flex;
+  gap: 24px;
+  align-items: start;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.ds-app .ds-review article {
+  flex: 1 1 245px;
+  max-width: 520px;
+}
+.ds-app .ds-review aside {
+  flex: 1 1 275px;
+  min-width: 0;
+}
+.ds-app fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-app .ds-access {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ds-app .ds-row {
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--ds-line);
+  overflow-wrap: anywhere;
+}
+.ds-app :is(.ds-rail, .ds-library) label {
+  font: 500 12px/1.4 var(--font-body);
+  display: grid;
+  gap: 5px;
+  letter-spacing: 0;
+  color: #4b4959;
+  text-transform: none;
+  margin: 0;
+}
+.ds-app :is(.ds-rail, .ds-library) label :is(input, select, textarea) {
+  width: 100%;
+}
+.ds-app :is(.ds-rail, .ds-library) label.ds-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ds-app :is(.ds-rail, .ds-library) label.ds-check input {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  accent-color: var(--ds-purple);
+}
+.ds-app :is(.ds-rail, .ds-library) textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+.ds-app .ds-error {
+  position: fixed;
+  z-index: 1200;
+  bottom: 26px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 90vw;
+  color: white;
+  background: #752e43;
+  border-radius: 8px;
+  padding: 12px 18px;
+  box-shadow: 0 8px 28px #35101c33;
+}
+.ds-app .ds-error button {
+  background: transparent;
+  color: white;
+  border: 0;
+  text-decoration: underline;
+  margin-left: 12px;
+}
+.ds-app .ds-work {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.ds-app .ds-work .ds-top {
+  flex-wrap: nowrap;
+  padding: 10px 16px;
+  gap: 10px;
+}
+.ds-app .ds-tools {
+  background: white;
+  border-bottom: 1px solid var(--ds-line);
+  padding: 7px 12px;
+  gap: 4px;
+  justify-content: center;
+}
+.ds-app :is(.ds-tools, .ds-footer) button {
+  background: transparent;
+  border-color: transparent;
+  padding: 5px 9px;
+}
+.ds-app .ds-tools button.ds-symbol {
+  font: 21px/1 system-ui;
+  width: 34px;
+  padding: 0;
+}
+.ds-app .ds-separator {
+  width: 1px;
+  height: 22px;
+  background: var(--ds-line);
+  margin: 0 8px;
+}
+.ds-app .ds-body {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 294px;
+  min-height: 0;
+}
+.ds-app .ds-rail {
+  background: white;
+  overflow: auto;
+  padding: 16px 14px 48px;
+  border-right: 1px solid var(--ds-line);
+  scrollbar-width: thin;
+}
+.ds-app .ds-rail h3 {
+  font: 700 11px/1.4 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin: 18px 0 8px;
+}
+.ds-app .ds-rail h3:first-child {
+  margin-top: 4px;
+}
+.ds-app .ds-inspector {
+  border: 0;
+  border-left: 1px solid var(--ds-line);
+}
+.ds-app .ds-inspector nav {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  padding: 12px 0 14px;
+  background: white;
+  flex-wrap: nowrap;
+  gap: 3px;
+  border-bottom: 1px solid var(--ds-line);
+  margin: -12px 0 15px;
+}
+.ds-app .ds-inspector nav button {
+  border-color: transparent;
+  flex: 1;
+}
+.ds-app .ds-pair,
+.ds-app .ds-align {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.ds-app .ds-align {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.ds-app .ds-align button {
+  font-size: 11px;
+  padding: 5px 1px;
+}
+.ds-app .ds-rail .ds-inline {
+  gap: 3px;
+}
+.ds-app .ds-rail .ds-inline button {
+  padding: 5px 7px;
+}
+.ds-app .ds-rail .ds-color span {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--ds-line);
+  border-radius: 6px;
+  padding: 4px;
+  gap: 6px;
+}
+.ds-app .ds-rail .ds-color input {
+  padding: 0;
+  border: none;
+  font: 12px/1.4 monospace;
+}
+.ds-app .ds-rail .ds-color input[type="color"] {
+  flex: 0 0 28px;
+  height: 26px;
+  cursor: pointer;
+}
+.ds-app .ds-rail input[type="range"] {
+  accent-color: var(--ds-purple);
+  padding: 0;
+}
+.ds-app .ds-palettes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+.ds-app .ds-palettes button {
+  padding: 4px;
+}
+.ds-app .ds-palettes i {
+  width: 33%;
+  height: 19px;
+}
+.ds-app .ds-stack {
+  margin: 0 -6px;
+}
+.ds-app .ds-stack > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27px 27px;
+  align-items: center;
+  margin-bottom: 2px;
+  border-radius: 6px;
+}
+.ds-app .ds-stack > div[data-current="true"] {
+  background: var(--ds-pale);
+  color: #4a2695;
+}
+.ds-app .ds-stack button {
+  border: none;
+  padding: 6px;
+  background: none;
+  font-size: 12px;
+}
+.ds-app .ds-stack button:first-child {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+  cursor: grab;
+}
+.ds-app .ds-stack button span {
+  font: 15px/1 Georgia;
+  display: inline-block;
+  width: 24px;
+}
+.ds-app .ds-feedback {
+  padding: 10px;
+  background: #fff1d5;
+  border-radius: 8px;
+}
+.ds-app .ds-center {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.ds-app .ds-stage {
+  overflow: auto;
+  background: #eae9ef;
+  display: flex;
+  overscroll-behavior: contain;
+}
+.ds-app .ds-artboard {
+  margin: auto;
+  position: relative;
+  flex: none;
+  box-sizing: content-box;
+  padding: 44px 46px;
+  min-width: 90px;
+}
+.ds-app .ds-surface {
+  position: relative;
+  width: 100%;
+  touch-action: none;
+  isolation: isolate;
+  box-shadow: 0 8px 30px #2c1c441a;
+}
+.ds-app .ds-surface[data-draw="true"] {
+  cursor: crosshair;
+}
+.ds-app .ds-ruler {
+  position: absolute;
+  top: 18px;
+  left: 46px;
+  right: 46px;
+  display: flex;
+  justify-content: space-between;
+  background: repeating-linear-gradient(90deg, #b8b6c2 0 1px, transparent 1px 2%) bottom/100% 5px no-repeat;
+  padding-bottom: 7px;
+  color: #726e82;
+  font: 10px/1.2 monospace;
+}
+.ds-app .ds-ruler.vertical {
+  writing-mode: vertical-rl;
+  top: 44px;
+  bottom: 44px;
+  left: 17px;
+  right: auto;
+  padding: 0 7px 0 0;
+  background: repeating-linear-gradient(180deg, #b8b6c2 0 1px, transparent 1px 1.42857%) right/5px 100%
+    no-repeat;
+}
+.ds-app .ds-hit {
+  position: absolute;
+  cursor: move;
+  user-select: none;
+}
+.ds-app .ds-hit:hover,
+.ds-app .ds-hit[data-active="true"] {
+  outline: 1.5px solid #7142e2;
+}
+.ds-app .ds-hit[data-active="true"]:before,
+.ds-app .ds-corner,
+.ds-app .ds-rotate {
+  position: absolute;
+  content: "";
+  background: #fff;
+  border: 1.5px solid #7142e2;
+  width: 10px;
+  height: 10px;
+  top: -5px;
+  left: -5px;
+}
+.ds-app .ds-corner {
+  inset: auto -6px -6px auto;
+  cursor: nwse-resize;
+  width: 12px;
+  height: 12px;
+}
+.ds-app .ds-rotate {
+  border-radius: 50%;
+  top: -24px;
+  left: calc(50% - 6px);
+  cursor: grab;
+  width: 12px;
+  height: 12px;
+}
+.ds-app .ds-rotate:before {
+  position: absolute;
+  content: "";
+  top: 11px;
+  height: 11px;
+  border-left: 1px solid #7142e2;
+}
+.ds-app :is(.ds-gridlines, .ds-margins, .ds-snap-x, .ds-snap-y) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 110;
+}
+.ds-app .ds-gridlines {
+  background-image:
+    linear-gradient(#3e27832b 1px, transparent 1px), linear-gradient(90deg, #3e27832b 1px, transparent 1px);
+  background-size: 5% 5%;
+}
+.ds-app .ds-margins {
+  inset: 3%;
+  border: 1px dashed #a0888d88;
+}
+.ds-app .ds-snap-x {
+  right: auto;
+  border-left: 1px solid #e018a0;
+}
+.ds-app .ds-snap-y {
+  bottom: auto;
+  border-top: 1px solid #e018a0;
+}
+.ds-app .ds-footer {
+  background: white;
+  border-top: 1px solid var(--ds-line);
+  gap: 2px;
+  padding: 7px 10px;
+}
+.ds-app .ds-footer .ds-inline {
+  gap: 1px;
+  margin: auto;
+}
+.ds-app .ds-footer button {
+  font-size: 12px;
+  padding: 5px 6px;
+}
+.ds-app .is-proof .ds-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-app .is-proof .ds-artboard {
+  padding: 28px;
+}
+.ds-app .ds-small {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .ds-app .ds-body {
+    grid-template-columns: 198px minmax(0, 1fr) 266px;
+  }
+}
+@media (max-width: 1023px) {
+  .ds-app .ds-work > .ds-top,
+  .ds-app .ds-work > .ds-tools,
+  .ds-app .ds-work > .ds-body {
+    display: none;
+  }
+  .ds-app .ds-small {
+    display: block;
+    padding: 12vw 7vw;
+  }
+  .ds-app .ds-library {
+    padding: 16px;
+  }
+  .ds-app .ds-top {
+    gap: 10px;
+    padding: 14px;
+  }
+  .ds-app .ds-library input[type="search"] {
+    max-width: 100%;
+  }
+  .ds-app .ds-review article {
+    max-width: 100%;
+  }
+  .ds-app .ds-row > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+.ds-app .ds-rail .ds-stack button {
+  background: transparent;
+  border: 0;
+  min-height: 32px;
+}
+.ds-app .ds-rail .ds-stack > div[data-current="true"] button {
+  color: #4c238a;
+}
+.ds-app .ds-rail .ds-stack button:hover {
+  background: #f0ecf8;
+}
+.ds-app .ds-tools .ds-symbol {
+  font-size: 20px;
+}
+.ds-app .ds-rail :is(.ds-pair, .ds-align) > button {
+  width: 100%;
+}
+.ds-app .ds-rail .ds-stack button:first-child {
+  display: block;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ds-app .ds-rail input[type="checkbox"] {
+  appearance: auto;
+}
+.ds-app .ds-rail .ds-swatches {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ds-app .ds-rail .ds-swatches button:not(.design-text-layer) {
+  width: 25px;
+  min-height: 25px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #0002;
+  box-shadow: 0 0 0 2px white;
+}
+.ds-app .ds-rail .ds-swatches button:not(:disabled):hover {
+  outline: 1px solid var(--ds-purple);
+  outline-offset: 2px;
+}

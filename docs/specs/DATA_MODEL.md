@@ -322,3 +322,9 @@ SQLite 018/PostgreSQL 012 add identity-owned administrator grants bound to a man
 ## Flat keepsake pricing
 
 [ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep the original base, price ID, promotional redemption and entitlement. Snapshot membership and count still describe the purchased edition. Card count has no pricing role.
+
+## Post-October commissioned templates · ADR 0038
+
+SQLite migration 020 and PostgreSQL migration 014 are additive. `identity.designer_grants` binds a customer and verified issuer/subject to scoped, expiring access. `cards.template_projects` stores the editable document, assignment, stage, feedback, revision, archive flag and current edition pointer. An original is unique within its collection. `cards.template_editions` stores immutable approved snapshots with a per-project sequence. `cards.template_assets` stores the creator, release flag and encrypted object reference in hosted operation. `cards.template_history` retains actor, target, action, revision and time. The PostgreSQL runtime cannot update or delete published snapshots or history.
+
+Customer design JSON optionally carries an edition ID plus bounded text tracking, leading and rotation. Read historical editions by ID after archive. Preserve the static catalog and every referenced asset during migration and recovery. Existing customer records need no rewrite. See [ADR 0038](../adr/0038-designer-studio.md).

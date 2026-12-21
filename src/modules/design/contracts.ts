@@ -128,6 +128,9 @@ export interface DesignBlock extends LayerPlacement {
   height: number;
   size: number;
   align: "left" | "center" | "right";
+  tracking?: number;
+  leading?: number;
+  rotation?: number;
   font?: keyof typeof fontChoices;
   bold?: boolean;
   italic?: boolean;
@@ -136,6 +139,7 @@ export interface DesignBlock extends LayerPlacement {
   motion?: DesignMotion;
 }
 export interface DesignDocument {
+  edition?: string;
   version: 1 | 2;
   pages?: CardPanels;
   envelope?: Envelope;
@@ -174,7 +178,7 @@ export function validateDesign(
   if (
     !plain(value) ||
     !only(value, [
-      "version",
+      "version", "edition",
       "pages",
       "envelope",
       "kind",
@@ -196,6 +200,7 @@ export function validateDesign(
   )
     return invalid();
   if (
+    (value.edition !== undefined && (typeof value.edition !== "string" || !/^[a-f0-9-]{36}$/.test(value.edition))) ||
     (value.version !== 1 && value.version !== 2) ||
     (value.version === 2 && value.kind !== "card") ||
     (value.version === 1 && (value.pages !== undefined || value.envelope !== undefined)) ||
@@ -228,7 +233,7 @@ export function validateDesign(
         "font",
         "bold",
         "italic",
-        "underline",
+        "underline", "tracking", "leading", "rotation",
         "color",
         "motion", "panel", "order", "hidden", "locked",
       ]) ||
@@ -262,6 +267,9 @@ export function validateDesign(
         return invalid();
     const b = block as unknown as DesignBlock;
     if (
+      (b.tracking !== undefined && (!Number.isFinite(b.tracking) || b.tracking < -0.1 || b.tracking > 0.6)) ||
+      (b.leading !== undefined && (!Number.isFinite(b.leading) || b.leading < 0.8 || b.leading > 3)) ||
+      (b.rotation !== undefined && (!Number.isFinite(b.rotation) || Math.abs(b.rotation) > 180)) ||
       b.x < 3 ||
       b.y < 3 ||
       b.width < 30 ||
@@ -287,6 +295,9 @@ export function validateDesign(
       ...(b.font ? { font: b.font } : {}),
       ...(b.bold ? { bold: true } : {}),
       ...(b.italic ? { italic: true } : {}),
+      ...(b.leading !== undefined ? {leading: b.leading} : {}),
+      ...(b.tracking !== undefined ? {tracking: b.tracking} : {}),
+      ...(b.rotation !== undefined ? {rotation: b.rotation} : {}),
       ...(b.underline ? { underline: true } : {}),
       ...(b.color ? { color: b.color } : {}),
       ...(b.motion ? { motion: b.motion } : {}),
@@ -346,6 +357,7 @@ export function validateDesign(
   });
   const design: DesignDocument = {
     version: value.version,
+    ...(value.edition ? { edition: String(value.edition) } : {}),
     ...(value.version === 2 ? validatePanels(value.pages, value.envelope) : {}),
     kind: value.kind as DesignKind,
     occasion: String(value.occasion),
@@ -744,6 +756,7 @@ export function applyTemplate(
             : {};
   const next = {
     ...value,
+    ...(value.edition ? {edition: undefined} : {}),
     template,
     palette: templatePalette(template),
     artId: value.images?.some(image => image.source === "upload") ? value.artId : undefined,

@@ -221,7 +221,7 @@ function GuestJourney({
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = loadDraft(event.token);
     if (step !== "card" || !addressedTemplate() || saved.submitted || saved.premiumDraftId ||
-        saved.design?.template === addressedTemplate()) return saved;
+        (saved.design?.edition || saved.design?.template) === addressedTemplate()) return saved;
     const template = designFromTemplateAddress("card", event.type, undefined, true);
     if (!template) return { ...saved, design: undefined };
     return { ...freshDraft(), name: saved.name, relationship: saved.relationship,
@@ -236,7 +236,7 @@ function GuestJourney({
     if (step !== "card" || !editing || (restoredId && selectedDraft === restoredId) || draft.submitted || draft.premiumDraftId) return;
     const restored = restoredId && compositions.restore(restoredId);
     const addressed = designFromTemplateAddress("card", event.type, undefined, true);
-    if (!restored && (!addressed || addressed.template === draft.design?.template)) return;
+    if (!restored && (!addressed || (addressed.edition || addressed.template) === (draft.design?.edition || draft.design?.template))) return;
     const design = restored || guestTemplate(addressed!, paidCollection, draft.name);
     if (restoredId) {
       compositions.activate(design, restoredId);
@@ -391,7 +391,7 @@ function GuestJourney({
       note: id ? chosen.blocks.find(block => block.id === "message")?.text || "" : "",
     }));
     setCandidate(undefined);
-    open(chosen.template, key);
+    open(chosen.edition || chosen.template, key);
   }
   async function photo(file?: File) {
     if (!file) return;
@@ -1117,10 +1117,10 @@ function GuestJourney({
             <Heading title={`Pick a card for ${event.hosts || event.title}`} />
             <DraftsRow library={compositions} onResume={row => openDesign(row.design, row.id)} />
             {draft.design && !draft.compositionId && !compositions.records.length && <button type="button" className="secondary"
-              onClick={() => open(draft.design!.template)}>Resume saved card</button>}
+              onClick={() => open(draft.design!.edition || draft.design!.template)}>Resume saved card</button>}
             {candidate && <NewCardDialog onKeep={() => {
               setCandidate(undefined);
-              if (draft.design) open(draft.design.template, selectedDraft || undefined);
+              if (draft.design) open(draft.design.edition || draft.design.template, selectedDraft || undefined);
             }} onStart={() => openDesign(candidate)} />}
             <TemplateGallery
               guest

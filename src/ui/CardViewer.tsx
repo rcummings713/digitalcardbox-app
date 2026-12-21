@@ -81,7 +81,7 @@ export function CardViewer({
   const previewOnly = label.startsWith("Preview");
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
-  const skipLeft = !spread && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
+  const skipLeft = !spread && !card.edition && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
     !card.images?.some(image => image.panel === "insideLeft" && !image.hidden);
   const currentNumber = (index: number) => index + 1 - (skipLeft && index > 1 ? 1 : 0);
   const panels: { face: PanelName; label: string; content?: string }[] = [
