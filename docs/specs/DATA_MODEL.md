@@ -163,7 +163,7 @@ Billing owns platform sales; Gifts owns approved gift funds. Amounts/currencies 
 
 | Tables | Relationships/invariants | Existing owner |
 | --- | --- | --- |
-| `billing.orders`, `billing.order_items` | Buyer customer or same-event guest; item references card or frozen book snapshot. Server quote fixes item price/currency and count/tier. No book_orders copy. | DCB-E10-S02/S03 |
+| `billing.orders`, `billing.order_items` | Buyer customer or same-event guest; item references card or frozen book snapshot. Server quote fixes item price and currency. Membership count belongs to the snapshot. No book_orders copy. | DCB-E10-S02/S03 |
 | `billing.payment_attempts`, `billing.provider_events` | Attempts FK order; unique provider references/request keys. Event UQ (provider, provider_event_id), verified signature, allowlisted fields/digest. Multiple attempts per order; return URL cannot mark paid. | DCB-E10-S03/S04 |
 | `billing.entitlements`, `billing.refunds` | Entitlement FK paid item with unique target grant; refund FK attempt and unique provider refund ID. Grant/revoke once from verified state; preserve history and partial/full refunds. | DCB-E10-S04/S05 |
 | `gifts.recipient_accounts` | FK customer, unique provider account ID/readiness; provider collects identity/bank data. | DCB-E11-S02 |
@@ -318,3 +318,7 @@ SQLite 017 and PostgreSQL 011 add separately verified sender email fields to the
 ## Owner-managed promotions and access — 18 December 2026
 
 SQLite 018/PostgreSQL 012 add identity-owned administrator grants bound to a managed host issuer/subject with owner grant, expiry and revocation, plus Billing-owned promotion definitions and immutable redemption snapshots. Each redemption references exactly one event or Personal Card purchase, with unique order scope, base/effective cents, code, audience and authorized account where applicable. Existing orders retain base prices and fixed Price IDs. Derived order views and reports calculate actual payable cents from the snapshot. DCB-E02 owns access, DCB-E10 and DCB-E21 own product behavior, and DCB-E18 retains migration/recovery. See ADR 0036.
+
+## Flat keepsake pricing
+
+[ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep the original base, price ID, promotional redemption and entitlement. Snapshot membership and count still describe the purchased edition. Card count has no pricing role.

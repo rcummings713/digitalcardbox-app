@@ -1,5 +1,7 @@
 # DEV payment-provider setup
 
+**21 December 2026 pricing decision.** New digital keepsake quotes use a single $14.99 one-time USD Stripe Price per environment in `STRIPE_PRICE_BOOK_1499`. Retain earlier prices for existing orders. Older provisioning records below describe the previous catalog. Verify the matching Price, schema and recovery status before release. See [ADR 0037](../adr/0037-flat-keepsake.md).
+
 **Current release scope — 9 December 2026:** the owner deferred PayPal product checkout. Deliver Stripe credit cards, Apple Pay, Google Pay and Amazon Pay in DEV/UAT sandbox mode and real live mode on customer PROD. PayPal account/app registration is not a prerequisite for this Stripe release. PayPal purchases remain disabled without credentials. Live Stripe access and account method activation are verified; backend/domain configuration and verified live purchase acceptance remain pending.
 
 [Environment overview](PAYMENT_PROVIDER_SETUP.md) · [UAT](PAYMENT_PROVIDER_SETUP_UAT.md) · [PROD](PAYMENT_PROVIDER_SETUP_PROD.md)
@@ -13,7 +15,7 @@ The owner confirmed **United States** as the business's payment-processing count
 | Use | Method | Required account/registration |
 | --- | --- | --- |
 | Send an external gift | PayPal, Venmo, Cash App, Zelle | Each host's existing service profile or bank enrollment; no developer API |
-| Buy a premium card/book | Credit card | Business owner's Stripe account/sandbox, secret key, four Prices and webhook |
+| Buy a premium card/book | Credit card | Business owner's Stripe account/sandbox, secret key, two Prices and webhook |
 | Buy a premium card/book | Apple Pay | Same Stripe setup; no separate Apple developer registration for hosted Checkout |
 | Buy a premium card/book | Google Pay | Same Stripe setup; enable Google Pay in its payment-method settings |
 | Buy a premium card/book | Amazon Pay | Same Stripe setup; enable Amazon Pay and the application flag after checking eligibility |
@@ -59,7 +61,7 @@ The checkout source includes the requested methods. Its presence in this checkou
 - [x] DEV Stripe sandbox, four fixed USD prices and eight-event webhook verified; retain existing resources.
 - [ ] Enable/check Apple Pay and Google Pay; activate Amazon Pay where eligible before requesting the application flag.
 - [ ] Create or verify the DEV PayPal sandbox app, US Business seller, separate Personal buyer and eight-event webhook in section 4.
-- [ ] Install the six Stripe and four PayPal values privately on the main DEV Worker using the commands below and in the linked Stripe guide; confirm the correct Worker before each prompt.
+- [ ] Install the four Stripe and four PayPal values privately on the main DEV Worker using the commands below and in the linked Stripe guide; confirm the correct Worker before each prompt.
 - [ ] Complete an app-created sandbox purchase/refund for each available method and record device/provider results. A missing wallet button is not a successful test.
 
 **Developer — complete or verify:**
@@ -103,23 +105,21 @@ For each service, open **Workspace → your event → Settings**, enter the reci
 
 ## 2. Connect Stripe for cards, Apple Pay and Google Pay
 
-Use the business owner's [Stripe Dashboard](https://dashboard.stripe.com/). Create an account if needed, complete its requested business details in Stripe, and select a **sandbox**. Follow [PRODUCT_CHECKOUT.md, steps 1–4](PRODUCT_CHECKOUT.md#1-create-a-stripe-sandbox) exactly: create the four fixed one-time USD Prices, register the eight-event DEV webhook and privately install:
+Use the business owner's [Stripe Dashboard](https://dashboard.stripe.com/). Create an account if needed, complete its requested business details in Stripe, and select a **sandbox**. Follow [PRODUCT_CHECKOUT.md, steps 1–4](PRODUCT_CHECKOUT.md#1-create-a-stripe-sandbox) exactly: create the two fixed one-time USD Prices, register the eight-event DEV webhook and privately install:
 
 ```text
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
 STRIPE_PRICE_PREMIUM_CARD
-STRIPE_PRICE_BOOK_SMALL
-STRIPE_PRICE_BOOK_MEDIUM
-STRIPE_PRICE_BOOK_LARGE
+STRIPE_PRICE_BOOK_1499
 ```
 
-The existing prices remain $4.99 / $15 / $30 / $79. Keep standard Checkout; do not enable taxes, subscriptions or Managed Payments for these sessions. The app uses a full-page redirect and needs no frontend publishable key. [Stripe keys](https://docs.stripe.com/keys).
+The original DEV card configuration uses $4.99 and the digital keepsake costs $14.99. Keep standard Checkout; do not enable taxes, subscriptions or Managed Payments for these sessions. The app uses a full-page redirect and needs no frontend publishable key. [Stripe keys](https://docs.stripe.com/keys).
 
 ### Credit card
 
 1. Select the business's **DEV Stripe sandbox**, then open **Settings → Payment methods** and confirm **Cards** is enabled/available.
-2. Verify the six DEV Stripe bindings listed above, including the four sandbox prices and stable DEV webhook secret. Stripe is the card processor; no separate credit-card API registration is required.
+2. Verify the four DEV Stripe bindings listed above, including the two sandbox prices and stable DEV webhook secret. Stripe is the card processor; no separate credit-card API registration is required.
 3. Start a new app-created DEV purchase. On Stripe's hosted **test** page, use `4242 4242 4242 4242`, a future expiry and any three-digit CVC. Verify payment, explicit card Send and refund; cover declined/cancelled cases separately. [Stripe testing](https://docs.stripe.com/testing).
 
 ### Apple Pay

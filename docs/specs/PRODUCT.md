@@ -211,3 +211,7 @@ The owner requests Personal Card email delivery while Twilio provisioning remain
 ## 18 December 2026 — promotions and administration
 
 The owner requests a $1 holiday card code, recurring owner-created marketing and selected-customer promotions, and private complimentary checkout for the owner and approved developers. A managed administrator can create, pause and review codes. The owner chooses fixed price, amount or percentage, eligible products, audience, date range and usage cap. The owner manages named, time-limited developer grants using verified customer accounts and an authenticator. UAT remains the environment for payment-method simulation. See [ADR 0036](../adr/0036-promotions-and-managed-access.md) and [owner setup](PROMOTIONS_AND_ADMIN_SETUP.md).
+
+## 21 December 2026 — digital keepsake price
+
+A host can read the Card Vault for free. After cards close, a single $14.99 purchase per card box unlocks private downloads and both digital book layouts, regardless of card count. Eligible promotions apply to that base price. [ADR 0037](../adr/0037-flat-keepsake.md) supersedes earlier entry-based book prices for new orders. Greeting cards remain $2.99 in the current collection.

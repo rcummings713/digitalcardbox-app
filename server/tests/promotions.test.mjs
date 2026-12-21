@@ -172,3 +172,33 @@ test("a customer-specific promotion requires the intended managed account and pa
   const extra = await f.other.call(inv.path+"/cards","POST",card(randomUUID()));
   assert.equal((await f.other.call(prefix+"/quotes","POST",{product:"premium-card",cardId:extra.data.entry.id,requestKey:randomUUID(),promotionCode:"SELECTED"})).status,422);
 });
+
+test("replacing the owner subject removes access from an existing MFA session and requires the successor's own MFA", async t => {
+  const { adminSession } = await import("../admin-access.mjs");
+  const auth = authFixture({ mfa: true });
+  const successor = auth.add("info@example.invalid");
+  const f = await setup(t, { authOptions: auth.options, ownerSubject: auth.initial.id });
+  const issuer = f.auth.provider.origin;
+  async function login(agent, user) {
+    const result = await agent.call("/api/auth/login", "POST", { email: user.email, password: user.password });
+    assert.equal(result.status, 200);
+    const host = result.data.account;
+    const bridge = f.repo.one("SELECT token_hash FROM auth_sessions WHERE issuer=? AND subject=?", issuer, user.id);
+    return { host, token_hash: bridge.token_hash };
+  }
+  const previous = await login(f.host, auth.initial);
+  const next = await login(f.other, successor);
+  const enroll = await f.host.call("/api/admin/mfa", "POST", { action: "enroll" });
+  const verify = await f.host.call("/api/admin/mfa", "POST", { action: "verify", factorId: enroll.data.factorId, code: "123456" });
+  assert.equal(verify.status, 200);
+  const before = adminSession(f.repo, previous, issuer, auth.initial.id);
+  assert.equal(before.adminRole, "owner");
+  assert.equal(before.adminMfa, true);
+  const after = adminSession(f.repo, before, issuer, successor.id);
+  assert.equal(after.adminRole, null);
+  assert.equal(after.adminMfa, false);
+  const newOwner = adminSession(f.repo, next, issuer, successor.id);
+  assert.equal(newOwner.adminRole, "owner");
+  assert.equal(newOwner.adminMfa, false);
+  assert.equal(adminSession(f.repo, next, issuer, successor.email).adminRole, null);
+});

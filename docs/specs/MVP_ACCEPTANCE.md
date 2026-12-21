@@ -57,7 +57,7 @@ On October 30–31, walk through the entire guest and host journey on at least t
 
 ## DEV product-checkout evidence (6 November extension)
 
-DCB-E10 #100–105 remains OPEN/In Progress for owner review. Verify missing/private/live-key rejection, buyer/CSRF/event scope, fixed prices, 99/100/299/300 book boundaries, frozen membership with current consent, uncertain-create idempotency, expired-session retry, signed/replayed/stale events, missed-webhook recovery, refund-before-paid ordering, full/partial refunds, disputes and operator pause. Original free delivery/exports and external gift wording remain intact. The API fixture injects a private test provider transport; no browser-accessible fake-paid endpoint exists. Browser tests cover pending/paid/refunded receipts, both album downloads and accessibility. A real hosted Stripe sandbox checkout/refund still requires the owner's six configured values and cannot be claimed from fixture tests. No production gate is satisfied merely by this DEV extension.
+DCB-E10 #100–105 remains OPEN/In Progress for owner review. Verify missing/private/live-key rejection, buyer/CSRF/event scope, fixed prices, 99/100/299/300 book boundaries, frozen membership with current consent, uncertain-create idempotency, expired-session retry, signed/replayed/stale events, missed-webhook recovery, refund-before-paid ordering, full/partial refunds, disputes and operator pause. Original free delivery/exports and external gift wording remain intact. The API fixture injects a private test provider transport; no browser-accessible fake-paid endpoint exists. Browser tests cover pending/paid/refunded receipts, both album downloads and accessibility. A real hosted Stripe sandbox checkout/refund still requires the owner's configured Stripe credentials and prices and cannot be claimed from fixture tests. No production gate is satisfied merely by this DEV extension.
 
 
 11 November DEV acceptance adds managed-account verification/role/cross-browser/session/PKCE/recovery checks, original data/key preservation through migration 007, whole-template phone galleries, saved speeds and reduced motion, and pre-send premium draft privacy/payment/send/refund checks. Configured Google/Apple/email and real image-generation checks must be distinguished from fixture evidence. These extensions do not close production PostgreSQL/operations/live-payment gates.
@@ -147,7 +147,7 @@ a verified payment authorizes only the scoped guest draft and that the guest
 still chooses Send. Verify host export rejection before close, before checkout
 settlement, after revocation and across host accounts. Verify that a private
 export includes visible host-only cards while the book still excludes them.
-Check 99/100/299/300 tier boundaries and disabled book and gift controls.
+Check the flat quote at 99/100/299/300 cards and disabled book and gift controls.
 
 For [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md), verify
 blank text and image controls on a phone, upload MIME/dimension/size rejection,
@@ -260,3 +260,9 @@ The owner requests Personal Card email delivery while Twilio provisioning remain
 ## Promotions and managed administration — ADR 0036
 
 Across DEV and UAT verify valid, expired, paused, exhausted, unauthorized and mismatched codes, fixed $1 card pricing, percentage and dollar reductions, quote retry/concurrency, and the same promotion on guest cards, standalone cards and eligible keepsakes. Verify customer-specific account binding, secure owner TOTP enrollment and challenge, ordinary customer denial, developer-only diagnostics and internal checkout, CSRF, expiry, revocation and owner-only grant management. Verify Stripe's exact original subtotal and actual discount and total, webhook signature/replay, $0 completion without a PaymentIntent, PayPal positive discounted amount, refund of the actual charge, explicit Send and unchanged original orders. Confirm completed complimentary orders contribute zero revenue. PROD requires matching migration and recovery evidence, verified provider configuration and owner browser acceptance.
+
+## 21 December 2026 — flat price and owner handover
+
+Verify $14.99 at 0, 99, 100, 299, 300 and larger card counts. Check the public and host pages, a signed discounted order, missing and stale Stripe prices, tampered browser input, and preservation of historical amounts, entitlements and refunds across SQLite 019 and PostgreSQL 013. Recheck cutoff, ownership, consent, moderation and private downloads.
+
+Rotate the sole owner subject in a fixture. Verify the previous authenticated owner loses promotion and grant permissions, the new verified account must complete its own MFA, and an email string alone never grants access. Production acceptance requires the business owner to sign in with their own authenticator.
