@@ -83,7 +83,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | --- | --- |
 | `/` | Occasion-led creation, card collection, product story |
 | `/start?occasion=Wedding` | Account choices, account-free continuation |
-| `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, book tiers |
+| `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, flat keepsake price |
 | `/contact` | Support/info addresses and a local email draft; no silent sending |
 | `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |

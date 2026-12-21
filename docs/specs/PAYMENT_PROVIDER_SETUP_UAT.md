@@ -1,5 +1,7 @@
 # UAT payment-provider setup
 
+**21 December 2026 pricing decision.** New digital keepsake quotes use a single $14.99 one-time USD Stripe Price per environment in `STRIPE_PRICE_BOOK_1499`. Retain earlier prices for existing orders. Older provisioning records below describe the previous catalog. Verify the matching Price, schema and recovery status before release. See [ADR 0037](../adr/0037-flat-keepsake.md).
+
 **Current release scope — 9 December 2026:** the owner deferred PayPal product checkout. Deliver Stripe credit cards, Apple Pay, Google Pay and Amazon Pay in DEV/UAT sandbox mode and real live mode on customer PROD. PayPal account/app registration is not a prerequisite for this Stripe release. PayPal purchases remain disabled without credentials. Live Stripe access and account method activation are verified; backend/domain configuration and verified live purchase acceptance remain pending.
 
 [Environment overview](PAYMENT_PROVIDER_SETUP.md) · [DEV](PAYMENT_PROVIDER_SETUP_DEV.md) · [PROD](PAYMENT_PROVIDER_SETUP_PROD.md)
@@ -61,7 +63,7 @@ npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.jsonc --env test
 npx wrangler secret put PAYPAL_CLIENT_SECRET --config wrangler.jsonc --env test
 ```
 
-Repeat for the matching sandbox Client ID, Merchant ID, Webhook ID, Stripe webhook signing secret and four Price IDs. Enter values only at the prompt. The tracked UAT PayPal environment is `sandbox`; the stable UAT Amazon Pay flag is deployed as true after account activation was verified; previews remain off. Wallet/device, PayPal and owner acceptance remain pending. No live credentials or service-role API key belong here.
+Repeat for the matching sandbox Client ID, Merchant ID, Webhook ID, Stripe webhook signing secret and two Price IDs. Enter values only at the prompt. The tracked UAT PayPal environment is `sandbox`; the stable UAT Amazon Pay flag is deployed as true after account activation was verified; previews remain off. Wallet/device, PayPal and owner acceptance remain pending. No live credentials or service-role API key belong here.
 
 ## 2. Owner — prepare separate Stripe UAT settings
 
@@ -69,7 +71,7 @@ Account preparation can happen now. Register webhook delivery and install creden
 
 1. Sign in to the business's [Stripe Dashboard](https://dashboard.stripe.com/). In the account picker choose **Sandboxes → Create sandbox**, naming it `TheDigitalCardBox UAT`, or select the existing dedicated UAT sandbox. Keep DEV and live settings separate. [Stripe sandbox isolation](https://docs.stripe.com/sandboxes).
 2. In this UAT sandbox, open **Developers → API keys** and create a restricted test key (`rk_test_…`) with Prices Read, Checkout Sessions Write, Customers Write, Payment Intents Read, Refunds Write and Disputes Read. Keep it private; use the exact private-prompt command in [the verified UAT setup record](STRIPE_ENVIRONMENT_STATUS.md#install-the-uat-api-key-privately).
-3. Open **Product catalogue → Add product** and create or verify four one-time USD prices: Signature card **$4.99**, small book **$15**, medium book **$30**, large book **$79**. Record the four UAT `price_…` IDs. Use the precise price settings and restricted-key permissions in [product checkout steps 1–2](PRODUCT_CHECKOUT.md#1-create-a-stripe-sandbox), with the **UAT sandbox selected throughout**.
+3. Open **Product catalogue → Add product** and create or verify the one-time USD prices for a **$2.99** card and a **$14.99** digital keepsake. Record the two UAT `price_…` IDs. Use the precise price settings and restricted-key permissions in [product checkout steps 1–2](PRODUCT_CHECKOUT.md#1-create-a-stripe-sandbox), with the **UAT sandbox selected throughout**.
 4. Complete the individual credit-card, Apple Pay, Google Pay and Amazon Pay instructions below in this **UAT sandbox**.
 5. After the developer verifies the UAT backend, open **Workbench → Webhooks → Create event destination**. Select **Your account**, **Snapshot** payloads and the version matching the released provider adapter (currently `2026-10-28.endive`). Choose these eight events:
 
@@ -90,13 +92,13 @@ charge.dispute.created
 https://digitalcardbox-app-test.rcummings71300.workers.dev/api/billing/stripe/webhook
 ```
 
-7. Copy its UAT `whsec_…` signing secret privately. Give the developer these six values through the approved secret store/prompt: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PREMIUM_CARD`, `STRIPE_PRICE_BOOK_SMALL`, `STRIPE_PRICE_BOOK_MEDIUM`, `STRIPE_PRICE_BOOK_LARGE`.
+7. Copy its UAT `whsec_…` signing secret privately. Give the developer these four values through the approved secret store/prompt: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_CARD_299`, `STRIPE_PRICE_BOOK_1499`.
 8. The stable UAT Amazon flag is now prepared as true after this sandbox’s account activation was verified; previews remain off. Publish only through the reviewed UAT release. An application flag does not activate the provider’s account setting.
 
 ### Credit card
 
 1. In the **UAT Stripe sandbox**, open **Settings → Payment methods** and confirm **Cards** is enabled/available.
-2. Connect UAT's own test API credential, four sandbox Price IDs and webhook signing secret after the developer's backend prerequisites pass. Stripe is the card processor; no extra card-processor account is needed.
+2. Connect UAT's own test API credential, two sandbox Price IDs and webhook signing secret after the developer's backend prerequisites pass. Stripe is the card processor; no extra card-processor account is needed.
 3. Start a new UAT app purchase and enter test card `4242 4242 4242 4242`, a future expiry and a three-digit CVC **on Stripe's hosted test page**. Verify payment, explicit Send and refund; also record a declined/cancelled case. [Stripe test cards](https://docs.stripe.com/testing).
 
 ### Apple Pay

@@ -1,3 +1,4 @@
+import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration16 from "../server/migrations/016-composition-drafts.sql";
 import migration15 from "../server/migrations/015-private-keepsake.sql";
 import { renderPageMetadata, sitemap } from "./site-metadata.mjs";
@@ -10,6 +11,7 @@ import { approvedPreviewOrigin } from "./preview-origin.mjs";
 import { directEmailOptions } from "../server/email-provider.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
+import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration17 from "../server/migrations/017-direct-card-email.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
@@ -105,6 +107,7 @@ export class ReviewStore extends DurableObject {
           { version: 16, sql: migration16 },
           { version: 17, sql: migration17 },
           { version: 18, sql: migration18 },
+          { version: 19, sql: migration19 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -442,9 +445,7 @@ export default {
                 earlyBookPreview: false,
                 prices: {
                   "premium-card": 499,
-                  "book-small": 1500,
-                  "book-medium": 3000,
-                  "book-large": 7900,
+                  "event-book": keepsakePriceMinor,
                 },
               },
               gifCount: 0,

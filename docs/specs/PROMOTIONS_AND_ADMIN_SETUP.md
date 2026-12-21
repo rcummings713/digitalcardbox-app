@@ -51,3 +51,11 @@ The owner can pause any code immediately. Quotes already reserved retain their a
 - PROD PostgreSQL requires migration 012, a fresh matching recovery rehearsal and runtime acceptance before the release. The owner binding can be prepared with an authorized configuration-only deployment. Create a live campaign after the agreed runtime release and provider acceptance. See the existing [PostgreSQL setup](POSTGRES_PRODUCTION_SETUP.md) and [MVP acceptance](MVP_ACCEPTANCE.md).
 
 References: [ADR 0036](../adr/0036-promotions-and-managed-access.md), [Stripe Checkout discounts](https://docs.stripe.com/payments/checkout/discounts?ui=full-page), [Stripe no-cost orders](https://docs.stripe.com/payments/checkout/no-cost-orders?ui=full-page), [Supabase TOTP MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp).
+
+## Transfer ownership to a business mailbox
+
+Have the business owner verify the intended mailbox, create the account on the target site and sign in once. Confirm the email, Auth project and linked application identity. Replace the single `DCB_ADMIN_OWNER_SUBJECT` secret with the new immutable Auth UID using the deployment procedure above. Never use the email address or application Account ID as the binding. Keep identifiers out of source control and issue reports.
+
+Verify the new owner can complete MFA and manage promotions and developer grants. Confirm the previous sign-in has no separate developer grant if all administrative access should end. Rotation leaves personal accounts, orders and existing promotions intact.
+
+New keepsake promotions use the $14.99 base price, independent of the size of the card box. For example, $5 off a keepsake gives a $9.99 total.
