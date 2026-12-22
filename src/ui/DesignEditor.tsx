@@ -1,3 +1,5 @@
+import { EditionArt, useEdition } from "./EditionArt";
+import type { Artwork } from "../modules/design/artist";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { cardBlockLimit } from "../modules/limits";
 import { TemplateFavorite } from "./TemplateFavorite";
@@ -87,6 +89,7 @@ function fitsCardMessage(layer: HTMLElement, block: DesignBlock, text: string) {
 }
 
 export function DesignCanvas({
+  proof,
   value,
   selected,
   onSelect,
@@ -104,6 +107,7 @@ export function DesignCanvas({
   face, noteOverride, sender, sentAt, motionPreview, still = false, thumbnail = false,
 }: {
   value: DesignDocument;
+  proof?: Artwork[];
   selected?: string;
   onSelect?: (id: string) => void;
   onMove?: (block: DesignBlock) => void;
@@ -493,6 +497,7 @@ export function DesignCanvas({
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
             : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
         })}
+        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} />}
         <PanelDecor panel={panel} editing={decorationEditing} motion={motionStyle} />
         {faceBlocks.filter(item => !item.hidden).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
@@ -507,6 +512,9 @@ export function DesignCanvas({
             fontSize: `var(--tuned-size, ${block.size / 4}cqw)`,
             zIndex: block.order ?? 50 + index,
             textAlign: block.align,
+            ...(block.tracking !== undefined ? {letterSpacing:block.tracking+"em"} : {}),
+            ...(block.leading ? {lineHeight:block.leading} : {}),
+            ...(block.rotation ? {rotate:block.rotation+"deg"} : {}),
             color: selectedFinish && contrastRatio(block.color || ink, paper) < 6 ? ink : block.color,
             fontFamily: fontFamily(value.font),
             ...(block.font
@@ -845,6 +853,7 @@ export function DesignEditor({
     editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [toolsOpen]);
   const template = templates.find(item => item.id === value.template);
+  const edition = useEdition(value.edition);
   const selectedPalette = palettes[value.palette];
   const paletteOptions = (Object.keys(palettes) as (keyof typeof palettes)[])
     .filter(id => !(template && "collection" in template && template.medium === "painted") ||
@@ -998,8 +1007,8 @@ export function DesignEditor({
           {onTemplates && <button type="button" className="secondary editor-back" aria-label="All templates" onClick={onTemplates}>
             <span aria-hidden="true">‹</span><span className="editor-back-label"><span> All templates</span><span className="editor-back-short"> Templates</span></span>
           </button>}
-          <strong>{template?.name || "Blank"}</strong>
-          {template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
+          <strong>{edition?.name || template?.name || "Blank"}</strong>
+          {edition ? <TemplateFavorite id={edition.id} name={edition.name} /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
           {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? `Saved at ${savedTime}` : undefined}>
             {savedTime ? <>
               <span aria-hidden="true">Saved<span className="editor-save-time"> · {savedTime}</span></span>
@@ -1049,7 +1058,7 @@ export function DesignEditor({
                 "Reset layout and typography? Your words and artwork stay. You can undo the reset.",
               )
             ) {
-              const base = createDesign(
+              const base = edition?.design || createDesign(
                 value.kind,
                 value.occasion,
                 value.template,
@@ -1058,7 +1067,7 @@ export function DesignEditor({
               const reset = {
                 ...value,
                 palette: base.palette,
-                background: undefined,
+                background: edition?.design.background,
                 font: base.font,
                 blocks: value.blocks.map((block) => {
                   const seed = base.blocks.find((b) => b.id === block.id);

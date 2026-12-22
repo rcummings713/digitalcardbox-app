@@ -59,3 +59,7 @@ Have the business owner verify the intended mailbox, create the account on the t
 Verify the new owner can complete MFA and manage promotions and developer grants. Confirm the previous sign-in has no separate developer grant if all administrative access should end. Rotation leaves personal accounts, orders and existing promotions intact.
 
 New keepsake promotions use the $14.99 base price, independent of the size of the card box. For example, $5 off a keepsake gives a $9.99 total.
+
+## Artist access
+
+Use **Administration → Open Designer Studio → Artists** after owner verification. A designer receives a separate, expiring grant for selected collections. Leave developer access disabled for an artwork-only commission. See [Designer Studio](DESIGNER_STUDIO.md) for assignment, review and offboarding.

@@ -266,3 +266,10 @@ Across DEV and UAT verify valid, expired, paused, exhausted, unauthorized and mi
 Verify $14.99 at 0, 99, 100, 299, 300 and larger card counts. Check the public and host pages, a signed discounted order, missing and stale Stripe prices, tampered browser input, and preservation of historical amounts, entitlements and refunds across SQLite 019 and PostgreSQL 013. Recheck cutoff, ownership, consent, moderation and private downloads.
 
 Rotate the sole owner subject in a fixture. Verify the previous authenticated owner loses promotion and grant permissions, the new verified account must complete its own MFA, and an email string alone never grants access. Production acceptance requires the business owner to sign in with their own authenticator.
+
+## Post-MVP acceptance for Designer Studio · ADR 0038
+
+- Verify separate owner, artist, other artist and customer accounts. Reject missing MFA, incorrect subject, excess scope, unassigned edits, expired or revoked access and attempts to use privileged business actions.
+- Start blank and copied designs for all three collections. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
+- Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive removes only discovery, and restoring an older version requires review.
+- Reopen a saved card, invitation and save-the-date after replacement and archive. Verify art, credit, mobile presentation and exports. Complete the [hosted acceptance and recovery checks](DESIGNER_STUDIO.md#release-checklist) before launch.

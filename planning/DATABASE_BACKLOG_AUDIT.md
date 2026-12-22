@@ -130,3 +130,5 @@ Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
 18 December 2026 — ADR 0036 extends #72 and #103–105/#111 with managed owner/developer grants and Billing promotions. SQLite 018 and PostgreSQL 012 add scoped grants and immutable redemption snapshots with fixed original/effective amounts. DCB-E18 retains migration and recovery acceptance. No new payment or identity epic is required.
 
 21 December 2026. DCB-E10 #102 and #103 use SQLite 019 and PostgreSQL 013 to admit the flat $14.99 keepsake price alongside historical orders. Existing snapshot and entitlement records remain authoritative. DCB-E18 retains migration and recovery ownership. See [ADR 0037](../docs/adr/0037-flat-keepsake.md).
+
+21 December 2026. [ADR 0038](../docs/adr/0038-designer-studio.md) adds SQLite 020 and PostgreSQL 014 for DCB-E02 #72 artist grants and DCB-E04 #24, DCB-E12 #77 and DCB-E20 #94 projects, editions, assets and audit history. DCB-E18 retains database isolation, migration and coordinated database and private artwork restore acceptance. Existing customer designs keep their original keys.

@@ -938,7 +938,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       setDesign(next);
     } else {
       const template = designFromTemplateAddress("card", "Birthday");
-      if (template && template.template !== design.template) setDesign(template);
+      if (template && (template.edition || template.template) !== (design.edition || design.template)) setDesign(template);
     }
   }, [editing, restoredId, selectedDraft, drafts.records]);
   function openDesign(next: DesignDocument, id?: string) {
@@ -946,7 +946,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     const key = drafts.activate(chosen, id);
     setSelectedDraft(key);
     setDesign(chosen);
-    open(chosen.template, key);
+    open(chosen.edition || chosen.template, key);
     setCandidate(undefined);
   }
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
@@ -1168,7 +1168,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     <DraftsRow library={drafts} onResume={row => openDesign(row.design, row.id)} />
                     {candidate && <NewCardDialog onKeep={() => {
                       setCandidate(undefined);
-                      open(design.template, selectedDraft || undefined);
+                      open(design.edition || design.template, selectedDraft || undefined);
                     }} onStart={() => openDesign(candidate)} />}
                     <TemplateGallery value={design} onChoose={next => {
                       if (drafts.unsaved) setCandidate(next);

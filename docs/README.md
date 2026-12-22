@@ -42,3 +42,5 @@ When an implementation detail changes, update the relevant spec, ADR, affected r
 - [Connect the customer PROD domain](specs/PRODUCTION_DOMAIN_SETUP.md) — `https://thedigitalcardbox.com`, DNS/HTTPS and coordinated callback cutover.
 
 - [Promotions and administration setup](specs/PROMOTIONS_AND_ADMIN_SETUP.md) and [ADR 0036](adr/0036-promotions-and-managed-access.md) describe customer codes, complimentary checkout, and owner-managed developer access.
+
+- [Designer Studio](specs/DESIGNER_STUDIO.md) covers artist access, desktop tools, publishing and recovery under [ADR 0038](adr/0038-designer-studio.md).

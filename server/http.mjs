@@ -1,3 +1,4 @@
+import { publicTemplates, studioPath } from "./designer-studio.mjs";
 import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
@@ -161,7 +162,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
+      if (production && !studioPath(path) && path.startsWith("/api/admin/") && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -195,6 +196,12 @@ export function createApiHandler(
             "origin_rejected",
           );
       }
+      const image = bytes => {
+        response.statusCode = 200;
+        response.setHeader("Content-Type","image/webp");
+        response.end(Buffer.from(bytes));
+      };
+      if (read && path.startsWith("/api/templates") && await publicTemplates(repository,path,send,image)) return;
       const jar = cookies(request);
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
@@ -216,7 +223,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
-      if (await adminHttp({ repo: repository, auth, app, billing, session, method, path, readBody: () => body(request), requireCsrf, throttle, ownerSubject, send })) return;
+      if (await adminHttp({ repo: repository, auth, app, billing, session, method, path, readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined), requireCsrf, throttle, ownerSubject, send, image, production })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({
         auth: await auth.provider.settings(),

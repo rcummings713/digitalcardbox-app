@@ -4,7 +4,7 @@ import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
 import { request } from "./api";
 
-async function normalizePhoto(file: File) {
+export async function normalizePhoto(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
     throw new Error("Choose a JPG, PNG or WebP image up to 15 MB.");
   const image = await createImageBitmap(file).catch(() => {

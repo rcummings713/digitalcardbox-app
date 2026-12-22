@@ -202,3 +202,7 @@ The [press register](../licensing/press-v1.json) covers 32 original SVG
 illustrations. Each illustration leaves a central area clear for live type.
 Verify the illustration source with `node scripts/press-art.mjs --check`.
 The review remains on TEST pending owner approval.
+
+## Commissioned artwork · 21 December 2026
+
+Use [Designer Studio](DESIGNER_STUDIO.md) to create a separate listing or manage an existing original. The latter masks only its own collection on publication or archive. Retain stable source assets and original keys for history. Review the legal source, commercial and derivative rights, territory, retention and portable export permission before approval. Keep editable customer text on separate layers. See [desktop editing](../reviews/designer-studio.png) and [phone personalization](../reviews/designer-customer.png).

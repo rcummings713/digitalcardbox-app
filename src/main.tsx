@@ -6,11 +6,7 @@ import "./compact-mobile.css";
 import "./discovery.css";
 import "./media.css";
 
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+import { getEdition } from "./ui/EditionArt";
 
 import "./studio.css";
 import "./studio-typefaces.css";
@@ -20,3 +16,28 @@ import "./ui/stationery-workspace.css";
 
 import "./website-audit.css";
 import "./ui/card-finishes.css";
+
+function renderApp() {
+  createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+}
+const edition = new URLSearchParams(location.search).get("template");
+if (edition && /^[a-f0-9-]{36}$/.test(edition)) {
+  void getEdition(edition).then(renderApp, () => {
+    const url = new URL(location.href);
+    url.searchParams.delete("template");
+    createRoot(document.getElementById("root")!).render(
+      <main className="panel">
+        <h1>We couldn’t open this template</h1>
+        <p>Try again or choose another design from the gallery.</p>
+        <button type="button" onClick={() => location.reload()}>
+          Try again
+        </button>
+        <a href={url.pathname + url.search + url.hash}>Browse templates</a>
+      </main>,
+    );
+  });
+} else renderApp();

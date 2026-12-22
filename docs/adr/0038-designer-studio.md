@@ -1,0 +1,25 @@
+# ADR 0038 — Owner-reviewed templates and desktop Designer Studio
+
+21 December 2026 · Implemented locally on feature/designer-studio. Hosted acceptance is pending.
+
+## Decision
+
+A verified artist uses an individual website account. The owner grants the account access to one or more collections and sets an expiry. Designers need no repository access or developer grant. A developer who also designs needs a separate designer grant. The existing managed account bridge, authenticator checks and CSRF protection apply. Account permissions remain independent of product entitlements.
+
+The October catalog remains a set of code assets with stable keys. For later commissioned artwork, add a publishing layer alongside it. A managed original masks its listing in one collection on publication or archive. A copy creates an independent listing. Older designs continue to resolve their original keys. Code review remains appropriate for new rendering tools, font assets, new data formats and changes to the built-in collection.
+
+## Workflow and storage
+
+An artist can start a blank design, copy an original or work on an assigned project. Each project has one current draft and at most one assigned artist. Submitting freezes the revision for owner review. The owner can request changes with notes or publish that revision. Only the owner can manage access, assign a project, publish, roll back by restoring a draft, or archive. The owner can also author templates. This is an owner approval process and permits owner self-approval.
+
+The identity module owns the separate designer grant. Cards owns templates, editions, assets and activity. Events, invitations, guest cards and standalone cards validate an edition against its kind and base through a public function. A customer document contains the immutable edition key, editable text and bounded style data. A subsequent publication creates a new key. An archive hides a listing and leaves prior public editions and artwork addressable. Physical deletion is limited to never-published drafts outside review. No changes to gift handling, checkout or membership are required.
+
+An artist edits bounded data through a desktop interface. The gallery and proof use the same canvas. Images pass through the still-image pipeline into private storage. Approved visible layers release their images. Source notes, licensing notes, hidden layers and private layer filenames stay out of the public response. The public edition supplies a credit and a drawing recipe. Offline JSON and ZIP exports include the recipe and source images. The reading layout of the offline book uses the retained images and credit.
+
+## Consequences
+
+A developer does not have to package or deploy routine artwork. Publishing now depends on a reachable catalog, immutable media and a tested restore across the database and object store. Whole uploaded images become public on publication, even when cropped, masked or covered. An archive cannot recall downloaded material. Retain assets referenced by any edition. Draft deletion removes the project, while detached uploads require separate retention review.
+
+DCB-E02 #72 owns delegated access. DCB-E04 #24 and DCB-E20 #94 own customer use. DCB-E12 #77 owns rights evidence. DCB-E18 retains migration, backup and recovery acceptance. This decision extends the post-October product. The original October constraints and estimates remain historical.
+
+See [Designer Studio](../specs/DESIGNER_STUDIO.md) for the operating procedure and release checklist.

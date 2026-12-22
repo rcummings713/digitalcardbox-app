@@ -1,3 +1,6 @@
+import { dataMode, request } from "./api";
+import { rememberEdition } from "./EditionArt";
+import type { Edition } from "../modules/design/artist";
 import { detailLevels, mixDetails, templateDetail } from "../modules/media/template-detail";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cardTemplates, templates } from "../modules/media/catalog";
@@ -62,8 +65,23 @@ export function TemplateGallery({
   const filterId = useId();
   const { upcoming } = seasonalHolidays();
   const seasons = new Set(upcoming.map(holiday => holiday.name));
+  const [catalog,setCatalog] = useState<{editions:Edition[];replaced:string[]}>({editions:[],replaced:[]});
+  const [catalogStatus, setCatalogStatus] = useState(dataMode === "server" ? "loading" : "ready");
+  useEffect(()=>{
+    if (catalogStatus !== "loading") return;
+    let active=true;
+    void request<typeof catalog>("/api/templates").then(data=>{
+      if (!active) return;
+      setCatalog({...data,editions:data.editions.map(rememberEdition)});
+      setCatalogStatus("ready");
+    }).catch(()=>{ if (active) setCatalogStatus("failed"); });
+    return ()=>{ active=false; };
+  },[catalogStatus]);
+  const collection = value.variant || value.kind;
+  const items = catalog.editions.filter(e=>e.kind === collection &&
+    !(guest && /baby|graduat|remembrance|sympathy/i.test(value.occasion) && e.tone==="Funny"));
   const options = (card ? cardTemplates : templates).filter(item =>
-    item.id !== "blank" && (!("archived" in item) || !item.archived) &&
+    !catalog.replaced.includes(collection+"/"+item.id) && item.id !== "blank" && (!("archived" in item) || !item.archived) &&
     (card || "collection" in item || "artwork" in item) &&
     (!("kinds" in item) || !item.kinds || (item.kinds as readonly string[]).includes(value.kind)) &&
     !(guest && /baby|graduat|remembrance|sympathy/i.test(value.occasion) && "tone" in item && item.tone === "Cheeky"),
@@ -114,9 +132,12 @@ export function TemplateGallery({
     if (older[i + 3]) ordered.push(older[i + 3]);
     if (recent[i]) ordered.push(recent[i]);
   }
-  const occasions = [...new Set(options.map(option => option.occasion))].sort();
+  const managed = items.map(item=>({item,detail:item.detail,concept:undefined,occasion:cardCategory(item.category),
+    tone:item.tone || "Heartfelt",recipients:[String(item.recipient || "Anyone")],keywords:[item.keywords]}));
+  const allOptions = [...managed,...ordered];
+  const occasions = [...new Set(allOptions.map(option => option.occasion))].sort();
   const actual = query.trim().toLowerCase();
-  const searchable = ordered.filter(({ item, concept, keywords, detail }) =>
+  const searchable = allOptions.filter(({ item, concept, keywords, detail }) =>
     [detail, item.name, item.description, item.category, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
       .join(" ").toLowerCase().includes(actual));
   function results(selection: typeof filters, facet?: Facet, candidate?: string) {
@@ -132,7 +153,7 @@ export function TemplateGallery({
     });
   }
   const choices = mixDetails(results(filters));
-  const favoriteCount = options.filter(option => favorites.includes(option.item.id)).length;
+  const favoriteCount = allOptions.filter(option => favorites.includes(option.item.id)).length;
   const applied = facets.flatMap(facet => filters[facet].map(label => ({ facet, label })));
   const filterCount = applied.length + Number(filters.favorites);
   const summary = filterCount === 1 && filters.occasions.length === 1 && !actual
@@ -145,7 +166,7 @@ export function TemplateGallery({
     ["Holidays", occasions.filter(occasion => holidayNames.has(occasion))],
   ] as const;
   const recipientOptions = recipients.filter(name =>
-    options.some(option => option.recipients.includes(name)));
+    allOptions.some(option => option.recipients.includes(name)));
   const facetOptionsByName = { occasions, tones, recipients: recipientOptions, details: detailLevels };
   const facetVisibleCount = (facet: Facet) => {
     const names = facetOptionsByName[facet];
@@ -223,7 +244,7 @@ export function TemplateGallery({
       } else window.scrollTo(0, initial.scrollY ?? 0);
     });
     return () => cancelAnimationFrame(frame);
-  }, [initial]);
+  }, [initial, catalogStatus]);
 
   function setFilter(patch: Partial<typeof filters>) {
     setFilters(current => ({ ...current, shown: batch, anchor: undefined, scrollY: undefined, ...patch }));
@@ -240,8 +261,10 @@ export function TemplateGallery({
     setFilter(freshFilters);
   }
 
-  function designFor(template: DesignDocument["template"], category: string) {
-    const design = createDesign(value.kind, category, template, value.variant);
+  function designFor(template: string, category: string) {
+    const edition = items.find(item=>item.id === template);
+    const design = edition ? {...edition.design,...(eventDetails?{occasion:value.occasion}:{})} :
+      createDesign(value.kind, category, template as DesignDocument["template"], value.variant);
     if (!eventDetails) return design;
     return {
       ...design,
@@ -253,7 +276,7 @@ export function TemplateGallery({
     };
   }
   function choose(design: DesignDocument) {
-    saveGallery({ ...filters, query, anchor: design.template, scrollY: Math.round(window.scrollY) });
+    saveGallery({ ...filters, query, anchor: design.edition || design.template, scrollY: Math.round(window.scrollY) });
     onChoose(design);
   }
   function checkboxes(facet: Facet, names: readonly string[]) {
@@ -286,6 +309,12 @@ export function TemplateGallery({
     <span>Favorites {favoriteCount}</span>
   </button>;
 
+  if (catalogStatus === "loading") return <p role="status">Loading templates…</p>;
+  if (catalogStatus === "failed") return <section>
+    <p role="alert">The template gallery could not be loaded.</p>
+    <button type="button" onClick={() => setCatalogStatus("loading")}>Try again</button>
+    <button type="button" onClick={() => choose(designFor("blank",value.occasion))}>Create blank</button>
+  </section>;
   return (
     <section className="template-browser" aria-label="Choose a template">
       <h2>{heading}</h2>

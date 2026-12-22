@@ -1,3 +1,4 @@
+import { requireEdition } from "./designer-studio.mjs";
 import { createHmac, randomUUID } from "node:crypto";
 import { validateDesign } from "../src/modules/design/contracts.ts";
 import { checkTextLimit, fail, keys, text, windowFor } from "./domain/events.mjs";
@@ -93,6 +94,7 @@ export class InvitationService {
       let design;
       try {
         design = validateDesign(input.design, "invitation");
+        requireEdition(this.repo, design);
       } catch {
         fail(422, "Choose a valid editable design.");
       }
