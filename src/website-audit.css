@@ -77,28 +77,7 @@ body { font-size: var(--text-body); }
 .audit-hero h1 { font: 400 var(--text-h1)/1.02 var(--font-display); letter-spacing: -.01em; margin: var(--space-3) 0 var(--space-4); }
 .audit-lead { font-size: var(--text-lead); }
 .audit-hero-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-block: var(--space-5); }
-.audit-hero-media { position: relative; min-height: 100%; margin: 0; overflow: hidden; background: var(--brand); }
-.audit-hero-media > img, .audit-hero-media > video, .audit-hero > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.audit-hero-media > img { position: absolute; inset: 0; }
-.audit-hero-media video { position: absolute; inset: 0; }
-.audit-hero-card {
-  position: absolute;
-  width: clamp(120px, 28%, 190px);
-  right: 7%;
-  bottom: 18%;
-  border: 7px solid var(--brand);
-  border-radius: var(--radius-sheet);
-  background: var(--surface);
-  overflow: hidden;
-  transform: rotate(6deg);
-  box-shadow: 0 12px 24px #2225;
-}
-.audit-video-toggle { position: absolute; right: var(--space-4); bottom: var(--space-4); background: var(--surface); }
+.audit-hero > img { width: 100%; height: 100%; object-fit: cover; }
 .audit-section { padding: clamp(32px, 8vw, 96px) clamp(12px, 5vw, 64px); }
 .audit-section + .audit-section { border-top: 1px solid var(--line); }
 .audit-section h2, .audit-reading h2 { font: 400 clamp(1.75rem, 4vw, 2.5rem)/1.1 var(--font-display); }
@@ -123,8 +102,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .audit-faq summary, .audit-included summary { min-height: 44px; padding: var(--space-3) 0; cursor: pointer; }
 .audit-faq details p { max-width: 58ch; margin: 0 0 var(--space-4); }
 .audit-pricing > .primary { margin-top: var(--space-5); }
-.audit-closing { background: var(--brand); color: var(--surface); border-radius: var(--radius-card); }
-.audit-closing .secondary { background: var(--surface); color: var(--brand); }
 .audit-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .audit-filters button { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-chip); background: var(--surface); padding: 0 var(--space-3); font: 600 .875rem var(--font-body); }
 .audit-filters button[aria-pressed="true"] { background: var(--brand); color: var(--surface); }
@@ -152,11 +129,9 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   .audit-header-actions .primary { padding-inline: var(--space-2); font-size: 14px; }
   .site-header .brand-logo-compact { width: min(39vw, 170px); }
   .audit-hero, .audit-steps, .guest-shell .invitation, .guest-shell .guest-layout { grid-template-columns: minmax(0, 1fr); }
-  .audit-hero-media { min-height: 0; aspect-ratio: 4/3; }
   .audit-hero-copy { padding: var(--space-5); }
   .audit-hero h1 { font-size: clamp(2.2rem, 9vw, 3.2rem); }
   .audit-section { padding: var(--space-6) var(--space-3); }
-  .audit-home .audit-section { min-height: 48vh; }
   .audit-steps li, .audit-steps article { padding: var(--space-3); }
   .audit-price-rows > div { display: grid; gap: var(--space-1); }
   .audit-bottom-action {
@@ -373,9 +348,8 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .audit-book-editorial { padding: clamp(1rem, 3vw, 2.5rem); background: var(--paper, #fffaf4); }
 .audit-book-editorial blockquote { margin-inline: 0; }
 .audit-sample-gift { padding: 1rem; border: 1px solid #cfbdab; border-radius: .75rem; }
-.audit-step-example { width: min(100%, 280px); margin: auto; }
 .audit-home .keepsake-controls button, .audit-home .carousel-arrow,
-.audit-home .comparison-switch button, .audit-home .audit-video-toggle { min-height: 44px; min-width: 44px; font-size: .875rem; }
+.audit-home .comparison-switch button { min-height: 44px; min-width: 44px; font-size: .875rem; }
 .direct-details-preview { position: sticky; top: 6rem; }
 .direct-details-preview > p { display: flex; justify-content: space-between; }
 .table-price-option { display: flex; gap: .5rem; align-items: center; }
@@ -815,7 +789,6 @@ html { background-color: #fff; }
 }
 
 @media (max-width: 1023px) {
-  .audit-step-example { min-inline-size: 0; }
   .audit-steps { grid-template-columns: minmax(0, 1fr); }
 }
 .editor-more summary { text-decoration: none; }
@@ -938,8 +911,6 @@ html { background-color: #fff; }
   .footer-redesign .footer-layout nav a { min-height: 44px; display: inline-flex; align-items: center; }
 }
 @media (min-width: 768px) {
-  .audit-hero-media { max-block-size: 70dvh; }
-  .audit-hero-media > img { max-block-size: 70dvh; object-fit: cover; }
   .feedback-page form .primary { inline-size: auto; justify-self: start; }
 }
 

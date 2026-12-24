@@ -4,6 +4,7 @@ import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
+import { HomeArtwork, HomeIcon } from "./HomeArtwork";
 import { HomeComparison } from "./HomeComparison";
 import { useReducedMotion } from "./KeepsakeCard";
 import { go, Link } from "./shared";
@@ -24,6 +25,7 @@ const questions = [
   ["Can I print the cards?", "You can print a downloaded keepsake book from your browser."],
 ] as const;
 
+const stepIcons = ["mail", "qr", "vault"] as const;
 const steps = [
   ["Create your card box", "Choose an occasion and a design."],
   ["Share your link or QR", "Send a free invitation or put a sign on the table."],
@@ -130,20 +132,14 @@ function HeroMedia() {
   }
   return (
     <figure className="audit-hero-media">
-      <img src="/images/wedding-welcome.webp"
-        srcSet="/images/wedding-welcome-small.webp 600w, /images/wedding-welcome.webp 1600w"
-        sizes="(max-width: 767px) 100vw, 52vw"
-        width="1600" height="1067" fetchPriority="high"
-        alt="A wedding guest scanning a card box sign" />
-      <div className="audit-hero-card" aria-hidden="true" inert>
-        <DesignCanvas face="front" value={createDesign("card", "Wedding", "studio-rosewater-v1")} />
-      </div>
+      <HomeArtwork />
       {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         aria-label="A guest scans the welcome sign to open a wedding card box">
         <source src="/images/wedding-walkthrough.mp4" type="video/mp4" />
       </video>}
       <button className="secondary audit-video-toggle" type="button" onClick={toggle}>
+        <span><HomeIcon name={playing ? "pause" : "play"} /></span>
         {playing ? "Pause walkthrough" : "Play walkthrough"}
       </button>
     </figure>
@@ -163,30 +159,43 @@ export function AuditHome() {
           <h1>The card box, reimagined for your phone.</h1>
           <p className="audit-lead"><ResponsiveCopy {...primaryCopy} /></p>
           <div className="audit-hero-actions">
-            <Link className="primary audit-desktop" to="/start">Create your card box</Link>
+            <Link className="primary audit-desktop" to="/start"><HomeIcon name="qr" />Create your card box</Link>
             <Link className="secondary" to="/sample-card-box">See a sample card box</Link>
           </div>
           <div className="audit-desktop"><GuestLinkForm /></div>
-          <p className="audit-desktop">No app for guests · Private link · Yours to keep</p>
+          <p className="home-reassurance audit-desktop">No app for guests · Private link · Yours to keep</p>
         </div>
         <HeroMedia />
       </section>
-      <Section>
-        <div className="audit-product-split"><div><h2>Three steps. No envelopes.</h2>
+      <Section className="home-steps">
+        <h2>Three steps. No envelopes.</h2>
         <ol className="audit-steps">
-          {steps.map(([title, description]) => <li key={title}><strong>{title}</strong><p>{description}</p></li>)}
-        </ol></div><div className="audit-desktop audit-step-example"><DesignCanvas value={createDesign("invitation", "Wedding", "studio-rosewater-v1")} /></div></div>
+          {steps.map(([title, description], index) => (
+            <li key={title}>
+              <span><HomeIcon name={stepIcons[index]} /></span>
+              <strong>{index + 1}. {title}</strong>
+              <p>{description}</p>
+            </li>
+          ))}
+        </ol>
       </Section>
-      <Section className="audit-desktop">
-        <h2>Gifts go straight to them.</h2>
-        <p>Guests can choose Venmo, PayPal, Cash App or Zelle when you enable a service. Gift money moves in their app. You check receipt in yours.</p>
-        <a href="#gift-faq">Read the gift FAQ</a>
+      <Section className="home-personal audit-desktop">
+        <div>
+          <h2>Personal Cards</h2>
+          <p>One card, for one person, delivered by text. $2.99.</p>
+          <Link className="secondary" to="/send"><HomeIcon name="mail" />Send a personal card</Link>
+        </div>
+        <div className="home-designs" aria-hidden="true" inert>
+          <div><DesignCanvas value={createDesign("invitation", "Wedding", "studio-rosewater-v1")} /></div>
+          <div><DesignCanvas face="front" value={createDesign("card", "Wedding", "studio-rosewater-v1")} /></div>
+          <div><DesignCanvas face="front" value={createDesign("card", "Birthday", "sweet-sixteen")} /></div>
+        </div>
       </Section>
       <Section className="audit-desktop">
         <h2>From a shoebox of envelopes to every word, kept.</h2>
         <HomeComparison />
       </Section>
-      <Section>
+      <Section className="home-sample">
         <h2>Open a card</h2>
         <div className="audit-product-split">
           <DesignCanvas face="front" value={sampleDesign(0)} />
@@ -201,19 +210,19 @@ export function AuditHome() {
           ))}
         </div>
       </Section>
-      <Section className="audit-desktop">
+      <Section className="home-keepsakes audit-desktop">
         <h2>Read them again in your Card Vault.</h2>
         <p>Bring the cards guests chose to share into an Editorial or Collage keepsake book. Albums are $15, $30 or $79 based on your card count.</p>
         <SampleCards />
         <Link to="/sample-card-box" className="secondary">Explore the sample vault</Link>
       </Section>
-      <Section className="audit-desktop">
-        <div className="audit-product-split"><div><h2>Personal Cards</h2>
-        <p>One card, for one person, delivered by text. $2.99.</p>
-        <Link className="secondary" to="/send">Send a personal card</Link></div>
-        <div className="audit-step-example"><DesignCanvas face="front" value={createDesign("card", "Birthday", "sweet-sixteen")} /></div></div>
+      <Section className="home-gifts audit-desktop">
+        <HomeIcon name="gift" />
+        <h2>Gifts go straight to them.</h2>
+        <p>Guests can choose Venmo, PayPal, Cash App or Zelle when you enable a service. Gift money moves in their app. You check receipt in yours.</p>
+        <a href="#gift-faq">Read the gift FAQ</a>
       </Section>
-      <Section>
+      <Section className="home-pricing">
         <h2>Simple pricing</h2>
         <PriceRows />
         <Link to="/pricing">See full pricing</Link>
@@ -221,7 +230,7 @@ export function AuditHome() {
       <Section><GiftFaq all /></Section>
       <Section className="audit-closing audit-desktop">
         <h2>Ready when your guests are.</h2>
-        <Link className="secondary" to="/start">Create your card box</Link>
+        <Link className="primary" to="/start">Create your card box</Link>
       </Section>
       <div className="audit-bottom-action audit-phone"><Link className="primary" to="/start">Create your card box</Link></div>
     </div>

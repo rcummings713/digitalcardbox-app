@@ -347,3 +347,31 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await gallery.getByRole("button", { name: "Remove Mom (2 designs)" }).click();
   await expect(gallery.getByText("2 Christmas designs", { exact: true })).toBeVisible();
 });
+
+test("home artwork keeps the invitation form, sample and walkthrough usable", async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const home = page.locator(".audit-home");
+    const media = home.locator(".audit-hero-media");
+    const walkthrough = media.getByRole("button", { name: "Play walkthrough" });
+    await expect(walkthrough).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const qrSign = await media.locator(".home-sign").boundingBox();
+    const phone = await media.locator(".home-phone").boundingBox();
+    if (width === 390) {
+      expect(phone!.y).toBeGreaterThan(qrSign!.y + qrSign!.height);
+    } else {
+      expect(phone!.x).toBeGreaterThan(qrSign!.x + qrSign!.width);
+      await home.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
+      await home.getByRole("button", { name: "Open", exact: true }).click();
+      await expect(home.getByRole("alert")).toBeVisible();
+    }
+    await expect(media.locator("video")).toHaveCount(0);
+    await walkthrough.click();
+    await expect(media.locator("video")).toBeVisible();
+    await expect(media.getByRole("button")).toBeInViewport();
+    await home.getByRole("link", { name: "See a sample card box" }).click();
+    await expect(page).toHaveURL(/\/sample-card-box$/);
+  }
+});
