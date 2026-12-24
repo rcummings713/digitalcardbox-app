@@ -146,6 +146,7 @@ export class DirectService {
     const sender = JSON.parse(this.repo.decrypt(c.sender_ciphertext));
     if (!this.isVerified(s, channel) || this.senderHash(s, channel) !== this.digest(channel === "email" ? "email" : "phone", channel === "email" ? sender.email : sender.phone))
       fail(403, channel === "email" ? "Verify the original sender email." : "Verify the original sender mobile number.", channel === "email" ? "email_verification_required" : "phone_verification_required");
+    return sender;
   }
   own(s, id) {
     const c = this.repo.one("SELECT * FROM direct_cards WHERE id=?", id);
@@ -182,6 +183,10 @@ export class DirectService {
       restricted: !!s.restricted_card_id,
     };
   }
+  requireSmsDestination(phone) {
+    if (!this.sms.allowsDestination(phone))
+      fail(422, "Enter a US mobile number for text delivery.", "sms_destination_unsupported");
+  }
   async requestCode(s, input, ip) {
     keys(input, ["phone", "smsConsent"]);
     this.requireAvailable();
@@ -194,6 +199,7 @@ export class DirectService {
     if (input.smsConsent !== true)
       fail(422, "Confirm that we may send your verification text.");
     const phone = usPhone(input.phone);
+    this.requireSmsDestination(phone);
     if (
       this.sms.mode === "outbox" &&
       this.sms.testRecipientsOnly &&
@@ -376,6 +382,10 @@ export class DirectService {
         name: name(input.recipient.name, "recipient name"),
         ...(channel === "email" ? { email: email(input.recipient.email), phone: "" } : { phone: usPhone(input.recipient.phone) }),
       };
+    if (channel === "sms") {
+      this.requireSmsDestination(sender.phone);
+      this.requireSmsDestination(recipient.phone);
+    }
     if (channel === "email" && this.senderHash(s, "email") !== this.digest("email", sender.email)) fail(403, "Verify the email address used for your receipt.", "email_verification_required");
     if (channel === "email" && this.emailDelivery.testRecipientsOnly && !recipient.email.endsWith(".test")) fail(422, "Use a fictional .test email in this preview.");
     if (
@@ -631,7 +641,13 @@ export class DirectService {
       const config = this.configuration();
       if (channel === "email" ? !config.emailReady : !config.smsReady)
         fail(503, channel === "email" ? "Email delivery is unavailable." : "Text delivery is not configured.", channel === "email" ? "email_unavailable" : "sms_unavailable");
-      this.verifySender(s, c);
+      const sender = this.verifySender(s, c);
+      if (channel === "sms" && this.sms.mode === "twilio") {
+        this.requireSmsDestination(sender.phone);
+        this.requireSmsDestination(
+          JSON.parse(this.repo.decrypt(c.recipient_ciphertext)).phone,
+        );
+      }
       if (channel === "email" ? this.emailSuppressed(c.recipient_email_hash) : this.suppressed(c.recipient_phone_hash))
         fail(409, "The recipient has opted out of personal card messages.");
       const d = this.design(c);

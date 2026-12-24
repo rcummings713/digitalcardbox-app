@@ -104,8 +104,10 @@ fees. This work does not buy a number or send real messages without configuratio
 2. In **Messaging → Services**, create a Messaging Service for transactional card
    notifications. Record its **Messaging Service SID** (`MG…`). Add a US SMS-capable
    sending number to its Sender Pool. Restrict Messaging Geographic Permissions
-   to the United States; the app accepts +1-format numbers and does not perform
-   a paid carrier/country lookup. A verified toll-free sender is an option;
+   to the smallest available region. Twilio may group the US and Canada under
+   `+1`. The application checks live SMS numbers against US numbering metadata
+   at verification, card creation, Send and dispatch. Use email for delivery
+   outside the US. A verified toll-free sender is an option;
    US local long-code senders require the applicable A2P registration. Follow
    Twilio's current verification/registration instructions and any trial limits.
 3. Submit the real use case: consumer-initiated, one-time personal greeting-card

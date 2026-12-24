@@ -884,15 +884,89 @@ test("an unknown text-send outcome is never retried, early delivery wins and the
   assert.equal(calls, 2);
 });
 
+const twilioOptions = {
+  mode: "twilio",
+  accountSid: "AC" + "a".repeat(32),
+  authToken: "private-fixture-token-not-real",
+  messagingServiceSid: "MG" + "b".repeat(32),
+  publicOrigin: "https://example.com",
+  viralApproved: true,
+};
+
+test("live SMS rejects shared-country-code destinations before storing a verification or card", async (t) => {
+  const requests = [];
+  const f = await setup(t, {
+    allowedOrigins: [twilioOptions.publicOrigin],
+    smsOptions: {
+      ...twilioOptions,
+      fetcher: async (_url, init) => {
+        requests.push(new URLSearchParams(init.body));
+        return Response.json({ sid: "SM" + "c".repeat(32) });
+      },
+    },
+  });
+  const origin = { origin: twilioOptions.publicOrigin };
+  await f.host.call("/api/direct/session");
+  for (const phone of ["+14165550122", "+12425550122", "+18005550122"]) {
+    const verification = await f.host.call(
+      "/api/direct/verification", "POST", { phone, smsConsent: true }, origin,
+    );
+    assert.equal(verification.status, 422);
+    assert.equal(verification.data.error.code, "sms_destination_unsupported");
+  }
+  assert.equal(requests.length, 0);
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_verifications").n, 0);
+
+  const verification = await f.host.call(
+    "/api/direct/verification", "POST", { phone: "(202) 555-0121", smsConsent: true }, origin,
+  );
+  assert.equal(verification.status, 200, JSON.stringify(verification.data));
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].get("To"), "+12025550121");
+  const code = requests[0].get("Body").match(/code: (\d{6})/)[1];
+  const confirm = await f.host.call(
+    "/api/direct/verification/confirm", "POST",
+    { challengeId: verification.data.challengeId, code }, origin,
+  );
+  assert.equal(confirm.status, 200);
+
+  const foreignDraft = await f.host.call("/api/direct/cards", "POST", payload({
+    recipient: { name: "Sam Recipient", phone: "+14165550122" },
+  }));
+  assert.equal(foreignDraft.status, 422);
+  assert.equal(foreignDraft.data.error.code, "sms_destination_unsupported");
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_cards").n, 0);
+  await create(f.host);
+  assert.equal(requests.length, 1);
+});
+
+test("previously saved non-US SMS drafts and outbox entries cannot send through Twilio", async (t) => {
+  const f = await setup(t);
+  await verified(f.host, "+14165550121");
+  const card = await create(f.host);
+  const row = f.repo.one("SELECT * FROM direct_cards WHERE id=?", card.id);
+  const session = f.repo.one("SELECT * FROM direct_sessions WHERE id=?", row.session_id);
+  let requests = 0;
+  const direct = new DirectService(f.repo, {
+    billing: f.billing,
+    sms: { ...twilioOptions, fetcher: () => { requests++; } },
+  });
+  await assert.rejects(
+    direct.send(session, row.id, { confirmed: true }),
+    (error) => error.code === "sms_destination_unsupported",
+  );
+  assert.equal(f.repo.one("SELECT status FROM direct_cards WHERE id=?", card.id).status, "draft");
+
+  direct.queue(row.session_id, row.id, null, "purchase");
+  await direct.flushSms();
+  const message = f.repo.one("SELECT state, error_code FROM direct_sms_outbox WHERE kind='purchase'");
+  assert.equal(message.state, "failed");
+  assert.equal(message.error_code, "sms_destination_unsupported");
+  assert.equal(requests, 0);
+});
+
 test("Twilio keeps credentials on its fixed HTTPS endpoint and accepts signed callbacks while new sends are paused", async () => {
-  const options = {
-    mode: "twilio",
-    accountSid: "AC" + "a".repeat(32),
-    authToken: "private-fixture-token-not-real",
-    messagingServiceSid: "MG" + "b".repeat(32),
-    publicOrigin: "https://example.com",
-    viralApproved: true,
-  };
+  const options = twilioOptions;
   let requests = 0;
   const sms = new SmsProvider({
     ...options,

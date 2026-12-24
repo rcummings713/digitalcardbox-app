@@ -52,8 +52,11 @@ by this setup.
    actual consent screens and sample messages. Ask Twilio to approve the
    recipient-invitation/consent model; never describe sender consent as proof of
    a recipient's consent. The app does not hold or transfer gift money.
-5. Enable **Advanced Opt-Out** and restrict messaging geographic permissions to
-   the United States. Configure these callbacks using **HTTP POST**:
+5. Enable **Advanced Opt-Out** and allow only the US entry in Messaging Geo
+   Permissions. When Twilio links the US and Canada under `+1`, leave that group
+   enabled and keep other entries disabled. Deploy the application's US-only
+   numbering check before enabling Twilio. Configure these callbacks using
+   **HTTP POST**:
 
    | Setting | URL |
    | --- | --- |
