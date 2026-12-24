@@ -35,3 +35,11 @@ Keep the existing October estimate at 180 hours; the added UI design review is
 unscheduled separately and does not promise an October release or waive any
 production gate. All worked stories stay open/In Progress for the owner's review.
 See UI_DESIGN.md and planning/UI_REVIEW.md for scope, decisions and issue links.
+
+## DEV visual review, 24 December 2026
+
+The owner supplied a new visual reference for the shared React interface.
+Keep the site fonts and controls separate from the typography in customer
+artwork. Use the existing navigation and live controls with the [updated
+presentation](../specs/UI_DESIGN.md). The sample’s scripts, example payment
+states and service claims do not define product behavior.

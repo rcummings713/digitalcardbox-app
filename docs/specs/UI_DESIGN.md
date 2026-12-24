@@ -2,6 +2,19 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
+## DEV visual review, 24 December 2026
+
+The owner’s HTML sample guides the layout and styling. TheDigitalCardBox retains
+its name, logo, navigation, invitation entry and existing walkthrough. The home
+page pairs a wedding QR sign and sample Card Vault with a birthday card. The
+examples are illustrative. The controls continue to open the existing journeys.
+
+The interface uses locally hosted Fraunces headings, Plus Jakarta Sans labels
+and body text, cream backgrounds, red primary actions and pastel panels.
+Keep these styles separate from the fonts and measurements used to render
+cards and stationery. Verify keyboard focus, legible labels, phone controls,
+the sample viewer and the existing role-specific workflows before promotion.
+
 ## December redesign preview
 
 The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
