@@ -107,7 +107,9 @@
 .shell :is(.footer-layout nav a, .audit-main-nav a, .audit-design-nav summary, .audit-menu a, .audit-header-actions .audit-desktop):hover,
 .audit-main-nav a[aria-current="page"] { color: var(--brand-hover); }
 .audit-main-nav a[aria-current="page"]::after { background: var(--brand); }
-.shell :is(.audit-bottom-action, .audit-workspace-tabs) { background-color: var(--surface); }
+@media (min-width: 768px) and (max-width: 780px) {
+  .site-header .audit-header-actions { grid-column: -2; justify-self: end; }
+}
 @media (min-width: 781px) and (max-width: 990px) {
   .site-header .navigation-bar { padding-inline: 14px; gap: var(--space-2); }
   .audit-header-actions > a:is(.primary,.audit-desktop) { padding-inline: var(--space-2); }
@@ -116,6 +118,10 @@
 @media (max-width: 767px) {
   .site-header .navigation-bar .brand-logo-compact { width: min(39vw, 164px); }
   .audit-header-actions > a.primary { font-size: 14px; padding-inline: 8px; }
+  .shell :is(.audit-bottom-action, .audit-workspace-tabs) { background-color: var(--surface); }
+}
+@media (max-width: 380px) {
+  .audit-header-actions > a.primary { max-width: 33vw; white-space: normal; text-wrap: balance; text-align: center; padding-block: 3px; }
 }
 
 /* The gallery controls and tool chrome use the site palette. */
@@ -341,7 +347,11 @@
 .audit-occasion-page .audit-hero-copy h1 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.12; }
 
 @media (min-width: 768px) {
-  .home-steps .audit-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-steps .audit-steps, .public-shell .steps-grid.audit-desktop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .public-shell .steps-grid .panel { display: flex; flex-direction: column; }
+  .public-shell .steps-grid h2 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); margin-top: 0; }
+  .public-shell .steps-grid p { font-size: .9375rem; margin-bottom: 16px; }
+  .public-shell .steps-grid .panel > a { margin-top: auto; color: var(--brand-hover); font-weight: 650; align-self: start; }
 }
 @media (min-width: 960px) and (max-width: 1170px) {
   .audit-home .audit-hero { gap: 24px; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
