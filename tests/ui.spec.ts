@@ -615,3 +615,32 @@ test("home artwork keeps the invitation form, sample and walkthrough usable", as
     await expect(page).toHaveURL(/\/sample-card-box$/);
   }
 });
+
+test("active editors use the production layout and exit back to the site theme", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto("/cards?template=studio-black-tie-v1");
+    const editor = page.getByRole("region", { name: "Personalize your design" });
+    const next = editor.getByRole("link", { name: "Continue", exact: true });
+    await expect(next).toHaveAttribute("href", "/send?from=studio");
+    await expect(next).toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const tools = editor.getByRole("navigation", { name: "Design tools" });
+    const stage = editor.locator(".editor-stage");
+    await page.evaluate(() => document.fonts.ready);
+    const dock = (await tools.boundingBox())!;
+    const art = (await stage.boundingBox())!;
+    const advance = (await next.boundingBox())!;
+    if (width === 390) {
+      expect(advance.width).toBeGreaterThan(340);
+      expect(advance.y).toBeGreaterThanOrEqual(dock.y + dock.height);
+      expect(dock.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
+    } else {
+      expect(dock.x + dock.width).toBeLessThanOrEqual(art.x);
+      expect(advance.y + advance.height).toBeLessThanOrEqual(art.y);
+    }
+    await editor.getByRole("button", { name: "All templates", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Choose a template" })).toBeVisible();
+    await expect(page.locator(".audit-header-actions .primary")).toHaveCSS("background-color", "rgb(200, 40, 72)");
+  }
+});

@@ -15,6 +15,12 @@ Keep these styles separate from the fonts and measurements used to render
 cards and stationery. Verify keyboard focus, legible labels, phone controls,
 the sample viewer and the existing role-specific workflows before promotion.
 
+While editing, use the production typography, colors, toolbar and page layout
+for cards, invitations, save-the-dates and Designer Studio where available.
+The card editor places Continue in the toolbar on desktop and at the bottom
+on phones. Compare against production at the same viewport size. Closing
+the editor restores the site theme.
+
 ## December redesign preview
 
 The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
