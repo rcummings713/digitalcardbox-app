@@ -1,0 +1,195 @@
+.scene-mount, .scene-trim, .scene-window, .scene-print, .scene-lustre, .scene-wing {
+  position: absolute;
+  display: block;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-mount {
+  --metal: var(--design-accent);
+  color: var(--metal);
+  background: linear-gradient(115deg, transparent 30%, #fff1 49%, transparent 67%),
+    repeating-linear-gradient(48deg, transparent 0 2px, #5a280408 2px 3px);
+}
+.scene-trim { width: 100%; height: 100%; }
+.scene-window {
+  inset: 0 0 auto;
+  height: 43%;
+  filter: drop-shadow(0 .6cqw .7cqw #260f052a);
+}
+[data-card-face="front"] .scene-window { height: 50%; }
+.scene-mount[data-position="bottom"] .scene-window { top: auto; bottom: 0; }
+.scene-mount[data-position="middle"] .scene-window { top: 31%; height: 37%; }
+.scene-print {
+  overflow: hidden;
+  perspective: 95cqw;
+  border-block: .45cqw solid var(--metal);
+}
+.scene-print img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scene-mount:is([data-frame="arch"], [data-frame="cameo"], [data-frame="stamp"], [data-frame="seal"]) .scene-print {
+  inset: 10% 9% 3%;
+  border: .5cqw solid var(--metal);
+  box-shadow: 0 0 0 1cqw var(--design-paper), 0 0 0 1.25cqw var(--metal);
+}
+.scene-mount[data-position="bottom"] .scene-print { margin-block: 0; }
+.scene-mount[data-frame="arch"] .scene-print { border-radius: 50% 50% 2% 2% / 69% 69% 2% 2%; }
+.scene-mount[data-position="bottom"][data-frame="arch"] .scene-print {
+  border-radius: 2% 2% 50% 50% / 2% 2% 69% 69%;
+  inset-block: 2% 11%;
+}
+.scene-mount[data-frame="cameo"] .scene-print { border-radius: 50%; inset-block: 11% 4%; }
+.scene-mount[data-frame="cameo"][data-position="bottom"] .scene-print,
+.scene-mount[data-frame="stamp"][data-position="bottom"] .scene-print { inset-block: 3% 12%; }
+.scene-mount[data-frame="seal"] .scene-print { border-radius: 32cqw; }
+.scene-mount[data-frame="seal"][data-position="middle"] .scene-print { inset-block: 2%; }
+.scene-mount[data-frame="stamp"] .scene-print {
+  outline: 1cqw dotted var(--metal); outline-offset: .75cqw;
+  transform: rotate(-2deg);
+}
+.scene-mount[data-frame="film"] .scene-print { border-block: 3.6cqw solid #1c1615; }
+.scene-mount[data-frame="film"] .scene-window::after {
+  position: absolute; inset: .8cqw 0; content: "";
+  background: repeating-linear-gradient(90deg, transparent 0 1.5cqw, #fff3d9 1.5cqw 4cqw, transparent 4cqw 6cqw) top / 100% 2cqw repeat-x,
+    repeating-linear-gradient(90deg, transparent 0 1.5cqw, #fff3d9 1.5cqw 4cqw, transparent 4cqw 6cqw) bottom / 100% 2cqw repeat-x;
+}
+.scene-mount[data-frame="deco"] .scene-print {
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 81% 90%, 81% 94%, 65% 94%, 65% 97%, 50% 100%, 35% 97%, 35% 94%, 19% 94%, 19% 90%, 0 90%);
+}
+.scene-mount[data-frame="tide"] .scene-print { border-radius: 56% 44% 0 0 / 19% 10% 0 0; }
+.scene-mount[data-frame="tide"][data-position="top"] .scene-print { border-radius: 0 0 65% 35% / 0 0 15% 10%; }
+.scene-mount[data-frame="folio"] .scene-print { inset-inline: 9% 0; border-left: 1.3cqw solid var(--metal); }
+.scene-mount[data-frame="ticket"] .scene-print {
+  border-block: .75cqw dashed var(--design-paper);
+  mask: radial-gradient(circle at 0 50%, transparent 4cqw, black 4.2cqw) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 4cqw, black 4.2cqw) right / 51% 100% no-repeat;
+}
+.design-canvas:has(.scene-mount) :is(button,p).design-text-layer {
+  display: grid;
+  align-content: center;
+  text-wrap: balance;
+  line-height: 1.12;
+}
+.design-canvas[data-design-kind="invitation"]:has(.scene-mount) [data-layer-id="heading"] {
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  line-height: 1.25;
+}
+.design-canvas[data-design-kind="invitation"]:has(.scene-mount) [data-layer-id="details"] { line-height: 1.36; }
+.scene-wing, .scene-lustre { display: none; }
+/* Real hinged paper panels only during a finite stagger preview or playback.
+   Removing the playback flag (including Stop) reveals the full still immediately. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-unfold] .scene-wing {
+    display: block;
+    width: 50.1%;
+    transform-origin: left;
+    background: linear-gradient(100deg, #0002, transparent 16%, #fff2 94%, #0002), var(--design-paper);
+    border: .42cqw double var(--metal);
+    animation: scene-open calc(var(--scene-duration) * .68) cubic-bezier(.32,.07,.16,1) both;
+  }
+  [data-unfold] .scene-right { left: auto; transform-origin: right; animation-name: scene-open-right; }
+  [data-unfold] .scene-lustre {
+    display: block;
+    background: linear-gradient(115deg, transparent 36%, #fff5 50%, transparent 64%);
+    animation: scene-sheen var(--scene-duration) ease-out both;
+  }
+  [data-unfold] .scene-mount:is([data-medium="press"], [data-medium="paper"], [data-medium="print"]) .scene-print img,
+  [data-unfold] .scene-trim { animation: scene-press var(--scene-duration) ease-out both; }
+}
+@keyframes scene-open { from { transform: rotateY(0); } to { transform: rotateY(90deg); opacity: 0; } }
+@keyframes scene-open-right { from { transform: rotateY(0); } to { transform: rotateY(-90deg); opacity: 0; } }
+@keyframes scene-sheen { 0%, 25% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes scene-press { 0%, 30% { opacity: 0; transform: scale(.94); } 100% { opacity: 1; transform: scale(1); } }
+
+/* Allow for the fixed-size favorite control in gallery thumbnails, including
+   the narrower columns in Send. Keep editor, recipient and print type intact. */
+.template-tile { --scene-clearance: 45px; }
+@media (width < 600px) { .template-tile { --scene-clearance: 39px; } }
+@media (width < 400px) { .template-tile { --scene-clearance: 35px; } }
+.template-tile [data-card-face="front"]:has(.scene-mount:not([data-medium="press"]):is([data-position="top"], [data-position="full"])) [data-layer-id="heading"] {
+  top: 52% !important;
+  max-height: calc(48% - var(--scene-clearance));
+}
+.template-tile [data-design-kind="invitation"]:has(.scene-mount:not([data-position="bottom"], [data-medium="press"])) [data-layer-id="message"] {
+  max-width: calc(91% - var(--scene-clearance));
+}
+
+/* Photographic editions run to the edge. Keep the central view unobstructed.
+   Two separate gradients protect live type on the invitation and date layouts. */
+.scene-mount[data-medium="photo"] {
+  --shade: 5 12 22;
+  background: var(--design-paper);
+}
+.scene-mount[data-light="true"] { --shade: 255 254 249; }
+.scene-mount:is([data-medium="photo"], [data-medium="press"]) .scene-window {
+  inset: 0;
+  height: 100%;
+  filter: none;
+}
+.scene-mount:is([data-medium="photo"], [data-medium="press"]) .scene-window .scene-print {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  clip-path: none;
+  mask: none;
+  box-shadow: none;
+  outline: none;
+  transform: none;
+}
+.scene-mount:is([data-medium="photo"], [data-medium="press"]) .scene-window::after { display: none; }
+.photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(var(--shade) / .76), rgb(var(--shade) / .59) 23%,
+    transparent 45%, transparent 51%, rgb(var(--shade) / .65) 72%, rgb(var(--shade) / .82));
+}
+[data-card-face="front"] .photo-shade {
+  background: linear-gradient(180deg, transparent 27%, rgb(var(--shade) / .12) 42%,
+    rgb(var(--shade) / .58) 62%, rgb(var(--shade) / .78) 90%);
+}
+.design-canvas:has([data-medium="photo"]) :is(p,button).design-text-layer {
+  line-height: 1.04;
+  letter-spacing: -.02em;
+  text-shadow: 0 .12em .45em rgb(0 0 0 / .4), 0 .04em .08em rgb(0 0 0 / .25);
+}
+.design-canvas:has(.scene-mount[data-light="true"]) :is(p,button).design-text-layer { text-shadow: none; }
+.design-canvas:has(.scene-mount[data-medium="photo"]) .design-inline-input { background: var(--design-paper); }
+.design-canvas:has([data-medium="photo"]) :is(p,button)[data-layer-id="message"] { font-style: italic; line-height: 1.1; }
+.design-canvas[data-design-kind="invitation"]:has([data-medium="photo"]) [data-layer-id="heading"] { letter-spacing: .19em; }
+
+/* Museum plates use a wide mount so the entire sheet, including signatures,
+   remains visible even when a portrait work is used on an invitation. */
+.scene-mount[data-medium="print"] .scene-window { filter: none; }
+.scene-mount[data-medium="print"] .scene-window .scene-print {
+  inset: 10% 9% 0;
+  border: none;
+  outline: none;
+  mask: none;
+  clip-path: none;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+.scene-mount[data-medium="print"] .scene-print img { object-fit: contain; }
+.scene-mount[data-medium="print"] .scene-window::after { display: none; }
+.scene-mount[data-medium="print"] .scene-window::before {
+  content: "";
+  position: absolute;
+  inset: 6% 7% -4%;
+  border: .21cqw solid var(--metal);
+  opacity: .72;
+}
+.design-canvas[data-design-kind="invitation"]:has([data-medium="print"]) [data-layer-id="heading"] {
+  letter-spacing: .17em;
+}
+.scene-mount[data-medium="paper"] .scene-window { filter: none; }
+.scene-mount[data-medium="paper"] .scene-print { border-color: var(--design-paper); }
+.scene-mount[data-medium="paper"] .scene-window .scene-print { box-shadow: none; }
+.design-canvas:has([data-medium="paper"]) [data-layer-id="title"] { letter-spacing: -.025em; }
+@media print {
+  .scene-mount { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+/* Press plates share the canvas dimensions and have a transparent type area. */
+.scene-mount[data-medium="press"] .scene-window .scene-print img { object-fit: fill; }
+.scene-mount[data-medium="press"] .scene-window .scene-print { outline: none; }
+.design-canvas[data-design-kind="invitation"]:has([data-medium="press"]) [data-layer-id="details"] { line-height: 1.2; }

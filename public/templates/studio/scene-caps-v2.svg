@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#184ab0"/>
+<g transform="translate(91 94) scale(1)">
+<path fill="#9ad7de" d="M-64 7Q-62-6-41-4Q-38-25-14-18C-7-54 43-37 36-10Q54-17 65 7Z"/>
+</g>
+<g transform="translate(310 207) scale(1.6)">
+<path fill="#fff1d6" d="M-64 7Q-62-6-41-4Q-38-25-14-18C-7-54 43-37 36-10Q54-17 65 7Z"/>
+</g>
+<g transform="rotate(0 30 13)">
+<rect x="30" y="13" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(71 177 96)">
+<rect x="177" y="96" width="4" height="10" rx="0" fill="#fff1d6"/>
+</g>
+<g transform="rotate(142 324 179)">
+<rect x="324" y="179" width="4" height="10" rx="0" fill="#ffbf37"/>
+</g>
+<g transform="rotate(213 130 44)">
+<rect x="130" y="44" width="4" height="10" rx="0" fill="#9ad7de"/>
+</g>
+<g transform="rotate(284 277 127)">
+<rect x="277" y="127" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(355 83 210)">
+<rect x="83" y="210" width="4" height="10" rx="0" fill="#fff1d6"/>
+</g>
+<g transform="rotate(426 230 75)">
+<rect x="230" y="75" width="4" height="10" rx="0" fill="#ffbf37"/>
+</g>
+<g transform="rotate(497 36 158)">
+<rect x="36" y="158" width="4" height="10" rx="0" fill="#9ad7de"/>
+</g>
+<g transform="rotate(568 183 23)">
+<rect x="183" y="23" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(639 330 106)">
+<rect x="330" y="106" width="4" height="10" rx="0" fill="#fff1d6"/>
+</g>
+<g transform="rotate(710 136 189)">
+<rect x="136" y="189" width="4" height="10" rx="0" fill="#ffbf37"/>
+</g>
+<g transform="rotate(781 283 54)">
+<rect x="283" y="54" width="4" height="10" rx="0" fill="#9ad7de"/>
+</g>
+<g transform="rotate(852 89 137)">
+<rect x="89" y="137" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(923 236 220)">
+<rect x="236" y="220" width="4" height="10" rx="0" fill="#fff1d6"/>
+</g>
+<g transform="rotate(994 42 85)">
+<rect x="42" y="85" width="4" height="10" rx="0" fill="#ffbf37"/>
+</g>
+<g transform="rotate(1065 189 168)">
+<rect x="189" y="168" width="4" height="10" rx="0" fill="#9ad7de"/>
+</g>
+<g transform="rotate(1136 336 33)">
+<rect x="336" y="33" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(1207 142 116)">
+<rect x="142" y="116" width="4" height="10" rx="0" fill="#fff1d6"/>
+</g>
+<g transform="rotate(1278 289 199)">
+<rect x="289" y="199" width="4" height="10" rx="0" fill="#ffbf37"/>
+</g>
+<g transform="rotate(1349 95 64)">
+<rect x="95" y="64" width="4" height="10" rx="0" fill="#9ad7de"/>
+</g>
+<g transform="rotate(1420 242 147)">
+<rect x="242" y="147" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(1491 48 230)">
+<rect x="48" y="230" width="4" height="10" rx="0" fill="#fff1d6"/>
+</g>
+<g transform="rotate(1562 195 95)">
+<rect x="195" y="95" width="4" height="10" rx="0" fill="#ffbf37"/>
+</g>
+<g transform="rotate(1633 342 178)">
+<rect x="342" y="178" width="4" height="10" rx="0" fill="#9ad7de"/>
+</g>
+<g transform="rotate(1704 148 43)">
+<rect x="148" y="43" width="4" height="10" rx="0" fill="#e84c33"/>
+</g>
+<g transform="rotate(-14 200 130)">
+<g filter="url(#lift)">
+<path fill="#192233" d="M122 115V185Q192 150 271 186V116Z"/>
+<path fill="#303463" d="M63 109L196 51L341 104L196 157Z"/>
+<path fill="none" stroke="#fff1d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M77 110L195 150L326 105"/>
+<path fill="none" stroke="#ffbf37" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M194 101L301 116V192"/>
+<ellipse cx="194" cy="101" rx="8" ry="8" fill="#ffbf37"/>
+<path fill="#ffbf37" d="M303 163L287 206H316Z"/>
+</g>
+</g>
+</svg>

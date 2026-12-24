@@ -1,6 +1,49 @@
 import { test, expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
+test("envelope page keeps the studio geometry and fits the recipient's full name", async ({ page }) => {
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const strip = editor.getByRole("navigation", { name: "Card panels" });
+  const rail = editor.getByRole("navigation", { name: "Design tools" });
+  const boxes = () => Promise.all([strip.boundingBox(), rail.boundingBox(), editor.locator(".editor-toolbar").boundingBox(), editor.locator(".editor-stage").boundingBox()]);
+  const front = await boxes();
+  for (const name of ["Back", "Envelope", "Front"]) {
+    await strip.getByRole("button", { name, exact: true }).click();
+    const after = await boxes();
+    for (let index = 0; index < after.length; index++) {
+      for (const dimension of ["x", "y", "width", "height"] as const)
+        expect(Math.abs(after[index]![dimension] - front[index]![dimension]), `${name} ${index} ${dimension}`).toBeLessThanOrEqual(1);
+    }
+  }
+  await strip.getByRole("button", { name: "Envelope", exact: true }).click();
+  await expect(rail.getByRole("button")).toHaveCount(5);
+  await rail.getByRole("button", { name: "To", exact: true }).click();
+  const input = editor.getByRole("textbox", { name: "To", exact: true });
+  await expect(input).toHaveAttribute("maxlength", "32");
+  for (const name of ["Mia", "Tom Johnson", "Grandma & Grandpa Rodriguez", "W".repeat(32)]) {
+    await input.fill(name);
+    const address = editor.locator(".viewer-envelope-address");
+    await expect(address).toHaveText("For " + name);
+    await expect.poll(() => address.evaluate(line => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const envelope = line.closest(".viewer-envelope")!.getBoundingClientRect();
+      const seal = line.closest(".viewer-envelope")!.querySelector(".viewer-envelope-seal")!.getBoundingClientRect();
+      const rects = [...range.getClientRects()];
+      const rows = new Set(rects.map(rect => Math.round(rect.top)));
+      return rows.size <= 2 && rects.every(rect =>
+        rect.left >= envelope.left && rect.right <= envelope.right && rect.top >= seal.bottom && rect.bottom <= envelope.bottom);
+    })).toBe(true);
+  }
+  await rail.getByRole("button", { name: "Colors", exact: true }).click();
+  const stage = editor.locator(".editor-stage");
+  for (const [name, rgb] of [["Sage", "rgb(220, 232, 216)"], ["Blush", "rgb(249, 231, 228)"]] as const) {
+    await editor.getByRole("button", { name: `Backdrop color, ${name}`, exact: true }).click();
+    await expect(stage).toHaveCSS("background-color", rgb);
+  }
+});
+
 test("editor, tools, folded viewer and public pages fit the viewport", async ({ page }, info) => {
   const fitsViewport = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const fullControl = (locator: Locator) => expect(locator).toBeInViewport({ ratio: 0.98 });
@@ -43,7 +86,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   await expect(panel).toBeVisible();
   await fullControl(canvas);
   expect((await canvas.boundingBox())!.width).toBeGreaterThanOrEqual(140);
-  for (const [first, second] of [[canvas, panel], [panel, dock]]) {
+  for (const [first, second] of [[canvas, panel], [tabs, panel], [panel, dock]]) {
     const a = (await first.boundingBox())!, b = (await second.boundingBox())!;
     expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 ||
       a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);

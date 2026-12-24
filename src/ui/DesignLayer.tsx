@@ -72,6 +72,7 @@ export function DesignLayer({
     setPreview(null);
   }
   function key(event: KeyboardEvent<HTMLButtonElement>, operation: Operation) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
     const nudge = event.shiftKey ? 5 : 1;
     const dx = event.key === "ArrowLeft" ? -nudge : event.key === "ArrowRight" ? nudge : 0;
     const dy = event.key === "ArrowUp" ? -nudge : event.key === "ArrowDown" ? nudge : 0;

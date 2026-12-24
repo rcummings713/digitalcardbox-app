@@ -50,7 +50,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/send");
   await page
-    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .getByRole("button", { name: "Create blank", exact: true })
     .waitFor();
   await expect(
     page.getByRole("link", { name: "Create an account", exact: true }),
@@ -67,7 +67,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await expect(edit).toHaveCount(0);
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: "Continue to delivery details", exact: true })
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
   await verify(page, "+12025550121");
   await address(page);
@@ -157,7 +157,7 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   await page.locator(".design-inline-input").press("Control+Enter");
   if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
-    .getByRole("button", { name: /^Continue · \$/ })
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
   await expect(page.getByLabel("Your mobile number", { exact: true })).toHaveCount(0);
   await address(page, "Jordan", true, "2125550124");
@@ -240,12 +240,13 @@ test("Details and Review show only the cover and keep the complete preview avail
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await editor.getByRole("button", { name: "Envelope", exact: true }).click();
-  await editor.getByLabel("To", { exact: true }).fill("Sam");
+  await editor.getByRole("button", { name: "To", exact: true }).click();
+  await editor.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
   await editor.getByRole("button", { name: "Inside right", exact: true }).click();
   await editor.locator('[data-layer-id="message"]').click();
   await editor.locator(".design-inline-input").fill("This belongs inside.");
   await editor.locator(".design-inline-input").press("Control+Enter");
-  await page.getByRole("button", { name: /^Continue · \$/ }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Sam");
   await address(page, "Jordan", true);
   const details = page.locator(".direct-details-preview .design-canvas");

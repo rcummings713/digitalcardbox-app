@@ -2,7 +2,7 @@ import { ElementArtwork } from "./ElementArtwork";
 import { useId, useState } from "react";
 import { designPhotos, palettes } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
-import { foldCard, pageTextures } from "../modules/design/folded-card";
+import { foldCard, pageTextures, paperFinish } from "../modules/design/folded-card";
 import type { CardPanel, PanelElement, PanelName } from "../modules/design/folded-card";
 
 const layouts = ["Photo on top", "Arch photo", "Full-bleed photo", "Centered type", "Border", "Photo collage"] as const;
@@ -100,7 +100,7 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect, li
     })}
     {librarySearch === undefined && <label>Paper texture
       <select value={panel.paper} onChange={event => update({ paper: event.target.value as CardPanel["paper"] })}>
-        {pageTextures.map(paper => <option key={paper} value={paper}>{paper[0].toUpperCase() + paper.slice(1)}</option>)}
+        {pageTextures.map(paper => <option key={paper} value={paper}>{paperFinish(paper)?.label ?? paper[0].toUpperCase() + paper.slice(1)}</option>)}
       </select>
     </label>}
     {selected && librarySearch === undefined && <fieldset>

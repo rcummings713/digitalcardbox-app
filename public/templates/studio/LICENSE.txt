@@ -11,3 +11,24 @@ The vector sources, painted-art prompts, retained-file hashes and provenance
 records are included in the project's Studio collection documentation. Third-party
 stationery sites were consulted as design references; their artwork is not
 included. Existing imported designs retain their own separate source notices.
+
+December 2026 illustrated collection
+The additional scene artwork includes original AI-assisted illustrations and
+ten photographs dedicated under CC0 1.0. Source links and individual creator
+credits are retained with the designs and in docs/licensing/scene-collection-v1.json.
+The project archive and sharing permissions above apply to the new originals.
+
+December 2026 second edition
+Photographs from Wikimedia Commons and open-access artwork from the Cleveland
+Museum of Art are distributed under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source pages, artist or photographer information where known, and file hashes
+are in docs/licensing/scene-collection-v2.json. The 49 original cut-paper SVGs
+were drawn in code with AI assistance for TheDigitalCardBox. They are covered
+by the Studio sharing and archive permissions above.
+
+December 2026 press collection
+The 32 press-*-v1.svg illustrations are original Studio artwork drawn in
+code with AI assistance. The Studio sharing and archive permissions above
+apply. The source and hashes are in scripts/press-art.mjs and
+docs/licensing/press-v1.json.

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#ffbf37"/>
+<g transform="rotate(0 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(26 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(52 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(78 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(104 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(130 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(156 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(182 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(208 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(234 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(260 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(286 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(312 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<g transform="rotate(338 200 135)">
+<ellipse cx="200" cy="250" rx="25" ry="38" fill="#fff1d6"/>
+</g>
+<path fill="none" stroke="#192233" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M149 125L112 61M165 120L160 50"/>
+<ellipse cx="113" cy="60" rx="7" ry="7" fill="#192233"/>
+<ellipse cx="160" cy="53" rx="7" ry="7" fill="#192233"/>
+<g filter="url(#lift)">
+<g transform="rotate(-15 200 140)">
+<path fill="#192233" d="M266 137L311 155L267 170Z"/>
+<ellipse cx="220" cy="147" rx="78" ry="52" fill="#192233"/>
+<path fill="none" stroke="#ffbf37" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="M212 111Q229 145 213 187M250 118Q264 148 250 181"/>
+<ellipse cx="151" cy="137" rx="52" ry="52" fill="#fff1d6"/>
+<ellipse cx="132" cy="132" rx="5" ry="8" fill="#192233"/>
+<ellipse cx="163" cy="132" rx="5" ry="8" fill="#192233"/>
+<g transform="translate(146 150) scale(1)">
+<path fill="none" stroke="#192233" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M-8-3Q-1 7 8-3"/>
+</g>
+<g transform="rotate(-20 207 79)">
+<ellipse cx="206" cy="78" rx="20" ry="42" fill="#fffdf2"/>
+</g>
+<g transform="rotate(47 249 78)">
+<ellipse cx="249" cy="78" rx="24" ry="42" fill="#9ad7de"/>
+</g>
+</g>
+</g>
+<g transform="translate(303 75) scale(1.8)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<g transform="translate(322 56) scale(0.9)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<ellipse cx="288" cy="63" rx="2" ry="2" fill="#fff1d6"/>
+</svg>

@@ -1,13 +1,14 @@
+import { pressInvitations, reissuedInvitations, sceneHeading, sceneInvitation, sceneInvitations } from "../media/scene-collection.ts";
 import { findCardConcept } from "../media/card-concepts.ts";
 import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
-import { letteringCover, letteringPresets } from "./lettering.ts";
-import { studioCardCopy } from "../media/studio-card-copy.ts";
+import { letteringCover, letteringPresets, printedSentimentSize } from "./lettering.ts";
+import { refreshedCardCopy, studioCardCopy } from "../media/studio-card-copy.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
 import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
 import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
-import { studioTextBlocks } from "./studio-presets.ts";
+import { studioCover, studioTextBlocks } from "./studio-presets.ts";
 import { premiumEditions } from "../cards/premium.ts";
 import type { PremiumEdition } from "../cards/premium.ts";
 import { templates, findGif } from "../media/catalog.ts";
@@ -528,8 +529,11 @@ const originalInvitationTemplates = [
   .filter((id) => templates.some((t) => t.id === id))
   .map((id) => templates.find((t) => t.id === id)!);
 export const invitationTemplates = [
-  ...studioCollection,
+  ...studioCollection.filter(item => item.medium !== "painted"),
+  ...reissuedInvitations,
+  ...pressInvitations,
   ...originalInvitationTemplates,
+  ...sceneInvitations,
   ...templates.filter((t) => "layout" in t && !("collection" in t)),
 ];
 export const draftKey = (kind: DesignKind, variant?: DesignVariant) =>
@@ -542,6 +546,17 @@ export const templateSampleOccasions: Record<string, string> = {
   Thanks: "Thanks",
   Celebration: "Celebration",
 };
+const dateNotes: Record<string, string> = {
+  Baby: "A little one is on the way.",
+  Birthday: "Save room for cake.",
+  Graduation: "Come cheer our graduate.",
+  Remembrance: "We’ll gather in memory.",
+  Everyday: "Let’s set aside the day.",
+  Thanks: "A day in your honor.",
+  Celebration: "Come celebrate with us.",
+};
+const dateNote = (category: string) => dateNotes[category] ?? "Invitation to follow.";
+
 export function createDesign(
   kind: DesignKind,
   occasion = "Wedding",
@@ -587,14 +602,22 @@ function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, v
             ? {
                 ...b,
                 text: recipe
-                  ? "Invitation to follow."
+                  ? dateNote(item.category)
                   : "Keep a little space for a beautiful day.\nYour invitation will follow.",
               }
             : b,
       ),
     };
+  if ("scene" in item) {
+    if (!/remembrance|sympathy|get well/i.test(item.category)) {
+      value.motion = "stagger";
+      value.motionSpeed = "slow";
+    }
+    if (kind === "invitation" && "opener" in item)
+      return { ...value, blocks: sceneInvitation(item, !!variant) };
+  }
   if (kind === "card" && template !== "blank") {
-    const legacy = studioCardCopy[template];
+    const legacy = (!legacyCard && refreshedCardCopy[template]) || studioCardCopy[template];
     const illustrated = "greeting" in item;
     if (concept || legacy || illustrated) {
       const front = concept?.front ?? legacy?.[0] ?? (illustrated ? item.greeting : "");
@@ -606,9 +629,11 @@ function buildDesign(kind: DesignKind, occasion: string, template: TemplateId, v
         ...(lettering ? letteringCover(front, lettering) : [{
           id: "heading", label: "Cover greeting", text: front, panel: "front" as const, x: 9, y: illustrated ? 18 : 12,
           width: 82, height: 30, size: coverSize, align: "center" as const, font: "serif" as const, bold: !!concept,
+          ...(!legacyCard && "collection" in item ? studioCover(template) : undefined),
+          ...("scene" in item ? sceneHeading(item, front) : undefined),
         }]),
         { id: "punchline", label: "Printed sentiment", text: payoff, panel: "insideRight", x: 10, y: 22,
-          width: 80, height: 24, size: 25, align: "center", font: "serif" },
+          width: 80, height: 24, size: printedSentimentSize(payoff), align: "center", font: "serif" },
         { id: "message", label: "Your message", text: "", panel: "insideRight", x: 10, y: 51,
           width: 80, height: 27, size: 19, align: "center" },
         { id: "signature", label: "Signature", text: signoff, panel: "insideRight", x: 12, y: 81,
@@ -654,12 +679,14 @@ export function applyTemplate(
   const base = createBaseDesign(value.kind, value.occasion, template);
   const previous = templates.find((item) => item.id === value.template)!;
   const previousRecipe =
+    value.kind === "invitation" && "opener" in previous ? sceneInvitation(previous, !!value.variant) :
     "collection" in previous
       ? createBaseDesign(value.kind, value.occasion, value.template).blocks
       : "textLayouts" in previous
         ? previous.textLayouts?.[value.kind]
         : undefined;
   const recipe =
+    value.kind === "invitation" && "opener" in item ? sceneInvitation(item, !!value.variant) :
     "collection" in item
       ? base.blocks
       : "textLayouts" in item
@@ -735,19 +762,15 @@ export function applyTemplate(
           const original =
             previousRecipe?.find((seed) => seed.id === b.id) ||
             previousBase.blocks.find((seed) => seed.id === b.id);
-          const unchangedAnnouncement =
-            value.variant === "save-the-date" &&
-            b.id === "message" &&
-            b.text ===
-              "Keep a little space for a beautiful day.\nYour invitation will follow.";
-          return {
-            ...imported,
-            text: unchangedAnnouncement
-              ? "Invitation to follow."
-              : b.text === original?.text
-                ? imported.text
-                : b.text,
-          };
+          if (value.variant === "save-the-date") {
+            const scene = "scene" in item;
+            if (b.id === "heading" && ["Save the date", "Reserva la fecha"].includes(b.text))
+              return { ...imported, text: scene ? imported.text : "Save the date" };
+            if (b.id === "message" && (b.text === original?.text || b.text === dateNote(previous.category) ||
+              b.text === "Keep a little space for a beautiful day.\nYour invitation will follow."))
+              return { ...imported, text: scene ? imported.text : dateNote(item.category) };
+          }
+          return { ...imported, text: b.text === original?.text ? imported.text : b.text };
         }
         const seed = base.blocks.find((seed) => seed.id === b.id);
         if (!seed) return b;
@@ -806,7 +829,7 @@ export function applyTemplate(
         .map((block) => ({ ...block })),
     ];
   }
-  const fitted = value.variant && recipe ? fitAnnouncement(next) : next;
+  const fitted = value.variant && recipe && !("scene" in item) ? fitAnnouncement(next) : next;
   return value.gif
     ? withDesignGif({ ...fitted, gif: undefined }, value.gif)
     : fitted;

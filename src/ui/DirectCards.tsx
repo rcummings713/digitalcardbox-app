@@ -1162,26 +1162,15 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                         onChange={next => { setDesign(next); drafts.save(next); }}
                         artUrl={designArtworkUrl(design)}
                         allowGif={false}
+                        nextAction={<button type="button" className="primary"
+                          disabled={!session.configuration.smsReady || !session.configuration.available}
+                          onClick={() => {
+                            setStep("details");
+                            window.scrollTo({ top: 0, behavior: "instant" });
+                          }}>Continue</button>}
                       />
                     </>
                   )}
-                  <p>
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={
-                        !editing ||
-                        !session.configuration.smsReady ||
-                        !session.configuration.available
-                      }
-                      onClick={() => {
-                        setStep("details");
-                        window.scrollTo({ top: 0, behavior: "instant" });
-                      }}
-                    >
-                      {paidCollection ? "Continue · " + money(session.configuration.premiumPriceMinor) : "Continue to delivery details"}
-                    </button>
-                  </p>
                 </section>
               )}
               {step === "details" && (

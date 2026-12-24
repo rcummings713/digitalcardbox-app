@@ -206,7 +206,10 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   const filters = page.getByRole("dialog", { name: "Filter templates" });
   await filters.getByRole("checkbox", { name: /^Funny/ }).check();
   await filters.getByRole("button", { name: /^Show .* designs/ }).click();
-  await page.getByRole("button", { name: "Fire Department on Standby", exact: true }).click();
+  const candles = page.getByRole("button", { name: "Fire Department on Standby", exact: true });
+  const showMore = page.getByRole("button", { name: /^Show \d+ more$/ });
+  while (!await candles.count() && await showMore.count()) await showMore.click();
+  await candles.click();
   const editor = page.getByRole("region", { name: "Personalize your design" });
   const front = editor.locator('[data-card-face="front"]');
   await expect(front).toContainText("Another year older.");
@@ -223,6 +226,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   expect(await image.evaluate(depth)).toBeGreaterThan(await punchline.evaluate(depth));
   await editor.getByRole("button", { name: "Done", exact: true }).click();
   await editor.getByRole("button", { name: "Envelope", exact: true }).click();
+  await editor.getByRole("button", { name: "Liner", exact: true }).click();
   await editor.getByRole("group", { name: "Liner", exact: true }).getByRole("button", { name: "Gingham", exact: true }).click();
   await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toHaveAttribute("data-liner", "gingham");
   await editor.getByRole("button", { name: "Preview as recipient" }).click();
@@ -232,4 +236,25 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await expect(viewer.getByRole("article", { name: "Front" })).toContainText("Another year older.");
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("the candles need their own cake");
+});
+
+test("a picture added on desktop is available only to the originating editor session", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByRole("button", { name: "Add", exact: true }).click();
+  await editor.getByLabel("Upload a picture", { exact: true }).setInputFiles("public/images/flowers.jpg");
+  const picture = editor.locator('.editor-stage .studio-image-layer img[src^="/api/studio/art/"]');
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const src = await picture.evaluate((img: HTMLImageElement) => img.src);
+  const other = await browser.newContext();
+  try {
+    expect((await other.request.get(src)).status()).toBe(401);
+    const independent = await other.request.get(new URL("/api/studio/session", src).href);
+    expect(independent.ok()).toBe(true);
+    expect((await other.request.get(src)).status()).toBe(404);
+  } finally {
+    await other.close();
+  }
 });

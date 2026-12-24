@@ -43,3 +43,7 @@ Keep the site fonts and controls separate from the typography in customer
 artwork. Use the existing navigation and live controls with the [updated
 presentation](../specs/UI_DESIGN.md). The sample’s scripts, example payment
 states and service claims do not define product behavior.
+
+For the DEV visual review, the production editor is the reference for both
+appearance and controls. Exclude active editors from inherited site styles.
+Verify the transition from gallery to editor and back on desktop and mobile.

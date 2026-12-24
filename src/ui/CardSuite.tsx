@@ -32,13 +32,17 @@ export function SuiteMotif({ design }: { design: DesignDocument }) {
   </span>;
 }
 
-export function CardColophon({ design, sentAt }: { design?: DesignDocument; sentAt?: string }) {
+export function CardColophon({ design, sentAt, linkHome }: { design?: DesignDocument; sentAt?: string; linkHome?: boolean }) {
   const template = templates.find(template => template.id === design?.template);
-  return <div className="card-viewer-credit">
+  const brand = <>
     <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
       <path d="M7 16h22v13H7zm0 0 11 7 11-7M12 15V7h12v8m-9-5h6m-6 2h4" strokeLinejoin="round" />
     </svg>
     <strong>TheDigitalCardBox</strong>
+  </>;
+  return <div className="card-viewer-credit">
+    {linkHome ? <a className="card-colophon-brand" href="/" aria-label="TheDigitalCardBox home">{brand}</a>
+      : <span className="card-colophon-brand">{brand}</span>}
     {template && "credit" in template && <span>{template.credit}</span>}
     {sentAt && <time dateTime={sentAt}>{new Date(sentAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</time>}
   </div>;

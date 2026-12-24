@@ -187,3 +187,9 @@ privately uploaded picture. Image placement, sizing, fit, order and alt text
 are editable. To reuse a Canva design, download a single PNG or JPG page and
 choose **Images → Import from Canva**. Use native text layers for words you
 want to edit here. Creator uploads require the isolated DEV preview flag.
+
+## Stable DEV editor review, 24 December 2026
+
+The Add tool supports Upload a picture and Import from Canva on stable DEV.
+The latter accepts an exported image as the background. A new browser
+session cannot retrieve another session’s unclaimed upload. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).

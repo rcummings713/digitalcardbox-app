@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="2" cy="2" r="1.05" fill="#1e1636" opacity=".32"/>
+</pattern>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path d="M1 0V6" stroke="#211730" opacity=".28" stroke-width="1.4"/>
+</pattern>
+<filter id="lift" x="-30%" y="-30%" width="175%" height="180%" color-interpolation-filters="sRGB">
+<feDropShadow dx="2" dy="5" stdDeviation="2" flood-color="#2e1420" flood-opacity=".27"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="400" height="260" rx="0" fill="#982138"/>
+<rect x="0" y="0" width="50" height="260" rx="0" fill="#872137"/>
+<rect x="50" y="0" width="50" height="260" rx="0" fill="#982138"/>
+<rect x="100" y="0" width="50" height="260" rx="0" fill="#872137"/>
+<rect x="150" y="0" width="50" height="260" rx="0" fill="#982138"/>
+<rect x="200" y="0" width="50" height="260" rx="0" fill="#872137"/>
+<rect x="250" y="0" width="50" height="260" rx="0" fill="#982138"/>
+<rect x="300" y="0" width="50" height="260" rx="0" fill="#872137"/>
+<rect x="350" y="0" width="50" height="260" rx="0" fill="#982138"/>
+<rect x="400" y="0" width="50" height="260" rx="0" fill="#872137"/>
+<path fill="#561d30" d="M0 203L400 187V260H0Z"/>
+<g filter="url(#lift)">
+<path fill="#192233" d="M103 80L121 216H129L142 122Q200 180 215 212L318 211L325 192L191 148Z"/>
+<path fill="#e84c33" d="M104 73Q150 84 198 147Q223 166 253 148L325 191Q320 209 219 200Q199 166 139 117L126 202Z"/>
+<path fill="#ff794f" d="M103 73Q187 113 226 171Q140 114 116 100Z"/>
+<g transform="rotate(16 246 156)">
+<g transform="translate(240 147) scale(0.65)">
+<g transform="translate(0 0) scale(1)">
+<g filter="url(#lift)">
+<path fill="#ffaaa3" d="M0 0Q-47 -36-54-10Q-60 14-4 5L-28 39L-13 34L-5 43L2 8L12 38L20 30L34 32L7 5Q61 9 48-17Q39-35 0 0"/>
+</g>
+<path fill="none" stroke="#fff1d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M-8 3Q-38-17-41-6M6 2Q40-19 39-7"/>
+<rect x="-8" y="-7" width="16" height="19" rx="5" fill="#ffaaa3"/>
+<rect x="-4" y="-6" width="4" height="13" rx="2" fill="#fff1d6"/>
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(182 67) scale(1.8)">
+<path fill="#ffbf37" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<g transform="translate(201 48) scale(0.9)">
+<path fill="#ffbf37" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+<ellipse cx="167" cy="55" rx="2" ry="2" fill="#ffbf37"/>
+<g transform="translate(310 117) scale(1.9)">
+<path fill="#fff1d6" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</g>
+</svg>

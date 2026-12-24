@@ -27,12 +27,15 @@ async function sendCard(
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
   if (addressee) {
     const envelope = page.getByRole("button", { name: "Envelope", exact: true });
+    const address = page.getByRole("navigation", { name: "Design tools" }).getByRole("button", { name: "To", exact: true });
     await envelope.click();
-    await page.getByLabel("To", { exact: true }).fill(addressee);
+    await address.click();
+    await page.getByRole("textbox", { name: "To", exact: true }).fill(addressee);
     await expect(page.getByText(/^Saved at /)).toBeVisible();
     await page.reload();
     await envelope.click();
-    await expect(page.getByLabel("To", { exact: true })).toHaveValue(addressee);
+    await address.click();
+    await expect(page.getByRole("textbox", { name: "To", exact: true })).toHaveValue(addressee);
   }
   await page.getByRole("button", { name: "Inside right", exact: true }).click();
   await page.locator('.editor-stage button[data-layer-id="message"]').click();

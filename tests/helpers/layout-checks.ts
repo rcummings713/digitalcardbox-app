@@ -1,5 +1,58 @@
 import type { Page } from "@playwright/test";
 
+export function tileCornerReport(page: Page) {
+  return page.locator(".template-tile").evaluateAll(tiles => {
+    const issues: string[] = [];
+    const inset = innerWidth < 600 ? 6 : 8;
+    const diameter = innerWidth < 400 ? 24 : innerWidth < 600 ? 28 : 32;
+    const iconSize = innerWidth < 400 ? 14 : innerWidth < 600 ? 16 : 18;
+    const intersects = (a: DOMRect, b: DOMRect, clearance = 0) =>
+      a.right + clearance > b.left && a.left - clearance < b.right &&
+      a.bottom + clearance > b.top && a.top - clearance < b.bottom;
+
+    for (const [index, tile] of tiles.entries()) {
+      const choice = tile.querySelector(".template-choice")!;
+      const name = choice.getAttribute("aria-label");
+      const card = tile.querySelector(".design-canvas")!;
+      const heart = tile.querySelector(".template-favorite")!.getBoundingClientRect();
+      const circleElement = tile.querySelector("[data-heart-circle]")!;
+      const circle = circleElement.getBoundingClientRect();
+      const cover = card.getBoundingClientRect();
+      const icon = circleElement.querySelector("svg")!.getBoundingClientRect();
+      if ([cover.right - circle.right, cover.bottom - circle.bottom].some(value => Math.abs(value - inset) > 0.5) ||
+          circle.width !== diameter || circle.height !== diameter) issues.push(`${name}: heart circle inset or diameter`);
+      if (icon.width !== iconSize || icon.height !== iconSize ||
+          Math.abs(icon.x + icon.width / 2 - circle.x - circle.width / 2) > 1 ||
+          Math.abs(icon.y + icon.height / 2 - circle.y - circle.height / 2) > 1) {
+        issues.push(`${name}: heart icon ${icon.width}×${icon.height} at ${icon.x - circle.x}, ${icon.y - circle.y}`);
+      }
+      if (heart.width < 44 || heart.height < 44 ||
+          tiles.some((neighbor, otherIndex) => index !== otherIndex && intersects(heart, neighbor.getBoundingClientRect()))) {
+        issues.push(`${name}: heart tap target`);
+      }
+
+      for (const layer of card.querySelectorAll(".design-text-layer, [data-layer-id], .lettering-accent")) {
+        const range = document.createRange();
+        range.selectNodeContents(layer);
+        const text = layer.textContent?.trim();
+        const rects = text ? [...range.getClientRects()] : [layer.getBoundingClientRect()];
+        if (rects.some(rect => rect.width > 0 && rect.height > 0 && intersects(circle, rect, 4))) {
+          issues.push(`${name}: heart too close to ${text || layer.getAttribute("class")}`);
+        }
+      }
+      for (const label of tile.querySelectorAll("*")) {
+        if (card.contains(label) || label.children.length || !label.textContent?.trim() ||
+            label.closest(".sr-only")) continue;
+        const style = getComputedStyle(label);
+        if (label.getBoundingClientRect().width > 0 && style.visibility === "visible" && Number(style.opacity) > 0) {
+          issues.push(`${name}: visible tile caption`);
+        }
+      }
+    }
+    return issues;
+  });
+}
+
 export function overlappingCardText(page: Page, scope = "body") {
   return page.locator(scope).evaluate(root => [...root.querySelectorAll(".design-canvas")].flatMap(canvas => {
     if (canvas.getBoundingClientRect().width < 40) return [];
@@ -112,5 +165,31 @@ export function spacingReport(page: Page, scope: string) {
         el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).borderTopWidth) > 0 &&
         !el.closest(".audit-faq,.audit-included,[data-accordion]")).map(el => el.className),
     };
+  });
+}
+
+export function controlRowReport(page: Page, scope: string) {
+  return page.locator(scope).evaluate(row => {
+    const controls = [...row.querySelectorAll("input, select, button, a.primary, a.secondary")]
+      .map(control => control.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0);
+    return controls.flatMap((a, index) => controls.slice(index + 1).flatMap(b => {
+      if (Math.min(a.bottom, b.bottom) <= Math.max(a.top, b.top) || a.right > b.left) return [];
+      return Math.abs(a.top - b.top) <= 1 && Math.abs(a.height - b.height) <= 1 && b.left - a.right >= 8
+        ? [] : [`${Math.round(a.height)}px and ${Math.round(b.height)}px controls do not align`];
+    }));
+  });
+}
+
+export async function fixedBarReport(page: Page) {
+  return page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    const bars = [...document.querySelectorAll(".audit-workspace-tabs, .audit-bottom-action")]
+      .filter(bar => getComputedStyle(bar).position === "fixed");
+    return [...document.querySelectorAll("footer a, main input, main select, main button")].filter(control => {
+      const box = control.getBoundingClientRect();
+      if (!box.width || box.y < 0 || box.bottom > innerHeight || bars.some(bar => bar.contains(control))) return false;
+      const other = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return other && bars.some(bar => bar.contains(other));
+    }).map(control => control.getAttribute("aria-label") || control.textContent?.trim() || control.tagName);
   });
 }

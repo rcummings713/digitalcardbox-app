@@ -117,7 +117,7 @@ export async function savePaidBook(
     }
     const gif = findGif(entry.gif);
     const credit =
-      template && "credit" in template
+      template && "credit" in template && template.credit
         ? template.credit
         : "Original TheDigitalCardBox stationery";
     pages.push(

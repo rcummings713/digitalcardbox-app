@@ -1,9 +1,9 @@
 import test from "node:test";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -158,6 +158,25 @@ test(
         );
       },
     );
+    await t.test("stable DEV accepts private editor imports only for their originating studio session", async () => {
+      const editor = new Agent(base);
+      assert.equal((await editor.call("/api/config")).data.studioUploads, true);
+      await editor.call("/api/studio/session");
+      const image = await readFile(new URL("../../public/images/wedding-welcome-small.webp", import.meta.url));
+      const result = await editor.call("/api/studio/photos", "POST", {
+        kind: "card", image: image.toString("base64"), requestKey: randomUUID(),
+      });
+      assert.equal(result.status, 201);
+      const path = "/api/studio/art/" + result.data.artId;
+      const cookie = [...editor.jar.values()].map(item => item.pair).join("; ");
+      const owned = await fetch(base + path, { headers: { cookie } });
+      assert.equal(owned.status, 200);
+      assert.equal(owned.headers.get("cache-control"), "no-store");
+      assert.deepEqual(Buffer.from(await owned.arrayBuffer()), image);
+      const other = new Agent(base);
+      await other.call("/api/studio/session");
+      assert.equal((await other.call(path)).status, 404);
+    });
     await t.test(
       "feedback saves privately and only the secret-protected operator can review it",
       async () => {

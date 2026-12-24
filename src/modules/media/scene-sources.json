@@ -1,0 +1,842 @@
+{
+  "avenue": {
+    "creator": "Nicolai Berntsen",
+    "source": "https://commons.wikimedia.org/wiki/File:New_York_city_center_street_at_night-time_(Unsplash).jpg",
+    "focus": 47,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "manhattan": {
+    "creator": "Michael Discenza",
+    "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Manhattan.jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "banff": {
+    "creator": "Cam Adams",
+    "source": "https://commons.wikimedia.org/wiki/File:Lake_along_jagged_mountains_(Unsplash).jpg",
+    "focus": 53,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "moraine": {
+    "creator": "Garrett Parker",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunrise_(Unsplash_DlkF4-dbCOU).jpg",
+    "focus": 43,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "paradise": {
+    "creator": "Yannick Bakker",
+    "source": "https://commons.wikimedia.org/wiki/File:Heavenly_Seychelles_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "sand": {
+    "creator": "Dan Gold",
+    "source": "https://commons.wikimedia.org/wiki/File:Ocean_by_sand_beach_drone_view_(Unsplash).jpg",
+    "focus": 56,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "pines": {
+    "creator": "Vadim Sherbakov",
+    "source": "https://commons.wikimedia.org/wiki/File:Foggy_pine_(Unsplash).jpg",
+    "focus": 54,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "forest": {
+    "creator": "Filip Varga",
+    "source": "https://commons.wikimedia.org/wiki/File:Sun's_rays_in_a_dense_forest_(Unsplash).jpg",
+    "focus": 57,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "surf": {
+    "creator": "Austin Neill",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunset_reflected_in_the_sea's_waves_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "cove": {
+    "creator": "Grace Caadiang",
+    "source": "https://commons.wikimedia.org/wiki/File:Ocean_coast_at_sunset_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery "
+  },
+  "gondola": {
+    "creator": "Toa Heftiba",
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Venice_canal_(Unsplash).jpg",
+    "focus": 62,
+    "medium": "photo",
+    "keywords": "real scenery Red Venice canal"
+  },
+  "falls": {
+    "creator": "Jeffrey Workman",
+    "source": "https://commons.wikimedia.org/wiki/File:Peaceful_waterfall_(Unsplash).jpg",
+    "focus": 53,
+    "medium": "photo",
+    "keywords": "real scenery Peaceful waterfall"
+  },
+  "mesa": {
+    "creator": "Keith Hardy",
+    "source": "https://commons.wikimedia.org/wiki/File:Namib_Desert,_Namibia_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery Namib Desert, Namibia"
+  },
+  "tent": {
+    "creator": "Jamison McAndie",
+    "source": "https://commons.wikimedia.org/wiki/File:Desert_Stargazing_(Unsplash).jpg",
+    "focus": 68,
+    "medium": "photo",
+    "keywords": "real scenery Desert Stargazing"
+  },
+  "summitview": {
+    "creator": "Sam Ferrara",
+    "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
+    "focus": 49,
+    "medium": "photo",
+    "keywords": "real scenery Matterhorn sunset 2016"
+  },
+  "clover": {
+    "creator": "Ales Krivec",
+    "source": "https://commons.wikimedia.org/wiki/File:Serene_green_mountains_(Unsplash).jpg",
+    "focus": 46,
+    "medium": "photo",
+    "keywords": "real scenery Serene green mountains"
+  },
+  "dahlias": {
+    "creator": "David Marcu",
+    "source": "https://commons.wikimedia.org/wiki/File:Alone_in_the_unspoilt_wilderness_(Unsplash).jpg",
+    "focus": 55,
+    "medium": "photo",
+    "keywords": "real scenery Alone in the unspoilt wilderness"
+  },
+  "greece": {
+    "creator": "Alexandre Chambon",
+    "source": "https://commons.wikimedia.org/wiki/File:Vacation_in_Greece_(Unsplash).jpg",
+    "focus": 69,
+    "medium": "photo",
+    "keywords": "real scenery Vacation in Greece"
+  },
+  "lanterns": {
+    "creator": "Peter Hershey",
+    "source": "https://commons.wikimedia.org/wiki/File:Glowing_Paper_Lanterns_(Unsplash).jpg",
+    "focus": 58,
+    "medium": "photo",
+    "keywords": "Glowing Paper Lanterns"
+  },
+  "cabin": {
+    "creator": "Ryan Graybill",
+    "source": "https://commons.wikimedia.org/wiki/File:Classic_winter_cabin_(Unsplash).jpg",
+    "focus": 56,
+    "medium": "photo",
+    "keywords": "real scenery Classic winter cabin"
+  },
+  "bridge": {
+    "creator": "davide ragusa",
+    "source": "https://commons.wikimedia.org/wiki/File:Autumn_park_lane_(Unsplash).jpg",
+    "focus": 45,
+    "medium": "photo",
+    "keywords": "real scenery Autumn park lane"
+  },
+  "beacon": {
+    "creator": "Joshua Hibbert",
+    "source": "https://commons.wikimedia.org/wiki/File:Cape_Nelson_Lighthouse,_Portland,_Australia_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery Cape Nelson Lighthouse, Portland, Australia"
+  },
+  "campfire": {
+    "creator": "Evan Kirby",
+    "source": "https://commons.wikimedia.org/wiki/File:Campfire_Cooking_(Unsplash).jpg",
+    "focus": 60,
+    "medium": "photo",
+    "keywords": "real scenery Campfire Cooking"
+  },
+  "canoe": {
+    "creator": "Braxton Stuntz",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Lone_Canoe_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery The Lone Canoe"
+  },
+  "limo": {
+    "creator": "Robin Vet",
+    "source": "https://commons.wikimedia.org/wiki/File:Vintage_car_headlight._(Unsplash).jpg",
+    "focus": 56,
+    "medium": "photo",
+    "keywords": "Vintage car headlight."
+  },
+  "car": {
+    "creator": "bady qb",
+    "source": "https://commons.wikimedia.org/wiki/File:White_vintage_car_(Unsplash).jpg",
+    "focus": 76,
+    "medium": "photo",
+    "keywords": "White vintage car"
+  },
+  "chandelier": {
+    "creator": "Amanda Kerr",
+    "source": "https://commons.wikimedia.org/wiki/File:Crystal_Chandelier_Garden_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Crystal Chandelier Garden"
+  },
+  "lace": {
+    "creator": "Mike&Noemi Gonzalez",
+    "source": "https://commons.wikimedia.org/wiki/File:Wedding_dress_hangs_from_chandelier_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Wedding dress hangs from chandelier"
+  },
+  "peony": {
+    "creator": "Louis Charles Ruotte",
+    "source": "https://clevelandart.org/art/1951.419",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Collection of Flowers and Fruits Painted after Nature:  Bo"
+  },
+  "magnolia": {
+    "creator": "Mary Altha Nims",
+    "source": "https://clevelandart.org/art/1934.136",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Magnolia"
+  },
+  "tulips": {
+    "creator": "Pieter Holsteyn II",
+    "source": "https://clevelandart.org/art/2019.4",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Study of a Tulip (Ammirael Winckel)"
+  },
+  "blossom": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/2025.111",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Sleeping Birds"
+  },
+  "heron": {
+    "creator": "Kamisaka Sekka",
+    "source": "https://clevelandart.org/art/1988.23.1.19",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Flowers of a Hundred Worlds (Momoyogusa): White Heron (Shi"
+  },
+  "poppy": {
+    "creator": "Alphonse Mucha",
+    "source": "https://clevelandart.org/art/1969.236",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Documents Decoratifs:  Oriental Poppies"
+  },
+  "hummingbird": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/2025.110",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Birds on Plum Branches"
+  },
+  "orchids": {
+    "creator": "Martin Johnson Heade",
+    "source": "https://clevelandart.org/art/1915.461",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Orchid Blossoms"
+  },
+  "anemone": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/1963.594.30.a",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Anemones with a Snail, folio 30 (recto), from Florilegium "
+  },
+  "butterfly": {
+    "creator": "Mary Altha Nims",
+    "source": "https://clevelandart.org/art/1934.140",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Butterfly"
+  },
+  "parrot": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/1972.285",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Green Parrot"
+  },
+  "harvest": {
+    "creator": "Giovanna Garzoni",
+    "source": "https://clevelandart.org/art/1955.140",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Still Life with Birds and Fruit"
+  },
+  "cheese": {
+    "creator": "Anne Vallayer-Coster",
+    "source": "https://clevelandart.org/art/1971.47",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Basket of Plums"
+  },
+  "oysters": {
+    "creator": "Cornelis de Heem",
+    "source": "https://clevelandart.org/art/2008.290",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Still-Life with Crayfish, Oysters, and Fruit"
+  },
+  "tea": {
+    "creator": "Jules Jacquemart",
+    "source": "https://clevelandart.org/art/2004.73.l",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "History of the Ceramic Art: A Descriptive and Philosophica"
+  },
+  "koi": {
+    "creator": "Katsushika Hokusai",
+    "source": "https://clevelandart.org/art/1943.3",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Carp Swimming by Water Weeds"
+  },
+  "phoenix": {
+    "creator": "Kamisaka Sekka",
+    "source": "https://clevelandart.org/art/1988.23.1.16",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Flowers of a Hundred Worlds (Momoyogusa): White Phoenix  ("
+  },
+  "cranes": {
+    "creator": "Kamisaka Sekka",
+    "source": "https://clevelandart.org/art/1988.23.2.8",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Flowers of a Hundred Worlds (Momoyogusa): Cranes (Tsuru)"
+  },
+  "elephant": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/2005.202",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Royal Elephant Ramkali with a Mahout"
+  },
+  "puppy": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/1969.77",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Dog with pups"
+  },
+  "bunny": {
+    "creator": "Henri Charles Guérard",
+    "source": "https://clevelandart.org/art/1992.243",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "The Rabbits"
+  },
+  "lamb": {
+    "creator": "Winslow Homer",
+    "source": "https://clevelandart.org/art/1942.1433",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Spring Lamb"
+  },
+  "violets": {
+    "creator": "William Morris",
+    "source": "https://clevelandart.org/art/1934.329",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Violet and Columbine"
+  },
+  "arbor": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/2025.112",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Butterflies on Roses"
+  },
+  "sprout": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/2025.118",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Bird on Lotus"
+  },
+  "bike": {
+    "creator": "Odilon Redon",
+    "source": "https://clevelandart.org/art/1958.46",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Vase of Flowers"
+  },
+  "swans": {
+    "creator": "William Giles",
+    "source": "https://clevelandart.org/art/2002.79",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Swans and Cygnets"
+  },
+  "pavilion": {
+    "creator": "Claude Monet",
+    "source": "https://clevelandart.org/art/1960.81",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Water Lilies (Agapanthus)"
+  },
+  "tablescape": {
+    "creator": "Odilon Redon",
+    "source": "https://clevelandart.org/art/1935.233",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Vase of Flowers"
+  },
+  "ring": {
+    "creator": "Mary Altha Nims",
+    "source": "https://clevelandart.org/art/1934.139",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Rose Bush and Butterfly"
+  },
+  "fox": {
+    "creator": "Allart van Everdingen",
+    "source": "https://clevelandart.org/art/1982.179",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Reynard the Fox"
+  },
+  "kitten": {
+    "creator": "Min Zhen",
+    "source": "https://clevelandart.org/art/1985.71.5",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Cat and Butterfly"
+  },
+  "plants": {
+    "creator": "Henri Joseph Redouté",
+    "source": "https://clevelandart.org/art/1939.292",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Star-glory Morning-glory"
+  },
+  "mail": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/1921.915.c",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Painting Three from Illustrated Book of Flowers and Butter"
+  },
+  "picnic": {
+    "creator": "Ferdinand Georg Waldmüller",
+    "source": "https://clevelandart.org/art/1983.155",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Prater Landscape"
+  },
+  "lion": {
+    "creator": "Sesson Shūkei",
+    "source": "https://clevelandart.org/art/1959.136.1",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Dragon and Tiger"
+  },
+  "cycle": {
+    "creator": "Pietro De Grandi",
+    "source": "https://commons.wikimedia.org/wiki/File:Bicycle_wheel_(Unsplash).jpg",
+    "focus": 54,
+    "medium": "photo",
+    "keywords": "real scenery Bicycle wheel"
+  },
+  "bamboo": {
+    "creator": "Jason Ortego",
+    "source": "https://commons.wikimedia.org/wiki/File:Impressive_bamboo_canopy_(Unsplash).jpg",
+    "focus": 53,
+    "medium": "photo",
+    "keywords": "real scenery Impressive bamboo canopy"
+  },
+  "barn": {
+    "creator": "Hauke Irrgang",
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Barn_(Unsplash).jpg",
+    "focus": 42,
+    "medium": "photo",
+    "keywords": "real scenery Red Barn"
+  },
+  "pool": {
+    "creator": "Annie Spratt",
+    "source": "https://commons.wikimedia.org/wiki/File:Pool_(Unsplash).jpg",
+    "focus": 52,
+    "medium": "photo",
+    "keywords": "real scenery Pool"
+  },
+  "convertible": {
+    "creator": "Clem Onojeghuo",
+    "source": "https://commons.wikimedia.org/wiki/File:Turquoise_Classic_Car_(Unsplash).jpg",
+    "focus": 60,
+    "medium": "photo",
+    "keywords": "Turquoise Classic Car"
+  },
+  "camper": {
+    "creator": "Johnny Chau",
+    "source": "https://commons.wikimedia.org/wiki/File:Hong_Kong_mountain_sunset_(Unsplash).jpg",
+    "focus": 49,
+    "medium": "photo",
+    "keywords": "real scenery Hong Kong mountain sunset"
+  },
+  "travel": {
+    "creator": "Andy Matthews",
+    "source": "https://commons.wikimedia.org/wiki/File:Mountain_Sunset_(Unsplash).jpg",
+    "focus": 58,
+    "medium": "photo",
+    "keywords": "real scenery Mountain Sunset"
+  },
+  "amalfi": {
+    "creator": "Jan Tielens",
+    "source": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast,_Amalfi,_Italy_(Unsplash_a2-FEzCN84Q).jpg",
+    "focus": 70,
+    "medium": "photo",
+    "keywords": "real scenery Amalfi Coast, Amalfi, Italy"
+  },
+  "jutti": {
+    "creator": "Artist unrecorded",
+    "source": "https://clevelandart.org/art/2013.319",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "A floral fantasy of animals and birds (Waq-waq)"
+  },
+  "supper": {
+    "creator": "Karl Anderson",
+    "source": "https://clevelandart.org/art/1926.485",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "The Apple Gatherers"
+  },
+  "shell": {
+    "creator": "Sydenham Edwards",
+    "source": "https://clevelandart.org/art/1955.142",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "The Botanical Magazine or Flower Garden Displayed:  White "
+  },
+  "key": {
+    "creator": "James McNeill Whistler",
+    "source": "https://clevelandart.org/art/1923.31",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "The Garden"
+  },
+  "orchard": {
+    "creator": "Sakai Hōitsu",
+    "source": "https://clevelandart.org/art/1964.386",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Paulownias and Chrysanthemums"
+  },
+  "conservatory": {
+    "creator": "James Ensor",
+    "source": "https://clevelandart.org/art/1950.582",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "The Garden of the Rousseau Family"
+  },
+  "mask": {
+    "creator": "Tosa Mitsuyoshi",
+    "source": "https://clevelandart.org/art/1986.2.2",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Peacocks and Bamboo"
+  },
+  "stork": {
+    "creator": "Yang Ki-hun",
+    "source": "https://clevelandart.org/art/1998.31",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Bird Sleeping on a Plum Tree"
+  },
+  "chapel": {
+    "creator": "designhorf",
+    "source": "https://commons.wikimedia.org/wiki/File:Under_the_Milky_Way_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Under the Milky Way"
+  },
+  "library": {
+    "creator": "Gabriel Ghnassia",
+    "source": "https://commons.wikimedia.org/wiki/File:Chantilly_library_study_(Unsplash).jpg",
+    "focus": 48,
+    "medium": "photo",
+    "keywords": "Chantilly library study"
+  },
+  "porch": {
+    "creator": "Bruno Marinho",
+    "source": "https://commons.wikimedia.org/wiki/File:Forest_house_(Unsplash).jpg",
+    "focus": 70,
+    "medium": "photo",
+    "keywords": "real scenery Forest house"
+  },
+  "hammock": {
+    "creator": "Clarisse Meyer",
+    "source": "https://commons.wikimedia.org/wiki/File:Cozy_hammock_(Unsplash).jpg",
+    "focus": 55,
+    "medium": "photo",
+    "keywords": "real scenery Cozy hammock"
+  },
+  "books": {
+    "creator": "Aleksi Tappura",
+    "source": "https://commons.wikimedia.org/wiki/File:Uppsala_Library_(Unsplash).jpg",
+    "focus": 62,
+    "medium": "photo",
+    "keywords": "Uppsala Library"
+  },
+  "letter": {
+    "creator": "Leonardo Wong",
+    "source": "https://commons.wikimedia.org/wiki/File:ION_Orchard,_Singapore_(Unsplash).jpg",
+    "focus": 62,
+    "medium": "photo",
+    "keywords": "ION Orchard, Singapore"
+  },
+  "nook": {
+    "creator": "Davide Cantelli",
+    "source": "https://commons.wikimedia.org/wiki/File:Library_Books_Bookshelves_(Unsplash).jpg",
+    "focus": 36,
+    "medium": "photo",
+    "keywords": "Library Books Bookshelves"
+  },
+  "sunrise": {
+    "creator": "frank mckenna",
+    "source": "https://commons.wikimedia.org/wiki/File:San_diego_surfer_sunset_(Unsplash).jpg",
+    "focus": 60,
+    "medium": "photo",
+    "keywords": "San diego surfer sunset"
+  },
+  "plane": {
+    "creator": "Agnes Wästlund",
+    "source": "https://commons.wikimedia.org/wiki/File:Sea_of_mountains_(Unsplash).jpg",
+    "focus": 56,
+    "medium": "photo",
+    "keywords": "real scenery Sea of mountains"
+  },
+  "fireworks": {
+    "creator": "kazuend",
+    "source": "https://commons.wikimedia.org/wiki/File:Fireworks_and_dark_clouds_(Unsplash).jpg",
+    "focus": 57,
+    "medium": "photo",
+    "keywords": "real scenery Fireworks and dark clouds"
+  },
+  "whales": {
+    "creator": "Abigail Lynn",
+    "source": "https://commons.wikimedia.org/wiki/File:Whale_tale_(Unsplash).jpg",
+    "focus": 55,
+    "medium": "photo",
+    "keywords": "real scenery Whale tale"
+  },
+  "baseball": {
+    "creator": "Joshua Peacock",
+    "source": "https://commons.wikimedia.org/wiki/File:Turner_Field_baseball_stadium_(Unsplash).jpg",
+    "focus": 51,
+    "medium": "photo",
+    "keywords": "real scenery Turner Field baseball stadium"
+  },
+  "basket": {
+    "creator": "Tanja Heffner",
+    "source": "https://commons.wikimedia.org/wiki/File:Old_basketball_court_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Old basketball court"
+  },
+  "camera": {
+    "creator": "James Bold",
+    "source": "https://commons.wikimedia.org/wiki/File:Vintage_Camera_(Unsplash).jpg",
+    "focus": 78,
+    "medium": "photo",
+    "keywords": "Vintage Camera"
+  },
+  "coffee": {
+    "creator": "Mark Daynes",
+    "source": "https://commons.wikimedia.org/wiki/File:Coffee_beans_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Coffee beans"
+  },
+  "jazz": {
+    "creator": "Priscilla Du Preez",
+    "source": "https://commons.wikimedia.org/wiki/File:Trumpet_Player_(Unsplash).jpg",
+    "focus": 52,
+    "medium": "photo",
+    "keywords": "Trumpet Player"
+  },
+  "fir": {
+    "creator": "Jeremy Gallman",
+    "source": "https://commons.wikimedia.org/wiki/File:Jeremy-gallman-30179.jpg",
+    "focus": 58,
+    "medium": "photo",
+    "keywords": "Jeremy-gallman-30179"
+  },
+  "candle": {
+    "creator": "Hans Vivek",
+    "source": "https://commons.wikimedia.org/wiki/File:Inner_Flame_(Unsplash).jpg",
+    "focus": 30,
+    "medium": "photo",
+    "keywords": "Inner Flame"
+  },
+  "dance": {
+    "creator": "Gaelle Marcel",
+    "source": "https://commons.wikimedia.org/wiki/File:Ballet_Slippers_(Unsplash).jpg",
+    "focus": 31,
+    "medium": "photo",
+    "keywords": "Ballet Slippers"
+  },
+  "waffles": {
+    "creator": "Joseph Gonzalez",
+    "source": "https://commons.wikimedia.org/wiki/File:Fruit_waffles_and_coffee_(Unsplash).jpg",
+    "focus": 45,
+    "medium": "photo",
+    "keywords": "Fruit waffles and coffee"
+  },
+  "pie": {
+    "creator": "Erol Ahmed",
+    "source": "https://commons.wikimedia.org/wiki/File:Piece_of_Pie_(Unsplash).jpg",
+    "focus": 43,
+    "medium": "photo",
+    "keywords": "Piece of Pie"
+  },
+  "sandwich": {
+    "creator": "Lluís Domingo",
+    "source": "https://commons.wikimedia.org/wiki/File:Street_Food_Sandwich_(Unsplash).jpg",
+    "focus": 53,
+    "medium": "photo",
+    "keywords": "Street Food Sandwich"
+  },
+  "pasta": {
+    "creator": "davide ragusa",
+    "source": "https://commons.wikimedia.org/wiki/File:Homemade_fresh_pasta_(spaghetti)_by_Camille_(Unsplash).jpg",
+    "focus": 66,
+    "medium": "photo",
+    "keywords": "Homemade fresh pasta (spaghetti) by Camille"
+  },
+  "soup": {
+    "creator": "Lizette Carrasco",
+    "source": "https://commons.wikimedia.org/wiki/File:Bowl_of_Ramen_(Unsplash_1RyWImEc7K4).jpg",
+    "focus": 26,
+    "medium": "photo",
+    "keywords": "Bowl of Ramen"
+  },
+  "film": {
+    "creator": "Ethan Robertson",
+    "source": "https://commons.wikimedia.org/wiki/File:Vintage_camera_(Unsplash).jpg",
+    "focus": 59,
+    "medium": "photo",
+    "keywords": "Vintage camera"
+  },
+  "door": {
+    "creator": "Evelyn Paris",
+    "source": "https://commons.wikimedia.org/wiki/File:Yellow_Door_(96422).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Yellow Door (96422)"
+  },
+  "telescope": {
+    "creator": "Teddy Kelley",
+    "source": "https://commons.wikimedia.org/wiki/File:Mountain_sunset_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "real scenery Mountain sunset"
+  },
+  "rosewater": {
+    "creator": "Kristine Weilert",
+    "source": "https://commons.wikimedia.org/wiki/File:Supple_pink_peonies_(Unsplash).jpg",
+    "focus": 47,
+    "medium": "photo",
+    "keywords": "Supple pink peonies"
+  },
+  "meadow": {
+    "creator": "Félix Bracquemond",
+    "source": "https://clevelandart.org/art/2016.142",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "The Hare (Le Lièvre)"
+  },
+  "citrus": {
+    "creator": "Tirza van Dijk",
+    "source": "https://commons.wikimedia.org/wiki/File:Lemon_water_(Unsplash).jpg",
+    "focus": 55,
+    "medium": "photo",
+    "keywords": "Lemon water"
+  },
+  "afterdark": {
+    "creator": "Annie Spratt",
+    "source": "https://commons.wikimedia.org/wiki/File:Rose_garden_(Unsplash).jpg",
+    "focus": 48,
+    "medium": "photo",
+    "keywords": "Rose garden"
+  },
+  "vowsfilm": {
+    "creator": "Andre Hunter",
+    "source": "https://commons.wikimedia.org/wiki/File:Lets_Live_Here_Forever_(Unsplash).jpg",
+    "focus": 52,
+    "medium": "photo",
+    "keywords": "Lets Live Here Forever"
+  },
+  "newsroom": {
+    "creator": "Scott Webb",
+    "source": "https://commons.wikimedia.org/wiki/File:Wedding_car_(Unsplash).jpg",
+    "focus": 60,
+    "medium": "photo",
+    "keywords": "Wedding car"
+  },
+  "collage": {
+    "creator": "William Morris",
+    "source": "https://clevelandart.org/art/1937.697",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Honeysuckle"
+  },
+  "nocturne": {
+    "creator": "Jason Briscoe",
+    "source": "https://commons.wikimedia.org/wiki/File:Cheers_(Unsplash).jpg",
+    "focus": 51,
+    "medium": "photo",
+    "keywords": "Cheers"
+  },
+  "aisle": {
+    "creator": "Aidan Meyer",
+    "source": "https://commons.wikimedia.org/wiki/File:Santorini,_Greece_(Unsplash_w04Uo0y8UyI).jpg",
+    "focus": 73,
+    "medium": "photo",
+    "keywords": "Santorini, Greece"
+  },
+  "silk": {
+    "creator": "Beatriz Pérez Moya",
+    "source": "https://commons.wikimedia.org/wiki/File:Bride_with_a_regal_bouquet_(Unsplash).jpg",
+    "focus": 50,
+    "medium": "photo",
+    "keywords": "Bride with a regal bouquet"
+  },
+  "gilded": {
+    "creator": "Ogata Kōrin",
+    "source": "https://clevelandart.org/art/1958.206.1",
+    "focus": 50,
+    "medium": "print",
+    "keywords": "Chrysanthemums by a Stream"
+  },
+  "hydrangea": {
+    "creator": "Gaetano Cessati",
+    "source": "https://commons.wikimedia.org/wiki/File:Deep_blue_hydrangea_(Unsplash).jpg",
+    "focus": 55,
+    "medium": "photo",
+    "keywords": "Deep blue hydrangea"
+  },
+  "portrait": {
+    "creator": "Rachael Crowe",
+    "source": "https://commons.wikimedia.org/wiki/File:Groom_holds_bride%27s_hand_(Unsplash).jpg",
+    "focus": 54,
+    "medium": "photo",
+    "keywords": "Groom holds bride's hand"
+  }
+}

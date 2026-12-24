@@ -69,6 +69,8 @@ function Shell() {
       updateTitle();
       if (previousRoute.current !== route) {
         previousRoute.current = route;
+        // Let the gallery restore the selected template when returning from the editor.
+        if (history.state?.dcbTemplateGallery && history.state.gallery?.anchor) return;
         main.current?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "instant" });
       }

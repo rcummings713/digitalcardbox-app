@@ -72,3 +72,10 @@ Lettering cover blocks may use sizes up to 120 in the existing design
 coordinate system. Other layers retain their existing bounds. New cards
 start without the legacy inside-left line. The reader preserves earlier
 stored panel text and reconstructs the stock line for version 1.
+
+## Stable DEV editor review, 24 December 2026
+
+The owner enabled the existing private picture and Canva export imports on
+stable DEV. Both use the same session, size limits and access checks as the DEV
+preview. Test with a separate browser session to verify that an unclaimed
+image stays private. The production and TEST settings stay unchanged.
