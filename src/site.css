@@ -481,6 +481,12 @@
     min-block-size: var(--control-h);
     align-content: center;
   }
+  .shell .page-heading .eyebrow {
+    overflow-wrap: anywhere;
+    max-inline-size: var(--body-measure);
+  }
+  .shell :is(.metric-bar .row-between span, .admin-event-list h3) { overflow-wrap: anywhere; }
+  .shell .metric-bar .row-between strong { flex-shrink: 0; }
   .shell .admin-tabs { display: flex; flex-wrap: wrap; }
   .shell .admin-tabs a { padding: 10px 12px; border-radius: var(--radius-input); }
   .shell .admin-tabs a[aria-current=page] { background: var(--pastel-blush); color: var(--brand-hover); }
