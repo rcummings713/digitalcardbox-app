@@ -750,7 +750,9 @@ html { background-color: #fff; }
 
 .card-viewer-layout[data-phase] { position: relative; grid-template-rows: auto minmax(0, 1fr) auto auto; }
 .card-viewer-layout:not([data-phase="pages"]) .card-viewer-scroll { grid-area: 2 / 1; }
-.card-viewer-layout[data-phase="sealed"] .card-viewer-scroll,
+/* Keep face visibility independent of the envelope. The page-turn delay
+   must never apply to the initial reveal or to Skip opening. */
+.card-viewer-layout[data-phase="sealed"] .card-viewer-scroll { opacity: 0; pointer-events: none; }
 .card-viewer-layout:not([data-phase="pages"]) :is(.card-viewer-navigation, .card-viewer-actions) { visibility: hidden; }
 .card-viewer-layout:not([data-phase="pages"]) .card-envelope-stage {
   grid-area: 2 / 1; z-index: 2; min-inline-size: 0;

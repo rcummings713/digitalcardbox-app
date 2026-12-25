@@ -10,7 +10,6 @@ import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
 import { HomeArtwork, HomeIcon } from "./HomeArtwork";
 import { HomeComparison } from "./HomeComparison";
-import { useReducedMotion } from "./KeepsakeCard";
 import { go, Link } from "./shared";
 
 const primaryCopy = {
@@ -122,7 +121,6 @@ function GuestLinkForm() {
 }
 
 function HeroMedia() {
-  const reduced = useReducedMotion();
   const media = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
@@ -137,7 +135,8 @@ function HeroMedia() {
   return (
     <figure className="audit-hero-media">
       <HomeArtwork />
-      {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop poster="/images/wedding-walkthrough.webp"
+      {/* Only a deliberate Play action mounts the video, including with reduced motion. */}
+      {showVideo && <video ref={media} muted playsInline autoPlay loop poster="/images/wedding-walkthrough.webp"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         aria-label="TheDigitalCardBox walkthrough">
         <source src="/images/wedding-walkthrough.webm" type="video/webm" />

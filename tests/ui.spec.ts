@@ -644,3 +644,13 @@ test("active editors use the production layout and exit back to the site theme",
     await expect(page.locator(".audit-header-actions .primary")).toHaveCSS("background-color", "rgb(200, 40, 72)");
   }
 });
+
+test("reduced motion waits for a deliberate walkthrough play and responds to the first press", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const media = page.locator(".audit-hero-media");
+  await expect(media.locator("video")).toHaveCount(0);
+  await media.getByRole("button", { name: "Play walkthrough" }).click();
+  await media.getByRole("button", { name: "Pause walkthrough" }).click();
+  await expect(media.locator("video")).toHaveJSProperty("paused", true);
+});

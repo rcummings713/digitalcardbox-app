@@ -223,3 +223,54 @@ test("audited lettering fits in the studio and keeps the Christmas list on one l
     }
   }
 });
+
+test("host panels, navigation and disclosures leave space for the last action", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  test.skip(![320, 390, 594, 768, 1024, 1440].includes(width));
+  const event = "/workspace/events/alex-maya/";
+  await page.goto(event + "overview");
+  const panels = page.locator(".overview-panels");
+  await expect(panels).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const gap = width < 768 ? "16px" : "24px";
+  await expect(panels).toHaveCSS("row-gap", gap);
+  await expect(panels).toHaveCSS("column-gap", gap);
+  const navigation = page.locator(width < 1024 ? ".audit-workspace-tabs" : ".workspace-sidebar nav");
+  await expect(navigation).toBeVisible();
+  expect((await spacingReport(page, width < 1024 ? ".audit-workspace-tabs" : ".workspace-sidebar")).gaps).toEqual([]);
+  if (width < 1024) {
+    await expect(page.locator(".audit-host-tools summary")).toBeVisible();
+    await expect(navigation).toHaveCSS("position", height > 500 ? "fixed" : "static");
+  }
+  await page.goto(event + "settings");
+  await page.locator(".audit-destination > summary").last().click();
+  const save = page.locator(".audit-destination[open]").getByRole("button", { name: /Save.*confirm service/i });
+  await expect(save).toBeVisible();
+  await save.scrollIntoViewIfNeeded();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  expect(await fixedBarReport(page)).toEqual([]);
+  await page.goto("/workspace/account?section=help");
+  await expect(page.getByRole("link", { name: "Contact support" })).toBeVisible();
+  expect((await spacingReport(page, ".account-card")).smallTargets).toEqual([]);
+  expect(await sizeReport(page)).toEqual([]);
+});
+
+test("guest actions, sign-in and the table guide keep their spacing", async ({ page }) => {
+  const { width } = page.viewportSize()!;
+  test.skip(![320, 390, 768, 1440].includes(width));
+  const guest = "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+  for (const path of ["/auth/sign-in", "/auth/register", "/table-qr", guest + "/gift", "/how-it-works"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    if (path === "/how-it-works") {
+      await page.getByRole("button", { name: "Explore card examples" }).click();
+    }
+    await page.evaluate(() => document.fonts.ready);
+    const report = await spacingReport(page, "main");
+    expect(report.clipped, path).toEqual([]);
+    expect(report.smallTargets, path).toEqual([]);
+    expect(report.sidewaysScroll, path).toBe(false);
+    expect(await fixedBarReport(page), path).toEqual([]);
+  }
+});

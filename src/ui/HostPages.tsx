@@ -238,7 +238,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         }
       />
       <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
-      <form className="panel form-panel" onSubmit={submit}>
+      <form className="panel form-panel event-fields" onSubmit={submit}>
 
         {!event && <p>Cards cost guests $2.99. Invitations are free.</p>}
         <div className="form-grid">

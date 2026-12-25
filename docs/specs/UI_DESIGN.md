@@ -21,6 +21,15 @@ The card editor places Continue in the toolbar on desktop and at the bottom
 on phones. Compare against production at the same viewport size. Closing
 the editor restores the site theme.
 
+Use at least 8px between adjacent actions and 44px touch targets. Leave 12px
+between saved design controls. Stack them below 1024px. Separate Overview
+panels by 24px on desktop and tablet, 16px on phones. Reserve space under the
+last field and footer links for fixed navigation, including the safe area.
+Open card previews in a body-level dialog so tile sizing cannot shrink the
+pages. Keep the cover visible from the first frame and switch faces as the
+page crosses the spine. The walkthrough waits for an explicit Play action.
+Verify reduced motion, compact landscape, keyboard focus and long names.
+
 ## December redesign preview
 
 The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
