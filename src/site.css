@@ -596,3 +596,20 @@
   .shell:has(.audit-bottom-action) .site-footer { padding-block-end: calc(84px + env(safe-area-inset-bottom)); }
   .shell .audit-bottom-action { margin: 0; }
 }
+
+/* Native WebKit menus can ignore the minimum height. Style the collapsed
+   field only, leaving keyboard input and the system picker intact. */
+@media (forced-colors: none) {
+  :where(html:not(:has(.design-editor, .ds-app))) .shell select:not([multiple], [size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    min-block-size: var(--control-h);
+    padding-inline-end: 30px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: 5px 5px;
+    background-position: right 16px center, right 11px center;
+    background-repeat: no-repeat;
+  }
+}
