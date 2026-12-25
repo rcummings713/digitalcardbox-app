@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { initialStore, STORAGE_KEY } from "../src/ui/model";
 import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCornerReport } from "./helpers/layout-checks";
 
 test("public layout respects card preview and field limits", async ({ page }) => {
@@ -287,5 +288,30 @@ test("guest actions, sign-in and the table guide keep their spacing", async ({ p
     expect(report.smallTargets, path).toEqual([]);
     expect(report.sidewaysScroll, path).toBe(false);
     expect(await fixedBarReport(page), path).toEqual([]);
+  }
+});
+
+test("wide event names wrap in headings and fit the stationery thumbnails", async ({ page }) => {
+  test.skip(![320, 390, 768, 1024, 1440].includes(page.viewportSize()!.width));
+  await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
+  const store = initialStore();
+  const event = store.events[0]!;
+  event.title = event.hosts = "W".repeat(100);
+  event.location = "W".repeat(160);
+  await page.addInitScript(({ key, data }) => localStorage.setItem(key, data),
+    { key: STORAGE_KEY, data: JSON.stringify(store) });
+  for (const path of ["/admin", `/g/${event.token}/gift`]) {
+    await page.goto(path);
+    await expect(page.locator("main").getByText(event.hosts).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await sizeReport(page), path).toEqual([]);
+  }
+  for (const kind of ["invitation", "save-the-date"]) {
+    await page.goto(`/workspace/events/${event.id}/${kind}`);
+    const tiles = page.locator(".template-gallery");
+    await expect(tiles.locator('[data-layer-id="title"]').first()).toHaveText(event.hosts);
+    await expect(tiles.locator('[data-layer-id="details"]').first()).toContainText(event.location);
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => overlappingCardText(page, ".template-gallery")).toEqual([]);
   }
 });

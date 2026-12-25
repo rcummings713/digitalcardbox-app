@@ -155,7 +155,13 @@ export function DesignCanvas({
         element.style.removeProperty("--tuned-size");
         let size = Number.parseFloat(getComputedStyle(element).fontSize);
         const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
-        const min = Math.min(size, !face && fitMessage && element.dataset.layerId === "message" ? 14 : Math.max(4, size * .52));
+        // Event names and addresses can fill several lines even in a small gallery tile.
+        // Keep all the lettering inside its block without changing editable type sizes.
+        const stationeryPreview = thumbnail && value.kind === "invitation" &&
+          (element.dataset.layerId === "title" || element.dataset.layerId === "details");
+        const minimumSize = stationeryPreview ? 1
+          : !face && fitMessage && element.dataset.layerId === "message" ? 14 : Math.max(4, size * .52);
+        const min = Math.min(size, minimumSize);
         while (size > min && overflows()) {
           size = Math.max(min, size - .5);
           element.style.setProperty("--tuned-size", `${size}px`);
@@ -176,7 +182,7 @@ export function DesignCanvas({
     observer.observe(canvas);
     void document.fonts.ready.then(resize);
     return () => { active = false; observer.disconnect(); };
-  }, [value, noteOverride, sender, face, fitMessage, motionPreview, editingLayer]);
+  }, [value, noteOverride, sender, face, fitMessage, motionPreview, editingLayer, thumbnail]);
   const drag = useRef<{
     block: DesignBlock;
     x: number;
