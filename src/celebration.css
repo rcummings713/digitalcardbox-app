@@ -381,8 +381,11 @@
 .shell .received-view .sms-bubble :is(p,b) { font-size: 13px; line-height: 19px; }
 .received-body .received-paper { background: var(--pastel-blush); gap: 16px; box-shadow: var(--lift); }
 .received-paper .between { flex-wrap: wrap; }
-.received-cover { width: min(100%,320px); margin: auto; border-radius: 16px; overflow: hidden; }
+.received-cover { width: min(100%, 300px, 62vh); margin: auto; border-radius: 16px; overflow: hidden; }
 .received-cover .design-canvas { width: 100%; }
+@media (width < 768px) {
+  .received-cover { max-width: 260px; }
+}
 .shell .received-view h1 { font: 700 24px/30px var(--font-heading); }
 .shell .received-view h2 { font: 700 16px/22px var(--font-body); }
 .received-paper > .card-viewer-trigger { width: 100%; font-size: 15px; }

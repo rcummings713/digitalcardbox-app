@@ -128,6 +128,14 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
     }),
   ).toBeVisible();
   await expect(recipient.locator(".site-header, .site-footer")).toHaveCount(0);
+  await recipient.getByRole("link", { name: "Open Vault" }).click();
+  await expect(recipient.locator(".organizer-card")).toHaveCount(1);
+  await expect(recipient.locator(".organizer-card")).toContainText("Alex Rivera");
+  await expect(recipient.locator("main")).not.toContainText("Jennifer Carlson");
+  await recipient.locator(".organizer-card").click();
+  await expect(recipient.locator("#vault-reader")).toContainText("Happy birthday, Sam!");
+  await recipient.getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(recipient.getByText("Text-message preferences")).toBeVisible();
   await recipient.getByRole("button", { name: /Open your card/ }).click();
   const email = page.getByRole("link", { name: "Share from my email app" });
   await expect(email).toHaveAttribute("href", /^mailto:/);

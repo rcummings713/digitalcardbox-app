@@ -22,8 +22,8 @@ const journeys = [
   },
 ];
 
-function CardBoxTiles() {
-  return <div className="box-tiles">
+function CardBoxTiles({ decorative = false }: { decorative?: boolean }) {
+  return <div className="box-tiles" aria-hidden={decorative || undefined}>
     {([["favorite", "Wedding", 48], ["school", "Graduation", 24], ["cake", "Birthdays", 31]] as const).map(([icon, name, count]) =>
       <div key={name}><Icon name={icon} /><b>{name}</b><span>{count} cards</span></div>)}
   </div>;
@@ -39,18 +39,18 @@ function Artwork() {
     else video.current?.pause();
   }
   return <figure className="audit-hero-media celebration-art" aria-label="Sample wedding sign and birthday card">
-    <div className="art-pair" aria-hidden="true">
-      <div className="home-sign">
+    <div className="art-pair" inert={show}>
+      <div className="home-sign" aria-hidden="true">
         <div className="sign-photo">
           <img src="/images/wedding-welcome-small.webp" alt="" fetchPriority="high" />
           <span><Icon name="qr_code_2" />Table QR Sign</span>
         </div>
         <div className="between"><b>Robert &amp; Sasha’s Wedding</b><small>Scan to Sign</small></div>
       </div>
-      <div className="home-vault">
-        <div className="between"><b>Your Card Box</b><small>3 Events</small></div>
-        <CardBoxTiles />
-      </div>
+      <Link to="/card-vault" className="home-vault" aria-label="Explore the sample Card Vault">
+        <div className="between" aria-hidden="true"><b>Your Card Box</b><small>3 Events</small></div>
+        <CardBoxTiles decorative />
+      </Link>
     </div>
     <div className="phone-wrap">
       <div className="home-phone">
@@ -143,8 +143,8 @@ export function CelebrationHome({ lookup, envelope, occasions, faq }: Record<"lo
         <h1>Every card, every milestone, kept forever—zero clutter.</h1>
         <p>Replace the physical party card box with a custom event QR code, or text a personalized card with a gift. No app needed.</p>
         <div className="celebration-actions">
-          <Link className="primary" to="/start"><Icon name="qr_code_2" />Start an Event Card Box</Link>
-          <Link className="secondary" to="/send">Send a One-Off Card</Link>
+          <Link className="primary" to="/table-qr"><Icon name="qr_code_2" />Start an Event Card Box</Link>
+          <Link className="secondary" to="/cards">Send a One-Off Card</Link>
         </div>
         <small>Cards $2.99 · Gifts via Zelle, Venmo, PayPal or Cash App</small>
       </div>
@@ -188,7 +188,7 @@ export function CelebrationHome({ lookup, envelope, occasions, faq }: Record<"lo
       </div>
       <div className="between next-milestone">
         <div><h2>Ready for your next milestone?</h2><p>Create your free event card box or send a personalized card.</p></div>
-        <Link className="primary" to="/start">Create Free Card Box</Link>
+        <Link className="primary" to="/table-qr">Create Free Card Box</Link>
       </div>
       <div className="home-resources">
         {lookup}

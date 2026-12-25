@@ -5,7 +5,7 @@ import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCor
 test("public layout respects card preview and field limits", async ({ page }) => {
   for (const path of [
     "/", "/how-it-works", "/pricing", "/for-guests", "/workspace", "/about", "/contact",
-    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box",
+    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box", "/card-vault", "/card-vault/inbox", "/workspace/vault",
     "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
     "/send?template=studio-black-tie-v1", "/send?template=card-xm-04-v1",
     "/cards?template=studio-black-tie-v1", "/bridal-shower-card-box", "/baby-shower-cards",

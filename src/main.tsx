@@ -22,3 +22,4 @@ import "./website-audit.css";
 import "./ui/card-finishes.css";
 import "./site.css";
 import "./celebration.css";
+import "./organizer.css";

@@ -631,3 +631,62 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   });
   expect(jsQR(new Uint8ClampedArray(pixels), 400, 400)?.data).toBe(url);
 });
+
+test("homepage routes start event boxes in the QR designer and one-off cards in Card Studio", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const create = page.getByRole("link", { name: "Create Free Card Box", exact: true });
+  await expect(create).toHaveCount(2);
+  for (const link of [create.first(), create.last(), page.getByRole("link", { name: "Start an Event Card Box" })]) {
+    await link.click();
+    await expect(page).toHaveURL(/\/table-qr$/);
+    await expect(page.getByLabel("Event Title")).toBeVisible();
+    await page.goBack();
+  }
+  await page.getByRole("link", { name: "Send a One-Off Card" }).click();
+  await expect(page).toHaveURL(/\/cards$/);
+  await expect(page.getByLabel("Card Headline")).toBeVisible();
+});
+
+test("the sample organizer combines search and milestones, opens the reader and returns to the selected card", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore the sample Card Vault" }).click();
+  const list = page.getByRole("region", { name: "Saved keepsake cards" });
+  const rows = list.getByRole("button");
+  await expect(rows).toHaveCount(4);
+  const search = page.getByRole("searchbox");
+  await search.fill("2027");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: "Weddings (1)" }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(list.getByRole("status")).toHaveText("0 cards shown");
+  await search.fill("uncle");
+  await expect(rows).toHaveCount(1);
+  await rows.first().press("Enter");
+  const reader = page.getByRole("region", { name: "Selected keepsake card" });
+  await expect(reader).toBeFocused();
+  await expect(reader).toContainText("Wishing you a lifetime of joy!");
+  await expect(reader.getByRole("heading")).toHaveText("Botanical Wedding Wishes");
+  await expect(reader.locator("img")).toHaveJSProperty("complete", true);
+  await reader.getByRole("button", { name: "Open full screen" }).click();
+  const viewer = page.getByRole("dialog", { name: "From Uncle Marcus & Aunt Bea" });
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(viewer).not.toBeVisible();
+  await expect(reader).toBeVisible();
+  await reader.getByRole("button", { name: "Close card preview" }).click();
+  await expect(rows.first()).toBeFocused();
+  await page.getByRole("button", { name: "All (4)" }).click();
+  await search.clear();
+  await expect(rows).toHaveCount(4);
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(audit.violations).toEqual([]);
+  await page.getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Jennifer Carlson");
+  await expect(page.getByText("Text-message preferences")).toHaveCount(0);
+  await page.getByRole("link", { name: "Open Vault" }).click();
+  await page.getByRole("link", { name: "QR Sign" }).click();
+  await expect(page.getByLabel("QR destination")).toHaveValue(/\/sample-card-box$/);
+});

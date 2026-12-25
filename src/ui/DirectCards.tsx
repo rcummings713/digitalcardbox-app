@@ -5,7 +5,8 @@ import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
+import type { FormEvent, ReactNode } from "react";
 import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   DirectCard,
@@ -1413,16 +1414,8 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
     </div>
   );
 }
-export function DirectRecipient({ token }: { token: string }) {
-  type Received = {
-    senderName: string;
-    recipientName: string;
-    design: DesignDocument;
-    sentAt: string;
-    artUrl?: string;
-    actionToken: string;
-    gift: { service: string; amountMinor: number; status: string } | null;
-  };
+export function DirectRecipient({ token, organizer }: { token: string; organizer: boolean }) {
+  type Received = ReceivedCard & { actionToken: string };
   const [card, setCard] = useState<Received | null>(null),
     [error, setError] = useState(""),
     [stopped, setStopped] = useState(false);
@@ -1435,86 +1428,92 @@ export function DirectRecipient({ token }: { token: string }) {
       active = false;
     };
   }, [token]);
-  return (
-    <div className="direct-received received-view">
-      {error ? (
-        <>
-          <h1>This private card is unavailable.</h1>
-          <p role="alert">{error}</p>
-        </>
-      ) : !card ? (
-        <p role="status">Opening your private card…</p>
-      ) : (
-        <>
-          <div className="received-heading">
-            <Link to="/"><Icon name="mail" />TheDigitalCardBox</Link>
-            <Link to="/workspace"><Icon name="inventory_2" />My Boxes</Link>
-          </div>
-          <div className="received-body">
-          <section className="sms-bubble" aria-label="Card notification">
-            <Icon name="sms" />
-            <div><b>Text Message · <time dateTime={card.sentAt}>{new Date(card.sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</time></b>
-              <p>You’ve received a digital card{card.gift ? " and a gift note" : ""} from {card.senderName}! Open the envelope to view your card.</p></div>
-          </section>
-          <section className="received-paper">
-            <div className="between">
-              <small><Icon name="celebration" />{card.design.occasion}</small>
-              {card.gift && <small className="green-badge">{money(card.gift.amountMinor)} via {card.gift.service}</small>}
-            </div>
-            <div className="received-cover">
-              <DesignCanvas value={card.design} artUrl={card.artUrl} face="front" still />
-            </div>
-            <small>From {card.senderName}</small>
-            <h1>{card.recipientName}, {card.senderName} sent you a card.</h1>
-            <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
-              sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
-              <Link to="/send" className="text-link">Reply with a card</Link>
-            </CardViewer>
-          </section>
-          {card.gift && (
-            <section className="received-gift">
-              <div className="between"><h2>A gift arranged separately</h2><b>{money(card.gift.amountMinor)}</b></div>
-              <p>
-                {card.senderName} chose to arrange{" "}
-                {money(card.gift.amountMinor)} through {card.gift.service}.
-                Check your own{" "}
-                {card.gift.service === "Zelle" ? "banking" : card.gift.service}{" "}
-                account. TheDigitalCardBox has not confirmed a transfer.
-              </p>
-            </section>
-          )}
-          <section className="received-reply">
-            <h2>Send a thank you to {card.senderName}</h2>
-            <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
-          </section>
-          <details>
-            <summary>Text-message preferences</summary>
-            <p>
-              This card notification does not subscribe you to marketing or
-              recurring texts.
-            </p>
-            <button
-              className="text-link"
-              disabled={stopped}
-              onClick={() =>
-                void directRequest(`/received/${token}/opt-out`, "POST", {
-                  actionToken: card.actionToken,
-                })
-                  .then(() => setStopped(true))
-                  .catch((e) => setError(errorText(e)))
-              }
-            >
-              {stopped
-                ? "Future card texts stopped"
-                : "Stop future card texts to my number"}
-            </button>
-          </details>
-          </div>
-        </>
-      )}
-    </div>
-  );
+  if (error || !card) return <div className="direct-received received-view">
+    {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
+      : <p role="status">Opening your private card…</p>}
+  </div>;
+  if (organizer) return <VaultOrganizer received={card} />;
+  return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>
+    <details>
+      <summary>Text-message preferences</summary>
+      <p>
+        This card notification does not subscribe you to marketing or
+        recurring texts.
+      </p>
+      <button
+        className="text-link"
+        disabled={stopped}
+        onClick={() =>
+          void directRequest(`/received/${token}/opt-out`, "POST", {
+            actionToken: card.actionToken,
+          })
+            .then(() => setStopped(true))
+            .catch((e) => setError(errorText(e)))
+        }
+      >
+        {stopped
+          ? "Future card texts stopped"
+          : "Stop future card texts to my number"}
+      </button>
+    </details>
+  </ReceivedView>;
 }
+
+export function SampleRecipient() {
+  return <ReceivedView card={exampleRecipient()} vault="/card-vault" sample />;
+}
+
+function ReceivedView({ card, vault, sample, children }: {
+  card: ReceivedCard; vault: string; sample?: boolean; children?: ReactNode;
+}) {
+  return <div className="direct-received received-view">
+    <div className="received-heading">
+      <Link to="/"><Icon name="mail" />TheDigitalCardBox</Link>
+      <Link to={vault}><Icon name="inventory_2" />Open Vault</Link>
+    </div>
+    <div className="received-body">
+      <section className="sms-bubble" aria-label="Card notification">
+        <Icon name="sms" />
+        <div><b>{sample ? "Sample text" : "Text Message"} · <time dateTime={card.sentAt}>{new Date(card.sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</time></b>
+          <p>You’ve received a digital card{card.gift ? " and a gift note" : ""} from {card.senderName}! Open the envelope to view your card.</p></div>
+      </section>
+      <section className="received-paper">
+        <div className="between">
+          <small><Icon name="celebration" />{card.design.occasion}</small>
+          {card.gift && <small className="green-badge">{money(card.gift.amountMinor)} via {card.gift.service}</small>}
+        </div>
+        <div className="received-cover">
+          <DesignCanvas value={card.design} artUrl={card.artUrl} face="front" still />
+        </div>
+        <small>From {card.senderName}</small>
+        <h1>{card.recipientName}, {card.senderName} sent you a card.</h1>
+        <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
+          sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
+          <Link to="/send" className="text-link">Reply with a card</Link>
+        </CardViewer>
+      </section>
+      {card.gift && (
+        <section className="received-gift">
+          <div className="between"><h2>A gift arranged separately</h2><b>{money(card.gift.amountMinor)}</b></div>
+          <p>
+            {card.senderName} chose to arrange{" "}
+            {money(card.gift.amountMinor)} through {card.gift.service}.
+            Check your own{" "}
+            {card.gift.service === "Zelle" ? "banking" : card.gift.service}{" "}
+            account. TheDigitalCardBox has not confirmed a transfer.
+          </p>
+        </section>
+      )}
+      <section className="received-reply">
+        <h2>Send a thank you to {card.senderName}</h2>
+        <Link to={vault} className="secondary">View in My Card Vault →</Link>
+        <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
+      </section>
+      {children}
+    </div>
+  </div>;
+}
+
 async function directAdminRequest<T>(path: string, init: RequestInit = {}) {
   const session = await request<{ csrfToken: string }>("/api/session");
   return request<T>(path, init, session.csrfToken);

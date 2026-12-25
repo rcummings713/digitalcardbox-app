@@ -162,7 +162,17 @@ test("host creates and publishes, separate guests send real cards, and the host 
       "For the host’s eyes alone.",
       false,
     );
-    await page.goto(eventBase + "/cards");
+    await page.goto("/workspace/vault");
+    await page.getByRole("searchbox").fill("Private Guest Only");
+    await expect(page.locator(".organizer-card")).toHaveCount(1);
+    await page.locator(".organizer-card").click();
+    await expect(page.locator("#vault-reader")).toContainText("For the host’s eyes alone.");
+    await privateGuest.goto("/workspace/vault");
+    await expect(privateGuest.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(privateGuest.locator(".organizer-card")).toHaveCount(0);
+    await expect(privateGuest.locator("main")).not.toContainText("Private Guest Only");
+    await page.getByRole("link", { name: "Manage event cards" }).click();
+    await expect(page).toHaveURL(eventBase + "/cards");
     await page.getByLabel("Find a card").fill("Guest Across Browsers");
     await expect(
       page.getByRole("heading", { name: "Guest Across Browsers", exact: true }),

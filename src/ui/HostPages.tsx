@@ -39,12 +39,12 @@ export function Workspace() {
   return (
     <>
       <Heading
-        eyebrow="Your Card Vault"
         title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
         action={
-          <Link to="/workspace/new" className="primary">
-            Create a card box +
-          </Link>
+          <div className="buttons">
+            <Link to="/workspace/vault" className="secondary">My Card Vault</Link>
+            <Link to="/workspace/new" className="primary">Create a card box +</Link>
+          </div>
         }
       >
         <p>Your occasions, your people, your memories.</p>

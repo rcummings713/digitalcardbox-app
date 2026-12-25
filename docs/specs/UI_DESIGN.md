@@ -2,13 +2,15 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
-## DEV visual review, 24 December 2026
+## DEV visual review, 25 December 2026
 
-Jeta’s current homepage, QR generator, Card Studio and recipient screens
-guide the DEV layout. Keep TheDigitalCardBox name and wordmark. Use the
+Jeta’s homepage, QR generator, Card Studio, recipient view and mobile
+organizer guide the DEV layout. Keep TheDigitalCardBox name and wordmark. Use the
 existing local photos where the original photo links require sign-in.
 The home page pairs a wedding QR sign and sample card box with a birthday
-card. The walkthrough starts when the visitor presses Play.
+card. The walkthrough starts when the visitor presses Play. Both Create
+Free Card Box buttons and Start an Event Card Box open the QR generator.
+Send a One-Off Card opens Card Studio.
 
 - The QR preview points to the sample card box unless the host selects an
   open event. The printed code uses the same guest link as Invite & share.
@@ -19,6 +21,14 @@ card. The walkthrough starts when the visitor presses Play.
 - A recipient sees the notification and the card cover. Open your card
   plays the envelope reveal. A gift note describes a separate arrangement.
   Only the external service can confirm a transfer.
+- The sample Card Vault at `/card-vault` uses four examples. Inbox opens
+  the sample birthday card. The private organizer at `/workspace/vault`
+  uses the signed-in host’s event cards. Search and milestone filters work
+  together. The reader opens the existing full-screen card viewer.
+- From a text, Open Vault displays only the linked card. Keep the original
+  link to reopen it. This view does not copy the card to an account.
+  Show sender notes and host confirmation status without totaling gifts.
+  Keep the organizer centered at phone width on larger screens.
 
 The interface uses locally hosted Fraunces headings, Plus Jakarta Sans labels
 and body text, cream backgrounds, red primary actions and pastel panels.

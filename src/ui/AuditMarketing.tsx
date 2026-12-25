@@ -194,6 +194,7 @@ export function SampleCardBox() {
       </div>
       {view === "Card Vault" ? <>
         <h2>12 cards</h2>
+        <Link to="/card-vault" className="secondary">Explore the sample organizer</Link>
         <SampleCards count={12} canOpen />
       </> : view === "Keepsake book" ? <>
         <h2>Maya &amp; Alex’s keepsake book</h2>
