@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 
 for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
@@ -108,7 +109,24 @@ test("hosts can choose one saved version and review individual and CSV recipient
     await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
   }
   await page.getByRole("link",{name:"Invite & share ↗",exact:true}).click();
+  const choose = page.getByRole("link", { name: "Choose an invitation design", exact: true });
+  await expect(choose).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await choose.evaluate(link => link.getBoundingClientRect().top + scrollY);
   await page.getByText("Use a saved design", { exact: true }).click();
+  await expect(page.locator(".saved-stationery-row")).toBeVisible();
+  const after = await choose.evaluate(link => link.getBoundingClientRect().top + scrollY);
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+  for (const width of [390, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const controls = page.locator(".saved-stationery-row :is(select,button)");
+    await expect(controls).toHaveCount(3);
+    const sizes = await controls.evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
+    expect(sizes).toEqual([44, 44, 44]);
+    expect(await controlRowReport(page, ".saved-stationery-row")).toEqual([]);
+    expect(await fixedBarReport(page)).toEqual([]);
+  }
+  await page.setViewportSize({width:390,height:844});
   await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
   await page.getByRole("button",{name:"Use this design",exact:true}).click();
   const section=page.locator(".stationery-delivery");

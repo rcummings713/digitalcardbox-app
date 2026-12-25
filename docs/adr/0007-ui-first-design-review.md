@@ -47,3 +47,9 @@ states and service claims do not define product behavior.
 For the DEV visual review, the production editor is the reference for both
 appearance and controls. Exclude active editors from inherited site styles.
 Verify the transition from gallery to editor and back on desktop and mobile.
+
+Use the same spacing rules for public, host, guest and account pages. Keep
+thumbnail sizing local to each grid. Full-screen previews use the available
+space in the dialog and keep the timing of the envelope reveal independent
+of the page turn. These presentation changes preserve the existing permissions
+and delivery and checkout settings for each environment.

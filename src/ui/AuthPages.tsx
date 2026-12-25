@@ -57,16 +57,18 @@ export function SignIn({
         <p className="eyebrow">Welcome back</p>
         <h1>Your memories are waiting.</h1>
         <p>Signed in as {account.email}.</p>
-        <Link className="primary" to={next}>
-          Open your workspace
-        </Link>
-        <button
-          className="text-link"
-          disabled={busy}
-          onClick={() => actions.logout()}
-        >
-          Sign out
-        </button>
+        <div className="returning-account-actions">
+          <Link className="primary" to={next}>
+            Open your workspace
+          </Link>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => actions.logout()}
+          >
+            Sign out
+          </button>
+        </div>
       </section>
     );
   return (

@@ -31,9 +31,15 @@ export function OpenEffect({ description }: { description: string }) {
   </div>;
 }
 
-export function PopUpLayers({ layers, open }: { layers: readonly string[]; open: boolean }) {
+export type PopUpLayer = { src: string; depth: number; anchor: "fold" | "base" };
+
+export function PopUpLayers({ layers, open }: { layers: readonly PopUpLayer[]; open: boolean }) {
+  if (layers.length < 2 || layers.length > 4) return null;
   return <div className="card-popup" data-open={open} aria-hidden="true">
-    {layers.slice(0, 5).map((src, index) => <img alt="" key={src} src={src}
-      style={{ "--layer-depth": `${(index + 1) * 8}px` } as CSSProperties} />)}
+    {layers.map(({src, depth, anchor}, index) => <img alt="" key={index} src={src} data-anchor={anchor}
+      style={{
+        "--layer-depth": Math.min(.6, Math.max(.15, depth)),
+        "--layer-delay": `${index * 80}ms`,
+      } as CSSProperties} />)}
   </div>;
 }

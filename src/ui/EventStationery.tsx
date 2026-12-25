@@ -265,48 +265,50 @@ export function EventStationery({ event }: { event: Occasion }) {
         <Link to={designPath} className="secondary">Choose an invitation design</Link>
         <details>
           <summary>Use a saved design</summary>
-        <label>
-          Stationery
-          <select
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as StationeryKind);
-              setDesignId("");
-              setReview(false);
-              setConfirmed(false);
-            }}
-          >
-            <option value="invitation">Invitation</option>
-            <option value="save-the-date">Save the date</option>
-          </select>
-        </label>
-        <label>
-          Saved design
-          <select
-            aria-label="Saved design"
-            value={designId}
-            onChange={(e) => setDesignId(e.target.value)}
-          >
-            <option value="">Choose a design</option>
-            {!active && recordedDesign && (
-              <option value="existing">Current event design</option>
-            )}
-            {data?.designs
-              .filter((d) => d.kind === kind)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <button
-          className="secondary"
-          disabled={!designId || busy || review}
-          onClick={select}
-        >
-          Use this design
-        </button>
+          <div className="saved-stationery-row">
+            <label>
+              Stationery
+              <select
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value as StationeryKind);
+                  setDesignId("");
+                  setReview(false);
+                  setConfirmed(false);
+                }}
+              >
+                <option value="invitation">Invitation</option>
+                <option value="save-the-date">Save the date</option>
+              </select>
+            </label>
+            <label>
+              Saved design
+              <select
+                aria-label="Saved design"
+                value={designId}
+                onChange={(e) => setDesignId(e.target.value)}
+              >
+                <option value="">Choose a design</option>
+                {!active && recordedDesign && (
+                  <option value="existing">Current event design</option>
+                )}
+                {data?.designs
+                  .filter((d) => d.kind === kind)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              className="secondary"
+              disabled={!designId || busy || review}
+              onClick={select}
+            >
+              Use this design
+            </button>
+          </div>
         </details>
       </div>
       {selected ? (

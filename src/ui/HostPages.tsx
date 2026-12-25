@@ -59,7 +59,7 @@ export function Workspace() {
                   <p className="eyebrow">{event.type}</p>
                   <Status>{eventWindow(event)}</Status>
                 </div>
-                <h2>{event.title}</h2>
+                <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
                 <p>{formatDate(event.date)}</p>
                 <div className="event-counts">
                   <span>
@@ -228,12 +228,11 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         }
       />
       <div className={startWithoutAccount ? "audit-create-layout" : undefined}>
-      <form className="panel form-panel" onSubmit={submit}>
+      <form className="panel form-panel event-fields" onSubmit={submit}>
 
         {!event && <p>Cards cost guests $2.99. Invitations are free.</p>}
         <div className="form-grid">
-          <details open={!event && !startWithoutAccount}>
-            <summary>{startWithoutAccount ? "More occasions" : "Occasion options"}</summary>
+          <div>
             <label htmlFor="event-type">Occasion</label>
             <select
               id="event-type"
@@ -246,7 +245,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
                 <option key={t}>{t}</option>
               ))}
             </select>
-          </details>
+          </div>
           <div>
             <label htmlFor="event-title">Card box title</label>
             <input
@@ -285,8 +284,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               aria-describedby={locked ? "locked-date" : undefined}
             />
           </div>
-          <details open={!event && !startWithoutAccount}>
-            <summary>Event time zone</summary>
+          <div>
             <label htmlFor="event-timezone">Event time zone</label>
             <select
               id="event-timezone"
@@ -298,7 +296,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
                 <option key={zone}>{zone}</option>
               ))}
             </select>
-          </details>
+          </div>
           <div>
             <label htmlFor="event-location">
               Location <span className="optional">optional</span>
@@ -418,7 +416,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           ← All card boxes
         </Link>
         <p className="eyebrow">{event.type}</p>
-        <h2>{event.title}</h2>
+        <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
         <nav aria-label="Manage event">
           {tabs.map(([slug, title]) => (
             <Link
@@ -440,8 +438,8 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
         </div>
       </aside>
       <nav className="audit-phone audit-workspace-tabs" aria-label="Card box tabs">
-        {([["overview", "Overview"], ["cards", "Cards"], ["share", "Share"], ["settings", "Settings"]] as const).map(([slug, label]) => (
-          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}>{label}</Link>
+        {([["overview", "Overview", "⌂"], ["cards", "Cards", "▤"], ["share", "Share", "↗"], ["settings", "Settings", "⚙"]] as const).map(([slug, label, icon]) => (
+          <Link key={slug} to={`${base}/${slug}`} aria-current={tab === slug ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>
         ))}
       </nav>
       <div className="workspace-content">
@@ -516,24 +514,23 @@ function Overview({ event }: { event: Occasion }) {
           <span>Gifts to check</span>
         </div>
       </div>
-      {event.status === "draft" && (
+      <div className="dashboard-split overview-panels">
+        {event.status === "draft" && (
+          <section className="panel overview-checklist">
+            <h2>Before you publish</h2>
+            <ul>
+              <li>{event.welcome ? "Welcome note added" : "Add a welcome note"}</li>
+              <li>{event.invitation ? "Invitation design saved" : "Choose an invitation design (optional)"}</li>
+              <li>{event.destinations.some(destination => destination.enabled && destination.confirmed)
+                ? "Gift service enabled" : "Gift setup is optional"}</li>
+              <li><Link to="/sample-card-box">See a sample guest card</Link></li>
+            </ul>
+            <button type="button" className="primary" disabled={busy} onClick={async () => {
+              if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
+            }}>Publish card box</button>
+          </section>
+        )}
         <section className="panel">
-          <h2>Before you publish</h2>
-          <ul>
-            <li>{event.welcome ? "Welcome note added" : "Add a welcome note"}</li>
-            <li>{event.invitation ? "Invitation design saved" : "Choose an invitation design (optional)"}</li>
-            <li>{event.destinations.some(destination => destination.enabled && destination.confirmed)
-              ? "Gift service enabled" : "Gift setup is optional"}</li>
-            <li><Link to="/sample-card-box">See a sample guest card</Link></li>
-          </ul>
-          <button type="button" className="primary" disabled={busy} onClick={async () => {
-            if (await actions.updateEvent(event.id, { status: "published" })) go(base + "/share");
-          }}>Publish card box</button>
-        </section>
-      )}
-      <div className="dashboard-split">
-        <section className="panel">
-
           <h2>Manage your card box</h2>
           <div className="action-list">
             <Link to={base + "/edit"}>

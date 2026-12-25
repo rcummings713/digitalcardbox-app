@@ -185,7 +185,9 @@ export async function fixedBarReport(page: Page) {
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
     const bars = [...document.querySelectorAll(".audit-workspace-tabs, .audit-bottom-action")]
       .filter(bar => getComputedStyle(bar).position === "fixed");
-    return [...document.querySelectorAll("footer a, main input, main select, main button")].filter(control => {
+    return [...document.querySelectorAll("footer a, main a, main input, main select, main button, main textarea, main summary")].filter(control => {
+      // Closed disclosures may still report layout boxes in Chromium.
+      if (!control.checkVisibility() || control.closest("[inert], details:not([open]) > :not(summary)")) return false;
       const box = control.getBoundingClientRect();
       if (!box.width || box.y < 0 || box.bottom > innerHeight || bars.some(bar => bar.contains(control))) return false;
       const other = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

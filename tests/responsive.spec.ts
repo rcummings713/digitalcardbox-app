@@ -1,6 +1,28 @@
 import { test, expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
+test("sample card tiles open a body-level viewer whose artwork fills the face", async ({ page }) => {
+  await page.goto("/sample-card-box");
+  await page.getByRole("button", { name: "Card Vault", exact: true }).click();
+  const tile = page.getByRole("button", { name: "Open card from Jordan", exact: true });
+  await expect(tile.locator(".design-canvas")).toBeVisible();
+  await tile.focus();
+  await tile.press("Enter");
+  const viewer = page.getByRole("dialog", { name: "From Jordan" });
+  await expect(page.locator("body > .card-viewer[open]")).toHaveCount(1);
+  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  const front = viewer.getByRole("article", { name: "Front", exact: true });
+  await expect(front).toBeVisible();
+  const sizeDelta = await front.evaluate(face => {
+    const outer = face.getBoundingClientRect();
+    const canvas = face.querySelector(".design-canvas")!.getBoundingClientRect();
+    return [Math.abs(outer.width - canvas.width), Math.abs(outer.height - canvas.height)];
+  });
+  expect(Math.max(...sizeDelta)).toBeLessThanOrEqual(2);
+  await page.keyboard.press("Escape");
+  await expect(tile).toBeFocused();
+});
+
 test("envelope page keeps the studio geometry and fits the recipient's full name", async ({ page }) => {
   await page.goto("/cards?template=studio-black-tie-v1");
   const editor = page.getByRole("region", { name: "Personalize your design" });

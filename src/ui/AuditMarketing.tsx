@@ -2,11 +2,11 @@ import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
+import type { PopUpLayer } from "./OpenEffect";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
 import { HomeArtwork, HomeIcon } from "./HomeArtwork";
 import { HomeComparison } from "./HomeComparison";
-import { useReducedMotion } from "./KeepsakeCard";
 import { go, Link } from "./shared";
 
 const primaryCopy = {
@@ -118,7 +118,6 @@ function GuestLinkForm() {
 }
 
 function HeroMedia() {
-  const reduced = useReducedMotion();
   const media = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
@@ -133,7 +132,8 @@ function HeroMedia() {
   return (
     <figure className="audit-hero-media">
       <HomeArtwork />
-      {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop
+      {/* Only a deliberate Play action mounts the video, including with reduced motion. */}
+      {showVideo && <video ref={media} muted playsInline autoPlay loop
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         aria-label="A guest scans the welcome sign to open a wedding card box">
         <source src="/images/wedding-walkthrough.mp4" type="video/mp4" />
@@ -186,8 +186,8 @@ export function AuditHome() {
           <Link className="secondary" to="/send"><HomeIcon name="mail" />Send a personal card</Link>
         </div>
         <div className="home-designs" aria-hidden="true" inert>
-          <div><DesignCanvas value={createDesign("invitation", "Wedding", "studio-rosewater-v1")} /></div>
-          <div><DesignCanvas face="front" value={createDesign("card", "Wedding", "studio-rosewater-v1")} /></div>
+          <div><DesignCanvas still value={createDesign("invitation", "Wedding", "scene-invite-rosewater-v2")} /></div>
+          <div><DesignCanvas face="front" still value={createDesign("card", "Wedding", "scene-card-rosewater-v2")} /></div>
           <div><DesignCanvas face="front" value={createDesign("card", "Birthday", "sweet-sixteen")} /></div>
         </div>
       </Section>
@@ -197,9 +197,9 @@ export function AuditHome() {
       </Section>
       <Section className="home-sample">
         <h2>Open a card</h2>
-        <div className="audit-product-split">
-          <DesignCanvas face="front" value={sampleDesign(0)} />
-          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed label="Open the sample card" />
+        <div className="audit-home-envelope">
+          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed envelopeTile
+            label="Open sample envelope for Maya & Alex" toolbarTitle="Sample card" />
         </div>
       </Section>
       <Section className="audit-desktop">
@@ -257,18 +257,26 @@ const sampleMessages = [
   ["Cameron", "All my love for the road ahead, wherever it takes you."],
   ["Priya", "Cheers to the two of you and the life you’re choosing together."],
 ];
-const sampleTemplates = ["studio-rosewater-v1", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1", "studio-pearl-v1", "studio-citrus-v1"] as const;
+const sampleTemplates = ["scene-card-rosewater-v2", "studio-porcelain-v1", "studio-ribbon-v1", "studio-black-tie-v1", "studio-pearl-v1", "scene-card-citrus-v2"] as const;
 function sampleDesign(index: number) {
   const [name, note] = sampleMessages[index]!;
   const design = cardDesignWithNote(createDesign("card", "Wedding", sampleTemplates[index % sampleTemplates.length]), note);
-  const images = index === 0 ? [{ id: "sample-photo", source: "flowers" as const, alt: "Wedding flowers", x: 60, y: 7, width: 28, height: 24, fit: "cover" as const }] : undefined;
-  return { ...design, images, blocks: design.blocks.map(block => block.id === "signature" ? { ...block, text: name } : block) };
+  return { ...design, blocks: design.blocks.map(block => block.id === "signature" ? { ...block, text: name } : block) };
 }
+
+const samplePopUp: readonly PopUpLayer[] = [
+  { src: "/templates/inside/rosewater-peony.svg", depth: .22, anchor: "fold" },
+  { src: "/templates/inside/rosewater-peony.svg", depth: .48, anchor: "base" },
+];
 
 function SampleCards({ count = 3, canOpen = false }: { count?: number; canOpen?: boolean }) {
   return <div className="audit-sample-grid">{sampleMessages.slice(0, count).map(([name], index) =>
-    <article key={name}><DesignCanvas face="front" value={sampleDesign(index)} /><h3>From {name}</h3>
-      {canOpen && <CardViewer design={sampleDesign(index)} sender={name} recipient="Maya & Alex" label={`Open card from ${name}`} sealed />}
+    <article key={name}>
+      {canOpen ? <CardViewer design={sampleDesign(index)} sender={name} recipient="Maya & Alex" sealed
+        label={`Open card from ${name}`} toolbarTitle={`From ${name}`} popup={index === 0 ? samplePopUp : undefined}
+        tile={<DesignCanvas face="front" value={sampleDesign(index)} still />} />
+        : <DesignCanvas face="front" value={sampleDesign(index)} still />}
+      <h3>From {name}</h3>
     </article>
   )}</div>;
 }
@@ -285,11 +293,11 @@ function SampleFold({ index }: { index: number }) {
   const [sender, note] = sampleMessages[index]!;
   const design = sampleDesign(index);
   return <article className="audit-sample-fold">
-    <DesignCanvas face="front" value={design} />
+    <CardViewer design={design} sender={sender} recipient="Maya & Alex" label={`Open card from ${sender}`} toolbarTitle={`From ${sender}`}
+      tile={<DesignCanvas face="front" value={design} still />} sealed />
     <div className="audit-sample-fold-inside">
       <DesignCanvas face="insideRight" value={design} noteOverride={note} sender={sender} />
       <p>From {sender}</p>
-      <CardViewer design={design} sender={sender} recipient="Maya & Alex" label={`Open card from ${sender}`} sealed />
     </div>
   </article>;
 }
@@ -353,7 +361,7 @@ export function OccasionPage({ path }: { path: string }) {
       </section>
       <Section><h2>{title} designs</h2>
         <div className="audit-sample-grid">{designs.map(card => (
-          <article key={card.id} aria-label={card.name}><DesignCanvas face="front" value={createDesign("card", eventType, card.id)} /></article>
+          <article key={card.id} aria-label={card.name}><DesignCanvas still face="front" value={createDesign("card", eventType, card.id)} /></article>
         ))}</div>
         <Link to={`/cards?category=${encodeURIComponent(category)}`}>Browse more card designs</Link>
       </Section>

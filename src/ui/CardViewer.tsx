@@ -1,5 +1,6 @@
 import { findCardConcept } from "../modules/media/card-concepts";
-import { OpenEffect, PopUpLayers } from "./OpenEffect";
+import { createPortal } from "react-dom";
+import { OpenEffect, PopUpLayers, type PopUpLayer } from "./OpenEffect";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { palettes } from "../modules/design/contracts";
@@ -14,7 +15,7 @@ import { useReducedMotion } from "./KeepsakeCard";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
-  nativeFullscreen = false, artworkLayers, onOpen, label = "Preview your card", triggerText = label, previewSender = false,
+  nativeFullscreen = false, popup, tile, envelopeTile, onOpen, label = "Preview your card", triggerText = label, toolbarTitle = label, previewSender = false,
 }: {
   design: DesignDocument;
   artUrl?: string;
@@ -26,7 +27,10 @@ export function CardViewer({
   children?: ReactNode;
   sealed?: boolean;
   nativeFullscreen?: boolean;
-  artworkLayers?: readonly string[];
+  popup?: readonly PopUpLayer[];
+  tile?: ReactNode;
+  envelopeTile?: boolean;
+  toolbarTitle?: string;
   onOpen?: () => void;
   label?: string;
   triggerText?: string;
@@ -60,6 +64,15 @@ export function CardViewer({
   const headingId = useId();
   const card = foldCard(design);
   const palette = palettes[design.palette];
+  const colors = {
+    "--viewer-seal": card.envelope.sealColor || palette.accent,
+    "--viewer-address-font": fontFamily(design.font),
+    "--viewer-backdrop": card.envelope.backdrop,
+    "--viewer-paper": design.background || palette.paper,
+    "--viewer-ink": palette.ink,
+    "--viewer-accent": palette.accent,
+    "--viewer-envelope": card.envelope.color || palette.paper,
+  } as CSSProperties;
   const senderName = sender?.trim() || (previewSender ? previewName.trim() : "");
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
@@ -162,7 +175,7 @@ export function CardViewer({
     setPhase("pages");
   }
   async function reveal() {
-    if (phase !== "sealed") return skip();
+    if (phase !== "sealed" || transition.current) return;
     const leaf = stack.current;
     const pocket = envelope.current;
     if (!leaf || !pocket) return skip();
@@ -174,9 +187,13 @@ export function CardViewer({
     if (opening !== sequence.current) return;
     const goal = (leaf.querySelector(".card-viewer-front") ?? leaf).getBoundingClientRect();
     const start = pocket.getBoundingClientRect();
-    if (!goal.width || reduced || !leaf.animate) {
+    function finishOpening() {
+      if (envelopeTile) showPage(spread && !skipLeft ? 1 : 2);
       setPhase("pages");
-      if (leaf.animate) leaf.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 180 });
+    }
+    if (!goal.width || reduced || !leaf.animate) {
+      finishOpening();
+      if (leaf.animate) leaf.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 200 });
       return;
     }
     const scale = Math.min(.88, start.width * .60 / goal.width);
@@ -195,11 +212,19 @@ export function CardViewer({
     try {
       await motion.finished;
       if (opening !== sequence.current) return;
-      setPhase("pages");
+      finishOpening();
       requestAnimationFrame(() => motion.cancel());
     } catch { /* The viewer closed or skipped the opening. */ }
     finally { if (opening === sequence.current) transition.current = null; }
   }
+  useEffect(() => {
+    if (!active || !envelopeTile || !sealed) return;
+    let start = 0;
+    const paint = requestAnimationFrame(() => {
+      start = requestAnimationFrame(() => void reveal());
+    });
+    return () => { cancelAnimationFrame(paint); cancelAnimationFrame(start); };
+  }, [active, envelopeTile, sealed]);
   function close() {
     interrupt();
     if (document.fullscreenElement === dialog.current) void document.exitFullscreen().catch(() => {});
@@ -242,13 +267,17 @@ export function CardViewer({
     }
   }
   return <>
-    <button ref={trigger} type="button" className="secondary card-viewer-trigger" aria-label={label} onClick={open}>{triggerText}</button>
+    <button ref={trigger} type="button" className={tile || envelopeTile ? "card-viewer-trigger vault-cover" : "secondary card-viewer-trigger"} aria-label={label} onClick={open}>
+      {envelopeTile ? <span className="studio-envelope-preview envelope-sample" data-liner={card.envelope.liner} style={colors} aria-hidden="true">
+        <span className="viewer-envelope"><EnvelopeFace envelope={card.envelope} recipient={recipient ?? card.envelope.to} preview /></span>
+      </span> : tile ?? triggerText}
+    </button>
+    {typeof document !== "undefined" && createPortal(
     <dialog ref={dialog} aria-labelledby={headingId} aria-modal="true" className="card-viewer" onClose={close} onKeyDown={key}
-      data-reduced={reduced} style={{ "--viewer-seal": card.envelope.sealColor || palette.accent,
-        "--viewer-address-font": fontFamily(design.font), "--viewer-backdrop": card.envelope.backdrop || "#f4ebe4", "--viewer-paper": design.background || palette.paper, "--viewer-ink": palette.ink, "--viewer-accent": palette.accent, "--viewer-envelope": card.envelope.color || palette.paper } as CSSProperties}>
+      data-reduced={reduced} style={colors}>
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
-          <span id={headingId}>{label}</span>
+          <span id={headingId}>{toolbarTitle}</span>
           {previewSender && !sender?.trim() && <label className="viewer-signed-as">Signed as<input className="viewer-preview-name"
             placeholder="Your name" maxLength={80} value={previewName} onChange={event => setPreviewName(event.target.value)} /></label>}
           <button ref={closeButton} type="button" autoFocus className="secondary" onClick={() => dialog.current?.close()}>Close</button>
@@ -282,8 +311,8 @@ export function CardViewer({
                     still={phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
                     animate={phase === "pages" && visibleAtRest(index)} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
                     noteOverride={panel.content} sender={senderName} sentAt={sentAt} label={panel.label} />
-                  {index === 2 && artworkLayers && <PopUpLayers layers={artworkLayers}
-                    open={phase === "pages" && settledPage === page && visibleAtRest(index)} />}
+                  {index === 2 && popup && <PopUpLayers layers={popup}
+                    open={phase === "pages" && visibleAtRest(index)} />}
                 </>,
               }))} />
               {showEffect && !reduced && phase === "pages" && page > 0 && page < panels.length - 1 && <OpenEffect description={effect} />}
@@ -305,6 +334,6 @@ export function CardViewer({
             </>}
           </div>
       </div>}
-    </dialog>
+    </dialog>, document.body)}
   </>;
 }
