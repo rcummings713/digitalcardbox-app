@@ -1367,7 +1367,7 @@ label.gallery-check {
     column-gap: var(--space-2);
   }
   .template-browser:has(.gallery-mobile-controls) > :not(input, .gallery-filter-controls) { grid-column: 1 / -1; }
-  .template-browser:has(.gallery-mobile-controls) > input { min-inline-size: 0; margin: 0; }
+  .template-browser:has(.gallery-mobile-controls) > input[type="search"] { min-inline-size: 0; margin: 0; text-overflow: ellipsis; }
   .template-browser:has(.gallery-mobile-controls) > .gallery-filter-controls { margin: 0; }
 }
 @media print {
