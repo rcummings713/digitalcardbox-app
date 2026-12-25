@@ -1,3 +1,5 @@
+import type { DeliveryPreview } from "./StudioStart";
+import { SymbolIcon as Icon } from "./HomeArtwork";
 import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
@@ -860,7 +862,7 @@ function openReceipt(token: string) {
   receiptOpening = { token, promise };
   return promise;
 }
-export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
+export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken?: string; initialDelivery?: DeliveryPreview }) {
   const [session, setSession] = useState<DirectSession | null>(null),
     [card, setCard] = useState<DirectCard | null>(null),
     [error, setError] = useState(""),
@@ -879,12 +881,12 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
         return name?.slice(0, envelopeRecipientLimit) || "";
       } catch { return ""; }
     }),
-    [recipientPhone, setRecipientPhone] = useState(""),
-    [addGift, setAddGift] = useState(false),
-    [service, setService] = useState<DirectServiceName>("Cash App"),
-    [manual, setManual] = useState(false),
+    [recipientPhone, setRecipientPhone] = useState(initialDelivery?.phone ?? ""),
+    [addGift, setAddGift] = useState(!!initialDelivery?.amount),
+    [service, setService] = useState<DirectServiceName>(initialDelivery?.service ?? "Cash App"),
+    [manual, setManual] = useState(initialDelivery?.service === "PayPal"),
     [identifier, setIdentifier] = useState(""),
-    [amount, setAmount] = useState("25"),
+    [amount, setAmount] = useState(String(initialDelivery?.amount || 25)),
     [privacy, setPrivacy] = useState(false),
     [personal, setPersonal] = useState(false);
   useEffect(() => {
@@ -1434,7 +1436,7 @@ export function DirectRecipient({ token }: { token: string }) {
     };
   }, [token]);
   return (
-    <div className="direct-received">
+    <div className="direct-received received-view">
       {error ? (
         <>
           <h1>This private card is unavailable.</h1>
@@ -1444,16 +1446,34 @@ export function DirectRecipient({ token }: { token: string }) {
         <p role="status">Opening your private card…</p>
       ) : (
         <>
-          <h1>
-            {card.recipientName}, {card.senderName} sent you a card.
-          </h1>
-          <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
-            sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
-            <Link to="/send" className="text-link">Reply with a card</Link>
-          </CardViewer>
+          <div className="received-heading">
+            <Link to="/"><Icon name="mail" />TheDigitalCardBox</Link>
+            <Link to="/workspace"><Icon name="inventory_2" />My Boxes</Link>
+          </div>
+          <div className="received-body">
+          <section className="sms-bubble" aria-label="Card notification">
+            <Icon name="sms" />
+            <div><b>Text Message · <time dateTime={card.sentAt}>{new Date(card.sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</time></b>
+              <p>You’ve received a digital card{card.gift ? " and a gift note" : ""} from {card.senderName}! Open the envelope to view your card.</p></div>
+          </section>
+          <section className="received-paper">
+            <div className="between">
+              <small><Icon name="celebration" />{card.design.occasion}</small>
+              {card.gift && <small className="green-badge">{money(card.gift.amountMinor)} via {card.gift.service}</small>}
+            </div>
+            <div className="received-cover">
+              <DesignCanvas value={card.design} artUrl={card.artUrl} face="front" still />
+            </div>
+            <small>From {card.senderName}</small>
+            <h1>{card.recipientName}, {card.senderName} sent you a card.</h1>
+            <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
+              sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
+              <Link to="/send" className="text-link">Reply with a card</Link>
+            </CardViewer>
+          </section>
           {card.gift && (
-            <div className="notice">
-              <h2>A gift arranged separately</h2>
+            <section className="received-gift">
+              <div className="between"><h2>A gift arranged separately</h2><b>{money(card.gift.amountMinor)}</b></div>
               <p>
                 {card.senderName} chose to arrange{" "}
                 {money(card.gift.amountMinor)} through {card.gift.service}.
@@ -1461,13 +1481,12 @@ export function DirectRecipient({ token }: { token: string }) {
                 {card.gift.service === "Zelle" ? "banking" : card.gift.service}{" "}
                 account. TheDigitalCardBox has not confirmed a transfer.
               </p>
-            </div>
+            </section>
           )}
-          <p>
-            <Link to="/send" className="secondary">
-              Send a card back
-            </Link>
-          </p>
+          <section className="received-reply">
+            <h2>Send a thank you to {card.senderName}</h2>
+            <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
+          </section>
           <details>
             <summary>Text-message preferences</summary>
             <p>
@@ -1490,6 +1509,7 @@ export function DirectRecipient({ token }: { token: string }) {
                 : "Stop future card texts to my number"}
             </button>
           </details>
+          </div>
         </>
       )}
     </div>

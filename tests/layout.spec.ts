@@ -105,7 +105,7 @@ test("gallery facets fit phone, tablet and desktop widths", async ({ page }) => 
   await page.goto("/cards");
   await page.evaluate(() => document.fonts.ready);
   const gallery = page.getByRole("region", { name: "Choose a template" });
-  const heading = await gallery.getByRole("heading", { name: "Templates" }).boundingBox();
+  const heading = await gallery.getByRole("heading", { name: "Templates", exact: true }).boundingBox();
   const tile = await gallery.locator(".template-gallery").boundingBox();
   expect(tile!.y - heading!.y).toBeLessThanOrEqual(width < 768 ? 200 : 240);
   if (width < 768) {
@@ -167,7 +167,7 @@ test("each gallery popover fits from the top, middle and bottom of the viewport"
   test.skip(![768, 1024, 1440].includes(width));
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
-  const header = page.locator(".site-header");
+  const header = page.locator(".site-header:visible, .studio-start-bar:visible");
   const gallery = page.getByRole("region", { name: "Choose a template" });
   for (const name of ["Occasion", "For", "Tone"]) {
     const trigger = gallery.getByRole("button", { name, exact: true });

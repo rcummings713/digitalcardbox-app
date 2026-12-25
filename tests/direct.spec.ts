@@ -310,3 +310,37 @@ test("Details and Review show only the cover and keep the complete preview avail
   await expect(preview.getByRole("article", { name: "Inside right" })).toContainText("This belongs inside.");
   await expect(preview.getByRole("article", { name: "Inside left" })).not.toContainText("This belongs inside.");
 });
+
+test("Card Studio carries the photo card and optional delivery choices into the existing editor and review", async ({ page }) => {
+  await page.route("**/api/direct/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.configuration.paidCollection = true;
+    await route.fulfill({ response, json: data });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards");
+  await page.getByLabel("Card Headline").fill("All our best, Sam!");
+  await page.getByLabel("Personal Note").fill("A note for the two of you.");
+  await page.getByRole("button", { name: "Inside Note" }).click();
+  await expect(page.locator(".studio-note")).toHaveText("A note for the two of you.");
+  await page.getByRole("button", { name: "Front & Media" }).click();
+  await page.getByRole("button", { name: "Wedding table", exact: true }).click();
+  await page.getByLabel("Recipient Phone").fill("+12025550122");
+  await page.getByRole("button", { name: "$100", exact: true }).click();
+  await page.getByRole("button", { name: "Venmo", exact: true }).click();
+  await page.getByRole("button", { name: "Continue to Edit" }).click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const canvas = editor.locator(".editor-stage .design-canvas");
+  await expect(canvas).toContainText("All our best, Sam!");
+  await expect(canvas.locator("[data-overflow]")).toHaveCount(0);
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(canvas).toContainText("A note for the two of you.");
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.locator(".direct-details-preview")).toContainText("All our best, Sam!");
+  await expect(page.locator("#direct-recipient-phone")).toHaveValue("+12025550122");
+  await expect(page.locator("#direct-gift-service")).toHaveValue("Venmo");
+  await expect(page.locator("#direct-gift-amount")).toHaveValue("100");
+  expect(await page.evaluate(() => location.href + JSON.stringify(history.state))).not.toContain("2025550122");
+});

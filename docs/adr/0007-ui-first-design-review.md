@@ -53,3 +53,12 @@ thumbnail sizing local to each grid. Full-screen previews use the available
 space in the dialog and keep the timing of the envelope reveal independent
 of the page turn. These presentation changes preserve the existing permissions
 and delivery and checkout settings for each environment.
+
+### Owner design review, 24 December 2026
+
+Use the four current Jeta layouts on DEV. Keep the starter and milestone
+library separate from the full production editor so the existing toolbar,
+four card panels and envelope controls remain available. Render the real
+template catalog and use the current upload settings, guest links and
+delivery review. The recipient can open the envelope and reply. Gift notes
+keep the existing external payment wording.

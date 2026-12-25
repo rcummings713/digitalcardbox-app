@@ -669,7 +669,10 @@ function Share({ event }: { event: Occasion }) {
               <QR url={url} />
               <div>
                 <h3>Table sign</h3>
-                <TableSign event={event} url={url} />
+                <div className="sign-actions">
+                  <TableSign event={event} url={url} />
+                  {eventWindow(event) === "open" && <Link className="text-link qr-customize" to="/table-qr" state={{ signEvent: event.id }}>Customize QR sign</Link>}
+                </div>
                 <p className="audit-desktop">
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.

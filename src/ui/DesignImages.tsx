@@ -37,6 +37,18 @@ async function normalizePhoto(file: File) {
   }
 }
 
+export async function uploadStudioPhoto(file: File, kind: DesignDocument["kind"], active: () => boolean) {
+  const { image, lowResolution } = await normalizePhoto(file);
+  if (!active()) return;
+  const session = await request<{ csrfToken: string }>("/api/studio/session");
+  if (!active()) return;
+  const { artId } = await request<{ artId: string }>("/api/studio/photos", {
+    method: "POST",
+    body: JSON.stringify({ kind, image, requestKey: crypto.randomUUID() }),
+  }, session.csrfToken);
+  if (active()) return { artId, lowResolution };
+}
+
 const imageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
   id: "image-" + crypto.randomUUID().slice(0, 12),
   source,
@@ -87,15 +99,9 @@ export function DesignImages({
     setWarning("");
     setBusy(true);
     try {
-      const { image, lowResolution } = await normalizePhoto(file);
-      if (!active.current) return;
-      const session = await request<{ csrfToken: string }>("/api/studio/session");
-      if (!active.current) return;
-      const { artId } = await request<{ artId: string }>("/api/studio/photos", {
-        method: "POST",
-        body: JSON.stringify({ kind: value.kind, image, requestKey: crypto.randomUUID() }),
-      }, session.csrfToken);
-      if (!active.current) return;
+      const result = await uploadStudioPhoto(file, value.kind, () => active.current);
+      if (!result) return;
+      const { artId, lowResolution } = result;
       const layer = { ...imageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
       onChangeRef.current(current => {
         const other = (current.images || []).filter(image => image.source !== "upload");

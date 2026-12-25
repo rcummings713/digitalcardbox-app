@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import jsQR from "jsqr";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -343,7 +344,7 @@ test("a gallery return restores expanded results and focuses the opened card", a
   await expect(page.getByRole("button", { name: label!, exact: true })).toBeInViewport();
 });
 
-test("gallery has no quick chips and favorites appear after a save", async ({ page, browser, baseURL }) => {
+test("milestone filters reflect the live catalog and favorites appear after a save", async ({ page, browser, baseURL }) => {
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards");
@@ -351,7 +352,13 @@ test("gallery has no quick chips and favorites appear after a save", async ({ pa
   await expect(favorites).toHaveCount(0);
   for (const [width, height] of [[1440, 900], [768, 1024]]) {
     await page.setViewportSize({ width, height });
-    await expect(page.getByRole("group", { name: "Quick occasions" })).toHaveCount(0);
+    const milestones = page.locator(".milestone-picker");
+    const birthday = milestones.getByRole("button", { name: "Birthday (26)", exact: true });
+    await birthday.click();
+    await expect(birthday).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".gallery-results")).toContainText("26 Birthday designs");
+    await milestones.getByRole("button", { name: "All Milestones" }).click();
+    await expect(birthday).toHaveAttribute("aria-pressed", "false");
   }
   await page.locator(".template-favorite").first().click();
   await expect(favorites).toHaveText("♥Favorites 1");
@@ -585,4 +592,42 @@ test("reduced motion waits for a deliberate walkthrough play and responds to the
   await media.getByRole("button", { name: "Play walkthrough" }).click();
   await media.getByRole("button", { name: "Pause walkthrough" }).click();
   await expect(media.locator("video")).toHaveJSProperty("paused", true);
+});
+
+test("home tabs support keyboard navigation and Card Templates jumps to the catalog", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Hosting an Event" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Sending a One-Off Gift" })).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tabpanel")).toContainText("Digital Card Box & QR Code");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Card Templates" }).click();
+  await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
+});
+
+test("the QR sign designer updates the preview and keeps the destination scannable", async ({ page }) => {
+  await page.goto("/table-qr");
+  await page.getByRole("button", { name: "Graduation", exact: true }).click();
+  await page.getByLabel("Event Title").fill("Class of 2027");
+  await page.getByRole("button", { name: "Welcome Easel" }).click();
+  await page.getByRole("button", { name: "Mint", exact: true }).click();
+  await page.getByRole("button", { name: /^Venmo/ }).click();
+  const preview = page.getByRole("region", { name: "Live QR Sign Preview" });
+  await expect(preview).toContainText("Class of 2027");
+  await expect(preview).toContainText("8 × 10");
+  await expect(preview).not.toContainText("Venmo");
+  await expect(preview.locator("article")).toHaveCSS("background-color", "rgb(230, 244, 236)");
+  const url = new URL("/sample-card-box", page.url()).href;
+  await expect(page.getByLabel("QR destination")).toHaveValue(url);
+  const pixels = await preview.getByRole("img").evaluate(async el => {
+    const img = el as HTMLImageElement;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 400;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(img, 0, 0, 400, 400);
+    return Array.from(context.getImageData(0, 0, 400, 400).data);
+  });
+  expect(jsQR(new Uint8ClampedArray(pixels), 400, 400)?.data).toBe(url);
 });

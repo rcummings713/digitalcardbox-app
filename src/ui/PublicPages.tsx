@@ -2,7 +2,7 @@ import { designContinuation } from "../modules/design/contracts";
 import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Card, Heading, Link, Notice, go, copy, QR } from "./shared";
+import { Card, Heading, Link, Notice, go, copy } from "./shared";
 import { ConnectedStart } from "./AuthPages";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
@@ -11,33 +11,8 @@ import { ProviderButton } from "./ProviderButton";
 
 export const Home = AuditHome;
 
-export function TableQr() {
-  const { account, data } = useStore();
-  return (
-    <section className="table-guide">
-      <div>
-        <h1>Table QR signs</h1>
-        <p>Give guests a sign they can scan to write a card.</p>
-        <details className="audit-included">
-          <summary>How to print your sign</summary>
-          <ol>
-            <li>Publish your card box.</li>
-            <li>Open <strong>Invite &amp; share</strong> and choose Print a table sign.</li>
-            <li>Pick a size and print it at actual size.</li>
-          </ol>
-        </details>
-        {account && data.events.length > 0 ? (
-          <details className="qr-events">
-            <summary>Choose your card box</summary>
-            {data.events.map(event => <Link key={event.id} to={`/workspace/events/${event.id}/share`}>{event.title}</Link>)}
-          </details>
-        ) : <Link className="secondary" to="/workspace">Open my card boxes</Link>}
-        <Link className="primary" to="/start">Create a card box</Link>
-      </div>
-      <article className="table-sign table-sign-botanical"><p>June 12, 2027</p><h2>Maya &amp; Alex</h2><QR url={location.origin + "/sample-card-box"} label="QR code for the sample card box" /><p>Scan to open the sample</p></article>
-    </section>
-  );
-}
+export { TableQr } from "./EventQr";
+
 export function Start() {
   const { notify, mode } = useStore();
   const [manual, setManual] = useState(false);

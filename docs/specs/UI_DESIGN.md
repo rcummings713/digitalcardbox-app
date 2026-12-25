@@ -4,10 +4,21 @@
 
 ## DEV visual review, 24 December 2026
 
-The owner’s HTML sample guides the layout and styling. TheDigitalCardBox retains
-its name, logo, navigation, invitation entry and existing walkthrough. The home
-page pairs a wedding QR sign and sample Card Vault with a birthday card. The
-examples are illustrative. The controls continue to open the existing journeys.
+Jeta’s current homepage, QR generator, Card Studio and recipient screens
+guide the DEV layout. Keep TheDigitalCardBox name and wordmark. Use the
+existing local photos where the original photo links require sign-in.
+The home page pairs a wedding QR sign and sample card box with a birthday
+card. The walkthrough starts when the visitor presses Play.
+
+- The QR preview points to the sample card box unless the host selects an
+  open event. The printed code uses the same guest link as Invite & share.
+  Changing the sign leaves the event and gift destinations unchanged.
+- Card Studio opens with a photo, message and optional delivery details.
+  The template library uses the live catalog, milestone counts, favorites
+  and existing filters. Keep phone numbers out of URLs and design drafts.
+- A recipient sees the notification and the card cover. Open your card
+  plays the envelope reveal. A gift note describes a separate arrangement.
+  Only the external service can confirm a transfer.
 
 The interface uses locally hosted Fraunces headings, Plus Jakarta Sans labels
 and body text, cream backgrounds, red primary actions and pastel panels.
