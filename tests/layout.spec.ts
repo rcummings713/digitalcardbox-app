@@ -227,6 +227,21 @@ test("audited lettering fits in the studio and keeps the Christmas list on one l
 test("host panels, navigation and disclosures leave space for the last action", async ({ page }) => {
   const { width, height } = page.viewportSize()!;
   test.skip(![320, 390, 594, 768, 1024, 1440].includes(width));
+  await page.goto("/workspace/new");
+  const occasion = page.locator("#event-type");
+  await expect(occasion).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const field of [occasion, page.locator("#event-timezone")]) {
+    const box = await field.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  }
+  if (width >= 1024) {
+    const select = (await occasion.boundingBox())!;
+    const input = (await page.locator("#event-title").boundingBox())!;
+    expect(Math.abs(select.height - input.height)).toBeLessThanOrEqual(3);
+    expect(Math.abs(select.y - input.y)).toBeLessThanOrEqual(3);
+  }
   const event = "/workspace/events/alex-maya/";
   await page.goto(event + "overview");
   const panels = page.locator(".overview-panels");
