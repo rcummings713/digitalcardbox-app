@@ -42,6 +42,23 @@ async function address(page: import("@playwright/test").Page, name = "Sam", paid
     await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
   }
 }
+test("personal card search lines up with Filters on phones", async ({ page }) => {
+  await page.goto("/send");
+  const search = page.getByRole("searchbox", { name: "Search templates" });
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  await expect(search).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 430, 594]) {
+    await page.setViewportSize({ width, height: width === 594 ? 368 : 844 });
+    await expect(filters).toBeVisible();
+    const input = (await search.boundingBox())!;
+    const button = (await filters.boundingBox())!;
+    expect(Math.abs(input.y - button.y)).toBeLessThanOrEqual(1);
+    expect(input.height).toBe(button.height);
+    expect(button.x - input.x - input.width).toBeGreaterThanOrEqual(8);
+  }
+});
+
 test("account-free phone flow texts a private card, keeps gifts unconfirmed and offers signup only after sending", async ({
   page,
   browser,
