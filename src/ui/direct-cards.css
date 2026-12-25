@@ -19,7 +19,7 @@
   font-size: 1.55rem;
   margin: 0.2rem 0 0.8rem;
 }
-.direct-panel input:not([type="checkbox"]),
+.direct-panel input:not([type="checkbox"], [type="radio"]),
 .direct-panel select,
 .direct-panel textarea {
   width: 100%;
@@ -50,6 +50,18 @@
   min-height: 22px;
   min-width: 22px;
   margin: 0.1rem 0;
+}
+.direct-purchase-help :is(summary, a) {
+  min-block-size: var(--control-h);
+  align-content: center;
+  font-size: var(--text-small);
+}
+.direct-purchase-help summary {
+  margin-block: var(--space-2);
+}
+.direct-purchase-help .buttons {
+  margin-block: 0 var(--space-3);
+  column-gap: var(--space-4);
 }
 .direct-inline {
   display: flex;

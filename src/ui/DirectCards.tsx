@@ -790,39 +790,41 @@ function SendReview({
           )}
           {card.order && card.order.amountMinor > 0 &&
             ["paid", "partially_refunded"].includes(card.order.status) && (
-              <details>
+              <details className="direct-purchase-help">
                 <summary>Get help with this card purchase</summary>
                 <p>
-                  Refunds apply to the premium-card charge, not an external cash
-                  gift. Keep your order reference above.
+                  Refunds cover only your card purchase. For help with a cash
+                  gift, contact the service you used to send it.
                 </p>
-                <label htmlFor="direct-refund-reason">How can we help?</label>
+                <label htmlFor="direct-refund-reason">Reason for refund (optional)</label>
                 <textarea
                   id="direct-refund-reason"
                   maxLength={500}
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                 />
-                <button
-                  className="secondary"
-                  disabled={busy || !!card.refundRequestedAt}
-                  onClick={() =>
-                    void act(async () => {
-                      const r = await directRequest<{ card: DirectCard }>(
-                        `/cards/${card.id}/refund-request`,
-                        "POST",
-                        { reason: refundReason },
-                        session.csrfToken,
-                      );
-                      onCard(r.card);
-                    })
-                  }
-                >
-                  {card.refundRequestedAt
-                    ? "Refund request received"
-                    : "Request a premium-card refund"}
-                </button>
-                <Link to="/contact">Contact support</Link>
+                <div className="buttons">
+                  <button
+                    className="secondary"
+                    disabled={busy || !!card.refundRequestedAt}
+                    onClick={() =>
+                      void act(async () => {
+                        const r = await directRequest<{ card: DirectCard }>(
+                          `/cards/${card.id}/refund-request`,
+                          "POST",
+                          { reason: refundReason },
+                          session.csrfToken,
+                        );
+                        onCard(r.card);
+                      })
+                    }
+                  >
+                    {card.refundRequestedAt
+                      ? "Refund request received"
+                      : "Request a refund"}
+                  </button>
+                  <Link to="/contact">Contact support</Link>
+                </div>
               </details>
             )}
           <p>

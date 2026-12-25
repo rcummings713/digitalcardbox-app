@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { overlappingCardText, sizeReport } from "./helpers/layout-checks";
+import { overlappingCardText, sizeReport, spacingReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 async function verify(page: import("@playwright/test").Page, phone: string, next = "Review my card & delivery") {
   await page.getByLabel("Your mobile number", { exact: true }).fill(phone);
@@ -180,12 +180,16 @@ test("a premium standalone draft shows its price before delivery and cannot be s
   );
 });
 
-test("standalone PayPal return lists all methods, requires explicit capture, and still waits for Send", async ({page}) => {
+test("standalone PayPal return fits payment choices, requires capture before Send and offers refund help", async ({page}) => {
   const {createDesign}=await import("../src/modules/design/contracts");
   const id="12345678-1234-4234-8234-123456789abc";
   let captures=0;
   const card={id:"12345678-1234-4234-8234-123456789def",sender:{name:"Fixture Sender",email:"sender@example.test",phone:"+12025550121"},recipient:{name:"Fixture Recipient",phone:"+12025550122"},note:"A private fixture card",design:{...createDesign("card","Birthday","studio-cherry-v1"),premiumEdition:"gilded"},gift:null,giftRevision:1,giftReviewed:false,giftHandoffAt:null,status:"draft",createdAt:new Date().toISOString(),sentAt:null,receiptPath:"/sent/"+"x".repeat(43),cardPath:null,texts:[],refundRequestedAt:null,order:{id,status:"expired",amountMinor:499,currency:"usd",entitled:false,refundedMinor:0,testMode:true,provider:"paypal",attemptState:"expired",canCapture:false}};
   const configuration={available:true,smsMode:"outbox",smsReady:true,premiumReady:true,premiumPriceMinor:499,testMode:true,paymentProviders:{stripe:true,paypal:true},paymentMethods:[{id:"card",label:"Credit card",processor:"stripe",configured:true},{id:"apple_pay",label:"Apple Pay",processor:"stripe",configured:true},{id:"google_pay",label:"Google Pay",processor:"stripe",configured:true},{id:"amazon_pay",label:"Amazon Pay",processor:"stripe",configured:true},{id:"paypal",label:"PayPal",processor:"paypal",configured:true}]};
+  const paidCard = {
+    ...card,
+    order: { ...card.order, status: "paid", entitled: true, attemptState: "paid" },
+  };
   await page.route("**/api/direct/**",async route=>{
     const request=route.request(),path=new URL(request.url()).pathname;
     if(path==="/api/direct/session")return route.fulfill({json:{restricted:false,csrfToken:"fixture-csrf",verifiedPhone:"+12025550121",cards:[card],configuration}});
@@ -193,11 +197,30 @@ test("standalone PayPal return lists all methods, requires explicit capture, and
     if(path===`/api/direct/orders/${id}`)return route.fulfill({json:{card}});
     if(path===`/api/direct/orders/${id}/capture`){
       expect(request.method()).toBe("POST");expect(request.headers()["x-csrf-token"]).toBe("fixture-csrf");expect(request.postDataJSON()).toEqual({});
-      captures++;return route.fulfill({json:{card:{...card,order:{...card.order,status:"paid",entitled:true,canCapture:false,attemptState:"paid"}}}});
+      captures++;
+      return route.fulfill({ json: { card: paidCard } });
+    }
+    if (path === `/api/direct/cards/${card.id}/refund-request`) {
+      expect(request.method()).toBe("POST");
+      expect(request.headers()["x-csrf-token"]).toBe("fixture-csrf");
+      expect(request.postDataJSON()).toEqual({ reason: "Duplicate order" });
+      return route.fulfill({ json: { card: { ...paidCard, refundRequestedAt: new Date().toISOString() } } });
     }
     return route.fulfill({status:404,json:{error:{message:"Unexpected fixture endpoint"}}});
   });
   await page.goto(`/send?order=${id}`);
+  const payment = page.getByRole("group", { name: "Choose how to pay" });
+  const help = page.getByText("Get help with this card purchase");
+  await expect(payment.getByRole("radio")).toHaveCount(2);
+  await expect(help).toHaveCount(0);
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const radio of await payment.getByRole("radio").all()) {
+      const box = (await radio.boundingBox())!;
+      expect(box.width, `Radio at ${width}px`).toBeLessThanOrEqual(box.height + 1);
+    }
+    expect(await payment.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true}).check();
   await expect(page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true})).toBeChecked();
   card.order.status="pending";card.order.attemptState="open";card.order.canCapture=true;
@@ -214,6 +237,26 @@ test("standalone PayPal return lists all methods, requires explicit capture, and
   await page.getByRole("checkbox",{name:/I have reviewed this card/}).check();
   await expect(page.getByRole("button",{name:"Text my card",exact:true})).toBeEnabled();
   await expect(page.getByText("Order status",{exact:true})).toBeVisible();
+  await help.press("Enter");
+  const support = page.getByRole("link", { name: "Contact support", exact: true });
+  const refund = page.getByRole("button", { name: "Request a refund", exact: true });
+  await expect(support).toHaveAttribute("href", "/contact");
+  await expect(refund).toBeEnabled();
+  const helpPanel = page.locator(".direct-purchase-help");
+  await expect(helpPanel).not.toContainText(/premium/i);
+  await expect(helpPanel).toContainText("Refunds cover only your card purchase");
+  for (const width of [1440, 768, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const report = await spacingReport(page, ".direct-purchase-help");
+    expect(report.gaps, `Purchase help at ${width}px`).toEqual([]);
+    expect((await support.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(report.smallTargets).toEqual([]);
+    expect(report.sidewaysScroll).toBe(false);
+  }
+  await page.getByLabel(/Reason for refund/).fill("Duplicate order");
+  await refund.click();
+  await expect(page.getByRole("button", { name: "Refund request received" })).toBeDisabled();
+  await expect(support).toBeVisible();
 });
 
 test("Details and Review show only the cover and keep the complete preview available", async ({ page }) => {
