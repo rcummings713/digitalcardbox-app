@@ -132,6 +132,14 @@ test("host creates and publishes, separate guests send real cards, and the host 
   await page
     .getByLabel("Occasion", { exact: true })
     .selectOption("Baby shower");
+  await page.evaluate(() => document.fonts.ready);
+  for (const [left, right] of [["event-type", "event-title"], ["event-timezone", "event-location"]]) {
+    const select = (await page.locator("#" + left).boundingBox())!;
+    const input = (await page.locator("#" + right).boundingBox())!;
+    expect(select.height).toBeGreaterThanOrEqual(44);
+    expect(select.height).toBe(input.height);
+    expect(Math.abs(select.y - input.y)).toBeLessThanOrEqual(1);
+  }
   await page.getByLabel("Card box title").fill("Our end-to-end little star");
   await page.getByLabel("Host name or names").fill("Jamie & Riley");
   const date = new Date();
