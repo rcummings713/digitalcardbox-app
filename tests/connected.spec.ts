@@ -249,7 +249,13 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await viewer.getByRole("button", { name: /Tap to open/ }).click();
     await expect(viewer.getByRole("button", { name: "Next", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.getByRole("searchbox", { name: "Search names or words" }).clear();
+    // The dialog's close event returns focus to its trigger asynchronously.
+    // Wait for React to unmount the viewer before editing the filter.
+    await expect(page.locator(".card-viewer-layout")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open card from Guest Across Browsers" })).toBeFocused();
+    const vaultSearch = page.getByRole("searchbox", { name: "Search names or words" });
+    await vaultSearch.clear();
+    await expect(vaultSearch).toHaveValue("");
     await expect(page.getByRole("button", { name: "Open card from Private Guest Only" })).toBeVisible();
     const favourite = page.getByRole("button", { name: "Favorite card from Guest Across Browsers" });
     await favourite.click();

@@ -30,7 +30,14 @@ function CardBoxTiles({ decorative = false }: { decorative?: boolean }) {
   </div>;
 }
 
-function Artwork() {
+function VaultPreview() {
+  return <Link to="/card-vault" className="home-vault" aria-label="Explore the sample Card Vault">
+    <div className="between" aria-hidden="true"><b>Your Card Box</b><small>3 Events</small></div>
+    <CardBoxTiles decorative />
+  </Link>;
+}
+
+function Artwork({ paired = false }: { paired?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [show, setShow] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -48,10 +55,7 @@ function Artwork() {
         </div>
         <div className="between"><b>Robert &amp; Sasha’s Wedding</b><small>Scan to Sign</small></div>
       </div>
-      <Link to="/card-vault" className="home-vault" aria-label="Explore the sample Card Vault">
-        <div className="between" aria-hidden="true"><b>Your Card Box</b><small>3 Events</small></div>
-        <CardBoxTiles decorative />
-      </Link>
+      {!paired && <VaultPreview />}
     </div>
     <div className="phone-wrap">
       <div className="home-phone">
@@ -137,20 +141,32 @@ function StudioExample() {
   </section>;
 }
 
-export function CelebrationHome({ lookup, envelope, occasions, faq }: Record<"lookup" | "envelope" | "occasions" | "faq", ReactNode>) {
-  return <div className="audit-home celebration">
-    <section className="celebration-hero celebration-width">
-      <div>
-        <h1>Every card, every<br /> milestone, <em>kept<br /> forever.</em> Zero clutter.</h1>
+function Introduction() {
+  const layout = document.documentElement.dataset.layout;
+  const guide = layout === "guide";
+  const paired = layout === "paired";
+  const hero = <section className="celebration-hero celebration-width">
+      <div className="hero-copy">
+        <h1>Every card, every<br /> milestone, kept<br /> forever—zero clutter.</h1>
         <p>Collect cards with an event QR code or send a $2.99 card by text or email. No app needed.</p>
         <div className="celebration-actions">
           <Link className="primary" to="/table-qr" aria-label="Start an Event Card Box"><Icon name="qr_code_2" /><span><span className="wide-caption">Start an </span>Event <span className="wide-caption">Card </span>Box</span></Link>
           <Link className="secondary" to="/cards" aria-label="Send a One-Off Card"><span><span className="wide-caption">Send a </span>One‑Off Card</span></Link>
         </div>
       </div>
-      <Artwork />
-    </section>
-    <TwoWays />
+      {paired && <VaultPreview />}
+      {!guide && <Artwork paired={paired} />}
+    </section>;
+  if (guide) return <>
+    <div className="guide-intro celebration-width">{hero}<TwoWays /></div>
+    <div className="guide-samples celebration-width"><Artwork /></div>
+  </>;
+  return <>{hero}<TwoWays /></>;
+}
+
+export function CelebrationHome({ lookup, envelope, occasions, faq }: Record<"lookup" | "envelope" | "occasions" | "faq", ReactNode>) {
+  return <div className="audit-home celebration">
+    <Introduction />
     <StudioExample />
     <section className="paper-strip">
       <div className="celebration-width">

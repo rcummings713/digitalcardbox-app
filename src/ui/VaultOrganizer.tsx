@@ -160,28 +160,30 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
     </header>
 
     <div ref={content} className="organizer-content" tabIndex={-1}>
-      <label className="organizer-search">
-        <Icon name="search" />
-        <input type="search" aria-label="Search senders, milestones, notes" placeholder="Search senders, milestones, notes..."
-          value={search} onChange={e => { setSearch(e.target.value); setChosen(""); }} />
-      </label>
-      <div role="group" aria-label="Vault milestones" className="organizer-filters">
-        {["", ...milestones].map(name =>
-          <button key={name} type="button" aria-pressed={active === name}
-            onClick={() => { setMilestone(name); setChosen(""); }}>
-            {name ? labels[name] || name : "All"} ({name ? counts.get(name) : cards.length})
-          </button>)}
-      </div>
-
-      {featured && <section className="organizer-feature" aria-label="Featured event card box">
-        <img src={event ? `/images/${event.cover}.jpg` : "/images/occasion-wedding.webp"} alt="" />
-        <div>
-          <small>Event Card Box · {event ? open ? "QR Active" : eventWindow(event) : "Sample QR"}</small>
-          <h2>{featured}</h2>
-          <p>{countLabel(cards.filter(card => event ? card.event?.id === event.id : card.occasion === "Wedding").length)}</p>
+      <div className="organizer-tools">
+        <label className="organizer-search">
+          <Icon name="search" />
+          <input type="search" aria-label="Search senders, milestones, notes" placeholder="Search senders, milestones, notes..."
+            value={search} onChange={e => { setSearch(e.target.value); setChosen(""); }} />
+        </label>
+        <div role="group" aria-label="Vault milestones" className="organizer-filters">
+          {["", ...milestones].map(name =>
+            <button key={name} type="button" aria-pressed={active === name}
+              onClick={() => { setMilestone(name); setChosen(""); }}>
+              {name ? labels[name] || name : "All"} ({name ? counts.get(name) : cards.length})
+            </button>)}
         </div>
-        <Link to={event && !open ? `/workspace/events/${event.id}/share` : "/table-qr"} state={qr}>QR Sign</Link>
-      </section>}
+
+        {featured && <section className="organizer-feature" aria-label="Featured event card box">
+          <img src={event ? `/images/${event.cover}.jpg` : "/images/occasion-wedding.webp"} alt="" />
+          <div>
+            <small>Event Card Box · {event ? open ? "QR Active" : eventWindow(event) : "Sample QR"}</small>
+            <h2>{featured}</h2>
+            <p>{countLabel(cards.filter(card => event ? card.event?.id === event.id : card.occasion === "Wedding").length)}</p>
+          </div>
+          <Link to={event && !open ? `/workspace/events/${event.id}/share` : "/table-qr"} state={qr}>QR Sign</Link>
+        </section>}
+      </div>
 
       <section className="organizer-list" aria-label="Saved keepsake cards">
         <div className="organizer-line"><h2>Saved Keepsakes</h2>
