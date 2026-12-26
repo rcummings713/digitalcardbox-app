@@ -1,15 +1,17 @@
-# TheDigitalCardBox design review
+# TheDigitalCardBox layout review
 
-The five Jeta options share the production application at `fde0aac` with the compact Jeta pages. Each feature branch selects a presentation through the HTML `data-look` attribute. The customer editor and Designer Studio retain the production styles. No final design has been selected.
+These previews vary the layout of the approved Jeta site. They share the same cream canvas, red actions, pastel surfaces, Fraunces Display and Plus Jakarta Sans, and the same photography and product features. The preview names in the URLs are retained so existing links still work.
 
-| Option | Preview | Design |
+| Layout | Preview | Homepage |
 | --- | --- | --- |
-| Current DEV | [Open](https://digitalcardbox-app-dev.rcummings71300.workers.dev/) | Original Jeta design for comparison |
-| Petal | [Open](https://feature-jeta-petal-7f4c7b2e-digitalcardbox-app-dev.rcummings71300.workers.dev/) | Blush florals, an arched photo and a scalloped edge |
-| Mint | [Open](https://feature-jeta-mint-338be5fd-digitalcardbox-app-dev.rcummings71300.workers.dev/) | A photo album on the left, green accents and a ruled guide |
-| Sky | [Open](https://feature-jeta-sky-d523e6bd-digitalcardbox-app-dev.rcummings71300.workers.dev/) | A centered title and three side-by-side examples |
-| Honey | [Open](https://feature-jeta-honey-03813074-digitalcardbox-app-dev.rcummings71300.workers.dev/) | Taped prints, airmail stripes and warm paper |
-| Berry | [Open](https://feature-jeta-berry-c2cbe3e9-digitalcardbox-app-dev.rcummings71300.workers.dev/) | A plum background, golden accents and playful lettering |
+| Current DEV | [Open](https://digitalcardbox-app-dev.rcummings71300.workers.dev/) | The original layout puts the introduction on the left and the samples on the right. |
+| 1. Framed | [Open](https://feature-jeta-petal-7f4c7b2e-digitalcardbox-app-dev.rcummings71300.workers.dev/) | The event sign and birthday card frame a centered headline and the two actions. |
+| 2. Gallery left | [Open](https://feature-jeta-mint-338be5fd-digitalcardbox-app-dev.rcummings71300.workers.dev/) | The photo examples lead on the left. The headline and actions sit on the right. |
+| 3. Showcase | [Open](https://feature-jeta-sky-d523e6bd-digitalcardbox-app-dev.rcummings71300.workers.dev/) | The headline and buttons sit above one row of three interactive examples. |
+| 4. Paired actions | [Open](https://feature-jeta-honey-03813074-digitalcardbox-app-dev.rcummings71300.workers.dev/) | Each action sits directly below its matching preview. The vault shares the top row with the headline. |
+| 5. Guide first | [Open](https://feature-jeta-berry-c2cbe3e9-digitalcardbox-app-dev.rcummings71300.workers.dev/) | The steps for hosting or sending come before the photos and card previews. |
+
+The HTML `data-layout` attribute selects the preview. Each branch uses the same application source. The layout choices in order are `framed`, `album`, `showcase`, `paired` and `guide`. The designer and full editor are unchanged. The five previews use the production card price of $2.99. Current DEV retains its older $4.99 test setting.
 
 ## Review on a phone and a laptop
 
