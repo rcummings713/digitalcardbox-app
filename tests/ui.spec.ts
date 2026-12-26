@@ -116,14 +116,15 @@ test("invalid invitation links do not disclose a host workspace", async ({
   await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
 });
 
-test("phone home and pricing introduce the offer within 50 visible words", async ({ browser }) => {
+test("the phone homepage introduction and pricing explain the offer within 50 words", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   const page = await context.newPage();
   for (const route of ["/", "/pricing"]) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const words = await page.locator("main").evaluate(main => {
+    // The compact homepage also shows the walkthrough steps in the first screen.
+    const words = await page.locator(route === "/" ? ".celebration-hero" : "main").evaluate(main => {
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       let count = 0;
@@ -528,7 +529,7 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
 });
 
 test("home artwork keeps the invitation form, sample and walkthrough usable", async ({ page }) => {
-  for (const width of [390, 1280]) {
+  for (const width of [320, 390, 444, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     const home = page.locator(".audit-home");
@@ -538,14 +539,23 @@ test("home artwork keeps the invitation form, sample and walkthrough usable", as
     await page.evaluate(() => document.fonts.ready);
     const qrSign = await media.locator(".home-sign").boundingBox();
     const phone = await media.locator(".home-phone").boundingBox();
-    if (width === 390) {
-      expect(phone!.y).toBeGreaterThan(qrSign!.y + qrSign!.height);
-    } else {
-      expect(phone!.x).toBeGreaterThan(qrSign!.x + qrSign!.width);
-      await home.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
-      await home.getByRole("button", { name: "Open", exact: true }).click();
-      await expect(home.getByRole("alert")).toBeVisible();
+    expect(phone!.x).toBeGreaterThan(qrSign!.x + qrSign!.width);
+    const title = await home.locator("h1").boundingBox();
+    expect(title!.x + title!.width).toBeLessThan(qrSign!.x);
+    for (const [selector, count] of [[".step-panels article", 3], [".comparison-pair article", 2], [".trust-row article", 3]] as const) {
+      const tops = await home.locator(selector).evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().top)));
+      expect(tops).toHaveLength(count);
+      expect(new Set(tops).size).toBe(1);
     }
+    if (width <= 444) {
+      const intro = await home.locator("#two-ways").boundingBox();
+      expect(intro!.y + intro!.height).toBeLessThan(585);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1750);
+    }
+    await home.getByText("Open a card box with a link or code").click();
+    await home.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
+    await home.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(home.getByRole("alert")).toBeVisible();
     await expect(media.locator("video")).toHaveCount(0);
     await walkthrough.click();
     await expect(media.locator("video")).toBeVisible();

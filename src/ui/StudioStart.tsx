@@ -3,6 +3,7 @@ import { createDesign, designPhotos, motionChoices, type DesignDocument, type De
 import { foldCard } from "../modules/design/folded-card";
 import { paymentServices, type PaymentService } from "../modules/gifts/public";
 import { textLimits } from "../modules/limits";
+import { RecipientCard } from "./RecipientCard";
 import { CardViewer } from "./CardViewer";
 import { designArtworkUrl } from "./DesignEditor";
 import { uploadStudioPhoto } from "./DesignImages";
@@ -50,6 +51,8 @@ export function StudioStart({ onEdit }: {
   const [delivery, setDelivery] = useState<DeliveryPreview>({ phone: "", amount: 0, service: "Cash App" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const recipientPreview = useRef<HTMLDialogElement>(null);
+  const [previewing, setPreviewing] = useState(false);
   const active = useRef(true);
   const design = photoDesign(photo, heading, badge, message, paper, motion, artId);
   const source = photo === "upload" ? designArtworkUrl(design) : designPhotos[photo].url;
@@ -90,9 +93,28 @@ export function StudioStart({ onEdit }: {
         <button className="secondary start-fresh" type="button" onClick={startBlank}><Icon name="add_circle" />Create Your Own Card</button>
         <a className="secondary" href="#studio-templates"><Icon name="style" />Templates</a>
         <CardViewer design={design} artUrl={designArtworkUrl(design)} label="Preview Card" previewSender sealed />
-        <button className="primary" type="button" disabled={loading} onClick={() => onEdit(design, delivery)}><Icon name="send" />Continue to Edit</button>
+        <button className="primary" type="button" disabled={loading} aria-haspopup="dialog" onClick={() => {
+          setPreviewing(true);
+          recipientPreview.current?.showModal();
+          recipientPreview.current?.scrollTo(0, 0);
+        }}><Icon name="send" />Send Card &amp; Gift</button>
       </div>
     </div>
+    <dialog ref={recipientPreview} className="recipient-check received-view" aria-label="Recipient preview"
+      onClose={() => setPreviewing(false)}>
+      <div className="received-heading">
+        <button type="button" className="secondary" autoFocus onClick={() => recipientPreview.current?.close()}>Back</button>
+        <button type="button" className="primary" onClick={() => {
+          recipientPreview.current?.close();
+          onEdit(design, delivery);
+        }}>Continue to Edit</button>
+      </div>
+      {previewing && <div className="received-body">
+        <RecipientCard mode="preview" design={design} artUrl={designArtworkUrl(design)}
+          gift={delivery.amount ? { amountMinor: delivery.amount * 100, service: delivery.service } : null} />
+        <p>Review your $2.99 card and confirm delivery after editing.</p>
+      </div>}
+    </dialog>
     <div className="studio-width studio-columns">
       <aside className="studio-toolbox" aria-label="Card elements">
         <nav aria-label="Card Studio shortcuts">{tools.map(([icon, name]) =>
@@ -112,8 +134,8 @@ export function StudioStart({ onEdit }: {
                 if (file) void upload(file);
               }} /></label>}
             {error && <p role="alert">{error}</p>}
-            {photos.map(name => <button type="button" className="studio-photo" key={name} disabled={loading} aria-pressed={name === photo}
-              onClick={() => changePhoto(name)}><img src={designPhotos[name].url} alt="" />{designPhotos[name].label}</button>)}
+            {photos.map(name => <button type="button" className="studio-photo" key={name} aria-label={designPhotos[name].label} title={designPhotos[name].label} disabled={loading} aria-pressed={name === photo}
+              onClick={() => changePhoto(name)}><img src={designPhotos[name].url} alt="" /><span>{designPhotos[name].label}</span></button>)}
           </>}
           {tool === "Effects" && <>
             <h2>Card animation</h2>
@@ -159,6 +181,7 @@ export function StudioStart({ onEdit }: {
           onChange={e => setDelivery({ ...delivery, phone: e.target.value })} /></label>
         <div className="sms-example"><b>SMS Preview</b><p>“You’ve received a digital card! Open your private link to view it.”</p></div>
         <p>Cards are $2.99 to send. Review and confirm delivery after editing.</p>
+        <button className="primary" type="button" disabled={loading} onClick={() => onEdit(design, delivery)}>Continue to Edit</button>
       </aside>
     </div>
   </div>;

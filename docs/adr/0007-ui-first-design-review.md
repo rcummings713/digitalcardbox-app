@@ -70,3 +70,15 @@ preview and one-off cards in Card Studio. Show the mobile organizer as a
 sample, as a view of the host’s existing event cards or as a view of the
 single card opened from a private text link. Keep the original access
 checks, storage, gift status and event management controls in each flow.
+
+### Compact homepage and Studio recipient preview, 25 December 2026
+
+Use the column arrangement in the owner’s target recording on phones.
+Size the artwork, type and spacing for the available width and leave zoom
+under the visitor’s control. Keep the sign-in menu, event lookup and
+footer links accessible. The homepage artwork does not set editor sizes.
+
+Jeta’s latest Studio link shows the recipient screen from the sender’s
+perspective. Reuse the recipient card and envelope with the current design
+in a local preview. Show that nothing was sent. Keep the full editor,
+verification, checkout and final send action in the existing flow.

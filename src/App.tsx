@@ -190,6 +190,7 @@ function Shell() {
         "shell " +
         (!workspace && !admin && !guest ? "public-shell " : "") +
         (path === "/" || path === "/table-qr" ? "celebration-site " : "") +
+        (path === "/" ? "home-site " : "") +
         (workspace || admin ? "app-shell" : "") +
         (guest ? " guest-shell" : "")
       }

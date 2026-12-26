@@ -12,12 +12,25 @@ card. The walkthrough starts when the visitor presses Play. Both Create
 Free Card Box buttons and Start an Event Card Box open the QR generator.
 Send a One-Off Card opens Card Studio.
 
+The owner’s phone recording shows the homepage in two and three columns.
+Keep the introduction beside both samples, the steps in a single row,
+the studio illustration beside its description and the comparison panels
+side by side. Reduce the size of the examples with their columns. Keep the
+44px phone buttons, browser zoom, Menu, invitation lookup and sample
+envelope. Count the 50-word introduction separately from the steps now
+visible below it. With default text at phone widths from 320 to 444px,
+the steps should finish within 585px and the initial page within 1,750px.
+
 - The QR preview points to the sample card box unless the host selects an
   open event. The printed code uses the same guest link as Invite & share.
   Changing the sign leaves the event and gift destinations unchanged.
 - Card Studio opens with a photo, message and optional delivery details.
   The template library uses the live catalog, milestone counts, favorites
   and existing filters. Keep phone numbers out of URLs and design drafts.
+  Send Card & Gift opens the recipient view as a preview of the current
+  design. Back preserves the card and delivery choices. Continue to Edit
+  opens the full editor. Delivery still requires review, phone verification,
+  any applicable checkout and explicit confirmation.
 - A recipient sees the notification and the card cover. Open your card
   plays the envelope reveal. A gift note describes a separate arrangement.
   Only the external service can confirm a transfer.
