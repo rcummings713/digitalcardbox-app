@@ -19,7 +19,7 @@ import "./ui/card-finishes.css";
 import "./site.css";
 import "./celebration.css";
 import "./organizer.css";
-import "./options.css";
+import "./layouts.css";
 
 function renderApp() {
   createRoot(document.getElementById("root")!).render(
