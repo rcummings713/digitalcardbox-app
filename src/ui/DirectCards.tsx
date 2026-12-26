@@ -6,7 +6,8 @@ import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
+import { PaymentOptions } from "./PaymentOptions";
+import { hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   DirectCard,
   DirectSession,
@@ -561,27 +562,6 @@ function SendReview({
               Sandbox checkout. No real card charge is made.
             </p>
           )}
-          {premium && (
-            <div className="purchase-methods">
-              <p>
-                <strong>Buy cards with</strong>
-              </p>
-              <ul>
-                {(
-                  session.configuration.paymentMethods || emptyBilling.methods
-                ).map((method) => (
-                  <li key={method.id}>
-                    {method.label}
-                    {!method.configured && " · unavailable"}
-                  </li>
-                ))}
-              </ul>
-              <p className="small">
-                Eligible Apple Pay, Google Pay and Amazon Pay appear on hosted
-                checkout. PayPal opens its own checkout.
-              </p>
-            </div>
-          )}
           {card.status === "draft" && (
             <>
               {premium && !processorLocked && !card.order?.promotionCode && !card.order?.entitled && <div className="purchase-panel">
@@ -589,31 +569,15 @@ function SendReview({
                 <button type="button" className="secondary" disabled={busy || !promotion.trim()} onClick={() => void act(async () => { await quotePurchase(); })}>Apply promotion</button>
               </div>}
               {premium && !card.order?.entitled && (
-                <fieldset disabled={busy || processorLocked}>
-                  <legend>Choose how to pay</legend>
-                  <label className="direct-check">
-                    <input
-                      type="radio"
-                      name="direct-checkout-provider"
-                      value="stripe"
-                      checked={selectedProvider === "stripe"}
-                      disabled={!providers.stripe}
-                      onChange={() => setProvider("stripe")}
-                    />
-                    Credit card or eligible wallet
-                  </label>
-                  <label className="direct-check">
-                    <input
-                      type="radio"
-                      name="direct-checkout-provider"
-                      value="paypal"
-                      checked={selectedProvider === "paypal"}
-                      disabled={card.order?.amountMinor === 0 || !providers.paypal}
-                      onChange={() => setProvider("paypal")}
-                    />
-                    PayPal
-                  </label>
-                </fieldset>
+                <PaymentOptions
+                  name="direct-checkout-provider"
+                  methods={session.configuration.paymentMethods}
+                  providers={providers}
+                  selected={selectedProvider}
+                  onChange={setProvider}
+                  disabled={busy || processorLocked}
+                  complimentary={card.order?.amountMinor === 0}
+                />
               )}
               {card.order?.provider === "paypal" &&
                 card.order.canCapture &&

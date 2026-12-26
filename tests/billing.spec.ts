@@ -273,11 +273,13 @@ test("purchase methods list available options and prevent unconfigured checkout 
   await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
   await page.goto("/workspace/events/test-baby-shower/book");
   const purchase = page.getByRole("region", { name: "Digital keepsake purchase" });
-  for (const label of ["Credit card", "Apple Pay", "Google Pay"])
-    await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
-  await expect(purchase.locator(".purchase-methods li").filter({ hasText: "Amazon Pay" })).toHaveCount(0);
+  for (const name of ["Visa", "Mastercard", "American Express", "Discover", "Apple Pay", "Google Pay"])
+    await expect(purchase.getByRole("img", { name, exact: true })).toBeVisible();
+  await expect(purchase.getByRole("img", { name: /Amazon Pay|PayPal/ })).toHaveCount(0);
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase).toContainText("$14.99");
+  await expect(purchase.getByRole("img", { name: "Apple Pay" })).toBeVisible();
+  await expect(purchase.getByRole("img", { name: /Amazon Pay|PayPal/ })).toHaveCount(0);
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
   await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();
   paypalReady = true;
@@ -285,6 +287,8 @@ test("purchase methods list available options and prevent unconfigured checkout 
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase.getByRole("radio", { name: /^Credit card/ })).toBeDisabled();
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeChecked();
+  await expect(purchase.getByRole("img", { name: "PayPal" })).toBeVisible();
+  await expect(purchase.getByRole("img")).toHaveCount(1);
   let requestedProvider = "";
   await page.route("**/api/billing/orders/" + id + "/checkout", (route) => {
     requestedProvider = route.request().postDataJSON().provider;
