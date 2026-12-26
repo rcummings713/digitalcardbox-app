@@ -328,6 +328,16 @@ test("Card Studio carries the photo card and optional delivery choices into the 
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cards");
+  const upload = page.locator(".studio-fields .photo-upload");
+  await expect(upload).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const area = (await upload.locator("input").boundingBox())!;
+    expect(area).toEqual(await upload.boundingBox());
+    const firstPhoto = (await page.locator(".studio-photo").first().boundingBox())!;
+    expect(firstPhoto.y - area.y - area.height).toBeGreaterThanOrEqual(8);
+  }
   await page.getByLabel("Card Headline").fill("All our best, Sam!");
   await page.getByLabel("Personal Note").fill("A note for the two of you.");
   await page.getByRole("button", { name: "Inside Note" }).click();

@@ -404,9 +404,9 @@
 .studio-fields .studio-photo { display: flex; width: 100%; min-height: 60px; align-items: center; text-align: left; padding: 6px; gap: 8px; border-radius: 16px; color: var(--ink); }
 .studio-photo:not([aria-pressed=true]) { background: #f7f3ec; border: 1px solid var(--line); }
 .studio-photo img { display: block; width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
-.shell .studio-start .photo-upload { display: flex; justify-content: center; align-items: center; position: relative; min-height: 60px; border: 1px dashed var(--brand); border-radius: 16px; background: #f7f3ec; color: var(--brand-hover); padding: 4px 6px; }
-.photo-upload input { opacity: 0; position: absolute; inset: 0; height: 100%; cursor: pointer; }
-.photo-upload:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.shell .studio-start .photo-upload { display: flex; justify-content: center; align-items: center; position: relative; min-height: 60px; border: 0; outline: 1px dashed var(--brand); outline-offset: -1px; border-radius: 16px; background: #f7f3ec; color: var(--brand-hover); padding: 4px 6px; }
+.photo-upload input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.shell .studio-start .photo-upload:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
 .studio-live { gap: 14px; padding: 0; }
 .shell .studio-start .audio-row { max-width: 420px; justify-self: center; }
 .studio-live .between { flex-wrap: wrap; }
