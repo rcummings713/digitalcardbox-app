@@ -277,8 +277,8 @@
   .shell .event-fields .form-grid { align-items: start; gap: var(--space-4); margin-block: var(--space-4); }
   .shell .event-fields .form-grid > div { min-inline-size: 0; }
   .shell .event-fields .form-grid label { display: block; margin: 0 0 6px; font-size: 14px; }
-  .shell .event-fields .form-grid :is(input, select) {
-    block-size: max(var(--control-h), 3em); margin: 0; padding-block: 8px; line-height: 1.4;
+  .shell .form-panel.event-fields .form-grid :is(input, select) {
+    block-size: max(var(--control-h), 3rem); margin: 0; padding-block: 8px; font-size: 1rem; line-height: 1.4;
   }
   .shell .purchase-panel > label:has(> input) + button.primary { margin-block-start: 12px; }
   .shell .overview-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
