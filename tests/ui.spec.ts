@@ -607,11 +607,24 @@ test("home artwork keeps the invitation form, sample and walkthrough usable", as
     const qrSign = await media.locator(".home-sign").boundingBox();
     const phone = await media.locator(".home-phone").boundingBox();
     expect(phone!.x).toBeGreaterThan(qrSign!.x + qrSign!.width);
-    const title = await home.locator("h1").boundingBox();
-    const art = (await media.boundingBox())!;
-    const separate = title!.x + title!.width <= art.x || art.x + art.width <= title!.x ||
-      title!.y + title!.height <= art.y;
-    expect(separate).toBe(true);
+    // The framed layout puts the heading between the two illustrations.
+    // Compare visible content, including both links, instead of wrapper boxes.
+    const parts = await home.locator(".hero-copy > :is(h1,p), .hero-copy .celebration-actions a, .home-vault, .phone-wrap, .home-sign")
+      .evaluateAll(nodes => nodes.map(node => {
+        const { left, top, right, bottom } = node.getBoundingClientRect();
+        return { left, top, right, bottom };
+      }));
+    expect(parts).toHaveLength(7);
+    for (const [i, a] of parts.entries()) {
+      for (const b of parts.slice(i + 1)) {
+        expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+      }
+    }
+    await expect(home.locator(".hero-copy h1")).toHaveCSS("font-family", /Fraunces Display/);
+    await expect(home.locator(".hero-copy p")).toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(home.locator(".celebration-actions .primary")).toHaveCSS("background-color", "rgb(200, 40, 72)");
+    await expect(home.locator(".phone-wrap .home-phone")).toHaveCSS("background-color", "rgb(250, 241, 200)");
+    await expect(home.locator(".home-sign")).toHaveCSS("background-color", "rgb(252, 233, 238)");
     for (const [selector, count] of [[".step-panels article", 3], [".comparison-pair article", 2], [".trust-row article", 3]] as const) {
       const tops = await home.locator(selector).evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().top)));
       expect(tops).toHaveLength(count);
@@ -660,7 +673,7 @@ test("active editors use the production layout and exit back to the site theme",
     }
     await editor.getByRole("button", { name: "All templates", exact: true }).click();
     await expect(page.getByRole("region", { name: "Choose a template" })).toBeVisible();
-    await expect(page.locator(".audit-header-actions .primary")).not.toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(page.locator(".audit-header-actions .primary")).toHaveCSS("background-color", "rgb(200, 40, 72)");
   }
 });
 
