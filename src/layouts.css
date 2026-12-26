@@ -155,13 +155,14 @@
     @media (width <= 650px) {
       .celebration-hero {
         grid-template-areas: "title vault" "description description" "samples samples" "actions actions";
+        grid-template-columns: minmax(0,1fr) minmax(156px,1fr);
         padding-block: 8px; gap: 4px 8px;
       }
       .hero-copy p { text-align: center; }
       .celebration-hero .celebration-actions { margin-top: 4px; }
       .celebration-hero > .home-vault { padding: 5px; gap: 3px; }
       .celebration-art { gap: 8px; }
-      .celebration-hero > .home-vault .between { gap: 4px; }
+      .celebration-hero > .home-vault .between { gap: 3px; }
       .celebration-hero > .home-vault .between b { font-size: var(--title); }
       .celebration-hero > .home-vault .between small { font-size: var(--detail); padding: 1px 4px; }
       .celebration-art .phone-card img { height: 100%; grid-row: 1/4; min-height: 56px; max-height: 68px; }
