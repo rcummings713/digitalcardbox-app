@@ -3,6 +3,7 @@ import type { Entry } from "./model";
 import { request } from "./api";
 import { useStore } from "./state";
 import { Heading, Link } from "./shared";
+import { AcceptedPayments, PaymentOptions } from "./PaymentOptions";
 import { savePaidBook } from "./paid-book";
 
 import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
@@ -236,7 +237,6 @@ export function PurchasePanel({
       <p className="purchase-test-label">
 {billing.testMode ? "Sandbox test mode · No real money is charged." : "Secure hosted checkout."}
       </p>
-      <PaymentMethods billing={billing} />
       </>}
       {access?.active ? (
         <>
@@ -280,24 +280,16 @@ export function PurchasePanel({
           {order ? (
             <>
               <OrderDetails order={order} />
-              <fieldset disabled={busy}>
-                <legend>Choose checkout service</legend>
-                <label className="check-row">
-                  <input type="radio" name={"checkout-provider-" + order.id}
-                    checked={provider === "stripe"}
-                    disabled={!providers.stripe || (!!order.provider && order.provider !== "stripe")}
-                    onChange={() => setProvider("stripe")} />
-                  Credit card, Apple Pay, Google Pay or Amazon Pay through Stripe
-
-                </label>
-                <label className="check-row">
-                  <input type="radio" name={"checkout-provider-" + order.id}
-                    checked={provider === "paypal"}
-                    disabled={order.amountMinor === 0 || !providers.paypal || (!!order.provider && order.provider !== "paypal")}
-                    onChange={() => setProvider("paypal")} />
-                  PayPal
-                </label>
-              </fieldset>
+              <PaymentOptions
+                name={"checkout-provider-" + order.id}
+                methods={billing.methods}
+                providers={providers}
+                selected={provider}
+                onChange={setProvider}
+                disabled={busy}
+                lockedTo={order.provider}
+                complimentary={order.amountMinor === 0}
+              />
               {order.provider && (
                 <p className="small">
                   This purchase already has a {order.provider === "paypal" ? "PayPal" : "Stripe"}
@@ -333,6 +325,7 @@ export function PurchasePanel({
             </>
           ) : (
             <>
+            {enabled && <AcceptedPayments providers={providers} methods={billing.methods} />}
             <label>Promotion code (optional)<input value={promotion} maxLength={40} onChange={event => setPromotion(event.target.value)} autoComplete="off" /></label>
             <button
               className="primary"

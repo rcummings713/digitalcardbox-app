@@ -213,22 +213,37 @@ test("standalone PayPal return fits payment choices, requires capture before Sen
   const help = page.getByText("Get help with this card purchase");
   await expect(payment.getByRole("radio")).toHaveCount(2);
   await expect(help).toHaveCount(0);
-  for (const width of [320, 768, 1440]) {
+  for (const name of ["Visa", "Mastercard", "American Express", "Discover", "Apple Pay", "Google Pay", "Amazon Pay", "PayPal"]) {
+    const mark = payment.getByRole("img", { name, exact: true });
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute("src", /^\/images\/payments\/[a-z-]+\.svg$/);
+    await mark.evaluate((img: HTMLImageElement) => img.decode());
+  }
+  for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const radio of await payment.getByRole("radio").all()) {
       const box = (await radio.boundingBox())!;
       expect(box.width, `Radio at ${width}px`).toBeLessThanOrEqual(box.height + 1);
     }
     expect(await payment.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await payment.locator("label").evaluateAll(labels => labels.every(label =>
+      label.getBoundingClientRect().height >= 44 && label.scrollWidth <= label.clientWidth
+    ))).toBe(true);
   }
-  await page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true}).check();
-  await expect(page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true})).toBeChecked();
+  await page.getByRole("radio",{name:"Credit card or wallet",exact:true}).check();
+  await expect(page.getByRole("radio",{name:"Credit card or wallet",exact:true})).toBeChecked();
+  await payment.getByRole("img", { name: "PayPal" }).click();
+  const paypal = payment.getByRole("radio", { name: "PayPal" });
+  await expect(paypal).toBeChecked();
+  await expect(page.getByRole("button", { name: "Continue to PayPal checkout" })).toBeEnabled();
+  await paypal.press("ArrowLeft");
+  await expect(page.getByRole("button", { name: "Continue to secure checkout" })).toBeEnabled();
   card.order.status="pending";card.order.attemptState="open";card.order.canCapture=true;
   await page.reload();
-  await expect(page.getByRole("radio",{name:"Credit card or eligible wallet",exact:true})).toBeDisabled();
+  await expect(page.getByRole("radio",{name:"Credit card or wallet",exact:true})).toBeDisabled();
   await expect(page.getByRole("button",{name:"Complete PayPal purchase",exact:true})).toBeVisible();
-  const methods=page.locator(".purchase-methods");
-  for(const label of ["Credit card","Apple Pay","Google Pay","Amazon Pay","PayPal"])await expect(methods.getByRole("listitem").filter({hasText:label})).toBeVisible();
+  await expect(paypal).toBeChecked();
+  await expect(paypal).toBeDisabled();
   expect(captures).toBe(0);
   await page.getByRole("button",{name:"Complete PayPal purchase",exact:true}).click();
   expect(captures).toBe(1);
@@ -257,6 +272,14 @@ test("standalone PayPal return fits payment choices, requires capture before Sen
   await refund.click();
   await expect(page.getByRole("button", { name: "Refund request received" })).toBeDisabled();
   await expect(support).toBeVisible();
+
+  // A promotion covering the full price still requires checkout before Send.
+  card.order = { ...card.order, status: "created", amountMinor: 0, provider: "stripe", attemptState: "", canCapture: false };
+  await page.reload();
+  await expect(page.getByText(/No payment is due/)).toBeVisible();
+  await expect(payment).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continue to secure checkout" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Text my card" })).toBeDisabled();
 });
 
 test("Details and Review show only the cover and keep the complete preview available", async ({ page }) => {
