@@ -31,7 +31,6 @@ for (const [path, [title, description]] of Object.entries(publicPages)) {
     paragraphs.map(paragraph => `<p>${escape(paragraph)}</p>`).join("")
   }<nav aria-label="Explore TheDigitalCardBox"><ul>${nav}</ul></nav></main></div>`;
   const html = shell.replace("<div id=\"root\"></div>", body)
-    .replace(/<title>.*?<\/title>/, `<title>${escape(title)} · TheDigitalCardBox</title>`)
     .replace(/(<meta name="description" content=")[^"]*"/, `$1${escape(description)}"`);
   await writeFile(new URL(path === "/" ? "index.html" : path.slice(1) + ".html", root), html);
 }

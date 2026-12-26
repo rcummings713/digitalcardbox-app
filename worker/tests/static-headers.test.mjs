@@ -51,8 +51,10 @@ test("the static production configuration applies browser security headers to ro
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000");
     assert.match(response.headers.get("permissions-policy"), /camera=\(\)/);
+    const html = await response.text();
+    assert.match(html, /<title>TheDigitalCardBox<\/title>/);
     if (path === "/terms") {
-      const html = await response.text();
+      assert.match(html, /property="og:title" content="Terms · TheDigitalCardBox"/);
       assert.match(html, /<h1>Terms of Service<\/h1>/);
       assert.match(html, /<h2>SMS Terms<\/h2>/);
       assert.match(html, /Message and data rates may apply\./);
