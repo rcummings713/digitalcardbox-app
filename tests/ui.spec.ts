@@ -1,3 +1,4 @@
+import jsQR from "jsqr";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { cardTemplates } from "../src/modules/media/catalog";
@@ -117,14 +118,14 @@ test("invalid invitation links do not disclose a host workspace", async ({
   await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
 });
 
-test("phone home and pricing introduce the offer within 50 visible words", async ({ browser }) => {
+test("phone homepage introduction and pricing explain the offer within 50 words", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   const page = await context.newPage();
   for (const route of ["/", "/pricing"]) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const words = await page.locator("main").evaluate(main => {
+    const words = await page.locator(route === "/" ? ".celebration-hero" : "main").evaluate(main => {
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       let count = 0;
@@ -211,7 +212,7 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
 test("home and pricing show the same one-time price at any card count", async ({ page }) => {
   for (const path of ["/", "/pricing"]) {
     await page.goto(path);
-    await expect(page.locator(".audit-price-rows").first()).toContainText("$14.99");
+    await expect(page.locator(path === "/" ? ".trust-row" : ".audit-price-rows").first()).toContainText("$14.99");
     await expect(page.locator("main")).not.toContainText(/\$(15|30|79)\b|100–299/);
   }
 });
@@ -411,7 +412,7 @@ test("a gallery return restores expanded results and focuses the opened card", a
   await expect(page.getByRole("button", { name: label!, exact: true })).toBeInViewport();
 });
 
-test("gallery has no quick chips and favorites appear after a save", async ({ page, browser, baseURL }) => {
+test("milestones filter the live catalog and favorites appear after a save", async ({ page, browser, baseURL }) => {
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards");
@@ -419,7 +420,13 @@ test("gallery has no quick chips and favorites appear after a save", async ({ pa
   await expect(favorites).toHaveCount(0);
   for (const [width, height] of [[1440, 900], [768, 1024]]) {
     await page.setViewportSize({ width, height });
-    await expect(page.getByRole("group", { name: "Quick occasions" })).toHaveCount(0);
+    const picker = page.locator(".milestone-picker");
+    const birthday = picker.getByRole("button", { name: "Birthday (26)", exact: true });
+    await birthday.click();
+    await expect(birthday).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".gallery-results")).toContainText("26 Birthday designs");
+    await picker.getByRole("button", { name: "All Milestones" }).click();
+    await expect(birthday).toHaveAttribute("aria-pressed", "false");
   }
   await page.locator(".template-favorite").first().click();
   await expect(favorites).toHaveText("♥Favorites 1");
@@ -586,4 +593,180 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
     await expect(detail).toHaveValue("");
     await expect(page.locator(".gallery-results")).toContainText("320 designs");
   }
+});
+
+test("home artwork keeps the invitation form, sample and walkthrough usable", async ({ page }) => {
+  for (const width of [320, 390, 444, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const home = page.locator(".audit-home");
+    const media = home.locator(".celebration-art");
+    const walkthrough = media.getByRole("button", { name: "Play walkthrough" });
+    await expect(walkthrough).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const qrSign = await media.locator(".home-sign").boundingBox();
+    const phone = await media.locator(".home-phone").boundingBox();
+    expect(phone!.x).toBeGreaterThan(qrSign!.x + qrSign!.width);
+    const title = await home.locator("h1").boundingBox();
+    const art = (await media.boundingBox())!;
+    const separate = title!.x + title!.width <= art.x || art.x + art.width <= title!.x ||
+      title!.y + title!.height <= art.y;
+    expect(separate).toBe(true);
+    for (const [selector, count] of [[".step-panels article", 3], [".comparison-pair article", 2], [".trust-row article", 3]] as const) {
+      const tops = await home.locator(selector).evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().top)));
+      expect(tops).toHaveLength(count);
+      expect(new Set(tops).size).toBe(1);
+    }
+    if (width <= 444) {
+      const intro = await home.locator("#two-ways").boundingBox();
+      expect(intro!.y + intro!.height).toBeLessThan(585);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1750);
+    }
+    await home.getByText("Open a card box with a link or code").click();
+    await home.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
+    await home.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(home.getByRole("alert")).toBeVisible();
+    await expect(media.locator("video")).toHaveCount(0);
+    await walkthrough.click();
+    await expect(media.locator("video")).toBeVisible();
+    await expect(media.getByRole("button")).toBeInViewport();
+    await home.getByRole("link", { name: "See a sample card box" }).click();
+    await expect(page).toHaveURL(/\/sample-card-box$/);
+  }
+});
+
+test("active editors use the production layout and exit back to the site theme", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto("/cards?template=studio-black-tie-v1");
+    const editor = page.getByRole("region", { name: "Personalize your design" });
+    const next = editor.getByRole("link", { name: "Continue", exact: true });
+    await expect(next).toHaveAttribute("href", "/send?from=studio");
+    await expect(next).toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const tools = editor.getByRole("navigation", { name: "Design tools" });
+    const stage = editor.locator(".editor-stage");
+    await page.evaluate(() => document.fonts.ready);
+    const dock = (await tools.boundingBox())!;
+    const art = (await stage.boundingBox())!;
+    const advance = (await next.boundingBox())!;
+    if (width === 390) {
+      expect(advance.width).toBeGreaterThan(340);
+      expect(advance.y).toBeGreaterThanOrEqual(dock.y + dock.height);
+      expect(dock.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
+    } else {
+      expect(dock.x + dock.width).toBeLessThanOrEqual(art.x);
+      expect(advance.y + advance.height).toBeLessThanOrEqual(art.y);
+    }
+    await editor.getByRole("button", { name: "All templates", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Choose a template" })).toBeVisible();
+    await expect(page.locator(".audit-header-actions .primary")).not.toHaveCSS("background-color", "rgb(52, 71, 56)");
+  }
+});
+
+test("reduced motion waits for a deliberate walkthrough play and responds to the first press", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const media = page.locator(".celebration-art");
+  await expect(media.locator("video")).toHaveCount(0);
+  await media.getByRole("button", { name: "Play walkthrough" }).click();
+  await media.getByRole("button", { name: "Pause walkthrough" }).click();
+  await expect(media.locator("video")).toHaveJSProperty("paused", true);
+});
+
+test("home tabs support keyboard navigation and Card Templates jumps to the catalog", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Hosting an Event" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Sending a One-Off Gift" })).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tabpanel")).toContainText("Digital Card Box & QR Code");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Card Templates" }).click();
+  await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
+});
+
+test("the QR sign designer updates the preview and keeps the destination scannable", async ({ page }) => {
+  await page.goto("/table-qr");
+  await page.getByRole("button", { name: "Graduation", exact: true }).click();
+  await page.getByLabel("Event Title").fill("Class of 2027");
+  await page.getByRole("button", { name: "Welcome Easel" }).click();
+  await page.getByRole("button", { name: "Mint", exact: true }).click();
+  await page.getByRole("button", { name: /^Venmo/ }).click();
+  const preview = page.getByRole("region", { name: "Live QR Sign Preview" });
+  await expect(preview).toContainText("Class of 2027");
+  await expect(preview).toContainText("8 × 10");
+  await expect(preview).not.toContainText("Venmo");
+  await expect(preview.locator("article")).toHaveCSS("background-color", "rgb(230, 244, 236)");
+  const url = new URL("/sample-card-box", page.url()).href;
+  await expect(page.getByLabel("QR destination")).toHaveValue(url);
+  const pixels = await preview.getByRole("img").evaluate(async el => {
+    const img = el as HTMLImageElement;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 400;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(img, 0, 0, 400, 400);
+    return Array.from(context.getImageData(0, 0, 400, 400).data);
+  });
+  expect(jsQR(new Uint8ClampedArray(pixels), 400, 400)?.data).toBe(url);
+});
+
+test("homepage routes start event boxes in the QR designer and one-off cards in Card Studio", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const create = page.getByRole("link", { name: "Create Free Card Box", exact: true });
+  await expect(create).toHaveCount(2);
+  for (const link of [create.first(), create.last(), page.getByRole("link", { name: "Start an Event Card Box" })]) {
+    await link.click();
+    await expect(page).toHaveURL(/\/table-qr$/);
+    await expect(page.getByLabel("Event Title")).toBeVisible();
+    await page.goBack();
+  }
+  await page.getByRole("link", { name: "Send a One-Off Card" }).click();
+  await expect(page).toHaveURL(/\/cards$/);
+  await expect(page.getByLabel("Card Headline")).toBeVisible();
+});
+
+test("the sample organizer combines search and milestones, opens the reader and returns to the selected card", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore the sample Card Vault" }).click();
+  const list = page.getByRole("region", { name: "Saved keepsake cards" });
+  const rows = list.getByRole("button");
+  await expect(rows).toHaveCount(4);
+  const search = page.getByRole("searchbox");
+  await search.fill("2027");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: "Weddings (1)" }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(list.getByRole("status")).toHaveText("0 cards shown");
+  await search.fill("uncle");
+  await expect(rows).toHaveCount(1);
+  await rows.first().press("Enter");
+  const reader = page.getByRole("region", { name: "Selected keepsake card" });
+  await expect(reader).toBeFocused();
+  await expect(reader).toContainText("Wishing you a lifetime of joy!");
+  await expect(reader.getByRole("heading")).toHaveText("Botanical Wedding Wishes");
+  await expect(reader.locator("img")).toHaveJSProperty("complete", true);
+  await reader.getByRole("button", { name: "Open full screen" }).click();
+  const viewer = page.getByRole("dialog", { name: "From Uncle Marcus & Aunt Bea" });
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(viewer).not.toBeVisible();
+  await expect(reader).toBeVisible();
+  await reader.getByRole("button", { name: "Close card preview" }).click();
+  await expect(rows.first()).toBeFocused();
+  await page.getByRole("button", { name: "All (4)" }).click();
+  await search.clear();
+  await expect(rows).toHaveCount(4);
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(audit.violations).toEqual([]);
+  await page.getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Jennifer Carlson");
+  await expect(page.getByText("Text-message preferences")).toHaveCount(0);
+  await page.getByRole("link", { name: "Open Vault" }).click();
+  await page.getByRole("link", { name: "QR Sign" }).click();
+  await expect(page.getByLabel("QR destination")).toHaveValue(/\/sample-card-box$/);
 });

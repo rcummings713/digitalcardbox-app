@@ -1,3 +1,6 @@
+import { RecipientCard } from "./RecipientCard";
+import type { DeliveryPreview } from "./StudioStart";
+import { SymbolIcon as Icon } from "./HomeArtwork";
 import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
@@ -5,9 +8,10 @@ import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { PaymentOptions } from "./PaymentOptions";
+import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
+import type { FormEvent, ReactNode } from "react";
 import { hostedCheckoutUrl } from "../modules/billing/public";
+import { PaymentOptions } from "./PaymentOptions";
 import type {
   DirectCard,
   DirectSession,
@@ -846,7 +850,7 @@ function openReceipt(token: string) {
   receiptOpening = { token, promise };
   return promise;
 }
-export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
+export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken?: string; initialDelivery?: DeliveryPreview }) {
   const [session, setSession] = useState<DirectSession | null>(null),
     [card, setCard] = useState<DirectCard | null>(null),
     [error, setError] = useState(""),
@@ -865,14 +869,14 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
         return name?.slice(0, envelopeRecipientLimit) || "";
       } catch { return ""; }
     }),
-    [recipientPhone, setRecipientPhone] = useState(""),
+    [recipientPhone, setRecipientPhone] = useState(initialDelivery?.phone ?? ""),
     [recipientEmail, setRecipientEmail] = useState(""),
     [channel, setChannel] = useState<DirectDeliveryChannel>("sms"),
-    [addGift, setAddGift] = useState(false),
-    [service, setService] = useState<DirectServiceName>("Cash App"),
-    [manual, setManual] = useState(false),
+    [addGift, setAddGift] = useState(!!initialDelivery?.amount),
+    [service, setService] = useState<DirectServiceName>(initialDelivery?.service ?? "Cash App"),
+    [manual, setManual] = useState(initialDelivery?.service === "PayPal"),
     [identifier, setIdentifier] = useState(""),
-    [amount, setAmount] = useState("25"),
+    [amount, setAmount] = useState(String(initialDelivery?.amount || 25)),
     [privacy, setPrivacy] = useState(false),
     [personal, setPersonal] = useState(false);
   useEffect(() => {
@@ -1412,17 +1416,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     </div>
   );
 }
-export function DirectRecipient({ token }: { token: string }) {
-  type Received = {
-    senderName: string;
-    recipientName: string;
-    deliveryChannel?: DirectDeliveryChannel;
-    design: DesignDocument;
-    sentAt: string;
-    artUrl?: string;
-    actionToken: string;
-    gift: { service: string; amountMinor: number; status: string } | null;
-  };
+export function DirectRecipient({ token, organizer }: { token: string; organizer: boolean }) {
+  type Received = ReceivedCard & { actionToken: string };
   const [card, setCard] = useState<Received | null>(null),
     [error, setError] = useState(""),
     [stopped, setStopped] = useState(false);
@@ -1435,68 +1430,61 @@ export function DirectRecipient({ token }: { token: string }) {
       active = false;
     };
   }, [token]);
-  return (
-    <div className="direct-received">
-      {error ? (
-        <>
-          <h1>This private card is unavailable.</h1>
-          <p role="alert">{error}</p>
-        </>
-      ) : !card ? (
-        <p role="status">Opening your private card…</p>
-      ) : (
-        <>
-          <h1>
-            {card.recipientName}, {card.senderName} sent you a card.
-          </h1>
-          <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
-            sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
-            <Link to="/send" className="text-link">Reply with a card</Link>
-          </CardViewer>
-          {card.gift && (
-            <div className="notice">
-              <h2>A gift arranged separately</h2>
-              <p>
-                {card.senderName} chose to arrange{" "}
-                {money(card.gift.amountMinor)} through {card.gift.service}.
-                Check your own{" "}
-                {card.gift.service === "Zelle" ? "banking" : card.gift.service}{" "}
-                account. TheDigitalCardBox has not confirmed a transfer.
-              </p>
-            </div>
-          )}
-          <p>
-            <Link to="/send" className="secondary">
-              Send a card back
-            </Link>
-          </p>
-          <details>
-            <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
-            <p>
-              This card notification does not subscribe you to marketing or
-              recurring messages.
-            </p>
-            <button
-              className="text-link"
-              disabled={stopped}
-              onClick={() =>
-                void directRequest(`/received/${token}/opt-out`, "POST", {
-                  actionToken: card.actionToken,
-                })
-                  .then(() => setStopped(true))
-                  .catch((e) => setError(errorText(e)))
-              }
-            >
-              {stopped
-                ? card.deliveryChannel === "email" ? "Future card emails stopped" : "Future card texts stopped"
-                : card.deliveryChannel === "email" ? "Stop future card emails to my address" : "Stop future card texts to my number"}
-            </button>
-          </details>
-        </>
-      )}
-    </div>
-  );
+  if (error || !card) return <div className="direct-received received-view">
+    {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
+      : <p role="status">Opening your private card…</p>}
+  </div>;
+  if (organizer) return <VaultOrganizer received={card} />;
+  return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>
+    <details>
+      <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
+      <p>
+        This card notification does not subscribe you to marketing or
+        recurring messages.
+      </p>
+      <button
+        className="text-link"
+        disabled={stopped}
+        onClick={() =>
+          void directRequest(`/received/${token}/opt-out`, "POST", {
+            actionToken: card.actionToken,
+          })
+            .then(() => setStopped(true))
+            .catch((e) => setError(errorText(e)))
+        }
+      >
+        {stopped
+          ? card.deliveryChannel === "email" ? "Future card emails stopped" : "Future card texts stopped"
+          : card.deliveryChannel === "email" ? "Stop future card emails to my address" : "Stop future card texts to my number"}
+      </button>
+    </details>
+  </ReceivedView>;
 }
+
+export function SampleRecipient() {
+  return <ReceivedView card={exampleRecipient()} vault="/card-vault" sample />;
+}
+
+function ReceivedView({ card, vault, sample, children }: {
+  card: ReceivedCard; vault: string; sample?: boolean; children?: ReactNode;
+}) {
+  return <div className="direct-received received-view">
+    <div className="received-heading">
+      <Link to="/"><Icon name="mail" />TheDigitalCardBox</Link>
+      <Link to={vault}><Icon name="inventory_2" />Open Vault</Link>
+    </div>
+    <div className="received-body">
+      <RecipientCard {...card} mode={sample ? "sample" : "received"} />
+      <section className="received-reply">
+        <h2>Send a thank you to {card.senderName}</h2>
+        <Link to={vault} className="secondary">View in My Card Vault →</Link>
+        <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
+      </section>
+      {children}
+    </div>
+  </div>;
+}
+
 async function directAdminRequest<T>(path: string, init: RequestInit = {}) {
   const session = await request<{ csrfToken: string }>("/api/session");
   return request<T>(path, init, session.csrfToken);

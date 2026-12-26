@@ -4,7 +4,7 @@ import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCor
 test("public layout respects card preview and field limits", async ({ page }) => {
   for (const path of [
     "/", "/how-it-works", "/pricing", "/for-guests", "/workspace", "/about", "/contact",
-    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box",
+    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box", "/card-vault", "/card-vault/inbox", "/workspace/vault",
     "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
     "/send?template=studio-black-tie-v1", "/send?template=card-xm-04-v1",
     "/cards?template=studio-black-tie-v1", "/bridal-shower-card-box", "/baby-shower-cards",
@@ -108,7 +108,7 @@ test("gallery facets fit phone, tablet and desktop widths", async ({ page }) => 
   await page.goto("/cards");
   await page.evaluate(() => document.fonts.ready);
   const gallery = page.getByRole("region", { name: "Choose a template" });
-  const heading = await gallery.getByRole("heading", { name: "Templates" }).boundingBox();
+  const heading = await gallery.getByRole("heading", { name: "Templates", exact: true }).boundingBox();
   const tile = await gallery.locator(".template-gallery").boundingBox();
   expect(tile!.y - heading!.y).toBeLessThanOrEqual(width < 768 ? 200 : 240);
   if (width < 768) {
@@ -170,7 +170,7 @@ test("each gallery popover fits from the top, middle and bottom of the viewport"
   test.skip(![768, 1024, 1440].includes(width));
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
-  const header = page.locator(".site-header");
+  const header = page.locator(".site-header:visible, .studio-start-bar:visible");
   const gallery = page.getByRole("region", { name: "Choose a template" });
   for (const name of ["Occasion", "For", "Tone"]) {
     const trigger = gallery.getByRole("button", { name, exact: true });

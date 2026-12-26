@@ -1,0 +1,114 @@
+/* The standalone organizer keeps the same reading width on larger screens. */
+.shell main:has(> .organizer) {
+  width: 100%; max-width: none; padding: 0; margin: 0; background: var(--canvas);
+}
+.shell .organizer {
+  --organizer-width: 448px;
+  --organizer-shadow: 0 1px 2px #1c19170d;
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto; grid-template-columns: minmax(0,1fr);
+  width: min(100%,var(--organizer-width)); margin: 0 auto; height: 100vh; height: 100dvh; background: var(--canvas); color: var(--ink); overflow-wrap: anywhere;
+  text-align: left; font: 400 13px/19px var(--font-body);
+}
+.shell .organizer :is(h1,h2,h3,strong,p):not(.design-canvas *) {
+  font: 700 15px/22px var(--font-body); text-transform: none; letter-spacing: normal;
+  text-align: left; color: var(--ink); margin: 0; padding: 0;
+}
+.shell .organizer p:not(.design-canvas *) { color: var(--muted); font: inherit; }
+.shell .organizer small, .organizer-badge {
+  font: 600 12px/16px var(--font-label); letter-spacing: .1px; color: var(--muted); text-transform: none;
+}
+.shell .organizer :is(button,a) {
+  min-height: 44px; min-width: 0; max-width: 100%; padding: 0 12px; gap: 4px;
+  background: white; border: 1px solid var(--line); color: var(--ink); border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 600 14px/18px var(--font-label); letter-spacing: normal; text-transform: none; text-decoration: none;
+  white-space: normal; box-shadow: none; transition: background-color .15s ease-out, border-color .15s ease-out;
+}
+.shell .organizer :is(button,a):hover { background: #f7f3ec; border-color: #c9bdb0; }
+.shell .organizer :is(a,button,input,section[tabindex]) { scroll-margin-block: 12px; }
+.organizer-line, .organizer-identity { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.organizer > header {
+  padding: 8px 16px;
+  background: white; border-bottom: 1px solid var(--line);
+}
+.organizer-identity { gap: 4px; min-width: 0; }
+.shell .organizer .organizer-identity a {
+  width: 44px; flex: none; margin-left: -6px; background: none; border: none; padding: 0;
+}
+.organizer-identity .dcb-symbol {
+  width: 32px; height: 32px; border-radius: 8px; color: var(--brand); background: var(--pastel-blush);
+  font-variation-settings: "FILL" 1;
+}
+.shell .organizer .organizer-new, .shell .organizer .organizer-filters button[aria-pressed=true] {
+  color: white; background: var(--brand); border-color: var(--brand); flex: none;
+}
+.shell .organizer .organizer-new:hover, .shell .organizer .organizer-filters button[aria-pressed=true]:hover {
+  background: var(--brand-hover);
+}
+.organizer-content {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px;
+  padding: 16px 16px 24px; overflow-y: auto; align-content: start; overscroll-behavior-y: contain;
+}
+.shell .organizer .organizer-search {
+  background: white; border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--organizer-shadow);
+  display: flex; align-items: center; gap: 8px; padding: 0 16px; margin: 0; color: var(--muted);
+}
+.shell .organizer .organizer-search input {
+  width: 100%; min-width: 0; border: none; border-radius: 0; padding: 0; margin: 0;
+  background: transparent; box-shadow: none; color: var(--ink); font: 400 16px/22px var(--font-body);
+  min-height: 44px; outline: none;
+}
+.organizer-search:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.organizer-search input::placeholder { font-size: 14px; color: var(--muted); opacity: 1; }
+.organizer-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.shell .organizer .organizer-filters button { color: var(--muted); padding-inline: 10px; }
+.organizer-feature, .shell .organizer button.organizer-card, #vault-reader {
+  padding: 16px; display: grid; grid-template-columns: 56px minmax(0,1fr) auto; align-items: center;
+  gap: 8px; border-radius: 24px; background: var(--pastel-mint); border: 1px solid var(--line);
+  box-shadow: var(--organizer-shadow);
+}
+.organizer-feature > img, .organizer-art {
+  display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 20px;
+  border: 1px solid var(--line); overflow: hidden; background: white;
+}
+.shell .organizer-feature small, .shell .organizer .organizer-badge { color: var(--success); }
+.organizer-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+.shell .organizer button.organizer-card {
+  background: white; grid-template-columns: 64px minmax(0,1fr); padding: 8px; text-align: left;
+  font: 400 14px/19px var(--font-body); color: var(--muted); width: 100%; cursor: pointer;
+}
+.shell .organizer button.organizer-card:hover { background: #f7f3ec; }
+.shell .organizer button.organizer-card[aria-expanded=true] { border-color: var(--brand); }
+.organizer-art { width: 64px; height: 64px; display: grid; place-items: center; }
+.organizer-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.organizer-art > .design-canvas { width: 100%; align-self: center; }
+.organizer-details { display: grid; grid-template-columns: minmax(0,1fr); gap: 2px; }
+.organizer-details .organizer-line { flex-wrap: wrap; gap: 4px; }
+.shell .organizer-details small, .shell #vault-reader small { color: var(--brand); }
+.organizer-badge { background: var(--pastel-mint); border-radius: 999px; padding: 2px 8px; }
+#vault-reader { display: grid; grid-template-columns: minmax(0,1fr); background: var(--pastel-blush); box-shadow: 0 4px 6px #1c191712; }
+#vault-reader .organizer-close { width: 44px; }
+#vault-reader .organizer-art { width: 100%; height: 160px; }
+#vault-reader .organizer-art:has(.design-canvas) { height: auto; width: min(100%,180px); justify-self: center; }
+.shell #vault-reader h3 { font: 700 24px/30px var(--font-heading); letter-spacing: -.2px; }
+.shell #vault-reader p { white-space: pre-wrap; }
+.shell #vault-reader .organizer-badge { color: white; background: var(--success); }
+.organizer-exit { display: grid; gap: 8px; justify-items: center; }
+.organizer > nav {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); gap: 8px;
+  background: white; border-top: 1px solid var(--line);
+}
+.shell .organizer > nav :is(button,a) {
+  flex-direction: column; gap: 2px; padding: 4px 0; border-radius: 8px; color: var(--muted); border: none;
+}
+.shell .organizer > nav [aria-current] { color: var(--brand); font-variation-settings: "FILL" 1; }
+@media (max-width: 375px) {
+  .organizer > header, .organizer-content, .organizer > nav { padding-inline: 12px; }
+  .organizer-feature { padding: 12px; grid-template-columns: 44px minmax(0,1fr) auto; }
+  .organizer-feature > img { width: 44px; height: 44px; border-radius: 14px; }
+  .shell .organizer .organizer-feature a, .shell .organizer .organizer-new { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .organizer :is(button,a) { transition: none; }
+}

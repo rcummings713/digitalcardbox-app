@@ -40,12 +40,12 @@ export function Workspace() {
   return (
     <>
       <Heading
-        eyebrow="Your Card Vault"
         title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
         action={
-          <Link to="/workspace/new" className="primary">
-            Create a card box +
-          </Link>
+          <div className="buttons">
+            <Link to="/workspace/vault" className="secondary">My Card Vault</Link>
+            <Link to="/workspace/new" className="primary">Create a card box +</Link>
+          </div>
         }
       >
         <p>Your occasions, your people, your memories.</p>
@@ -671,11 +671,14 @@ function Share({ event }: { event: Occasion }) {
               <QR url={url} />
               <div>
                 <h3>Table sign</h3>
+                <div className="sign-actions">
+                  <TableSign event={event} url={url} />
+                  {eventWindow(event) === "open" && <Link className="text-link qr-customize" to="/table-qr" state={{ signEvent: event.id }}>Customize QR sign</Link>}
+                </div>
                 <p className="audit-desktop">
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
                 </p>
-                <TableSign event={event} url={url} />
                 <p className="small audit-desktop">
                   {mode === "server"
                     ? configuration.hosted

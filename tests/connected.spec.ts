@@ -176,6 +176,15 @@ test("host creates and publishes, separate guests send real cards, and the host 
   expect(pixels.naturalWidth).toBe(1280);
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), 640, 640)?.data;
   expect(decoded).toBe(invitation);
+  await page.getByRole("link", { name: "Customize QR sign" }).click();
+  await expect(page.getByLabel("QR destination")).toHaveValue(invitation);
+  await expect(page.getByLabel("Event Title")).toHaveValue("Our end-to-end little star");
+  await page.getByLabel("Event Title").fill("Only on the table sign");
+  await expect(page.getByAltText("QR code for your private card box")).toBeVisible();
+  await page.getByRole("link", { name: "Back to Invite & share" }).click();
+  await expect(page.getByLabel("Guest invitation link")).toHaveValue(invitation);
+  await page.goto(eventBase + "/overview");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our end-to-end little star");
   const guestContext = await browser.newContext({
     baseURL: connectedBaseURL,
     viewport: { width: 375, height: 812 },
@@ -209,7 +218,17 @@ test("host creates and publishes, separate guests send real cards, and the host 
       "For the host’s eyes alone.",
       false,
     );
-    await page.goto(eventBase + "/cards");
+    await page.goto("/workspace/vault");
+    await page.getByRole("searchbox").fill("Private Guest Only");
+    await expect(page.locator(".organizer-card")).toHaveCount(1);
+    await page.locator(".organizer-card").click();
+    await expect(page.locator("#vault-reader")).toContainText("For the host’s eyes alone.");
+    await privateGuest.goto("/workspace/vault");
+    await expect(privateGuest.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(privateGuest.locator(".organizer-card")).toHaveCount(0);
+    await expect(privateGuest.locator("main")).not.toContainText("Private Guest Only");
+    await page.getByRole("link", { name: "Manage event cards" }).click();
+    await expect(page).toHaveURL(eventBase + "/cards");
     await page.getByRole("searchbox", { name: "Search names or words" }).fill("Guest Across Browsers");
     const cover = page.locator(".vault-card .design-canvas");
     for (const [width, height] of [[1440, 900], [390, 844]]) {
@@ -355,6 +374,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
     for (const route of [
       "/",
       "/how-it-works",
+      "/table-qr",
       "/cards",
       "/invitations",
       "/save-the-dates",

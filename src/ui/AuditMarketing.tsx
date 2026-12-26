@@ -1,6 +1,6 @@
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import type { PopUpLayer } from "./OpenEffect";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
@@ -8,14 +8,8 @@ import { findCardConcept } from "../modules/media/card-concepts";
 import { cardCategory } from "../modules/media/card-occasions";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
-import { HomeComparison } from "./HomeComparison";
-import { useReducedMotion } from "./KeepsakeCard";
+import { CelebrationHome } from "./CelebrationHome";
 import { go, Link } from "./shared";
-
-const primaryCopy = {
-  full: "Guests scan a QR code at the table, write a card and can add a gift. Read their cards together in your private Card Vault.",
-  short: "Guests scan, write and send. Keep their cards in one private place.",
-};
 
 const questions = [
   ["Do guests need an app or account?", "Guests open your card box and write their cards in the browser."],
@@ -26,12 +20,6 @@ const questions = [
   ["How long can guests send cards?", "Dated card boxes accept cards through 90 days after the event. Wedding gifts can stay open for up to 12 months when enabled."],
   ["What is a keepsake book?", "It gathers eligible guest cards into one keepsake to read, download and print."],
   ["Can I print the cards?", "You can print a downloaded keepsake book from your browser."],
-] as const;
-
-const steps = [
-  ["Create your card box", "Choose an occasion and a design."],
-  ["Share your link or QR", "Send a free invitation or put a sign on the table."],
-  ["Keep their cards", "Read them in your private Card Vault."],
 ] as const;
 
 export const occasionLinks = [
@@ -119,119 +107,15 @@ function GuestLinkForm() {
   );
 }
 
-function HeroMedia() {
-  const reduced = useReducedMotion();
-  const media = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [showVideo, setShowVideo] = useState(false);
-  function toggle() {
-    if (!showVideo) {
-      setShowVideo(true);
-      return;
-    }
-    if (media.current?.paused) void media.current.play().catch(() => {});
-    else media.current?.pause();
-  }
-  return (
-    <figure className="audit-hero-media">
-      <img src="/images/wedding-welcome.webp"
-        srcSet="/images/wedding-welcome-small.webp 600w, /images/wedding-welcome.webp 1600w"
-        sizes="(max-width: 767px) 100vw, 52vw"
-        width="1600" height="1067" fetchPriority="high"
-        alt="A wedding guest scanning a card box sign" />
-      <div className="audit-hero-card" aria-hidden="true" inert>
-        <DesignCanvas still face="front" value={createDesign("card", "Wedding", "scene-card-rosewater-v2")} />
-      </div>
-      {showVideo && <video ref={media} muted playsInline autoPlay={!reduced} loop poster="/images/wedding-walkthrough.webp"
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        aria-label="TheDigitalCardBox walkthrough">
-        <source src="/images/wedding-walkthrough.webm" type="video/webm" />
-        <source src="/images/wedding-walkthrough.mp4" type="video/mp4" />
-        <track kind="captions" src="/images/wedding-walkthrough.vtt" srcLang="en" label="English" />
-      </video>}
-      <button className="secondary audit-video-toggle" type="button" onClick={toggle}>
-        {playing ? "Pause walkthrough" : "Play walkthrough"}
-      </button>
-    </figure>
-  );
-}
-
 function Section({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={"audit-section " + className}>{children}</section>;
 }
 
 export function AuditHome() {
-  return (
-    <div className="audit-home">
-      <section className="audit-hero">
-        <div className="audit-hero-copy">
-          <p className="eyebrow"><ResponsiveCopy full="Digital card box for weddings, showers and graduations" short="Digital card boxes" /></p>
-          <h1>The card box, reimagined for your phone.</h1>
-          <p className="audit-lead"><ResponsiveCopy {...primaryCopy} /></p>
-          <div className="audit-hero-actions">
-            <Link className="primary audit-desktop" to="/start">Create your card box</Link>
-            <Link className="secondary" to="/sample-card-box">See a sample card box</Link>
-          </div>
-          <div className="audit-desktop"><GuestLinkForm /></div>
-          <p className="audit-desktop">No app for guests · Private link · Yours to keep</p>
-        </div>
-        <HeroMedia />
-      </section>
-      <Section>
-        <div className="audit-product-split"><div><h2>Three steps. No envelopes.</h2>
-        <ol className="audit-steps">
-          {steps.map(([title, description]) => <li key={title}><strong>{title}</strong><p>{description}</p></li>)}
-        </ol></div><div className="audit-desktop audit-step-example"><DesignCanvas still value={createDesign("invitation", "Wedding", "scene-invite-rosewater-v2")} /></div></div>
-      </Section>
-      <Section className="audit-desktop">
-        <h2>Gifts go straight to them.</h2>
-        <p>Guests can choose Venmo, PayPal, Cash App or Zelle when you enable a service. Gift money moves in their app. You check receipt in yours.</p>
-        <a href="#gift-faq">Read the gift FAQ</a>
-      </Section>
-      <Section className="audit-desktop">
-        <h2>From a shoebox of envelopes to every word, kept.</h2>
-        <HomeComparison />
-      </Section>
-      <Section>
-        <h2>Open a card</h2>
-        <div className="audit-home-envelope">
-          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed envelopeTile openFromTile
-            label="Open sample envelope for Maya & Alex" toolbarTitle="Sample card" />
-        </div>
-      </Section>
-      <Section className="audit-desktop">
-        <h2>Find your occasion</h2>
-        <div className="audit-occasions">
-          {occasionLinks.map(([title, to, image]) => (
-            <Link key={to} to={to}><img loading="lazy" src={`/images/occasion-${image}.webp`} alt="" width="300" height="160" />{title}</Link>
-          ))}
-        </div>
-      </Section>
-      <Section className="audit-desktop">
-        <h2>Read them again in your Card Vault.</h2>
-        <p>Once cards close, download your cards and keepsake book for {keepsakePriceLabel}, no matter how many cards you receive.</p>
-        <SampleCards />
-        <Link to="/sample-card-box" className="secondary">Explore the sample vault</Link>
-      </Section>
-      <Section className="audit-desktop">
-        <div className="audit-product-split"><div><h2>Personal Cards</h2>
-        <p>One card, for one person, delivered by email or text. $2.99.</p>
-        <Link className="secondary" to="/send">Send a personal card</Link></div>
-        <div className="audit-step-example"><DesignCanvas face="front" value={createDesign("card", "Birthday", "sweet-sixteen")} /></div></div>
-      </Section>
-      <Section>
-        <h2>Simple pricing</h2>
-        <PriceRows />
-        <Link to="/pricing">See full pricing</Link>
-      </Section>
-      <Section><GiftFaq all /></Section>
-      <Section className="audit-closing audit-desktop">
-        <h2>Ready when your guests are.</h2>
-        <Link className="secondary" to="/start">Create your card box</Link>
-      </Section>
-      <div className="audit-bottom-action audit-phone"><Link className="primary" to="/start">Create your card box</Link></div>
-    </div>
-  );
+  return <CelebrationHome lookup={<GuestLinkForm />} faq={<GiftFaq all />}
+    occasions={occasionLinks.map(([title, to]) => <Link key={to} to={to}>{title}</Link>)}
+    envelope={<CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed envelopeTile openFromTile
+      label="Open sample envelope for Maya & Alex" toolbarTitle="Sample card" />} />;
 }
 
 export function GuestEntry() {
@@ -322,6 +206,7 @@ export function SampleCardBox() {
       </div>
       {view === "Card Vault" ? <>
         <h2>12 cards</h2>
+        <Link to="/card-vault" className="secondary">Explore the sample organizer</Link>
         <SampleCards count={12} canOpen />
       </> : view === "Keepsake" ? <>
         <h2>Maya &amp; Alex’s keepsake book</h2>

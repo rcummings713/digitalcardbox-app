@@ -108,6 +108,14 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
     }),
   ).toBeVisible();
   await expect(recipient.locator(".site-header, .site-footer")).toHaveCount(0);
+  await recipient.getByRole("link", { name: "Open Vault" }).click();
+  await expect(recipient.locator(".organizer-card")).toHaveCount(1);
+  await expect(recipient.locator(".organizer-card")).toContainText("Alex Rivera");
+  await expect(recipient.locator("main")).not.toContainText("Jennifer Carlson");
+  await recipient.locator(".organizer-card").click();
+  await expect(recipient.locator("#vault-reader")).toContainText("Happy birthday, Sam!");
+  await recipient.getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(recipient.getByText("Text-message preferences")).toBeVisible();
   await recipient.getByRole("button", { name: /Open your card/ }).click();
   const email = page.getByRole("link", { name: "Share from my email app" });
   await expect(email).toHaveAttribute("href", /^mailto:/);
@@ -398,4 +406,63 @@ test("Personal Card email delivery verifies the sender, opens the private card a
     await received.getByText("Email preferences", { exact: true }).click();
     await expect(received.getByRole("button", { name: "Stop future card emails to my address" })).toBeVisible();
   } finally { await guest.close(); }
+});
+
+test("Card Studio carries the photo card and optional delivery choices into the existing editor and review", async ({ page }) => {
+  await page.route("**/api/direct/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.configuration.paidCollection = true;
+    await route.fulfill({ response, json: data });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards");
+  const upload = page.locator(".studio-fields .photo-upload");
+  await expect(upload).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const area = (await upload.locator("input").boundingBox())!;
+    expect(area).toEqual(await upload.boundingBox());
+    const firstPhoto = (await page.locator(".studio-photo").first().boundingBox())!;
+    expect(firstPhoto.y - area.y - area.height).toBeGreaterThanOrEqual(8);
+  }
+  await page.getByLabel("Card Headline").fill("All our best, Sam!");
+  await page.getByLabel("Personal Note").fill("A note for the two of you.");
+  await page.getByRole("button", { name: "Inside Note" }).click();
+  await expect(page.locator(".studio-note")).toHaveText("A note for the two of you.");
+  await page.getByRole("button", { name: "Front & Media" }).click();
+  await page.getByRole("button", { name: "Wedding table", exact: true }).click();
+  await page.getByLabel("Recipient Phone").fill("+12025550122");
+  await page.getByRole("button", { name: "$100", exact: true }).click();
+  await page.getByRole("button", { name: "Venmo", exact: true }).click();
+  const preview = page.getByRole("dialog", { name: "Recipient preview" });
+  const send = page.getByRole("button", { name: "Send Card & Gift" });
+  await send.click();
+  await expect(preview).toContainText("Nothing sent");
+  await expect(preview.locator(".received-cover")).toContainText("All our best, Sam!");
+  await expect(preview).toContainText("$100.00 via Venmo");
+  await expect(preview).not.toContainText("2025550122");
+  await preview.getByRole("button", { name: "Open your card" }).click();
+  await expect(page.locator(".card-viewer[open]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Back" }).click();
+  await expect(send).toBeFocused();
+  await expect(page.getByLabel("Recipient Phone")).toHaveValue("+12025550122");
+  await send.click();
+  await preview.getByRole("button", { name: "Continue to Edit" }).click();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const canvas = editor.locator(".editor-stage .design-canvas");
+  await expect(canvas).toContainText("All our best, Sam!");
+  await expect(canvas.locator("[data-overflow]")).toHaveCount(0);
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(canvas).toContainText("A note for the two of you.");
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.locator(".direct-details-preview")).toContainText("All our best, Sam!");
+  await expect(page.locator("#direct-recipient-phone")).toHaveValue("+12025550122");
+  await expect(page.locator("#direct-gift-service")).toHaveValue("Venmo");
+  await expect(page.locator("#direct-gift-amount")).toHaveValue("100");
+  expect(await page.evaluate(() => location.href + JSON.stringify(history.state))).not.toContain("2025550122");
 });

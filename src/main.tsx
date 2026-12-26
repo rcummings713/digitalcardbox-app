@@ -16,6 +16,10 @@ import "./ui/stationery-workspace.css";
 
 import "./website-audit.css";
 import "./ui/card-finishes.css";
+import "./site.css";
+import "./celebration.css";
+import "./organizer.css";
+import "./options.css";
 
 function renderApp() {
   createRoot(document.getElementById("root")!).render(

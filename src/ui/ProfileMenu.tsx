@@ -70,6 +70,7 @@ export function ProfileMenu({ route }: { route: string }) {
           <Link to="/workspace">
             My card boxes
           </Link>
+          <Link to="/workspace/vault">My Card Vault</Link>
           <Link to="/workspace/account">
             Account &amp; settings
           </Link>

@@ -1,3 +1,4 @@
+import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
@@ -22,6 +23,8 @@ import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
 import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 
+const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
+const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
 const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: module.Admin })));
@@ -35,6 +38,9 @@ function Shell() {
   const main = useRef<HTMLElement>(null);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const previousRoute = useRef(route);
+  // Carry optional delivery fields across the studio transition in memory only.
+  const delivery = useRef<DeliveryPreview | undefined>(undefined);
+  useEffect(() => { delivery.current = undefined; }, [route, account?.id]);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => notify(""), 4000);
@@ -55,6 +61,8 @@ function Shell() {
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
+  const standalone = parts[0] === "card" || path === "/card-vault" || path === "/card-vault/inbox" ||
+    (path === "/workspace/vault" && (mode === "review" || (ready && !!account)));
   useEffect(() => {
     if (path === "/prototype/index.html" || path === "/host") {
       window.history.replaceState({}, "", "/workspace");
@@ -78,17 +86,21 @@ function Shell() {
         // gallery. Its layout effect restores the selected tile and scroll.
         if (history.state?.dcbTemplateGallery && history.state.gallery?.anchor) return;
         main.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: "instant" });
+        if (location.hash === "#studio-templates" && path === "/cards") document.getElementById("studio-templates")?.scrollIntoView();
+        else window.scrollTo({ top: 0, behavior: "instant" });
       }
     }, 0);
     return () => { clearTimeout(timer); observer.disconnect(); };
   }, [route, ready, account]);
   let content;
   if (parts[0] === "card" && parts.length === 2)
-    content = <DirectRecipient key={route} token={parts[1] || ""} />;
+    content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
+  else if (path === "/card-vault") content = <Organizer key="sample" sample />;
+  else if (path === "/card-vault/inbox") content = <SampleRecipient />;
+  else if (path === "/workspace/vault") content = <Organizer key={account?.id ?? "review"} />;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
-  else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} />;
+  else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
   else if (parts[0] === "g" && parts[2] === "stationery" && parts[3])
@@ -130,7 +142,7 @@ function Shell() {
       </nav>
     </section>;
   else if (path === "/cards")
-    content = <DesignStudio key={`cards:${account?.id ?? "anonymous"}`} kind="card" />;
+    content = <DesignStudio key={`cards:${account?.id ?? "anonymous"}`} kind="card" onContinue={details => { delivery.current = details; }} />;
   else if (path === "/invitations")
     content = <DesignStudio key={`invitations:${account?.id ?? "anonymous"}`} kind="invitation" />;
   else if (path === "/save-the-dates")
@@ -183,6 +195,8 @@ function Shell() {
       className={
         "shell " +
         (!workspace && !admin && !guest ? "public-shell " : "") +
+        (path === "/" || path === "/table-qr" ? "celebration-site " : "") +
+        (path === "/" ? "home-site " : "") +
         (workspace || admin ? "app-shell" : "") +
         (guest ? " guest-shell" : "")
       }
@@ -190,7 +204,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {parts[0] !== "card" && (
+      {!standalone && (
         <header className="site-header">
           {!guest && (
             <div className="navigation-bar">
@@ -204,16 +218,19 @@ function Shell() {
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {[
                   ["/how-it-works", "How it works"],
-                  ["/send", "Send a card"],
+                  ["/table-qr", "Event QR Boxes"],
+                  ["/cards#studio-templates", "Card Templates"],
                   ["/pricing", "Pricing"],
-                  ["/for-guests", "For guests"],
                   ...(account ? [["/workspace", "Card boxes"]] : []),
                 ].map(([to, title]) => (
                   <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
                 ))}
                 <details className="audit-design-nav" key={route}>
-                  <summary>Designs</summary>
+                  <summary>More</summary>
                   <div className="audit-design-dropdown">
+                    <Link to="/send">Send a card</Link>
+                    <Link to="/for-guests">For guests</Link>
+                    <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
                     <Link to="/cards" >Card designs</Link>
                     <Link to="/invitations">Invitations</Link>
                     <Link to="/save-the-dates">Save-the-dates</Link>
@@ -227,6 +244,9 @@ function Shell() {
                 <div>
                   <Link to="/how-it-works">How it works</Link>
                   <Link to="/send">Send a card</Link>
+                  <Link to="/table-qr">Event QR Boxes</Link>
+                  <Link to="/cards#studio-templates">Card Templates</Link>
+                  <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
                   <Link to="/designs">Designs</Link>
                   <Link to="/cards">Card designs</Link>
                   <Link to="/invitations">Invitations</Link>
@@ -240,8 +260,8 @@ function Shell() {
                 <ProfileMenu route={route} />
               ) : (
                 <div className="audit-header-actions">
-                  <Link to="/auth/sign-in" className="audit-desktop">Sign in</Link>
-                  <Link to="/start" className="primary">Create a card box</Link>
+                  <Link to="/auth/sign-in" className="audit-desktop">{path === "/" || path === "/table-qr" ? "Log In" : "Sign in"}</Link>
+                  <Link to={path === "/" ? "/table-qr" : "/start"} className="primary">{path === "/" || path === "/table-qr" ? "Create Free Card Box" : "Create a card box"}</Link>
                 </div>
               )}
             </div>
@@ -290,7 +310,7 @@ function Shell() {
           </div>
         )}
       </div>
-      {parts[0] !== "card" && (
+      {!standalone && (
         <footer className="site-footer footer-redesign">
           <div className="footer-layout">
             <Link
