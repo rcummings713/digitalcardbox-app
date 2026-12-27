@@ -1,6 +1,7 @@
+import { dataMode, request } from "./api";
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import type { PopUpLayer } from "./OpenEffect";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
@@ -342,13 +343,23 @@ export function SampleCardBox() {
 }
 
 export function OccasionPage({ path }: { path: string }) {
+  const [replaced, setReplaced] = useState<string[] | undefined>(dataMode === "server" ? undefined : []);
+  useEffect(() => {
+    if (dataMode !== "server") return;
+    let active = true;
+    void request<{replaced: string[]}>("/api/templates")
+      .then(catalog => { if (active) setReplaced(catalog.replaced); })
+      .catch(() => { /* The gallery link remains usable on failure. */ });
+    return () => { active = false; };
+  }, []);
+  const available = (id: string) => replaced && !replaced.includes("card/" + id);
   const occasion = occasionLinks.find(([, to]) => to === path);
   if (!occasion) return null;
   const [title, , image, eventType, category, heading, intro, question, answer, secondaryQuestion, secondaryAnswer] = occasion;
   const filter = cardCategory(category);
   const names = path === "/milestone-birthday-cards" ? [filter, "Quinceañera"] : [filter];
   const namesOccasion = (id: string) => Number(findCardConcept(id)?.front.toLowerCase().includes(filter.toLowerCase()) ?? false);
-  const cards = cardTemplates.filter(card => card.id !== "blank" && names.includes(cardCategory(card.category)))
+  const cards = cardTemplates.filter(card => available(card.id) && card.id !== "blank" && names.includes(cardCategory(card.category)))
     .sort((left, right) => namesOccasion(right.id) - namesOccasion(left.id));
   const visibleCards = names.length > 1
     ? names.flatMap(name => cards.filter(card => cardCategory(card.category) === name).slice(0, 3))

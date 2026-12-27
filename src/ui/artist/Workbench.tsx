@@ -277,7 +277,7 @@ export function Workbench({
     setUploading(true);
     try {
       const { image } = await normalizePhoto(f);
-      const { id } = await studioPost<{ id: string }>({ action: "upload", image });
+      const { id } = await studioPost<{ id: string }>({ action: "upload", image, id: project.id, revision: project.revision });
       if (replace) {
         patch({ asset: id }, [replace], false);
         return;

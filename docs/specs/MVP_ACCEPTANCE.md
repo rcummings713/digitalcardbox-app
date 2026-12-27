@@ -271,9 +271,11 @@ Rotate the sole owner subject in a fixture. Verify the previous authenticated ow
 
 - Verify separate owner, artist, other artist and customer accounts. Reject missing MFA, incorrect subject, excess scope, unassigned edits, expired or revoked access and attempts to use privileged business actions.
 - Start blank and copied designs for all three collections. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
-- Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive removes only discovery, and restoring an older version requires review.
+- Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive blocks new use, and restoring an older version requires review.
 - Reopen a saved card, invitation and save-the-date after replacement and archive. Verify art, credit, mobile presentation and exports. Complete the [hosted acceptance and recovery checks](DESIGNER_STUDIO.md#release-checklist) before launch.
 
 ## Designer Studio assignment acceptance · 27 December 2026
 
 Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh.
+
+Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.

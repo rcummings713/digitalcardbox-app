@@ -185,8 +185,8 @@ export class ReviewApplication {
         : null,
     };
     const value = validateEvent(input, current, this.repo.clock());
-    requireEdition(this.repo, value.invitation);
-    requireEdition(this.repo, value.saveTheDate);
+    requireEdition(this.repo, value.invitation, current.invitation);
+    requireEdition(this.repo, value.saveTheDate, current.saveTheDate);
     if (value.status === "published" && row.status !== "published")
       this.requireRecentAuthentication(session);
     if (
@@ -344,7 +344,7 @@ export class ReviewApplication {
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
       const value = validateCard(input, flags, this.includeNewCards, draftEdition ? previous : undefined);
-      requireEdition(this.repo, value.design);
+      requireEdition(this.repo, value.design, previous?.design_json ? JSON.parse(previous.design_json) : undefined);
       if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,

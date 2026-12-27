@@ -1,3 +1,4 @@
+import { ProjectHistory } from "./ProjectHistory";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -26,19 +27,21 @@ export type Project = {
   creator: string;
   assignee: string | null;
   archived: number;
+  trashed: number;
   feedback: string;
   live_id: string | null;
   updated_at: string;
 };
-type Grant = {
+type Removal = { canHide: boolean; canDelete: boolean; scopes: Collection[] };
+type Grant = Removal & {
   host_id: string;
   email: string;
-  scopes: Collection[];
   expires_at: string;
   revoked_at: string | null;
   active: boolean;
 };
 type Workspace = {
+  removal: Removal;
   projects: Project[];
   scopes: Collection[];
   grants: Grant[];
@@ -95,6 +98,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const [limit, setLimit] = useState(24);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
+  const [editingGrant, setEditingGrant] = useState<Grant>();
   const [bulkArtist, setBulkArtist] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -109,6 +113,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const review = data?.projects.find((p) => p.id === reviewId);
   const navigate = (tab: string) => {
     setPage(tab);
+    setEditingGrant(undefined);
     setBulkArtist("");
     setNotice("");
     setSearch("");
@@ -167,7 +172,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
         setSelected(result.id);
         setReviewId("");
       } else if (
-        ["delete", "publish", "changes", "submit", "archive", "unarchive"].includes(String(body.action))
+        ["delete", "publish", "changes", "submit", "archive", "unarchive", "trash", "recover"].includes(String(body.action))
       ) {
         setReviewId("");
         setSelected("");
@@ -181,6 +186,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
       setBusy(false);
     }
   }
+  const mayRemove = review && data?.removal.scopes.includes(review.kind);
   const available = data?.grants.filter((g) => g.active) || [];
   function create(draft: Blueprint, original?: string) {
     void action({ action: "create", draft, original }, true);
@@ -189,13 +195,14 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const projects =
     data?.projects.filter(
       (p) =>
-        (page === "Review" ? p.stage === "review" : page === "Archived" ? p.archived : !p.archived) &&
+        (page === "Trash" ? p.trashed : !p.trashed && (page === "Review" ? p.stage === "review" : page === "Archived" ? p.archived : !p.archived)) &&
         (!filter || p.kind === filter) &&
         matches(
           [p.draft.name, p.draft.category, collections[p.kind], status[p.stage], p.draft.keywords].join(" "),
         ),
     ) || [];
-  const existing = originals(kind).filter((t) => matches(t.name + " " + t.category));
+  const unavailable = new Set(data?.projects.filter(p => p.kind === kind && p.archived).map(p => p.original));
+  const existing = originals(kind).filter((t) => !unavailable.has(t.id) && matches(t.name + " " + t.category));
   const mutate = (p: Project, op: string, extra = {}) =>
     action({ action: op, id: p.id, revision: p.revision, ...extra }, op === "restore");
   const previous = versions.find((v) => v.id === compare) ?? versions[0];
@@ -203,8 +210,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const original = previous?.draft || (review && baseline ? starter(review.kind, baseline) : undefined);
   const count = data?.projects.filter((p) => p.stage === "review").length ?? 0;
   const tabs = owner
-    ? ["Library", "Originals", "Review", "Archived", "Artists", "Activity"]
-    : ["Library", "Originals", "Review"];
+    ? ["Library", "Originals", "Review", "Archived", "Trash", "Artists", "Activity"]
+    : ["Library", "Originals", "Review", "Archived"];
   return createPortal(
     <dialog
       ref={dialog}
@@ -318,7 +325,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       </details>
                     )}
                     {review.feedback && <p>Feedback · {review.feedback}</p>}
-                    {owner && (
+                    <ProjectHistory key={review.id + "/" + review.revision} id={review.id} />
+                    {owner && !review.trashed && (
                       <fieldset disabled={busy}>
                         <label>
                           Assigned artist
@@ -394,42 +402,32 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                                 Restore as draft
                               </button>
                             )}
-                            {(review.live_id || review.original) && (
-                              <button
-                                onClick={() => {
-                                  if (
-                                    confirm(
-                                      review.archived
-                                        ? "Return to the gallery?"
-                                        : "Remove from the public gallery? Saved designs will remain available.",
-                                    )
-                                  )
-                                    void mutate(review, review.archived ? "unarchive" : "archive");
-                                }}
-                              >
-                                {review.archived ? "Return to gallery" : "Archive"}
-                              </button>
-                            )}
                           </>
                         )}
                       </fieldset>
                     )}
-                    {review.stage !== "review" && (
+                    {review.trashed ? <>
+                      <p>Only the owner can see this project in Trash. Recovering it keeps the listing hidden.</p>
+                      {owner && <button disabled={busy} onClick={() => void mutate(review, "recover")}>Recover template</button>}
+                    </> : review.stage !== "review" && <>
                       <button onClick={() => setSelected(review.id)}>Edit template</button>
-                    )}
-                    {review.stage !== "review" &&
-                      !review.live_id &&
-                      (owner || review.creator === review.assignee) && (
-                        <button
-                          disabled={busy}
-                          onClick={() => {
-                            if (confirm("Permanently delete this unpublished draft?"))
+                      <div className="ds-inline">
+                        {(review.live_id || review.original) && (owner || (mayRemove && data.removal.canHide && !review.archived)) && (
+                          <button disabled={busy} onClick={() => {
+                            if (confirm(review.archived
+                              ? "Return this listing to the gallery?"
+                              : "Hide this listing from new use? Existing cards and invitations will keep working."))
+                              void mutate(review, review.archived ? "unarchive" : "archive");
+                          }}>{review.archived ? "Return to gallery" : "Hide from gallery"}</button>
+                        )}
+                        {(owner || (mayRemove && data.removal.canDelete)) && (
+                          <button className="ds-danger" disabled={busy} onClick={() => {
+                            if (confirm("Move “" + review.draft.name + "” to Trash? This removes the listing and assignment. Only the owner can recover it. Existing cards and invitations will keep working."))
                               void mutate(review, "delete");
-                          }}
-                        >
-                          Delete draft
-                        </button>
-                      )}
+                          }}>Delete template</button>
+                        )}
+                      </div>
+                    </>}
                   </aside>
                 </div>
               </>
@@ -441,6 +439,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                 </p>
                 <form
                   className="ds-access"
+                  key={editingGrant?.host_id || "new"}
                   onSubmit={(e) => {
                     e.preventDefault();
                     const form = e.currentTarget;
@@ -450,42 +449,55 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       accountId: f.get("accountId"),
                       expectedEmail: f.get("email"),
                       scopes: f.getAll("scope"),
+                      canHide: f.has("canHide"),
+                      canDelete: f.has("canDelete"),
                       expiresAt: new Date(String(f.get("expires"))).toISOString(),
                     }).then((ok) => {
-                      if (ok) form.reset();
+                      if (ok) {
+                        form.reset();
+                        setEditingGrant(undefined);
+                        setNotice("Access saved for " + f.get("email") + ".");
+                      }
                     });
                   }}
                 >
                   <label>
                     Account ID
-                    <input required name="accountId" />
+                    <input required name="accountId" defaultValue={editingGrant?.host_id} readOnly={!!editingGrant} />
                   </label>
                   <label>
                     Verified email
-                    <input type="email" required name="email" />
+                    <input type="email" required name="email" defaultValue={editingGrant?.email} readOnly={!!editingGrant} />
                   </label>
                   <label>
                     Expires (local time)
-                    <input type="datetime-local" name="expires" required />
+                    <input type="datetime-local" name="expires" required defaultValue={editingGrant ?
+                      new Date(Date.parse(editingGrant.expires_at) - new Date(editingGrant.expires_at).getTimezoneOffset()*60000).toISOString().slice(0,16) : undefined} />
                   </label>
                   <div>
                     {collectionKeys.map((k) => (
                       <label className="ds-check" key={k}>
-                        <input type="checkbox" name="scope" value={k} />
+                        <input type="checkbox" name="scope" value={k} defaultChecked={editingGrant?.scopes.includes(k)} />
                         {collections[k]}
                       </label>
                     ))}
                   </div>
-                  <button className="ds-primary" disabled={busy}>
-                    Grant or replace access
-                  </button>
+                  <fieldset className="ds-removal">
+                    <legend>Optional permissions</legend>
+                    <label className="ds-check"><input type="checkbox" name="canHide" defaultChecked={editingGrant?.canHide} />Hide from gallery</label>
+                    <label className="ds-check"><input type="checkbox" name="canDelete" defaultChecked={editingGrant?.canDelete} />Delete to Trash</label>
+                  </fieldset>
+                  <button className="ds-primary" disabled={busy}>{editingGrant ? "Save permissions" : "Grant or replace access"}</button>
+                  {editingGrant && <button type="button" onClick={() => setEditingGrant(undefined)}>Cancel</button>}
                 </form>
+                <p className="ds-rule">Permissions cover assigned listings in the selected collections. Only the owner can publish or restore. Replacing access replaces all permissions.</p>
                 {notice && <p className="ds-bulk-summary" role="status">{notice}</p>}
                 {data.grants.map((g) => (
                   <div key={g.host_id}>
                     <div className="ds-row">
                       <b>{g.email}</b>
-                      <span>{g.scopes.map((s) => collections[s]).join(", ")}</span>
+                      <span>{g.scopes.map((s) => collections[s]).join(", ")}
+                        <br /><small>{[g.canHide && "Hide", g.canDelete && "Delete"].filter(Boolean).join(" · ") || "No removal permissions"}</small></span>
                       <span>
                         {g.revoked_at
                           ? "Revoked"
@@ -495,13 +507,20 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       </span>
                       {available.includes(g) && (
                         <div className="ds-inline">
+                        <button disabled={busy} onClick={() => {
+                          setBulkArtist("");
+                          setEditingGrant(g);
+                          setNotice("");
+                          requestAnimationFrame(() => dialog.current?.querySelector(".ds-access")?.scrollIntoView({ block: "center" }));
+                        }}>Edit access</button>
                         <button className="ds-primary" disabled={busy} onClick={() => {
                           setNotice("");
+                          setEditingGrant(undefined);
                           setBulkArtist(g.host_id);
                         }}>Bulk assign</button>
                         <button
                           disabled={busy}
-                          onClick={() => void action({ action: "revoke", accountId: g.host_id })}
+                          onClick={() => { setEditingGrant(undefined); void action({ action: "revoke", accountId: g.host_id }); }}
                         >
                           Revoke access
                         </button>
@@ -518,7 +537,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       })}
                       complete={count => {
                         setBulkArtist("");
-                        setNotice(count + (count === 1 ? " template assigned to " : " templates assigned to ") + g.email + ". The artist can now refresh Library.");
+                        setNotice(count + (count === 1 ? " listing assigned to " : " listings assigned to ") + g.email + ". The artist can now refresh Library.");
                         refresh();
                       }}
                     />}
@@ -549,7 +568,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                         Library: "Template library",
                         Originals: "Original collection",
                         Review: "In review",
-                        Archived: "Archived designs",
+                        Archived: "Hidden designs",
+                        Trash: "Trash",
                       }[page]
                     }
                   </h1>
@@ -658,13 +678,13 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       </div>
                     )}
                     <div className="ds-grid">
-                      {projects.map((p) => (
+                      {projects.slice(0, limit).map((p) => (
                         <article key={p.id}>
                           <button
                             aria-label={"Open " + p.draft.name}
                             className="ds-thumb"
                             onClick={() =>
-                              p.stage === "review" || innerWidth < 1024
+                              p.trashed || p.stage === "review" || innerWidth < 1024
                                 ? setReviewId(p.id)
                                 : setSelected(p.id)
                             }
@@ -672,8 +692,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                             <Proof draft={p.draft} />
                           </button>
                           <div className="ds-inline">
-                            <span className="ds-badge">{p.archived ? "Archived" : status[p.stage]}</span>
-                            {p.live_id && p.stage !== "published" ? "Earlier edition live" : ""}
+                            <span className="ds-badge">{p.trashed ? "In Trash" : p.archived ? "Hidden" : status[p.stage]}</span>
+                            {p.live_id && !p.archived && p.stage !== "published" ? "Earlier edition live" : ""}
                           </div>
                           <h3>{p.draft.name}</h3>
                           <p>
@@ -683,8 +703,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                             <button onClick={() => setReviewId(p.id)}>
                               {p.stage === "review" ? "Review" : "Manage"}
                             </button>
-                            {p.stage !== "review" && <button onClick={() => setSelected(p.id)}>Edit</button>}
-                            <button
+                            {!p.trashed && p.stage !== "review" && <button onClick={() => setSelected(p.id)}>Edit</button>}
+                            {!p.trashed && <button
                               disabled={busy}
                               onClick={() =>
                                 create({
@@ -695,11 +715,14 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                               }
                             >
                               Duplicate
-                            </button>
+                            </button>}
                           </div>
                         </article>
                       ))}
                     </div>
+                    {projects.length > limit && (
+                      <button onClick={() => setLimit(limit + 24)}>Show more ({projects.length - limit} remaining)</button>
+                    )}
                   </>
                 )}
               </>

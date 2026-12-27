@@ -398,7 +398,6 @@ export class DirectService {
         "In the DEV text preview, use a reserved 555-0100 to 555-0199 recipient number.",
       );
     const design = validateDesign(input.design);
-    requireEdition(this.repo, design);
     if ((this.billing?.cardPriceMinor || 499) <= 299) design.premiumEdition = "gilded";
     if (design.kind !== "card") fail(422, "Choose a greeting card.");
     if (design.gif && !this.repo.flags().gifs)
@@ -477,6 +476,7 @@ export class DirectService {
           fail(409, "This reference belongs to a different card.");
         return this.view(old);
       }
+      requireEdition(this.repo, v.design);
       checkTextLimit(v.sender.name, "your name", textLimits.sender);
       checkTextLimit(v.recipient.name, "the recipient name", textLimits.recipient);
       checkCardText(v.design);
