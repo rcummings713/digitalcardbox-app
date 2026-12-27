@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useFittedBoard } from "./useFittedBoard";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ProfileMenu } from "./ProfileMenu";
 import { useStore } from "./state";
@@ -107,29 +108,8 @@ function TwoWays() {
 /** Scale the home and QR layouts as units to preserve the reference line breaks. */
 export function ScaledLayout({ children, route, qr }: { children: ReactNode; route: string; qr: boolean }) {
   const { account } = useStore();
-  const frame = useRef<HTMLDivElement>(null);
+  const frame = useFittedBoard();
   const [fullSize, setFullSize] = useState(false);
-  useLayoutEffect(() => {
-    const viewport = frame.current!;
-    const board = viewport.firstElementChild as HTMLElement;
-    const fit = () => {
-      const scale = viewport.getBoundingClientRect().width / board.offsetWidth;
-      if (!scale) return;
-      board.style.transform = `scale(${scale})`;
-      board.style.setProperty("--home-tap", `${32 / scale}px`);
-      viewport.style.height = `${board.offsetHeight * scale}px`;
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    // The frame height is an output of fit(). Observing it again can trigger a
-    // resize loop in WebKit when a phone rotates.
-    observer.observe(board);
-    window.addEventListener("resize", fit);
-    return () => {
-      window.removeEventListener("resize", fit);
-      observer.disconnect();
-    };
-  }, [qr]);
   return <>
     {qr && <button type="button" className="qr-zoom secondary" aria-pressed={fullSize}
       onClick={() => {

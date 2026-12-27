@@ -338,12 +338,19 @@ test("Card Studio carries the photo card and optional delivery choices into the 
     const firstPhoto = (await page.locator(".studio-photo").first().boundingBox())!;
     expect(firstPhoto.y - area.y - area.height).toBeGreaterThanOrEqual(8);
   }
+  await expect(page.locator(".card-example .green-badge")).toHaveText("+$100 via Venmo");
+  await page.getByRole("button", { name: "Send Card & Gift" }).click();
+  const sample = page.getByRole("dialog", { name: "Recipient preview" });
+  await expect(sample).toContainText("Nothing sent");
+  await expect(sample).not.toContainText("$100");
+  await sample.getByRole("button", { name: "Back" }).click();
   await page.getByLabel("Card Headline").fill("All our best, Sam!");
+  await expect(page.locator(".card-example .green-badge")).toHaveCount(0);
   await page.getByLabel("Personal Note").fill("A note for the two of you.");
   await page.getByRole("button", { name: "Inside Note" }).click();
   await expect(page.locator(".studio-note")).toHaveText("A note for the two of you.");
   await page.getByRole("button", { name: "Front & Media" }).click();
-  await page.getByRole("button", { name: "Wedding table", exact: true }).click();
+  await page.getByRole("button", { name: "2nd Grade Picnic", exact: true }).click();
   await page.getByLabel("Recipient Phone").fill("+12025550122");
   await page.getByRole("button", { name: "$100", exact: true }).click();
   await page.getByRole("button", { name: "Venmo", exact: true }).click();

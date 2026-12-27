@@ -118,3 +118,17 @@ four-module quiet zone for the sample or the selected event's guest URL
 (#16). Keep sample and live signs distinct. The sample action starts
 event creation. Customizing a sign does not save changes to an event or
 enable gift destinations.
+
+### Card Studio on stable DEV, 26 December 2026
+
+Use the owner’s three-column screenshot for the opening view at `/cards`
+(#85, #110). Share the fit calculation with Home and the QR generator.
+The fitted controls are small on phones. Offer full size from the Studio
+title and keyboard. Keep the library, editor and recipient dialogs at
+their normal sizes. Add the supplied photos to the shared catalog so a
+chosen image follows the design into the editor and recipient preview.
+
+Keep sample gift and phone details separate from sender choices. A gift
+note requires an explicit amount. Describe it as a note in the SMS example.
+The starter can preview GIFs and audio from the device. Neither preview
+changes card delivery or the design file.

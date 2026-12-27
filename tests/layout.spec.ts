@@ -346,3 +346,39 @@ test("event QR keeps the same live two-panel composition in every viewport", asy
   await expect(sign).toContainText("Happy 30th, Jordan!");
   await expect(sign).toHaveCSS("background-color", "rgb(230, 241, 252)");
 });
+
+test("Card Studio keeps the reference panels and live controls in every viewport", async ({ page }) => {
+  await page.goto("/cards");
+  await expect(page.locator(".studio-photo-frame img")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const { width, height } = page.viewportSize()!;
+  const scale = Math.min(width / 1280, height / 1024);
+  const left = (width - scale * 1280) / 2;
+  for (const [selector, x, y, w, h] of [
+    [".studio-start-bar", 0, 0, 1280, 61],
+    [".studio-toolbox", 24, 85, 394.67, 535],
+    [".card-example", 442.67, 125, 499.33, 476],
+    [".studio-photo-frame", 467.67, 190, 449.33, 226],
+    [".audio-row", 467.67, 526, 449.33, 50],
+    [".studio-delivery", 966, 85, 290, 417],
+    [".sms-example", 991, 376, 240, 101],
+  ] as const) {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(Math.abs(box.x - left - x * scale), selector).toBeLessThan(1);
+    expect(Math.abs(box.y - y * scale), selector).toBeLessThan(1);
+    expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
+    expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator("#studio-templates")).not.toBeInViewport();
+  const blocked = await page.locator(".studio-board :is(a,button,input,textarea):visible").evaluateAll(items =>
+    items.filter(e => {
+      const b = e.getBoundingClientRect();
+      return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    }).map(e => e.outerHTML.slice(0, 80)));
+  expect(blocked).toEqual([]);
+  await page.getByRole("button", { name: "1996 Birthday" }).click();
+  await expect(page.locator(".photo-caption")).toHaveText("1996 Birthday");
+  await page.getByRole("button", { name: "Mint paper" }).click();
+  await expect(page.locator(".card-example")).toHaveCSS("background-color", "rgb(230, 244, 236)");
+});

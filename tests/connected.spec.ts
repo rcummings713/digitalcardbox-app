@@ -334,6 +334,8 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
       // Wait for React to mount the navigation before checking its loaded fonts.
       if (route === "/" || route === "/table-qr") {
         await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+      } else if (route === "/cards") {
+        await expect(page.locator(".studio-start-bar")).toBeVisible();
       } else {
         await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
       }
@@ -355,7 +357,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze();
       const report = await audit();
-      if (route === "/table-qr") {
+      if (route === "/table-qr" || route === "/cards") {
         // The requested fit-to-screen view has undersized phone targets.
         // Verify the equivalent full-size controls are reachable and pass all rules.
         expect(report.violations.filter(v => v.id !== "target-size"), route).toEqual([]);

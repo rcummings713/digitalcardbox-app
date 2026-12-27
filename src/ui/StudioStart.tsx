@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { createDesign, designPhotos, motionChoices, type DesignDocument, type DesignMotion } from "../modules/design/contracts";
 import { foldCard } from "../modules/design/folded-card";
-import { paymentServices, type PaymentService } from "../modules/gifts/public";
+import type { PaymentService } from "../modules/gifts/public";
 import { textLimits } from "../modules/limits";
 import { RecipientCard } from "./RecipientCard";
 import { CardViewer } from "./CardViewer";
 import { designArtworkUrl } from "./DesignEditor";
 import { uploadStudioPhoto } from "./DesignImages";
-import { SymbolIcon as Icon } from "./HomeArtwork";
+import { useFittedBoard } from "./useFittedBoard";
+import { StudioIcon, StudioMusic, StudioGifs, gifNames } from "./StudioMedia";
 import { Link } from "./shared";
 import { useStore } from "./state";
 
 export type DeliveryPreview = { phone: string; amount: number; service: PaymentService };
-const tools = [["photo_library", "Photos"], ["auto_awesome", "Effects"], ["text_fields", "Text"], ["style", "Templates"]];
-const papers = { White: "#ffffff", Blush: "#fce9ee", Butter: "#faf1c8", Sky: "#e6f1fc", Mint: "#e6f4ec" };
-const photos = ["celebration", "weddingTable", "birthdayCake"] as const;
+const tools = ["Photos", "GIFs", "Music"] as const;
+const papers = { Blush: "#fce9ee", Butter: "#faf1c8", Mint: "#e6f4ec", Sky: "#e6f1fc" };
+const photos = [
+  { id: "summer2006", detail: "20-year throwback", badge: "2006 Throwback" },
+  { id: "gradePicnic", detail: "Childhood memory", badge: "2nd Grade Picnic" },
+  { id: "birthday1996", detail: "Retro film shot", badge: "1996 Birthday" },
+] as const;
 type Photo = keyof typeof designPhotos | "upload";
 
 function photoDesign(photo: Photo, heading: string, badge: string, message: string, background: string, motion: DesignMotion, artId?: string): DesignDocument {
@@ -39,16 +44,25 @@ export function StudioStart({ onEdit }: {
   onEdit: (design: DesignDocument, delivery?: DeliveryPreview) => void;
 }) {
   const { configuration } = useStore();
-  const [tool, setTool] = useState("Photos");
+  const frame = useFittedBoard();
+  const [fullSize, setFullSize] = useState(false);
+  const options = useRef<HTMLDialogElement>(null);
+  const [tool, setTool] = useState<typeof tools[number]>("Photos");
+  const songInput = useRef<HTMLInputElement>(null);
+  const [gif, setGif] = useState<keyof typeof gifNames>("confetti");
   const [inside, setInside] = useState(false);
   const [heading, setHeading] = useState("Happy Wedding Day, Maya!");
-  const [message, setMessage] = useState("Wishing you both a lifetime of adventures together.");
-  const [badge, setBadge] = useState("Wedding Day");
-  const [photo, setPhoto] = useState<Photo>("celebration");
+  const [message, setMessage] = useState("Found this 20-year-old photo from 2006! Wishing you both a lifetime of adventures together.");
+  const [badge, setBadge] = useState<string>(photos[0].badge);
+  const [photo, setPhoto] = useState<Photo>(photos[0].id);
   const [artId, setArtId] = useState<string>();
   const [paper, setPaper] = useState(papers.Blush);
   const [motion, setMotion] = useState<DesignMotion>("rise");
-  const [delivery, setDelivery] = useState<DeliveryPreview>({ phone: "", amount: 0, service: "Cash App" });
+  const [delivery, setDelivery] = useState<DeliveryPreview>({ phone: "", amount: 0, service: "Venmo" });
+  // The reference shows an example gift. Only explicit choices enter delivery.
+  const [sample, setSample] = useState(true);
+  const amount = sample ? 100 : delivery.amount;
+  const { service } = delivery;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const recipientPreview = useRef<HTMLDialogElement>(null);
@@ -58,48 +72,185 @@ export function StudioStart({ onEdit }: {
   const source = photo === "upload" ? designArtworkUrl(design) : designPhotos[photo].url;
   useEffect(() => {
     active.current = true;
-    const frame = requestAnimationFrame(() => {
+    const scroll = requestAnimationFrame(() => {
       if (location.hash === "#studio-templates" && !history.state?.gallery?.anchor)
         document.getElementById("studio-templates")?.scrollIntoView();
     });
-    return () => { active.current = false; cancelAnimationFrame(frame); };
+    return () => { active.current = false; cancelAnimationFrame(scroll); };
   }, []);
   async function upload(file: File) {
     setLoading(true);
     setError("");
     try {
       const result = await uploadStudioPhoto(file, "card", () => active.current);
-      if (result) { setPhoto("upload"); setArtId(result.artId); setInside(false); }
+      if (result) { setSample(false); setPhoto("upload"); setArtId(result.artId); setInside(false); }
     } catch (err) {
       if (active.current) setError(err instanceof Error ? err.message : "Unable to add this photo.");
     } finally {
       if (active.current) setLoading(false);
     }
   }
-  function changePhoto(name: typeof photos[number]) {
-    setPhoto(name);
-    setInside(false);
+  function toggleSize() {
+    options.current?.close();
+    frame.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+    setFullSize(!fullSize);
   }
-  const startBlank = () => onEdit(createDesign("card", "Wedding", "blank"), delivery);
+  function chooseAmount(value: number) {
+    setSample(false);
+    setDelivery({ ...delivery, amount: delivery.amount === value ? 0 : value });
+  }
+  function chooseService(value: PaymentService) {
+    setSample(false);
+    setDelivery({ ...delivery, service: value });
+  }
+  const sizeLabel = fullSize ? "Fit to screen" : "Use full-size controls";
+  const openOptions = () => options.current?.showModal();
+  function edit(next: DesignDocument) {
+    options.current?.close();
+    onEdit(next, delivery);
+  }
   return <div className="studio-start">
-    <div className="studio-start-bar">
-      <div className="studio-width">
-        <Link to="/"><Icon name="arrow_back" />Home</Link>
-        <h1><Icon name="mail" />Card Studio</h1>
-        <div className="switch-pill">
-          <button type="button" aria-pressed={!inside} onClick={() => setInside(false)}>Front &amp; Media</button>
-          <button type="button" aria-pressed={inside} onClick={() => setInside(true)}>Inside Note</button>
+    <button type="button" className="studio-zoom secondary" aria-pressed={fullSize} onClick={toggleSize}>{sizeLabel}</button>
+    <div className="studio-frame" ref={frame}>
+      <div className="studio-board" onChange={() => setSample(false)}>
+        <div className="studio-start-bar">
+          <div className="studio-title">
+            <Link to="/"><StudioIcon name="Home" />Home</Link>
+            <h1><button type="button" title="Card Studio options" aria-haspopup="dialog" onClick={openOptions}>
+              <StudioIcon name="Mail" />Card Studio · Maya &amp; Leo’s Wedding
+            </button></h1>
+          </div>
+          <div className="switch-pill">
+            <button type="button" aria-pressed={!inside} onClick={() => setInside(false)}>Front &amp; Media</button>
+            <button type="button" aria-pressed={inside} onClick={() => setInside(true)}>Inside Note</button>
+          </div>
+          <div className="studio-actions">
+            <CardViewer design={design} artUrl={designArtworkUrl(design)} label="Preview Card" previewSender sealed />
+            <button className="primary" type="button" disabled={loading} aria-haspopup="dialog" onClick={() => {
+              setPreviewing(true);
+              recipientPreview.current?.showModal();
+              recipientPreview.current?.scrollTo(0, 0);
+            }}><StudioIcon name="Send" />Send Card &amp; Gift</button>
+          </div>
         </div>
-        <button className="secondary start-fresh" type="button" onClick={startBlank}><Icon name="add_circle" />Create Your Own Card</button>
-        <a className="secondary" href="#studio-templates"><Icon name="style" />Templates</a>
-        <CardViewer design={design} artUrl={designArtworkUrl(design)} label="Preview Card" previewSender sealed />
-        <button className="primary" type="button" disabled={loading} aria-haspopup="dialog" onClick={() => {
-          setPreviewing(true);
-          recipientPreview.current?.showModal();
-          recipientPreview.current?.scrollTo(0, 0);
-        }}><Icon name="send" />Send Card &amp; Gift</button>
+        <div className="studio-columns">
+          <aside className="studio-toolbox" aria-label="Card elements">
+            <nav aria-label="Card Studio shortcuts">
+              {tools.map(name => <button key={name} type="button" aria-pressed={tool === name}
+                onClick={() => setTool(name)}><StudioIcon name={name} />{name}</button>)}
+              <a href="#studio-templates"><StudioIcon name="Templates" />Templates</a>
+            </nav>
+            <div className="studio-fields">
+              {tool === "Photos" && <div className="studio-group">
+                <div className="between">
+                  <h2>Throwback Photos</h2>
+                  {configuration.studioUploads ? <label className="photo-upload" title="Upload Your Own Photo">
+                    {loading ? "Uploading…" : "Click to swap"}
+                    <input type="file" aria-label="Upload Your Own Photo" accept="image/jpeg,image/png,image/webp" disabled={loading}
+                      onChange={event => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void upload(file);
+                      }} />
+                  </label> : <small className="swap-tip">Click to swap</small>}
+                </div>
+                <p>Add a 20-year-old childhood photo or favorite memory.</p>
+                {error && <p role="alert">{error}</p>}
+                {photos.map(item => {
+                  const { label, url } = designPhotos[item.id];
+                  return <button type="button" className="studio-photo" key={item.id} aria-label={label}
+                    disabled={loading} aria-pressed={item.id === photo} onClick={() => {
+                      setPhoto(item.id);
+                      if (photos.some(choice => choice.badge === badge)) setBadge(item.badge);
+                      setInside(false);
+                      setSample(false);
+                    }}>
+                    <img src={item.id === "summer2006" ? "/images/studio/throwback-thumb.png" : url} alt="" />
+                    <span>{label}<span>{item.detail}</span></span>
+                  </button>;
+                })}
+              </div>}
+              {tool === "GIFs" && <StudioGifs gif={gif} onSelect={setGif} />}
+              {tool === "Music" && <div className="studio-group">
+                <h2>Music preview</h2>
+                <p>Choose a song on this device to preview up to 24 seconds. Music stays on your device and isn’t sent with your card.</p>
+                <button className="choice-pill" type="button" onClick={() => songInput.current?.click()}>Choose audio file</button>
+              </div>}
+              <div className="studio-group">
+                <label>Card Headline<input value={heading} maxLength={textLimits.headline} onChange={e => setHeading(e.target.value)} /></label>
+                <label>Personal Note<textarea rows={3} value={message} maxLength={textLimits.message} onChange={e => setMessage(e.target.value)} /></label>
+              </div>
+            </div>
+          </aside>
+          <section className="studio-live" aria-label="Card canvas">
+            <div className="between">
+              <button type="button" className="canvas-label" title="Card Studio options" aria-haspopup="dialog" onClick={openOptions}>Live Card Canvas</button>
+              <div className="color-options">{Object.entries(papers).map(([name, color]) =>
+                <button type="button" key={name} aria-label={name + " paper"} aria-pressed={paper === color}
+                  style={{ backgroundColor: color }} onClick={() => { setPaper(color); setSample(false); }} />)}</div>
+            </div>
+            <article className="card-example" style={{ backgroundColor: paper }}>
+              <div className="between">
+                <button className="gif-badge" type="button" onClick={() => setTool("GIFs")} title="Preview GIFs">
+                  <StudioIcon name="Confetti" />GIF: {gifNames[gif]}
+                </button>
+                {!!amount && <small className="green-badge" title={sample ? "Example gift" : "Gift note"}>+${amount} via {service}</small>}
+              </div>
+              {inside ? <div className="studio-note">{message}</div> : <>
+                <button type="button" className="studio-photo-frame" title="Open full editor" aria-label="Open full editor" disabled={loading} onClick={() => edit(design)}>
+                  <img src={source} alt={photo === "upload" ? "Your photo" : designPhotos[photo].label} />
+                  {badge && <small className="photo-caption">{badge}</small>}
+                </button>
+                <div><h2>{heading}</h2><p>{message}</p></div>
+              </>}
+              <StudioMusic input={songInput} showMusic={() => setTool("Music")} />
+            </article>
+          </section>
+          <aside className="studio-delivery" aria-label="Gift and delivery">
+            <div className="studio-group">
+              <div className="between">
+                <h2><button type="button" title="More gift options" aria-haspopup="dialog" onClick={openOptions}>Attach Cash Gift</button></h2>
+                <b title={sample ? "Example gift" : "Gift note"}>${amount}</b>
+              </div>
+              <div className="sign-pills">{[25, 50, 100, 150].map(value =>
+                <button key={value} type="button" aria-pressed={value === delivery.amount} data-example={sample && value === amount}
+                  onClick={() => chooseAmount(value)}>${value}</button>)}</div>
+              <span className="method-label">Payment Method</span>
+              <div className="sign-pills services">{(["Zelle", "Venmo", "PayPal"] as const).map(value =>
+                <button key={value} type="button" aria-pressed={value === service} onClick={() => chooseService(value)}>{value}</button>)}</div>
+              {!sample && <p>Gifts are sent separately in your payment app. <button type="button" onClick={openOptions}>More options</button></p>}
+            </div>
+            <div className="studio-group">
+              <h2>Text as Ecard (Optional)</h2>
+              <label>Recipient Phone<input type="tel" autoComplete="off" maxLength={24} placeholder="(555) 234-8910"
+                value={delivery.phone} onChange={e => setDelivery({ ...delivery, phone: e.target.value })} /></label>
+              <div className="sms-example"><b>SMS Preview</b><p>{sample
+                ? "“You’ve received a digital card & gift note from jennifer carlson! Click the link to view your card.”"
+                : "“You’ve received a digital card! Open your private link to view it.”"}</p></div>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
+    <dialog ref={options} className="studio-options" aria-label="Card Studio options">
+      <div className="between"><h2>Card Studio</h2><button className="secondary" type="button" onClick={() => options.current?.close()}>Done</button></div>
+      <button className="primary" type="button" disabled={loading} onClick={() => edit(design)}>Open full editor</button>
+      <button className="secondary" type="button" onClick={() => edit(createDesign("card", "Wedding", "blank"))}>Create Your Own Card</button>
+      <button className="secondary" type="button" onClick={toggleSize}>{sizeLabel}</button>
+      <label>Occasion / Badge<input value={badge} maxLength={textLimits.detail} onChange={e => { setBadge(e.target.value); setSample(false); }} /></label>
+      <label>Card animation<select value={motion} onChange={e => setMotion(e.target.value as DesignMotion)}>
+        {Object.entries(motionChoices).map(([effect, label]) => <option key={effect} value={effect}>{label}</option>)}
+      </select></label>
+      <button className="choice-pill" type="button" aria-pressed={paper === "#ffffff"} onClick={() => { setSample(false); setPaper("#ffffff"); }}>White paper</button>
+      <h3>More gift options</h3>
+      <p>Choose an amount to include a gift note. Gifts are sent separately in your payment app.</p>
+      <div className="sign-pills">
+        <button type="button" aria-pressed={delivery.amount === 200} onClick={() => chooseAmount(200)}>$200</button>
+        <button type="button" aria-pressed={service === "Cash App"} onClick={() => chooseService("Cash App")}>Cash App</button>
+        <button type="button" onClick={() => chooseAmount(delivery.amount)}>No gift</button>
+      </div>
+    </dialog>
     <dialog ref={recipientPreview} className="recipient-check received-view" aria-label="Recipient preview"
       onClose={() => setPreviewing(false)}>
       <div className="received-heading">
@@ -112,77 +263,8 @@ export function StudioStart({ onEdit }: {
       {previewing && <div className="received-body">
         <RecipientCard mode="preview" design={design} artUrl={designArtworkUrl(design)}
           gift={delivery.amount ? { amountMinor: delivery.amount * 100, service: delivery.service } : null} />
-        <p>Review your $2.99 card and confirm delivery after editing.</p>
+        <p>Review your $2.99 card and confirm delivery after editing. Music and GIF previews stay in the studio.</p>
       </div>}
     </dialog>
-    <div className="studio-width studio-columns">
-      <aside className="studio-toolbox" aria-label="Card elements">
-        <nav aria-label="Card Studio shortcuts">{tools.map(([icon, name]) =>
-          <button key={name} type="button" aria-pressed={tool === name} onClick={() => {
-            if (name === "Templates") document.getElementById("studio-templates")?.scrollIntoView();
-            else setTool(name);
-          }}><Icon name={icon} />{name}</button>)}</nav>
-        <div className="studio-fields">
-          {tool === "Photos" && <>
-            <div className="photo-intro"><h2>Throwback Photos</h2>
-              <p>{configuration.studioUploads ? "Pick a photo or add your own." : "Pick a photo for your card."}</p></div>
-            {configuration.studioUploads && <label className="photo-upload">
-              <Icon name="add_photo_alternate" />{loading ? "Uploading…" : "Upload Your Own Photo"}
-              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={loading} onChange={event => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void upload(file);
-              }} /></label>}
-            {error && <p role="alert">{error}</p>}
-            {photos.map(name => <button type="button" className="studio-photo" key={name} aria-label={designPhotos[name].label} title={designPhotos[name].label} disabled={loading} aria-pressed={name === photo}
-              onClick={() => changePhoto(name)}><img src={designPhotos[name].url} alt="" /><span>{designPhotos[name].label}</span></button>)}
-          </>}
-          {tool === "Effects" && <>
-            <h2>Card animation</h2>
-            {Object.entries(motionChoices).map(([effect,label]) =>
-              <button key={effect} type="button" className="choice-pill" aria-pressed={motion === effect} onClick={() => setMotion(effect as DesignMotion)}>{label}</button>)}
-          </>}
-          {tool === "Text" && <h2>Card text</h2>}
-          <label>Occasion / Badge<input value={badge} maxLength={textLimits.detail} onChange={e => setBadge(e.target.value)} /></label>
-          <label>Card Headline<input value={heading} maxLength={textLimits.headline} onChange={e => setHeading(e.target.value)} /></label>
-          <label>Personal Note<textarea rows={3} value={message} maxLength={textLimits.message} onChange={e => setMessage(e.target.value)} /></label>
-        </div>
-      </aside>
-      <section className="studio-live" aria-label="Card canvas">
-        <div className="between"><small>Live Card Canvas</small>
-          <div className="color-options">{Object.entries(papers).map(([name, color]) => <button type="button" key={name} aria-label={name + " paper"}
-            aria-pressed={paper === color} style={{ backgroundColor: color }} onClick={() => setPaper(color)} />)}</div>
-        </div>
-        <article className="card-example" style={{ backgroundColor: paper }}>
-          <div className="between"><small><Icon name="auto_awesome" />{motionChoices[motion]}</small>
-            {!!delivery.amount && <small className="green-badge">${delivery.amount} via {delivery.service}</small>}</div>
-          {inside ? <div className="studio-note">{message}</div> : <>
-            <div className="studio-photo-frame">
-              <img src={source} alt={photo === "upload" ? "Your photo" : designPhotos[photo].label} />
-              {badge && <small className="photo-caption">{badge}</small>}
-            </div>
-            <div><h2>{heading}</h2><p>{message}</p></div>
-          </>}
-          <button type="button" className="audio-row" disabled={loading} onClick={() => onEdit(design, delivery)}>
-            <Icon name="edit" />Open full editor<Icon name="tune" /></button>
-        </article>
-      </section>
-      <aside className="studio-delivery" aria-label="Gift and delivery">
-        <div className="between"><h2>Optional Cash Gift</h2><b>${delivery.amount}</b></div>
-        <div className="sign-pills">{[25,50,100,200].map(amount =>
-          <button key={amount} type="button" aria-pressed={amount === delivery.amount} onClick={() =>
-            setDelivery({ ...delivery, amount: amount === delivery.amount ? 0 : amount })}>${amount}</button>)}</div>
-        <b>Payment Method</b>
-        <div className="sign-pills services">{paymentServices.map(service =>
-          <button key={service} type="button" aria-pressed={service === delivery.service} onClick={() => setDelivery({ ...delivery, service })}>{service}</button>)}</div>
-        <p>Gifts are sent separately in your payment app.</p>
-        <h2>Text as Ecard</h2>
-        <label>Recipient Phone<input type="tel" autoComplete="off" maxLength={24} placeholder="(555) 234-8910" value={delivery.phone}
-          onChange={e => setDelivery({ ...delivery, phone: e.target.value })} /></label>
-        <div className="sms-example"><b>SMS Preview</b><p>“You’ve received a digital card! Open your private link to view it.”</p></div>
-        <p>Cards are $2.99 to send. Review and confirm delivery after editing.</p>
-        <button className="primary" type="button" disabled={loading} onClick={() => onEdit(design, delivery)}>Continue to Edit</button>
-      </aside>
-    </div>
   </div>;
 }

@@ -91,6 +91,9 @@ export const designPhotos = {
   birthdayCake: { label: "Birthday scene", url: "/images/occasion-birthday.webp" },
   bridalFlowers: { label: "Bridal shower flowers", url: "/images/occasion-bridal-shower.webp" },
   babyDetails: { label: "Baby shower details", url: "/images/occasion-baby-shower.webp" },
+  summer2006: { label: "Summer 2006", url: "/images/studio/throwback-summer.png" },
+  gradePicnic: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.png" },
+  birthday1996: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.png" },
 } as const;
 export const maxDesignImages = 4;
 export const maxStudioImageBytes = 1_500_000;

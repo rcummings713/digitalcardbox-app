@@ -106,14 +106,17 @@ export function sizeReport(page: Page) {
       if (!visible(text) || text.closest(".design-canvas") || (text.textContent?.trim().length ?? 0) < 100) continue;
       // Compare layout width to layout font size. A transformed bounding box
       // includes the homepage scale, while getComputedStyle().fontSize does not.
-      const width = text.closest(".home-board") ? text.clientWidth : text.getBoundingClientRect().width;
+      const width = text.closest(".home-board, .studio-board") ? text.clientWidth : text.getBoundingClientRect().width;
       const charactersPerLine = width / (parseFloat(getComputedStyle(text).fontSize) * 0.5);
       if (charactersPerLine > 75.5) issues.push(`About ${Math.round(charactersPerLine)} characters per line: ${label(text)}`);
     }
     if (innerWidth >= 768) {
       for (const button of document.querySelectorAll("main button, main a.primary, main a.secondary")) {
         if (!visible(button) || button.closest(".design-canvas, .editor-inspector, .design-bottom-tools, .studio-page-strip")) continue;
-        if (button.getBoundingClientRect().width > 422) issues.push(`Button wider than 420px: ${label(button)}`);
+        // The two interactive media rows span the Studio card's 449px content area.
+        const max = button.matches(".studio-board :is(.audio-row,.studio-photo-frame)") ? 450 : 420;
+        const width = button.closest(".studio-board") ? button.clientWidth : button.getBoundingClientRect().width;
+        if (width > max + 2) issues.push(`Button wider than ${max}px: ${label(button)}`);
       }
       for (const image of document.querySelectorAll("main img, main video")) {
         if (!visible(image) || image.closest(".design-canvas") || image.getBoundingClientRect().height <= innerHeight * 0.72) continue;
@@ -145,9 +148,9 @@ export function spacingReport(page: Page, scope: string) {
       return true;
     });
     const name = (e: HTMLElement) => e.getAttribute("aria-label") || e.innerText.trim().slice(0, 45) || e.id || e.tagName;
-    // Home and QR scale as complete compositions. Measure in layout units.
+    // Home, QR and the opening Studio board scale as complete compositions.
     // QR pills extend their hit areas into the whitespace above and below.
-    const board = document.querySelector<HTMLElement>(".home-board");
+    const board = document.querySelector<HTMLElement>(".home-board, .studio-board");
     const scale = board ? board.getBoundingClientRect().width / board.offsetWidth : 1;
     const rects = controls.map(e => ({ e, r: e.getBoundingClientRect() }));
     const gaps = rects.flatMap(({e, r}, index) => rects.slice(index + 1).flatMap(({e: b, r: s}) => {
@@ -159,15 +162,25 @@ export function spacingReport(page: Page, scope: string) {
       const x = Math.min(r.right,s.right) - Math.max(r.left,s.left);
       const y = Math.min(r.bottom,s.bottom) - Math.max(r.top,s.top);
       const gap = x > 3 ? -y : y > 3 ? -x : Infinity;
-      return gap < 7.75 * scale ? [`${name(e)} / ${name(b)} (${Math.round(gap)}px)`] : [];
+      const onBoard = board?.contains(e) && board.contains(b);
+      const studio = onBoard && board.classList.contains("studio-board");
+      // The segmented switch is contiguous. Swatches and gift pills have 6px gaps.
+      const minGap = studio && e.closest(".switch-pill")?.contains(b) ? 0
+        : studio && e.closest(".color-options,.sign-pills")?.contains(b) ? 6 : 8;
+      return gap < (minGap - .25) * (onBoard ? scale : 1) ? [`${name(e)} / ${name(b)} (${Math.round(gap)}px)`] : [];
     }));
     const namedControls = controls.filter(element => element.matches("button, summary, a") && !element.closest(".design-canvas"));
     return {
       gaps,
       clipped: namedControls.filter(element => element.scrollWidth > element.clientWidth + 1).map(name),
       smallText: namedControls.filter(element =>
-        parseFloat(getComputedStyle(element).fontSize) < (element.closest(".studio-page-strip, .design-bottom-tools") ? 12 : 14)).map(name),
+        parseFloat(getComputedStyle(element).fontSize) < (element.closest(".studio-page-strip, .design-bottom-tools, .studio-board") ? 12 : 14)).map(name),
       smallTargets: innerWidth < 768 ? namedControls.filter(element => {
+        if (element.closest(".studio-board")) {
+          // The tool labels are 16px high, color swatches and pills at least 24px.
+          const label = element.matches(".studio-title a,.canvas-label,.studio-delivery h2 button");
+          return element.getBoundingClientRect().height < (label ? 15.75 : 23.75) * scale;
+        }
         const hit = element.matches(".qr-controls :is(.sign-pills,.sign-url) button")
           ? getComputedStyle(element, "::after") : null;
         const extra = hit ? -parseFloat(hit.top) - parseFloat(hit.bottom) - 2 : 0;

@@ -980,3 +980,25 @@ test("touch editor switches between selection, typing, format sheets and landsca
     await context.close();
   }
 });
+
+test("Studio media previews stay local and full-size controls preserve the card", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "GIFs", exact: true }).click();
+  await page.getByRole("button", { name: "Cheers", exact: true }).click();
+  await expect(page.locator(".gif-preview img")).toHaveAttribute("src", "/gifs/cheers.svg");
+  await page.getByRole("button", { name: "Play GIF" }).click();
+  await expect(page.locator(".gif-preview img")).toHaveAttribute("src", "/gifs/cheers.gif");
+  await page.locator(".audio-row").click();
+  await expect(page.getByRole("button", { name: "Choose audio file" })).toBeVisible();
+  await page.getByLabel("Personal Note").fill("Happy anniversary!");
+  await page.locator(".studio-title button").click();
+  const options = page.getByRole("dialog", { name: "Card Studio options" });
+  await options.getByRole("button", { name: "Use full-size controls" }).click();
+  await expect(page.locator(".studio-board")).toHaveCSS("transform", "none");
+  await page.getByRole("button", { name: "Fit to screen" }).click();
+  await expect(page.locator(".card-example")).toContainText("Happy anniversary!");
+  await page.getByRole("button", { name: "Open full editor" }).click();
+  await expect(page.locator(".editor-stage .design-canvas img[src$='throwback-summer.png']").first()).toBeVisible();
+});

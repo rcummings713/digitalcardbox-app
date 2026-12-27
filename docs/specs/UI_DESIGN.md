@@ -10,7 +10,7 @@ beside the wedding and birthday samples, and Two Ways to Celebrate with one
 row of three steps. The page ends there. Keep the name TheDigitalCardBox.
 The wedding and birthday photos come from the owner’s target recording.
 
-On the homepage and QR generator, scale labels, buttons and gaps together.
+Scale labels, buttons and gaps together on Home, QR and Card Studio.
 Keep browser zoom, working links, keyboard tabs and the signed-in account
 menu. The birthday example retains the existing walkthrough on request.
 Create Free Card Box and Start an Event Card Box open the QR generator.
@@ -33,7 +33,12 @@ to `/cards#studio-templates` and `/send` continue to work.
   clearly labeled. Hosts can select an open event to use its Invite & share
   link and confirmed gift methods. Sign edits only change the sign. Print
   one sheet at the chosen physical size, independent of screen scaling.
-- Card Studio opens with a photo, message and optional delivery details.
+- At `/cards`, fit the owner’s 1280 × 1024 Card Studio view to the screen.
+  Keep the photo drawer, live canvas and delivery options side by side.
+  Select the Studio title for full-size controls or the photo to edit.
+  Templates jumps to the library below. The example phone and $100 gift
+  stay out of delivery. Only an explicit amount adds a gift note. GIFs
+  and local music previews stay in the starter.
   The template library uses the live catalog, milestone counts, favorites
   and existing filters. Keep phone numbers out of URLs and design drafts.
   Send Card & Gift opens the recipient view as a preview of the current
