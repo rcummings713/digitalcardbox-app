@@ -8,6 +8,7 @@ import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
 import { GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
+import about from "./about-copy.json";
 
 export { TableQr } from "./EventQr";
 
@@ -182,18 +183,21 @@ export function Informational({ page }: { page: string }) {
   if (page === "about")
     return (
       <>
-        <Heading title="About TheDigitalCardBox" />
+        <Heading title={about.title}>
+          <p>{about.tagline}</p>
+        </Heading>
         <article className="about-story">
-          <p className="audit-phone">Guests scan a sign or open an invitation to leave a card. Hosts read their messages in a private Card Vault.</p>
-          <p className="audit-desktop">
-            TheDigitalCardBox brings the tradition of a card box to your phone.
-            At a wedding, shower or graduation, guests can scan a table sign or
-            open an invitation to leave a personal card. Hosts can return to
-            those messages in their private Card Vault after the event.
-          </p>
-          <h2 className="audit-desktop">Why we built it</h2>
-          <p><span className="audit-desktop">We built it so friends and family can send cards from the celebration or from afar, and hosts can find those memories in one place.</span></p>
-          <p className="audit-desktop">Guests can add a note about an optional gift. Any transfer takes place in the chosen payment service.</p>
+          <p>{about.intro}</p>
+          <h2>{about.story.title}</h2>
+          {about.story.paragraphs.map(paragraph => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          <h2>{about.differences.title}</h2>
+          <ul>
+            {about.differences.items.map(({ title, description }) => (
+              <li key={title}><strong>{title}:</strong> {description}</li>
+            ))}
+          </ul>
           <Link to="/sample-card-box">See what guests and hosts see</Link>
         </article>
       </>

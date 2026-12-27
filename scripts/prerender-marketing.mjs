@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { publicPages } from "../worker/site-metadata.mjs";
+import about from "../src/ui/about-copy.json" with { type: "json" };
 
 const summaries = {
   "/": ["Every card, every milestone, kept forever—zero clutter.", "Replace the physical party card box with a custom event QR code, or text a personalized multimedia card with cash in seconds. No apps to download."],
@@ -7,7 +8,6 @@ const summaries = {
   "/pricing": ["Pricing", "A card box and private Card Vault are free to open. Invitations and save-the-dates are free to send. Every Guest or Personal Card costs $2.99.", "Download your cards and a keepsake book for $15 for up to 99 cards, $30 for 100–299 cards or $79 for 300 or more cards."],
   "/sample-card-box": ["Maya & Alex", "Explore a sample wedding card box, the private Card Vault and the keepsake book. Guests can send a $2.99 card without an account. The sample accepts no payments."],
   "/table-qr": ["Event QR Code Generator", "Publish your card box and open Invite & share to print a QR sign for your welcome table or guest book. Guests can scan the sign with their phone."],
-  "/about": ["About TheDigitalCardBox", "We bring the card box tradition to your phone so people can send personal notes from the celebration or from afar. Hosts can revisit the cards together in a private Card Vault."],
 };
 
 const links = [
@@ -20,6 +20,16 @@ const links = [
 ];
 
 const escape = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+const renderParagraphs = paragraphs => paragraphs.map(paragraph => `<p>${escape(paragraph)}</p>`).join("");
+const aboutContent = `<h1>${escape(about.title)}</h1><p>${escape(about.tagline)}</p>
+<article class="about-story">
+  <p>${escape(about.intro)}</p>
+  <h2>${escape(about.story.title)}</h2>
+  ${renderParagraphs(about.story.paragraphs)}
+  <h2>${escape(about.differences.title)}</h2>
+  <ul>${about.differences.items.map(({ title, description }) =>
+    `<li><strong>${escape(title)}:</strong> ${escape(description)}</li>`).join("")}</ul>
+</article>`;
 const root = new URL("../dist/", import.meta.url);
 const shell = await readFile(new URL("index.html", root), "utf8");
 for (const [path, [title, description]] of Object.entries(publicPages)) {
@@ -32,9 +42,8 @@ for (const [path, [title, description]] of Object.entries(publicPages)) {
   ] : links;
   const nav = navigation.filter(([href]) => href !== path)
     .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("");
-  const body = `<div id="root"><main class="audit-section audit-reading"><h1>${escape(heading)}</h1>${
-    paragraphs.map(paragraph => `<p>${escape(paragraph)}</p>`).join("")
-  }<nav aria-label="Explore TheDigitalCardBox"><ul>${nav}</ul></nav></main></div>`;
+  const content = path === "/about" ? aboutContent : `<h1>${escape(heading)}</h1>${renderParagraphs(paragraphs)}`;
+  const body = `<div id="root"><main class="audit-section audit-reading">${content}<nav aria-label="Explore TheDigitalCardBox"><ul>${nav}</ul></nav></main></div>`;
   const html = shell.replace("<div id=\"root\"></div>", body)
     .replace(/<title>.*?<\/title>/, `<title>${escape(title)} · TheDigitalCardBox</title>`)
     .replace(/(<meta name="description" content=")[^"]*"/, `$1${escape(description)}"`);

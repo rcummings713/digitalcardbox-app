@@ -376,8 +376,14 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
     }
   }
   await page.goto("/about");
-  await expect(page.locator(".about-story")).toContainText("private Card Vault");
-  await expect(page.locator(".about-story")).toContainText("Any transfer takes place in the chosen payment service.");
+  await expect(page.getByRole("heading", { name: "About The Digital Card Box" })).toBeVisible();
+  await expect(page.getByText("Celebrating together, made simple.")).toBeVisible();
+  const aboutStory = page.locator(".about-story");
+  await expect(aboutStory.getByRole("heading", { name: "Why We Built It" })).toBeVisible();
+  await expect(aboutStory.getByRole("heading", { name: "How It’s Different" })).toBeVisible();
+  await expect(aboutStory.getByRole("listitem")).toHaveCount(3);
+  await expect(aboutStory.getByText(/private CardVault after the event/)).toBeVisible();
+  await expect(aboutStory.getByText(/Any transfer takes place in the chosen payment service/)).toBeVisible();
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   await menu.click();
   await expect(page.getByRole("dialog", { name: "Site navigation" }).getByRole("link", { name: "Pricing" })).toBeVisible();

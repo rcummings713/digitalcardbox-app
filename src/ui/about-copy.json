@@ -1,0 +1,29 @@
+{
+  "title": "About The Digital Card Box",
+  "tagline": "Celebrating together, made simple.",
+  "intro": "The Digital Card Box modernizes event gifting by bringing together digital invitations, keepsake e-cards, and the option to send cash gifts through a payment service. Designed for weddings, baby showers, and milestone celebrations, we help hosts replace traditional physical card boxes with a single, custom event QR code.",
+  "story": {
+    "title": "Why We Built It",
+    "paragraphs": [
+      "Every great celebration comes with the same last-minute scramble: guests rushing to find an ATM, stopping for a paper card on the way to the venue, and hosts left hauling a heavy box of envelopes home at the end of the night.",
+      "We wanted to keep the best part of the tradition—the heartfelt, personal notes from the people you love—while removing the hassle. With The Digital Card Box, guests can write a meaningful message and, if the host has enabled gifting, send an optional cash gift from their phones. Any transfer takes place in the chosen payment service. Hosts can revisit their cards and notes in one private CardVault after the event."
+    ]
+  },
+  "differences": {
+    "title": "How It’s Different",
+    "items": [
+      {
+        "title": "Built for real moments",
+        "description": "Easy for every guest to use—no complicated setup or awkward payment links."
+      },
+      {
+        "title": "Sentimental value, kept together",
+        "description": "Unlike paper cards that get tucked away in a closet, your heartfelt notes are together in one digital CardVault you can look back on after the celebration."
+      },
+      {
+        "title": "Safe and stress-free",
+        "description": "Digital gifting means there’s no need to leave loose envelopes or cash unattended at a venue."
+      }
+    ]
+  }
+}
