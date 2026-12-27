@@ -217,7 +217,7 @@ function Shell() {
                 {[
                   ["/how-it-works", "How it works"],
                   ["/table-qr", "Event QR Boxes"],
-                  ["/cards#studio-templates", "Card Templates"],
+                  ["/cards", "Send a Digital Card"],
                   ["/pricing", "Pricing"],
                   ...(account ? [["/workspace", "Card boxes"]] : []),
                 ].map(([to, title]) => (
@@ -226,10 +226,8 @@ function Shell() {
                 <details className="audit-design-nav" key={route}>
                   <summary>More</summary>
                   <div className="audit-design-dropdown">
-                    <Link to="/send">Send a card</Link>
                     <Link to="/for-guests">For guests</Link>
                     <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
-                    <Link to="/cards" >Card designs</Link>
                     <Link to="/invitations">Invitations</Link>
                     <Link to="/save-the-dates">Save-the-dates</Link>
                   </div>
@@ -241,11 +239,9 @@ function Shell() {
                 <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
                 <div>
                   <Link to="/how-it-works">How it works</Link>
-                  <Link to="/send">Send a card</Link>
+                  <Link to="/cards" aria-current={path === "/cards" ? "page" : undefined}>Send a Digital Card</Link>
                   <Link to="/table-qr">Event QR Boxes</Link>
-                  <Link to="/cards#studio-templates">Card Templates</Link>
                   <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
-                  <Link to="/cards">Card designs</Link>
                   <Link to="/invitations">Invitations</Link>
                   <Link to="/save-the-dates">Save-the-dates</Link>
                   <Link to="/pricing">Pricing</Link>

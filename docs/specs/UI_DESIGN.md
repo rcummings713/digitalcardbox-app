@@ -15,10 +15,14 @@ Keep browser zoom, working links, keyboard tabs and the signed-in account
 menu. The birthday example retains the existing walkthrough on request.
 Create Free Card Box and Start an Event Card Box open the QR generator.
 Send a One-Off Card opens Card Studio. The invitation lookup remains at
-`/for-guests`. On other pages, the mobile Menu and desktop More menu
-link directly to Card designs, Invitations and Save-the-dates. Remove
-the separate Designs page from navigation and the sitemap. Old
-`/designs` bookmarks open Card Studio at `/cards`.
+`/for-guests`.
+
+Use one **Send a Digital Card** link in the homepage header, desktop
+navigation and mobile Menu. It opens Card Studio at `/cards`, where
+visitors can start with a photo, a blank card or a template. Keep
+Invitations and Save-the-dates separate in the mobile Menu and desktop
+More menu. Old `/designs` bookmarks still open Card Studio. Direct links
+to `/cards#studio-templates` and `/send` continue to work.
 
 - The QR preview points to the sample card box unless the host selects an
   open event. The printed code uses the same guest link as Invite & share.

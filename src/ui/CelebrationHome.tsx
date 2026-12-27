@@ -139,7 +139,7 @@ export function HomeLayout({ children, route }: { children: ReactNode; route: st
         <nav aria-label="Main navigation">
           <Link to="/how-it-works">How It Works</Link>
           <Link to="/table-qr">Event QR Boxes</Link>
-          <Link to="/cards#studio-templates">Card Templates</Link>
+          <Link to="/cards">Send a Digital Card</Link>
           <Link to="/pricing">Pricing</Link>
         </nav>
         {account ? <ProfileMenu route={route} /> : <div className="home-signin">

@@ -32,7 +32,7 @@ test("public pages show the current wordmark and private event navigation", asyn
     if (route === "/") {
       await expect(logo).toHaveText("TheDigitalCardBox");
       await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"))
-        .toHaveText(["How It Works", "Event QR Boxes", "Card Templates", "Pricing"]);
+        .toHaveText(["How It Works", "Event QR Boxes", "Send a Digital Card", "Pricing"]);
       await expect(footer).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/auth/sign-in");
     } else {
@@ -46,20 +46,43 @@ test("public pages show the current wordmark and private event navigation", asyn
   }
 });
 
-test("the mobile menu links directly to each collection and old Designs bookmarks open Card Studio", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/pricing");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  const menu = page.getByRole("dialog", { name: "Site navigation" });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Designs", exact: true })).toHaveCount(0);
-  for (const [name, path] of [
-    ["Card designs", "/cards"],
-    ["Invitations", "/invitations"],
-    ["Save-the-dates", "/save-the-dates"],
-  ]) {
-    await expect(menu.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
+test("mobile and desktop navigation offer one card link and separate event stationery", async ({ page }) => {
+  for (const width of [390, 844, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/pricing");
+    const mobile = width === 390;
+    const menu = mobile
+      ? page.getByRole("dialog", { name: "Site navigation" })
+      : page.getByRole("navigation", { name: "Main navigation" });
+    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click();
+    else await menu.getByText("More", { exact: true }).click();
+    await expect(menu.getByRole("link", { name: /^(Send a card|Card Templates|Designs|Card designs)$/i })).toHaveCount(0);
+    for (const [name, path] of [
+      ["Invitations", "/invitations"],
+      ["Save-the-dates", "/save-the-dates"],
+      ["Card Vault", "/card-vault"],
+    ]) {
+      await expect(menu.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
+    }
+    const send = menu.getByRole("link", { name: "Send a Digital Card", exact: true });
+    await expect(send).toHaveAttribute("href", "/cards");
+    await page.evaluate(() => document.fonts.ready);
+    expect(await send.evaluate(link => {
+      const text = document.createRange();
+      text.selectNodeContents(link);
+      return text.getClientRects().length;
+    })).toBe(1);
+    await send.click();
+    await expect(page).toHaveURL("/cards");
+    if (mobile) await expect(menu).toBeHidden();
+    await expect(page.getByLabel("Card Headline")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send Card & Gift" })).toBeVisible();
   }
+});
+
+test("old Designs bookmarks open Card Studio", async ({ page }) => {
+  await page.goto("/pricing");
   await page.goto("/designs/?template=obsolete");
   await expect(page).toHaveURL("/cards");
   await expect(page.getByRole("button", { name: "Create blank", exact: true })).toBeVisible();
@@ -667,7 +690,7 @@ test("reduced motion waits for a deliberate walkthrough play and responds to the
   await expect(media.locator("video")).toHaveJSProperty("paused", true);
 });
 
-test("home tabs support keyboard navigation and Card Templates jumps to the catalog", async ({ page }) => {
+test("home tabs support keyboard navigation and Send a Digital Card leads to the studio and its templates", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("tab", { name: "Hosting an Event" }).press("ArrowRight");
@@ -675,7 +698,9 @@ test("home tabs support keyboard navigation and Card Templates jumps to the cata
   await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
   await page.keyboard.press("Home");
   await expect(page.getByRole("tabpanel")).toContainText("Digital Card Box & QR Code");
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Card Templates" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Send a Digital Card" }).press("Enter");
+  await expect(page).toHaveURL("/cards");
+  await page.getByRole("link", { name: "Templates", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
 });
 

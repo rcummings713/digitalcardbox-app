@@ -114,13 +114,16 @@
   .shell :is(.footer-layout nav a, .audit-main-nav a, .audit-design-nav summary, .audit-menu a, .audit-header-actions .audit-desktop):hover,
   .audit-main-nav a[aria-current="page"] { color: var(--brand-hover); }
   .audit-main-nav a[aria-current="page"]::after { background: var(--brand); }
-  @media (min-width: 768px) and (max-width: 780px) {
-    .site-header .audit-header-actions { grid-column: -2; justify-self: end; }
+  @media (768px <= width < 1024px) {
+    .site-header .navigation-bar { padding: 8px 16px 0; }
+    .site-header .navigation-bar > :is(.audit-header-actions, .profile-menu) { grid-column: -2; justify-self: end; }
+    .site-header .navigation-bar > .audit-main-nav { grid-area: 2 / 1 / auto / -1; justify-content: space-between; }
   }
-  @media (min-width: 781px) and (max-width: 990px) {
+  @media (1024px <= width < 1120px) {
     .site-header .navigation-bar { padding-inline: 14px; gap: var(--space-2); }
+    .site-header .navigation-bar .audit-main-nav { gap: var(--space-3); }
     .audit-header-actions > a:is(.primary,.audit-desktop) { padding-inline: var(--space-2); }
-    .site-header .navigation-bar .brand-logo-compact { width: 150px; }
+    .site-header .navigation-bar .navigation-logo .brand-logo-compact { width: 150px; }
   }
   @media (max-width: 767px) {
     .site-header .navigation-bar .brand-logo-compact { width: min(39vw, 164px); }

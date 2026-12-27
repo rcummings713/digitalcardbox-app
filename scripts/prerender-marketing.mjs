@@ -13,7 +13,7 @@ const summaries = {
 const links = [
   ["/start", "Create a card box"],
   ["/sample-card-box", "See a sample card box"],
-  ["/cards", "Card designs"],
+  ["/cards", "Send a Digital Card"],
   ["/invitations", "Invitations"],
   ["/save-the-dates", "Save-the-dates"],
   ["/pricing", "See pricing"],

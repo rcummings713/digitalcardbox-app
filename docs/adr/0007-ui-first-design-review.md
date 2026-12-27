@@ -95,7 +95,10 @@ DEV homepage. The other five layouts remain available for comparison.
 
 ### Collection navigation on DEV, 26 December 2026
 
-The mobile menu already offers each collection, so the owner removed the
-duplicate Designs page. Keep the three direct links in the menu and in
-prerendered navigation. Redirect old Designs bookmarks to Card Studio,
-the first destination on the former page.
+The owner grouped Send a card, Card Templates, Designs and Card designs
+under **Send a Digital Card**. Link directly to Card Studio (`/cards`)
+from each site menu and the homepage header. The studio already offers
+photo cards, blank cards and templates, and the editor continues to the
+send flow. Keep Invitations and Save-the-dates as separate links and use
+the same collection labels in prerendered navigation. The Designs page
+stays retired and its bookmarks redirect to Card Studio.
