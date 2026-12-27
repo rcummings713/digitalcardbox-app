@@ -15,7 +15,8 @@ jobs:
     name: Build
     if: github.event.deleted != true
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Allow the DEV browser and connected suites to finish on slower runners.
+    timeout-minutes: ${{ github.ref == 'refs/heads/dev' && 25 || 15 }}
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17
