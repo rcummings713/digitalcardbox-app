@@ -121,9 +121,14 @@ export function HomeLayout({ children, route }: { children: ReactNode; route: st
     };
     fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(viewport);
+    // The frame height is an output of fit(). Observing it again can trigger a
+    // resize loop in WebKit when a phone rotates.
     observer.observe(board);
-    return () => observer.disconnect();
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer.disconnect();
+    };
   }, []);
   return <div className="home-frame" ref={frame}>
     <div className="home-board">

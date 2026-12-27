@@ -571,6 +571,22 @@ test("the homepage keeps the approved composition and ends at the three steps", 
   }
 });
 
+test("rotating the phone keeps the selected explanation and fits without reloading", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Sending a One-Off Gift" }).click();
+  for (const [width, height] of [[844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator(".home-board").evaluate(el =>
+      Math.round(el.getBoundingClientRect().height))).toBe(Math.round(Math.min(height, width * 655 / 586)));
+    await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
+    await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
+  }
+  expect(errors).toEqual([]);
+});
+
 test("guest lookup rejects outside links and still opens the sample card box", async ({ page }) => {
   await page.goto("/for-guests");
   await page.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
