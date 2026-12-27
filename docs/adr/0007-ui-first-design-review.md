@@ -188,3 +188,13 @@ Keep the fitted page proportions while letting the open links use
 regular touch targets. Label the existing mobile navigation button
 More so the same destinations are easy to find at every width.
 Keep the dedicated template editor and private viewing controls unchanged.
+
+### Shared site logo on DEV, 27 December 2026
+
+Extend the Home header decision to every site logo (#85). The footer
+and card-back credits used different illustrations. Use the same
+SiteBrand component in all three places so future updates stay in sync.
+Keep the footer logo visible on small screens and give the card credit
+a light background for dark paper. Preserve the editor’s noninteractive
+label, artist credits and card artwork. The browser tab uses the envelope
+alone so it remains recognizable at icon size.

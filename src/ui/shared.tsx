@@ -51,13 +51,6 @@ export function HomeLink({ className }: { className?: string }) {
   return <Link to="/" className={className} aria-label="TheDigitalCardBox home"><SiteBrand /></Link>;
 }
 
-export function Logo({ compact = false }: { compact?: boolean }) {
-  return (
-    <span className={`brand-logo${compact ? " brand-logo-compact" : ""}`}>
-      <img src="/images/wordmark.svg" alt="TheDigitalCardBox" width="252" height="42" />
-    </span>
-  );
-}
 export function Heading({
   eyebrow,
   title,

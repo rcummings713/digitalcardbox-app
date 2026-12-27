@@ -23,12 +23,20 @@
   font-size: calc(18em / 19); width: 2em; height: 2em; border-radius: calc(10em / 18);
   font-variation-settings: "FILL" 1; background: var(--pastel-blush); color: var(--brand);
 }
-.shell a:has(> .site-brand) { text-decoration: none; }
+a:has(> .site-brand) { text-decoration: none; }
+.footer-wordmark { container: brand / inline-size; width: min(232px, 100%); }
 .navigation-logo, .received-heading a:first-child, .organizer > header > a:first-child {
   container: brand / inline-size; width: 232px; min-width: 0;
 }
 @container brand (width < 232px) {
   .site-brand { font-size: 8cqi; }
+}
+/* Use a light backing on the card credit so dark paper never hides the lettering. */
+.card-colophon-brand .site-brand {
+  font-size: min(14px, 7cqi);
+  padding: .35em .8em .35em .35em;
+  background: #fffdfa;
+  border-radius: .85em;
 }
 
 .shell main:has(> .celebration, > .qr-design, > .received-view, .studio-start) {

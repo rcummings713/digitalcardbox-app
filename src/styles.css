@@ -258,12 +258,6 @@ nav a[aria-current="page"]::after {
   min-height: 44px;
   line-height: 0;
 }
-.brand-logo {
-  width: min(320px, calc(100vw - 48px));
-}
-.brand-logo-compact {
-  width: min(210px, calc(100vw - 64px));
-}
 .app-shell .masthead,
 .guest-shell .masthead {
   padding: 14px 20px;
@@ -1915,12 +1909,6 @@ nav a[aria-current="page"]::after {
   }
   .masthead {
     padding: 20px 15px 12px;
-  }
-  .brand-logo {
-    width: min(280px, calc(100vw - 48px));
-  }
-  .brand-logo-compact {
-    width: 190px;
   }
   .home-hero {
     grid-template-columns: 1fr;

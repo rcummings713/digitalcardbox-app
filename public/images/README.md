@@ -1,6 +1,6 @@
 # UI images
 
-Page headers use the Home envelope and lettering. The standard footer uses `wordmark.svg`. The envelope-and-box motif comes from the founder-supplied branding reference. See [logo provenance](../../docs/reference/branding/logo-edit.md). The browser-tab icon simplifies the same motif.
+Headers, footers and existing card-back credits share the Home envelope and lettering through [SiteBrand](../../src/ui/HomeArtwork.tsx). The [browser-tab icon](../favicon.svg) uses the same envelope from [Material Symbols](../fonts/site/symbols-LICENSE.txt). The [previous wordmark](../../docs/reference/branding/legacy-wordmark.svg) and its [provenance](../../docs/reference/branding/logo-edit.md) are archived with the design references.
 
 The eight `occasion-*.webp` photos were generated for the public occasion pages. The four `home-*.webp` scenes are AI-generated recreations based on the owner’s `Vidtomatch.mov` recording. The originals were small screen captures. Keep labels in HTML so they scale with the page. The wedding sign is decorative. The homepage loads `wedding-walkthrough.mp4` on demand.
 

@@ -18,6 +18,13 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     expect(stamp).toBe(4);
     for (const action of ["Next", "Previous", "Back, page 4", "Front, page 1"]) {
       await viewer.getByRole("button", { name: action === "Back, page 4" ? /^Back, page [34]$/ : action, exact: true }).click();
+      if (action === "Back, page 4") {
+        const credit = viewer.locator(".card-colophon-brand");
+        await expect(credit).toHaveAttribute("href", "/");
+        await expect(credit.getByRole("img", { name: "TheDigitalCardBox" })).toBeVisible();
+        await expect(credit.locator('[data-symbol="mail"]')).toHaveCSS("color", "rgb(200, 40, 72)");
+        expect(await credit.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      }
       expect(await card.evaluate(node => node.querySelectorAll("[hidden]").length)).toBe(0);
       expect(await page.evaluate(() => (window as typeof window & { sameFaces?: () => boolean }).sameFaces?.())).toBe(true);
     }

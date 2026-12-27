@@ -142,9 +142,6 @@
 .public-shell .masthead {
   padding: 4px;
 }
-.public-shell .masthead .brand-logo {
-  width: 146px;
-}
 .direct-page .direct-panel {
   border-radius: 12px;
   background: #fffcf8;
@@ -245,9 +242,6 @@
   .public-shell .navigation-bar nav {
     gap: 10px;
   }
-  .public-shell .masthead .brand-logo {
-    width: 98px;
-  }
 }
 .site-header .navigation-bar {
   display: grid;
@@ -263,9 +257,6 @@
   align-items: center;
   line-height: 0;
 }
-.navigation-logo .brand-logo {
-  width: 184px;
-}
 .site-header .navigation-bar nav {
   justify-content: center;
 }
@@ -274,9 +265,6 @@
   margin: 0;
 }
 @media (max-width: 780px) {
-  .navigation-logo .brand-logo {
-    width: 138px;
-  }
   .site-header .navigation-bar {
     grid-template-columns: 1fr auto;
     gap: 0 10px;
@@ -333,9 +321,6 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 6px;
     padding: 2px 8px;
-  }
-  .navigation-logo .brand-logo {
-    width: 122px;
   }
   .site-header .navigation-bar nav {
     grid-area: 1 / 2;

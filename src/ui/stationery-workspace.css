@@ -161,7 +161,11 @@
   .footer-redesign .footer-layout {
     display: block;
   }
-  .footer-redesign .footer-layout .footer-wordmark,
+  .footer-redesign .footer-layout .footer-wordmark {
+    display: flex;
+    width: min(180px, 100%);
+    margin: 4px auto 12px;
+  }
   .footer-redesign .footer-layout nav strong {
     display: none;
   }

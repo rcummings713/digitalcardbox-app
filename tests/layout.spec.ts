@@ -88,7 +88,10 @@ test("the public FAQ, contact and legal controls meet the audited spacing and si
       expect(lines).toBe(1);
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    expect((await page.getByRole("link", { name: "TheDigitalCardBox home" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const area of ["header", "footer"]) {
+      const logo = page.locator(area).getByRole("link", { name: "TheDigitalCardBox home" });
+      expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     expect((await page.getByText("Looking for an event or a gift?", { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.goto("/feedback");
     expect((await page.locator(".feedback-contact summary").boundingBox())!.height).toBeGreaterThanOrEqual(44);

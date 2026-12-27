@@ -1,4 +1,4 @@
-import { copy, InstagramLink, Link, Logo } from "./shared";
+import { copy, HomeLink, InstagramLink, Link } from "./shared";
 import { useStore } from "./state";
 
 function ShareHome() {
@@ -28,13 +28,7 @@ export function SiteFooter({ home }: { home: boolean }) {
   return (
     <footer className="site-footer footer-redesign">
       <div className="footer-layout">
-        <Link
-          to="/"
-          className="footer-wordmark"
-          aria-label="TheDigitalCardBox home"
-        >
-          <Logo compact />
-        </Link>
+        <HomeLink className="footer-wordmark" />
         <nav aria-label="Footer navigation">
           <div>
             <strong>Explore</strong>

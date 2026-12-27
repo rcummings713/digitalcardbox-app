@@ -27,14 +27,17 @@ Show one shared footer on standard pages. Keep Explore, Support,
 Information, Instagram and the copyright together. Place the footer
 after the fitted Home and QR layouts so their scale does not shrink
 the links. Home also keeps Templates, Share and Security & Fees.
-On tablets, let the links use the full width when the wordmark is hidden.
+Keep the logo beside the links on tablets and centered above the
+links in compact footers. Leave room between the touch targets.
 
-Every page header uses the Home envelope and TheDigitalCardBox wordmark.
+Use the Home logo in headers, footers and existing card-back credits.
 Use the same 36 px blush square, red envelope, 8 px gap and 19 px bold
 Fraunces Display type. Scale these together with the fitted page or to
-fit the space beside the controls. The header links home except in the
-template editor, where the brand remains a label. Keep footer and card
-artwork separate.
+fit the available space. Header and footer logos link home except in
+the template editor, where the brand remains a label. Give the credit
+a light backing for contrast on dark paper. Preserve each card’s artwork,
+attributions and existing links. Use just the envelope on blush in the
+browser tab.
 
 Scale labels, buttons and gaps together on Home, QR, Card Studio,
 Pricing and How It Works.

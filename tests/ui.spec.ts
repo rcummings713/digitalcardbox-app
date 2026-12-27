@@ -32,7 +32,10 @@ test("public pages show the current wordmark and private event navigation", asyn
     await expect(logo.locator('[data-symbol="mail"]')).toBeVisible();
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
     const footer = page.locator(".site-footer.footer-redesign");
-    await expect(footer.locator(".footer-wordmark")).toBeVisible();
+    const footerLogo = footer.getByRole("link", { name: "TheDigitalCardBox home", exact: true });
+    await expect(footerLogo).toBeVisible();
+    await expect(footerLogo).toHaveAttribute("href", "/");
+    expect(await footerLogo.innerHTML()).toBe(await logo.innerHTML());
     await expect(footer.locator(".copyright")).toHaveText("© 2026 TheDigitalCardBox");
     const links = footer.getByRole("navigation", { name: "Footer navigation" });
     expect(await links.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href"))))
@@ -51,9 +54,10 @@ test("public pages show the current wordmark and private event navigation", asyn
   }
 });
 
-test("site headers match Home and keep the whole wordmark visible on phones", async ({ page }) => {
-  const brand = page.locator(".site-brand:visible");
-  const appearance = () => brand.evaluate(mark => {
+test("site headers and footers match Home and keep the wordmark visible on phones", async ({ page }) => {
+  const brand = page.locator(":is(header, .studio-title, .editor-brand, .received-heading) .site-brand:visible");
+  const footer = page.locator(".site-footer .site-brand");
+  const appearance = (logo = brand) => logo.evaluate(mark => {
     const text = getComputedStyle(mark);
     const symbol = getComputedStyle(mark.querySelector('[data-symbol="mail"]')!);
     return [text.fontFamily, text.fontWeight, text.color, text.letterSpacing,
@@ -62,7 +66,7 @@ test("site headers match Home and keep the whole wordmark visible on phones", as
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const home = await appearance();
-  for (const route of ["/table-qr", "/pricing", "/how-it-works", "/cards", "/cards?template=studio-black-tie-v1",
+  for (const route of ["/", "/table-qr", "/pricing", "/how-it-works", "/cards", "/cards?template=studio-black-tie-v1",
     "/card-vault", "/card-vault/inbox", "/workspace", "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0", "/about"]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route);
@@ -71,10 +75,19 @@ test("site headers match Home and keep the whole wordmark visible on phones", as
     expect(await appearance(), route).toEqual(home);
     await expect(brand).toHaveCSS("font-size", "19px");
     await expect(brand.locator(".dcb-symbol")).toHaveCSS("width", "36px");
+    if (await page.locator(".site-footer:visible").count()) {
+      await expect(footer).toBeVisible();
+      expect(await appearance(footer), route).toEqual(home);
+    }
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => document.fonts.ready);
     await expect(brand.getByText("TheDigitalCardBox", { exact: true })).toBeInViewport({ ratio: 0.99 });
     expect(await brand.evaluate(mark => mark.scrollWidth <= mark.parentElement!.clientWidth + 1), route).toBe(true);
+    if (await page.locator(".site-footer:visible").count()) {
+      await expect(footer).toBeVisible();
+      expect(await appearance(footer), route).toEqual(home);
+      expect(await footer.evaluate(mark => mark.scrollWidth <= mark.parentElement!.clientWidth + 1), route).toBe(true);
+    }
   }
 });
 

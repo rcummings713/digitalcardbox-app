@@ -13,10 +13,9 @@
   font-display: swap;
 }
 
-/* The editor shares the public theme only in its header. Card artwork and
-   the recipient preview keep their own typography and colors. */
+/* Isolate the site mark from custom card palettes, including inside the editor. */
 :where(html:not(:has(.design-editor, .ds-app))):root,
-.studio-surface .editor-toolbar {
+.studio-surface .editor-toolbar, .site-brand {
   --pastel-blush: #fce9ee;
   --pastel-mint: #e6f4ec;
   --pastel-sky: #e6f1fc;
@@ -120,8 +119,10 @@
   }
   .site-footer .footer-share:hover { color: var(--brand-hover); }
   @media (640px < width < 1024px) {
-    /* The public wordmark is hidden here. Let the links use its column too. */
-    .shell .site-footer .footer-layout { grid-template-columns: 1fr; }
+    .shell .site-footer .footer-layout {
+      grid-template-columns: min(26vw, 232px) minmax(0, 1fr);
+      gap: 20px;
+    }
   }
   .footer-redesign .copyright { border-color: var(--line); color: var(--muted); }
   .shell .footer-layout nav a, .audit-main-nav { color: var(--muted); }

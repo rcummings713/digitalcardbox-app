@@ -20,28 +20,3 @@
   background: var(--blush);
   font-synthesis: none;
 }
-
-/* Crop the screenshot frame and blend the normalized logo into its page surface. */
-.brand-logo {
-  display: inline-block;
-  position: relative;
-  width: min(360px, calc(100vw - 48px));
-  aspect-ratio: 900 / 445;
-  overflow: hidden;
-  vertical-align: middle;
-  mix-blend-mode: multiply;
-}
-.brand-logo-treatment {
-  position: absolute;
-  pointer-events: none;
-}
-.brand-logo img {
-  display: block;
-  position: absolute;
-  width: 131%;
-  max-width: none;
-  height: auto;
-  left: -15.5%;
-  top: -18%;
-}
-.brand-logo-compact { width: min(220px, calc(100vw - 64px)); }
