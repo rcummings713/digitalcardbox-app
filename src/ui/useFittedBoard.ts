@@ -1,12 +1,15 @@
 import { useLayoutEffect, useRef } from "react";
 
 /** Scale a fixed composition as one unit, preserving the reference line breaks. */
-export function useFittedBoard() {
+export function useFittedBoard(enabled = true) {
   const frame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    if (!enabled) return;
     const viewport = frame.current!;
     const board = viewport.firstElementChild as HTMLElement;
     const fit = () => {
+      // Pricing and How It Works can grow as disclosures open.
+      viewport.style.setProperty("--board-height", String(board.offsetHeight));
       const scale = viewport.getBoundingClientRect().width / board.offsetWidth;
       if (!scale) return;
       board.style.transform = `scale(${scale})`;
@@ -22,7 +25,11 @@ export function useFittedBoard() {
     return () => {
       window.removeEventListener("resize", fit);
       observer.disconnect();
+      board.style.removeProperty("transform");
+      board.style.removeProperty("--home-tap");
+      viewport.style.removeProperty("height");
+      viewport.style.removeProperty("--board-height");
     };
-  }, []);
+  }, [enabled]);
   return frame;
 }

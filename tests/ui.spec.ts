@@ -51,6 +51,7 @@ test("mobile and desktop navigation offer one card link and separate event stati
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/pricing");
     const mobile = width === 390;
+    if (mobile) await page.getByRole("button", { name: "Use full-size controls" }).click();
     const menu = mobile
       ? page.getByRole("dialog", { name: "Site navigation" })
       : page.getByRole("navigation", { name: "Main navigation" });
@@ -170,7 +171,8 @@ test("the phone homepage introduction and pricing explain the offer within 50 wo
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    // The compact homepage also shows the walkthrough steps in the first screen.
+    // Check the regular phone pricing layout, where FAQs are collapsed.
+    if (route === "/pricing") await page.getByRole("button", { name: "Use full-size controls" }).click();
     const words = await page.locator(route === "/" ? ".celebration-hero" : "main").evaluate(main => {
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
       const range = document.createRange();

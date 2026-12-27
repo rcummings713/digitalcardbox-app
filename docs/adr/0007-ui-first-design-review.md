@@ -132,3 +132,13 @@ Keep sample gift and phone details separate from sender choices. A gift
 note requires an explicit amount. Describe it as a note in the SMS example.
 The starter can preview GIFs and audio from the device. Neither preview
 changes card delivery or the design file.
+
+### Pricing and How It Works on stable DEV, 26 December 2026
+
+The owner requested the same scaling as Home and Card Studio for these
+two pages (#85). Use the existing desktop layouts with their navigation
+and footer. Keep fees, destinations and the card examples unchanged.
+When a visitor opens the pricing tiers, FAQs or card examples, use the
+expanded height to fit the page again. The default controls are small on
+phones. The size button at the bottom right restores the standard
+responsive view and follows Skip to content in keyboard order.

@@ -10,7 +10,8 @@ beside the wedding and birthday samples, and Two Ways to Celebrate with one
 row of three steps. The page ends there. Keep the name TheDigitalCardBox.
 The wedding and birthday photos come from the owner’s target recording.
 
-Scale labels, buttons and gaps together on Home, QR and Card Studio.
+Scale labels, buttons and gaps together on Home, QR, Card Studio,
+Pricing and How It Works.
 Keep browser zoom, working links, keyboard tabs and the signed-in account
 menu. The birthday example retains the existing walkthrough on request.
 Create Free Card Box and Start an Event Card Box open the QR generator.
@@ -24,6 +25,11 @@ Invitations and Save-the-dates separate in the mobile Menu and desktop
 More menu. Old `/designs` bookmarks still open Card Studio. Direct links
 to `/cards#studio-templates` and `/send` continue to work.
 
+- Fit Pricing and How It Works to a 1280 × 1024 desktop layout on every
+  screen. Keep the header, pricing rows or three paths, and footer in view.
+  Recalculate the fit when a question or card example opens. Use full-size
+  controls returns to the standard responsive view, including the phone
+  menu and step selector. Fit to screen restores the compact view.
 - Fit the Event QR Code Generator at `/table-qr` to a 1280 × 1024 layout.
   Keep the four groups of controls on the left and the sign and actions
   on the right, including on phones. End the page after the two panels.

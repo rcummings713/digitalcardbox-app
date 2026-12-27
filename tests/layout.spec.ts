@@ -57,8 +57,9 @@ test("the public FAQ, contact and legal controls meet the audited spacing and si
   test.skip(![390, 1440].includes(width), "Compare phone and desktop control layouts");
   for (const path of ["/wedding-card-box", "/birthday-cards", "/pricing"]) {
     await page.goto(path);
-    if (path === "/pricing" && width === 390) {
-      await page.getByText("Pricing questions", { exact: true }).click();
+    if (path === "/pricing") {
+      await page.getByRole("button", { name: "Use full-size controls" }).click();
+      if (width === 390) await page.getByText("Pricing questions", { exact: true }).click();
     }
     const faq = page.locator(".audit-faq:visible");
     const questions = faq.locator("details summary:visible");
@@ -381,4 +382,63 @@ test("Card Studio keeps the reference panels and live controls in every viewport
   await expect(page.locator(".photo-caption")).toHaveText("1996 Birthday");
   await page.getByRole("button", { name: "Mint paper" }).click();
   await expect(page.locator(".card-example")).toHaveCSS("background-color", "rgb(230, 244, 236)");
+});
+
+test("Pricing and How It Works fit the same desktop layout, including expanded content", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  const scale = Math.min(width / 1280, height / 1024);
+  for (const path of ["/pricing", "/how-it-works"]) {
+    await page.goto(path);
+    const board = page.locator(".info-frame .info-board");
+    await expect(board.locator("h1")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const checkFit = async () => {
+      await expect.poll(() => board.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const controls = [...element.querySelectorAll("summary,button,a")].filter(item => {
+          const r = item.getBoundingClientRect();
+          if (!r.width || !r.height || item.closest('[inert], [aria-hidden="true"]')) return false;
+          if (item.parentElement?.closest("details:not([open])") && !item.matches("summary")) return false;
+          return !item.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        });
+        return {
+          fits: document.documentElement.scrollWidth <= innerWidth &&
+            document.documentElement.scrollHeight <= innerHeight && box.bottom <= innerHeight + 0.5,
+          blocked: controls.map(item => item.getAttribute("aria-label") || item.textContent),
+        };
+      })).toEqual({ fits: true, blocked: [] });
+    };
+    await checkFit();
+    const rows = path === "/pricing" ? ".audit-price-rows" : ".steps-grid";
+    for (const [selector, x, y, w, h] of [
+      ["header", 0, 0, 1280, 68],
+      ["footer", 0, 787, 1280, 237],
+      [rows, 40, path === "/pricing" ? 202 : 172, 1200, path === "/pricing" ? 197 : 206],
+    ] as const) {
+      const box = (await board.locator(selector).boundingBox())!;
+      expect(Math.abs(box.x - (width - 1280 * scale) / 2 - x * scale), selector).toBeLessThan(1);
+      expect(Math.abs(box.y - y * scale), selector).toBeLessThan(1);
+      expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
+      expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
+    }
+    if (path === "/pricing") {
+      await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$15 / $30 / $79"]);
+      const questions = board.locator("main summary:visible");
+      await expect(questions).toHaveCount(4);
+      for (const summary of await questions.all()) await summary.click();
+      await expect(board.locator("main details[open]")).toHaveCount(4);
+      await expect(board.locator(".audit-faq:visible").getByText(/never holds gift money/)).toBeInViewport();
+    } else {
+      const links = board.locator(".steps-grid .panel a");
+      await expect(links).toHaveCount(3);
+      expect(await links.evaluateAll(items => items.map(item => item.getAttribute("href"))))
+        .toEqual(["/start", "/sample-card-box", "/send"]);
+      await board.getByRole("button", { name: "Explore card examples" }).click();
+      await board.getByRole("button", { name: "Before", exact: true }).click();
+      await expect(board.locator(".comparison-feature > img")).toBeInViewport();
+      await board.getByRole("button", { name: "After", exact: true }).click();
+      await expect(board.locator(".comparison-feature .design-canvas")).toBeInViewport();
+    }
+    await checkFit();
+  }
 });

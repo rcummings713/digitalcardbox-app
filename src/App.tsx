@@ -3,6 +3,7 @@ import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { CelebrationHome, ScaledLayout } from "./ui/CelebrationHome";
+import { InfoLayout } from "./ui/InfoLayout";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
@@ -189,20 +190,8 @@ function Shell() {
       <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
     </main>
   );
-  return (
-    <div
-      className={
-        "shell " +
-        (!workspace && !admin && !guest ? "public-shell " : "") +
-        (path === "/table-qr" ? "qr-site " : "") +
-        (path === "/" ? "home-site " : "") +
-        (workspace || admin ? "app-shell" : "") +
-        (guest ? " guest-shell" : "")
-      }
-    >
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
+  const layout = (
+    <>
       {!standalone && !scaledPage && (
         <header className="site-header">
           {!guest && (
@@ -270,24 +259,6 @@ function Shell() {
         </header>
       )}
       {scaledPage ? <ScaledLayout key={path} route={route} qr={path === "/table-qr"}>{page}</ScaledLayout> : page}
-      <div
-        className="toast-region"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {message && (
-          <div className="toast" key={message}>
-            {message}
-            <button
-              aria-label="Dismiss notification"
-              onClick={() => notify("")}
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </div>
       {!standalone && !scaledPage && (
         <footer className="site-footer footer-redesign">
           <div className="footer-layout">
@@ -324,6 +295,43 @@ function Shell() {
           </p>
         </footer>
       )}
+    </>
+  );
+  return (
+    <div
+      className={
+        "shell " +
+        (!workspace && !admin && !guest ? "public-shell " : "") +
+        (path === "/table-qr" ? "qr-site " : "") +
+        (path === "/" ? "home-site " : "") +
+        (workspace || admin ? "app-shell" : "") +
+        (guest ? " guest-shell" : "")
+      }
+    >
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      {path === "/pricing" || path === "/how-it-works"
+        ? <InfoLayout key={path}>{layout}</InfoLayout>
+        : layout}
+      <div
+        className="toast-region"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {message && (
+          <div className="toast" key={message}>
+            {message}
+            <button
+              aria-label="Dismiss notification"
+              onClick={() => notify("")}
+            >
+              ×
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
