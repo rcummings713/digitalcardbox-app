@@ -88,7 +88,7 @@ widths and support Escape, outside taps and keyboard navigation.
   and local music previews stay in the starter.
   The template library uses the live catalog, milestone counts, favorites
   and existing filters. Keep phone numbers out of URLs and design drafts.
-  Send Card & Gift opens the recipient view as a preview of the current
+  Send a Digital Card opens the recipient view as a preview of the current
   design. Back preserves the card and delivery choices. Continue to Edit
   opens the full editor. Delivery still requires review, phone verification,
   any applicable checkout and explicit confirmation.

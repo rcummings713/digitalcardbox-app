@@ -339,7 +339,7 @@ test("Card Studio carries the photo card and optional delivery choices into the 
     expect(firstPhoto.y - area.y - area.height).toBeGreaterThanOrEqual(8);
   }
   await expect(page.locator(".card-example .green-badge")).toHaveText("+$100 via Venmo");
-  await page.getByRole("button", { name: "Send Card & Gift" }).click();
+  await page.getByRole("button", { name: "Send a Digital Card", exact: true }).click();
   const sample = page.getByRole("dialog", { name: "Recipient preview" });
   await expect(sample).toContainText("Nothing sent");
   await expect(sample).not.toContainText("$100");
@@ -355,7 +355,7 @@ test("Card Studio carries the photo card and optional delivery choices into the 
   await page.getByRole("button", { name: "$100", exact: true }).click();
   await page.getByRole("button", { name: "Venmo", exact: true }).click();
   const preview = page.getByRole("dialog", { name: "Recipient preview" });
-  const send = page.getByRole("button", { name: "Send Card & Gift" });
+  const send = page.getByRole("button", { name: "Send a Digital Card", exact: true });
   await send.click();
   await expect(preview).toContainText("Nothing sent");
   await expect(preview.locator(".received-cover")).toContainText("All our best, Sam!");

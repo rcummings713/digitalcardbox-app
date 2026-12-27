@@ -207,7 +207,7 @@ test("mobile and desktop navigation offer one card link and separate event stati
     if (mobile) await expect(menu).toBeHidden();
     await expect(page.getByLabel("Card Headline")).toBeVisible();
     await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Send Card & Gift" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send a Digital Card", exact: true })).toBeVisible();
   }
 });
 

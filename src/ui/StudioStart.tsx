@@ -134,7 +134,7 @@ export function StudioStart({ onEdit }: {
               setPreviewing(true);
               recipientPreview.current?.showModal();
               recipientPreview.current?.scrollTo(0, 0);
-            }}><StudioIcon name="Send" />Send Card &amp; Gift</button>
+            }}><StudioIcon name="Send" />Send a Digital Card</button>
           </div>
         </div>
         <div className="studio-columns">
