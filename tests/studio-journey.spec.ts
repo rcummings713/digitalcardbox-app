@@ -431,6 +431,17 @@ test("small phones show the save status and keep the template name in File", asy
   expect(await menu.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await expect(menu.getByRole("button", { name: "Browse templates" })).toBeInViewport({ ratio: 1 });
   await expect(editor.locator(".editor-save-announcement")).toHaveText(/^Saved at /);
+  await editor.getByLabel("File", { exact: true }).click();
+  await editor.locator(".editor-stage button.design-text-layer").first().click();
+  await editor.locator(".design-inline-input").fill("A second edit");
+  await editor.locator(".design-inline-input").press("Control+Enter");
+  await editor.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(editor.getByRole("button", { name: "Redo", exact: true })).toBeEnabled();
+  for (const width of [320, 351, 360, 390]) {
+    await page.setViewportSize({ width, height: 568 });
+    await expect(status.locator("svg")).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test("blank cards use plain paper behind the title and illustrated covers retain the glow", async ({ page }) => {

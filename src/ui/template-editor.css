@@ -525,7 +525,7 @@
   & > :not(.studio-surface,dialog,.composer-step) { margin-inline:auto; max-width:min(94%,600px); }
 }
 
-@media (max-width:350px) {
+@media (max-width:359px) {
   #main-content .studio-surface .editor-toolbar {
     & .editor-title, & .editor-toolbar-actions { gap:4px; }
     & .editor-save-status { width:20px; }
