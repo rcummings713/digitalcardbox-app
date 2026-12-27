@@ -256,12 +256,12 @@ export function DesignStudio({
             allowGif={false}
             nextAction={!event && (kind === "card" ? (
               <Link className="primary" to="/send?from=studio" state={selectedDraft ? { draftId: selectedDraft } : undefined} onClick={transferDesign}>
-                Continue
+                <span className="studio-action-label">Continue</span>
               </Link>
             ) : (
               <Link className="primary" onClick={transferDesign}
                 to={`${account ? "/workspace/new" : "/start"}?occasion=${encodeURIComponent(value.occasion)}&design=${selectedVariant || "invitation"}`}>
-                Create card box
+                <span className="studio-action-label">Create card box</span>
               </Link>
             ))}
           />

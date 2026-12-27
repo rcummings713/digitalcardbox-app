@@ -1145,7 +1145,7 @@ function GuestJourney({
                 const name = document.getElementById("guest-name");
                 name?.focus({ preventScroll: true });
                 name?.scrollIntoView({ block: "center" });
-              }}>Continue</button>}
+              }}><span className="studio-action-label">Continue</span></button>}
               sender={draft.name} recipient={(event.hosts || event.title).slice(0, envelopeRecipientLimit)}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}

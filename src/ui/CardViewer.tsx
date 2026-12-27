@@ -33,7 +33,7 @@ export function CardViewer({
   toolbarTitle?: string;
   onOpen?: () => void;
   label?: string;
-  triggerText?: string;
+  triggerText?: ReactNode;
   previewSender?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

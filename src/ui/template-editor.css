@@ -369,7 +369,8 @@
       & .studio-preview-action, & .studio-next-action {
         width:44px; justify-content:center; margin-left:0;
         & > svg { display:block; position:absolute; }
-        & > :is(button,a) { font-size:0; padding:0; color:inherit; border:0; background:transparent; width:44px; box-shadow:none; }
+        & .studio-action-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+        & > :is(button,a) { padding:0; color:inherit; border:0; background:transparent; width:44px; box-shadow:none; }
       }
       & .editor-save-status { margin-left:auto; width:24px; font-size:11px; }
       & .editor-save-status > .editor-status-notice { position:absolute; top:100%; right:0; width:max-content; max-width:96vw; background:#252837; padding:6px; border-radius:6px; }

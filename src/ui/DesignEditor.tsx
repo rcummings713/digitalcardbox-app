@@ -1114,8 +1114,8 @@ export function DesignEditor({
           <div className="studio-preview-action">
             <StudioIcon name="Preview" />
             {value.kind === "card"
-              ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} previewSender sealed />
-              : <button type="button" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>Preview</button>}
+              ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText={<span className="studio-action-label">Preview</span>} sender={sender} recipient={folded?.envelope.to ?? recipient} previewSender sealed />
+              : <button type="button" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}><span className="studio-action-label">Preview</span></button>}
           </div>
           {nextAction && <div className="studio-next-action"><StudioIcon name="Continue" />{nextAction}</div>}
         </div>
