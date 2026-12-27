@@ -125,8 +125,15 @@ Use the owner’s three-column screenshot for the opening view at `/cards`
 (#85, #110). Share the fit calculation with Home and the QR generator.
 The fitted controls are small on phones. Offer full size from the Studio
 title and keyboard. Keep the library, editor and recipient dialogs at
-their normal sizes. Add the supplied photos to the shared catalog so a
+their normal sizes. Keep the photos in the shared catalog so a
 chosen image follows the design into the editor and recipient preview.
+
+On 27 December, the three Studio samples moved to locally hosted
+1536 × 1024 WebP recreations. The Summer 2006 capture cut off both
+heads. The picnic and birthday captures were only 50 pixels across.
+Use a vertical focal point for each wide preview. Give each recreation
+a new ID and keep the old IDs readable so a saved card retains the
+photo its sender chose.
 
 Keep sample gift and phone details separate from sender choices. A gift
 note requires an explicit amount. Describe it as a note in the SMS example.

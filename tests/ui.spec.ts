@@ -1192,6 +1192,33 @@ test("touch editor switches between selection, typing, format sheets and landsca
   }
 });
 
+test("Studio throwbacks keep faces in frame with enough resolution for full-size phone controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1024 });
+  await page.goto("/cards");
+  const preview = page.locator(".studio-photo-frame img");
+  // Bounds in the source images leave space above the hair and include the birthday candles.
+  for (const [name, top, bottom] of [
+    ["Summer 2006", 100, 500], ["2nd Grade Picnic", 90, 540], ["1996 Birthday", 140, 800],
+  ] as const) {
+    const choice = page.getByRole("button", { name, exact: true });
+    await choice.click();
+    await expect(preview).toHaveAttribute("alt", name);
+    await expect(preview).toHaveAttribute("src", (await choice.locator("img").getAttribute("src"))!);
+    const crop = await preview.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const box = img.getBoundingClientRect();
+      const density = Math.min(img.naturalWidth / box.width, img.naturalHeight / box.height);
+      const height = box.height * density;
+      const y = parseFloat(getComputedStyle(img).objectPosition.split(" ")[1]) / 100;
+      const top = (img.naturalHeight - height) * y;
+      return { density, top, bottom: top + height };
+    });
+    expect(crop.density, name).toBeGreaterThanOrEqual(3);
+    expect(crop.top, name).toBeLessThanOrEqual(top);
+    expect(crop.bottom, name).toBeGreaterThanOrEqual(bottom);
+  }
+});
+
 test("Studio media previews stay local and full-size controls preserve the card", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1211,5 +1238,5 @@ test("Studio media previews stay local and full-size controls preserve the card"
   await page.getByRole("button", { name: "Fit to screen" }).click();
   await expect(page.locator(".card-example")).toContainText("Happy anniversary!");
   await page.getByRole("button", { name: "Open full editor" }).click();
-  await expect(page.locator(".editor-stage .design-canvas img[src$='throwback-summer.png']").first()).toBeVisible();
+  await expect(page.locator(".editor-stage .design-canvas img[src$='throwback-summer.webp']").first()).toBeVisible();
 });

@@ -77,6 +77,9 @@ widths and support Escape, outside taps and keyboard navigation.
   one sheet at the chosen physical size, independent of screen scaling.
 - At `/cards`, fit the owner’s 1280 × 1024 Card Studio view to the screen.
   Keep the photo drawer, live canvas and delivery options side by side.
+  Use the same high-resolution throwback photo in the picker, live card
+  and editor. Leave room above each head in the wide preview. Retain
+  the original artwork for previously saved and sent cards.
   Select the Studio title for full-size controls or the photo to edit.
   Templates jumps to the library below. The example phone and $100 gift
   stay out of delivery. Only an explicit amount adds a gift note. GIFs

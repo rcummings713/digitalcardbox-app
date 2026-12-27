@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createDesign, designPhotos, motionChoices, type DesignDocument, type DesignMotion } from "../modules/design/contracts";
+import { createDesign, photoLibrary, motionChoices, type DesignDocument, type DesignMotion } from "../modules/design/contracts";
 import { foldCard } from "../modules/design/folded-card";
 import type { PaymentService } from "../modules/gifts/public";
 import { textLimits } from "../modules/limits";
@@ -17,18 +17,19 @@ export type DeliveryPreview = { phone: string; amount: number; service: PaymentS
 const tools = ["Photos", "GIFs", "Music"] as const;
 const papers = { Blush: "#fce9ee", Butter: "#faf1c8", Mint: "#e6f4ec", Sky: "#e6f1fc" };
 const photos = [
-  { id: "summer2006", detail: "20-year throwback", badge: "2006 Throwback" },
-  { id: "gradePicnic", detail: "Childhood memory", badge: "2nd Grade Picnic" },
-  { id: "birthday1996", detail: "Retro film shot", badge: "1996 Birthday" },
+  { id: "summer2006V2", detail: "20-year throwback", badge: "2006 Throwback" },
+  { id: "gradePicnicV2", detail: "Childhood memory", badge: "2nd Grade Picnic" },
+  { id: "birthday1996V2", detail: "Retro film shot", badge: "1996 Birthday" },
 ] as const;
-type Photo = keyof typeof designPhotos | "upload";
+type Photo = (typeof photos)[number]["id"] | "upload";
 
 function photoDesign(photo: Photo, heading: string, badge: string, message: string, background: string, motion: DesignMotion, artId?: string): DesignDocument {
   const base = createDesign("card", "Wedding", "blank");
   return foldCard({
     ...base, motion, background, ...(photo === "upload" ? { artId } : {}),
     images: [{ id: "image-studio", source: photo, panel: "front", fit: "cover", frame: "rounded",
-      x: 6, y: 9, width: 88, height: 49, alt: photo === "upload" ? "" : designPhotos[photo].label }],
+      ...(photo === "upload" ? {} : { focusY: photoLibrary[photo].focusY }),
+      x: 6, y: 9, width: 88, height: 49, alt: photo === "upload" ? "" : photoLibrary[photo].label }],
     blocks: [
       ...base.blocks.map(block => {
         if (block.id === "message") return { ...block, text: message };
@@ -70,7 +71,7 @@ export function StudioStart({ onEdit }: {
   const [previewing, setPreviewing] = useState(false);
   const active = useRef(true);
   const design = photoDesign(photo, heading, badge, message, paper, motion, artId);
-  const source = photo === "upload" ? designArtworkUrl(design) : designPhotos[photo].url;
+  const selectedPhoto = photo === "upload" ? undefined : photoLibrary[photo];
   useEffect(() => {
     active.current = true;
     const scroll = requestAnimationFrame(() => {
@@ -160,7 +161,7 @@ export function StudioStart({ onEdit }: {
                 <p>Add a 20-year-old childhood photo or favorite memory.</p>
                 {error && <p role="alert">{error}</p>}
                 {photos.map(item => {
-                  const { label, url } = designPhotos[item.id];
+                  const { label, url } = photoLibrary[item.id];
                   return <button type="button" className="studio-photo" key={item.id} aria-label={label}
                     disabled={loading} aria-pressed={item.id === photo} onClick={() => {
                       setPhoto(item.id);
@@ -168,7 +169,7 @@ export function StudioStart({ onEdit }: {
                       setInside(false);
                       setSample(false);
                     }}>
-                    <img src={item.id === "summer2006" ? "/images/studio/throwback-thumb.png" : url} alt="" />
+                    <img src={url} alt="" />
                     <span>{label}<span>{item.detail}</span></span>
                   </button>;
                 })}
@@ -201,7 +202,8 @@ export function StudioStart({ onEdit }: {
               </div>
               {inside ? <div className="studio-note">{message}</div> : <>
                 <button type="button" className="studio-photo-frame" title="Open full editor" aria-label="Open full editor" disabled={loading} onClick={() => edit(design)}>
-                  <img src={source} alt={photo === "upload" ? "Your photo" : designPhotos[photo].label} />
+                  <img src={selectedPhoto?.url ?? designArtworkUrl(design)} alt={selectedPhoto?.label ?? "Your photo"}
+                    style={selectedPhoto && { objectPosition: `50% ${selectedPhoto.focusY}%` }} />
                   {badge && <small className="photo-caption">{badge}</small>}
                 </button>
                 <div><h2>{heading}</h2><p>{message}</p></div>

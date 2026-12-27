@@ -82,7 +82,7 @@ export const motionSpeeds = {
 } as const;
 export type MotionSpeed = keyof typeof motionSpeeds;
 export type DesignVariant = "save-the-date";
-export const designPhotos = {
+export const photoLibrary = {
   flowers: { label: "Pink flowers", url: "/images/flowers.jpg" },
   celebration: { label: "Candlelit celebration", url: "/images/celebration.jpg" },
   tea: { label: "A quiet moment", url: "/images/tea.jpg" },
@@ -91,6 +91,14 @@ export const designPhotos = {
   birthdayCake: { label: "Birthday scene", url: "/images/occasion-birthday.webp" },
   bridalFlowers: { label: "Bridal shower flowers", url: "/images/occasion-bridal-shower.webp" },
   babyDetails: { label: "Baby shower details", url: "/images/occasion-baby-shower.webp" },
+  summer2006V2: { label: "Summer 2006", url: "/images/studio/throwback-summer.webp", focusY: 20 },
+  gradePicnicV2: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.webp", focusY: 15 },
+  birthday1996V2: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.webp", focusY: 40 },
+} as const;
+
+// Saved designs reference photos by ID. Keep their original artwork out of the pickers.
+export const designPhotos = {
+  ...photoLibrary,
   summer2006: { label: "Summer 2006", url: "/images/studio/throwback-summer.png" },
   gradePicnic: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.png" },
   birthday1996: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.png" },

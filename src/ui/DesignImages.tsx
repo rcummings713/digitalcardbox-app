@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide, photoFrames } from "../modules/design/contracts";
+import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide, photoFrames, photoLibrary } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
 import { request } from "./api";
@@ -70,6 +70,11 @@ const imageLayer = (source: DesignImage["source"], background = false): DesignIm
   height: background ? 100 : 40,
   fit: "cover",
 });
+
+export function LibraryPhoto({ photo }: { photo: (typeof photoLibrary)[keyof typeof photoLibrary] }) {
+  return <img src={photo.url} alt="" loading="lazy"
+    style={"focusY" in photo ? { objectPosition: `50% ${photo.focusY}%` } : undefined} />;
+}
 
 export function DesignImages({
   value, page, allowUpload, selectedId, onSelect, onChange, search = "",
@@ -145,7 +150,7 @@ export function DesignImages({
       <fieldset disabled={busy}>
         <legend>Add an image</legend>
         <div className="studio-image-library">
-          {Object.entries(designPhotos).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
+          {Object.entries(photoLibrary).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
             <button key={key} type="button" className="secondary"
               disabled={(value.images?.length || 0) >= maxDesignImages}
               onClick={() => {
@@ -153,7 +158,7 @@ export function DesignImages({
                 onChange(current => ({ ...current, images: [...(current.images || []), layer] }));
                 onSelect(layer.id);
               }}>
-              <img src={photo.url} alt="" loading="lazy" />{photo.label}
+              <LibraryPhoto photo={photo} />{photo.label}
             </button>
           ))}
         </div>

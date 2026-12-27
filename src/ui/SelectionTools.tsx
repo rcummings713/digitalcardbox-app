@@ -1,4 +1,4 @@
-import { designPhotos, photoFilters } from "../modules/design/contracts";
+import { designPhotos, photoFilters, photoLibrary } from "../modules/design/contracts";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -6,6 +6,7 @@ import type { DesignBlock, DesignDocument, DesignImage } from "../modules/design
 import { fontGroups, fontFamily, fontChoices } from "../modules/design/fonts";
 import type { PanelElement } from "../modules/design/folded-card";
 import { StudioIcon } from "./StudioIcons";
+import { LibraryPhoto } from "./DesignImages";
 
 const touchLayout = "(max-width:767px) and (min-height:501px), (max-width:500px)";
 const textStyles = [["Title",36,true],["Subtitle",24,false],["Heading",28,true],
@@ -316,12 +317,12 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
         <input type="range" min={0} max={100} value={Math.round((item.opacity ?? 1) * 100)}
         onChange={e => change({ opacity: +e.target.value / 100 })} /></label>}
       {popover === "Replace" && image && <div className="replacement-photos">
-        {(Object.keys(designPhotos) as (keyof typeof designPhotos)[]).map(source =>
+        {(Object.keys(photoLibrary) as (keyof typeof photoLibrary)[]).map(source =>
           <button key={source} type="button" aria-pressed={image.source === source} onClick={() => {
             changeImage({ source, alt: designPhotos[source].label });
             setPopover("");
           }}>
-            <img alt="" src={designPhotos[source].url} />{designPhotos[source].label}
+            <LibraryPhoto photo={photoLibrary[source]} />{photoLibrary[source].label}
           </button>)}
       </div>}
       {popover === "Flip" && image && <>

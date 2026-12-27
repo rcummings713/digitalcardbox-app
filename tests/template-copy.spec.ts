@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { cardConcepts } from "../src/modules/media/card-concepts";
 import { cardTemplates } from "../src/modules/media/catalog";
-import { createDesign, validateDesign } from "../src/modules/design/contracts";
+import { createDesign, designPhotos, photoLibrary, validateDesign } from "../src/modules/design/contracts";
 import { cardCategory } from "../src/modules/media/card-occasions";
 import { contrastRatio } from "../src/modules/design/contrast";
 import { letteringPresets, readableFoil } from "../src/modules/design/lettering";
@@ -104,6 +104,19 @@ test("paper finishes round-trip through the shared validator without altering ot
   for (const paper of Object.keys(paperFinishes) as (keyof typeof paperFinishes)[]) {
     const updated = { ...card, pages: { ...card.pages, front: { ...card.pages.front, paper } } };
     expect(validateDesign(updated, "card")?.pages).toEqual(updated.pages);
+  }
+});
+
+test("saved throwback photos keep their original artwork outside the current library", () => {
+  const card = createDesign("card", "Wedding", "blank");
+  for (const [source, file] of [
+    ["summer2006", "summer"], ["gradePicnic", "picnic"], ["birthday1996", "birthday"],
+  ] as const) {
+    const image = { id: "image-studio", source, alt: "", x: 6, y: 9, width: 88, height: 49, fit: "cover" };
+    expect(validateDesign({ ...card, images: [image] }, "card").images?.[0].source).toBe(source);
+    expect(designPhotos[source].url).toBe(`/images/studio/throwback-${file}.png`);
+    expect(Object.values(photoLibrary).filter(photo => photo.label === designPhotos[source].label))
+      .toMatchObject([{ url: `/images/studio/throwback-${file}.webp` }]);
   }
 });
 
