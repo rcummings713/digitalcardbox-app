@@ -225,3 +225,7 @@ Exercise multi-select facet counts, quick chips, empty-result recovery,
 URL restoration and keyboard focus after closing the popover and phone sheet.
 Measure the height of the controls, caption and favorite targets at phone,
 tablet and desktop widths, including the two-row signed-in header at 768px.
+
+## Designer Studio assignment acceptance · 27 December 2026
+
+Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh. Verify managed DEV developers can create, but cannot assign or publish, and ordinary accounts and review operators cannot enter.

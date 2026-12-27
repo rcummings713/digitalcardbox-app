@@ -64,7 +64,7 @@ export class PrivateArtwork {
       ),
     ]);
   }
-  async read(value) {
+  #reference(value) {
     const bytes = Buffer.from(value);
     if (!bytes.subarray(0, marker.length).equals(marker))
       fail(503, "This artwork needs a verified private-storage migration.");
@@ -83,6 +83,13 @@ export class PrivateArtwork {
       reference.bytes > 1500000
     )
       fail(503, "Artwork is temporarily unavailable.");
+    return reference;
+  }
+  async remove(value) {
+    await this.bucket.delete(this.#reference(value).key);
+  }
+  async read(value) {
+    const reference = this.#reference(value);
     const object = await this.bucket.get(reference.key);
     if (!object || object.size > 1500028)
       fail(503, "Artwork is temporarily unavailable.");

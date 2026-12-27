@@ -306,3 +306,7 @@ Text and photo opacity ranges from 0 to 1. A version 1 invitation or
 save-the-date may include up to 40 graphic elements with the existing panel
 element checks. Version 2 cards continue to keep elements per face. The
 existing private design document, draft, ownership and retention rules apply.
+
+## Managed studio · 27 December 2026
+
+Reuse production SQLite migrations 018 and 020 and PostgreSQL migrations 012 and 014 unchanged. Identity owns expiring developer and artist grants keyed to managed accounts. Cards owns template projects, immutable editions, artwork references and history. Assignments reuse these records. Keep the remaining production migrations, matching keys and private media on future promotion. DEV migrations leave unrelated version numbers reserved. No production data is imported into DEV.

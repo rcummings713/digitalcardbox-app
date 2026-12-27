@@ -82,6 +82,8 @@ export async function postgresRuntime(
   let direct;
   const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
+    ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
+    developerStudio: env.DCB_ENV === "dev",
     hosted,
     production: env.DCB_ENV === "prod",
     reviewSessions: hosted && env.DCB_ENV !== "prod",

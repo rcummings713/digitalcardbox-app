@@ -75,6 +75,10 @@ export class AuthProvider {
     }
     if (response.status === 204) return {};
     const reader = response.body?.getReader();
+    // Supabase includes a potentially large SVG QR code in TOTP enroll responses.
+    // Keep other Auth responses under their existing limit.
+    const maxSize = path === "factors" && method === "POST" && data?.factor_type === "totp"
+      ? 2 * 1024 * 1024 : 131072;
     let size = 0;
     const chunks = [];
     if (!reader)
@@ -83,7 +87,7 @@ export class AuthProvider {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 131072) {
+      if (size > maxSize) {
         await reader.cancel();
         fail(502, "The account response was too large.", "auth_unavailable");
       }

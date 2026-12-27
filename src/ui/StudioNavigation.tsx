@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { StudioIcon } from "./StudioIcons";
 import type { DesignDocument } from "../modules/design/contracts";
-import { editorTemplates } from "./editorTemplates";
+import { EditionArt } from "./EditionArt";
+import { useEditorTemplates } from "./editorTemplates";
 import { createDesign, palettes, designPhotos } from "../modules/design/contracts";
 import { designPanel, panelLabels, panelNames, textPanel, paperFinish } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
@@ -23,6 +24,7 @@ function Proof({ value, face, art }: { value: DesignDocument; face: PanelName; a
       {art && !value.images?.some(image => image.source === "upload") && <img alt="" src={art} />}
     </> : face !== "back" && value.template !== "blank" &&
       <CardInteriorArt template={value.template} right={face === "insideRight"} paper={paper} />}
+    {value.edition && <EditionArt id={value.edition} face={face} />}
     <PanelDecor panel={panel} />
     {value.images?.map(image => {
       const src = image.source === "upload" ? art : designPhotos[image.source].url;
@@ -100,16 +102,19 @@ export function TemplatePanel({ value, guest, choose }: {
 }) {
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(12);
-  const options = editorTemplates(value, guest).filter(item =>
+  const { items, options: originals, catalogStatus, retry } = useEditorTemplates(value, guest);
+  if (catalogStatus === "loading") return <p role="status">Loading templates…</p>;
+  if (catalogStatus === "failed") return <button type="button" onClick={retry}>Retry loading templates</button>;
+  const options = [...items, ...originals].filter(item =>
     (item.name + " " + item.category).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <input type="search" aria-label="Search templates" placeholder="Search templates" value={query}
       onChange={event => { setQuery(event.target.value); setCount(12); }} />
     <div className="studio-templates">
       {options.slice(0,count).map(item => {
-        const sample = createDesign(value.kind, value.occasion, item.id, value.variant);
+        const sample = "design" in item ? item.design : createDesign(value.kind, value.occasion, item.id, value.variant);
         return <button type="button" key={item.id} title={item.name} aria-label={item.name} className="secondary"
-          aria-pressed={item.id === value.template} onClick={() => choose(sample)}>
+          aria-pressed={item.id === (value.edition || value.template)} onClick={() => choose(sample)}>
           <Proof value={sample} face="front" />
           <span>{item.name}</span>
         </button>;

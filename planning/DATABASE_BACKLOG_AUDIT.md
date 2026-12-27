@@ -124,3 +124,5 @@ foundation/recovery ownership. No duplicate identity, gift ledger, raw card data
 or implicit anonymous-buyer linking. PostgreSQL compatibility is tested locally;
 managed PROD migration and recovery-receipt refresh are not part of DEV deployment.
 Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
+
+27 December 2026. #72 reuses the deployed managed access and Designer Studio migrations for DEV. DCB-E18 retains migration and recovery ownership. Bulk assignment uses existing projects and history. Preserve edition identifiers and all private media when integrating the redesign.

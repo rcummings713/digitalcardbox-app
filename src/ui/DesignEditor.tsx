@@ -1,3 +1,5 @@
+import { EditionArt, useEdition } from "./EditionArt";
+import type { Artwork } from "../modules/design/artist";
 import { LayerHandles } from "./LayerHandles";
 import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
 import type { TextStyle } from "./SelectionTools";
@@ -93,6 +95,7 @@ function fitsCardMessage(layer: HTMLElement, block: DesignBlock, text: string) {
 }
 
 export function DesignCanvas({
+  proof,
   value,
   selected,
   onSelect,
@@ -110,6 +113,7 @@ export function DesignCanvas({
   face, noteOverride, sender, sentAt, motionPreview, still = false, thumbnail = false,
 }: {
   value: DesignDocument;
+  proof?: Artwork[];
   selected?: string;
   onSelect?: (id: string) => void;
   onMove?: (block: DesignBlock) => void;
@@ -489,6 +493,7 @@ export function DesignCanvas({
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
             : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
         })}
+        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} />}
         <PanelDecor panel={panel} editing={decorationEditing} motion={motionStyle} />
         {faceBlocks.filter(item => !item.hidden).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
@@ -795,6 +800,7 @@ export function DesignEditor({
     editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [toolsOpen]);
   const template = templates.find(item => item.id === value.template);
+  const edition = useEdition(value.edition);
   const selectedPalette = palettes[value.palette];
   const paletteOptions = (Object.keys(palettes) as (keyof typeof palettes)[])
     .filter(id => !(template && "collection" in template && template.medium === "painted") ||
@@ -1074,15 +1080,15 @@ export function DesignEditor({
           <details className="studio-file">
             <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
             <div className="studio-file-list">
-              <b>{template?.name || "Blank"}</b>
+              <b>{edition?.name || template?.name || "Blank"}</b>
               {savedTime && <span>Last saved · {savedTime}</span>}
-              {template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} showLabel />}
+              {edition ? <TemplateFavorite id={edition.id} name={edition.name} showLabel /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} showLabel />}
               {onTemplates && <button type="button" onClick={onTemplates}>Browse templates</button>}
               <button type="button" onClick={event => {
                 event.currentTarget.closest("details")?.removeAttribute("open");
                 if (!window.confirm("Reset layout and typography? Your words and artwork stay. You can undo the reset.")) return;
-                const base = createDesign(value.kind, value.occasion, value.template, value.variant);
-                const reset = { ...value, palette: base.palette, background: undefined, font: base.font,
+                const base = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
+                const reset = { ...value, palette: base.palette, background: edition?.design.background, font: base.font,
                   blocks: value.blocks.map(b => {
                     const seed = base.blocks.find(item => item.id === b.id);
                     return seed ? { ...seed, panel: b.panel, text: b.text } : b;
@@ -1114,8 +1120,8 @@ export function DesignEditor({
           {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? "Saved at " + savedTime : draftStatus}>
             {savedTime ? <><StudioIcon name="Saved" /><span className="editor-save-announcement">Saved at {savedTime}</span></> : <span className="editor-status-notice">{draftStatus}</span>}
           </small>}
-          <strong>{template?.name || "Blank"}</strong>
-          {template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
+          <strong>{edition?.name || template?.name || "Blank"}</strong>
+          {edition ? <TemplateFavorite id={edition.id} name={edition.name} /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
         </div>
         <div className="editor-toolbar-actions">
           <div className="studio-preview-action">
@@ -1289,8 +1295,8 @@ export function DesignEditor({
             }}>×</button>
           </div>
           {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={dismissToolsOnBlur} choose={sample => {
-            if (sample.template === value.template) return;
-            const original = createDesign(value.kind, value.occasion, value.template, value.variant);
+            if ((sample.edition || sample.template) === (value.edition || value.template)) return;
+            const original = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
             const changed = value.blocks.filter(b => b.text !== original.blocks.find(seed => seed.id === b.id)?.text);
             const blocks = sample.blocks.map(seed => {
               const match = changed.find(b => b.id === seed.id);
@@ -1302,7 +1308,7 @@ export function DesignEditor({
               return;
             }
             setTemplateWarning("");
-            commit({ ...value, template: sample.template, palette: sample.palette, font: sample.font,
+            commit({ ...value, template: sample.template, edition: sample.edition, palette: sample.palette, font: sample.font,
               background: sample.background, blocks: [...blocks, ...extra] });
             clearSelection();
             setPage("front");

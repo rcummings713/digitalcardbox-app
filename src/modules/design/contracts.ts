@@ -155,6 +155,7 @@ export interface DesignBlock extends LayerPlacement {
 }
 export interface DesignDocument {
   version: 1 | 2;
+  edition?: string;
   pages?: CardPanels;
   elements?: CardPanels["front"]["elements"];
   envelope?: Envelope;
@@ -198,6 +199,7 @@ export function validateDesign(
     !plain(value) ||
     !only(value, [
       "version",
+      "edition",
       "pages", "elements",
       "envelope",
       "kind",
@@ -219,6 +221,7 @@ export function validateDesign(
   )
     return invalid();
   if (
+    (value.edition !== undefined && (typeof value.edition !== "string" || !/^[a-f0-9-]{36}$/.test(value.edition))) ||
     (value.version !== 1 && value.version !== 2) ||
     (value.elements !== undefined && value.kind !== "invitation") ||
     (value.version === 2 && value.kind !== "card") ||
@@ -274,7 +277,7 @@ export function validateDesign(
       (block.motion !== undefined &&
         (typeof block.motion !== "string" ||
           !Object.hasOwn(motionChoices, block.motion))) ||
-      !optionalNumber(block.tracking, -0.1, 0.5) ||
+      !optionalNumber(block.tracking, -0.1, 0.6) ||
       !optionalNumber(block.leading, 0.5, 3) ||
       !optionalNumber(block.rotation, -180, 180) ||
       !optionalNumber(block.opacity, 0, 1) ||
@@ -394,6 +397,7 @@ export function validateDesign(
   });
   const design: DesignDocument = {
     version: value.version,
+    ...(value.edition ? { edition: String(value.edition) } : {}),
     ...(value.elements !== undefined ? { elements: validateElements(value.elements) } : {}),
     ...(value.version === 2 ? validatePanels(value.pages, value.envelope) : {}),
     kind: value.kind as DesignKind,
@@ -793,6 +797,7 @@ export function applyTemplate(
             : {};
   const next = {
     ...value,
+    ...(value.edition ? {edition: undefined} : {}),
     template,
     palette: templatePalette(template),
     artId: value.images?.some(image => image.source === "upload") ? value.artId : undefined,

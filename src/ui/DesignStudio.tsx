@@ -82,7 +82,7 @@ export function DesignStudio({
       setValue(restored);
     } else {
       const template = designFromTemplateAddress(kind, "Wedding", selectedVariant);
-      if (template && template.template !== value.template) setValue(template);
+      if (template && (template.edition || template.template) !== (value.edition || value.template)) setValue(template);
     }
   }, [editing, restoredId, selectedDraft, composition.records, event]);
   function openDesign(design: DesignDocument, id?: string, details?: DeliveryPreview) {
@@ -90,7 +90,7 @@ export function DesignStudio({
     const key = composition.activate(design, id);
     setSelectedDraft(key);
     setValue(design);
-    open(design.template, key);
+    open(design.edition || design.template, key);
     setCandidate(undefined);
   }
   function transferDesign() {
@@ -206,7 +206,7 @@ export function DesignStudio({
           {!event && <DraftsRow library={composition} onResume={row => openDesign(row.design, row.id)} />}
           {candidate && <NewCardDialog onKeep={() => {
             setCandidate(undefined);
-            open(value.template, selectedDraft || undefined);
+            open(value.edition || value.template, selectedDraft || undefined);
           }} onStart={() => openDesign(candidate.design, undefined, candidate.details)} />}
           <TemplateGallery
             showcase={starter}

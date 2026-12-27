@@ -25,6 +25,9 @@ export function SignIn({
   async function signIn(address: string, value: string) {
     if (await actions.login(address, value)) go(next);
   }
+  if (configuration.hosted && next.startsWith("/admin") &&
+    new URLSearchParams(location.search).get("access") !== "operator")
+    return <ManagedAccounts returnTo={next} />;
   if (
     configuration.hosted &&
     !configuration.reviewSessions &&

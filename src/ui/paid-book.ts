@@ -1,3 +1,5 @@
+import { archiveEdition } from "../modules/media/archive";
+import type { Edition } from "../modules/design/artist";
 import { designPhotos } from "../modules/design/contracts";
 import { request } from "./api";
 import type { SessionResponse } from "./api";
@@ -40,6 +42,7 @@ export async function savePaidBook(
   async function embed(path: string) {
     if (assets.has(path)) return bounded(assets.get(path)!);
     if (
+      !/^\/api\/templates\/art\/[a-f0-9-]{36}$/.test(path) &&
       !Object.values(designPhotos).some(photo => photo.url === path) &&
       !/^\/(?:gifs\/[a-zA-Z0-9_/-]+\.(?:gif|webp|png)|templates\/(?:imported\/[a-z0-9-]+\.png|studio\/[a-z0-9-]+\.(?:svg|webp))|api\/host\/(?:art|studio-art)\/[a-f0-9-]{36})$/.test(
         path,
@@ -99,6 +102,7 @@ export async function savePaidBook(
     return bounded(uri);
   }
   const pages: string[] = [];
+  const editions = new Map<string, Edition>();
   for (const [index, entry] of book.entries.entries()) {
     const template = templates.find(
       (item) => item.id === (entry.design?.template || entry.style),
@@ -111,6 +115,12 @@ export async function savePaidBook(
           ? template.artwork
           : undefined;
     const photos = [];
+    const id=entry.design?.edition;
+    if (id && !editions.has(id)) editions.set(id,await archiveEdition(id));
+    const edition=id ? editions.get(id) : undefined;
+    for(const layer of edition?.layers || []) {
+      if(layer.asset) photos.push('<img class="art" alt="Template artwork" src="'+await embed("/api/templates/art/"+layer.asset)+'">');
+    }
     for (const layer of entry.design?.images || []) {
       if (layer.source === "upload") continue;
       photos.push(`<img class="art" src="${await embed(designPhotos[layer.source].url)}" alt="${escape(layer.alt)}">`);
@@ -121,7 +131,7 @@ export async function savePaidBook(
         ? template.credit
         : "Original TheDigitalCardBox stationery";
     pages.push(
-      `<article><span class="folio">${String(index + 1).padStart(2, "0")}</span>${artwork ? `<img class="art" src="${await embed(artwork)}" alt="Card artwork">` : '<div class="ornament" aria-hidden="true">✧</div>'}${photos.join("")}<h2>A note from ${escape(entry.name)}</h2><p class="note">${escape(entry.note)}</p>${entry.premium ? '<p class="signature">Signature Edition</p>' : ""}${gif ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${await embed(gif.poster)}"><img class="gif" src="${await embed(gif.url)}" alt="${escape(gif.name)}"></picture>` : ""}<p class="credit">${escape(credit)}${gif ? "<br>" + escape(gifCreditText(gif.id)) : ""}</p></article>`,
+      `<article><span class="folio">${String(index + 1).padStart(2, "0")}</span>${artwork ? `<img class="art" src="${await embed(artwork)}" alt="Card artwork">` : '<div class="ornament" aria-hidden="true">✧</div>'}${photos.join("")}<h2>A note from ${escape(entry.name)}</h2><p class="note">${escape(entry.note)}</p>${entry.premium ? '<p class="signature">Signature Edition</p>' : ""}${gif ? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${await embed(gif.poster)}"><img class="gif" src="${await embed(gif.url)}" alt="${escape(gif.name)}"></picture>` : ""}<p class="credit">${escape(credit)}${edition ? "<br>"+escape(edition.credit):""}${gif ? "<br>" + escape(gifCreditText(gif.id)) : ""}</p></article>`,
     );
   }
   // The portable artifact contains escaped personal text and retained images only.
@@ -138,7 +148,7 @@ export async function savePaidBook(
     const manifest = Object.fromEntries([...originals.entries()].map(([source, asset]) => [source, asset.name]));
     const archive = zipSync({
       "keepsake.html": strToU8(html),
-      "cards.json": strToU8(JSON.stringify({ event: book.event, cards: notes, artwork: manifest }, null, 2)),
+      "cards.json": strToU8(JSON.stringify({ event: book.event, cards: notes, artwork: manifest, editions:Object.fromEntries(editions) }, null, 2)),
       ...artwork,
     }, { level: 0 });
     file = new Blob([new Uint8Array(archive)], { type: "application/zip" });

@@ -1,3 +1,5 @@
+import { publicTemplates, studioPath } from "./designer-studio.mjs";
+import { adminHttp, adminSession } from "./admin-access.mjs";
 import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
@@ -58,6 +60,8 @@ export function createApiHandler(
     hosted = false,
     reviewSessions = hosted,
     production = false,
+    ownerSubject = "",
+    developerStudio = false,
     studioUploads = false,
     includeNewCards = false,
     publicSiteUrl = "",
@@ -156,7 +160,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/"))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -190,13 +194,22 @@ export function createApiHandler(
             "origin_rejected",
           );
       }
+      const image = bytes => {
+        response.statusCode = 200;
+        response.setHeader("Content-Type", "image/webp");
+        response.end(Buffer.from(bytes));
+      };
+      if (read && path.startsWith("/api/templates") && await publicTemplates(repository, path, send, image)) return;
       const jar = cookies(request);
-      const session =
+      const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
           : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
+      const session = path === "/api/session" || path.startsWith("/api/admin/")
+        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production)
+        : resolvedSession;
       const requireCsrf = () => {
         app.requireHost(session);
         if (
@@ -205,6 +218,11 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
+      if (await adminHttp({
+        repo: repository, auth, app, session, method, path,
+        readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
+        requireCsrf, throttle, ownerSubject, send, image, production, developerStudio: developerStudio && !production,
+      })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({
         auth: await auth.provider.settings(),
@@ -524,7 +542,7 @@ export function createApiHandler(
         });
       if (path === "/api/session" && read)
         return send(200, {
-          account: session ? publicHost(session.host) : null,
+          account: session ? { ...publicHost(session.host), adminRole: session.adminRole || null } : null,
           csrfToken: session?.csrf_token ?? null,
           flags: repository.flags(),
           configuration: await configuration(),

@@ -32,7 +32,7 @@ export async function previewStudioPhoto(file: File) {
   return canvas.toDataURL();
 }
 
-async function normalizePhoto(file: File) {
+export async function normalizePhoto(file: File) {
   const { canvas, lowResolution } = await photoCanvas(file, maxStudioImageSide);
   for (const quality of [0.85, 0.68, 0.5, 0.34]) {
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));

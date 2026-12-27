@@ -1,5 +1,13 @@
 // Logical repository names map to private, module-owned PostgreSQL tables.
 export const tables = {
+  designer_grants: "identity.designer_grants",
+  template_projects: "cards.template_projects",
+  template_editions: "cards.template_editions",
+  template_assets: "cards.template_assets",
+  template_history: "cards.template_history",
+  admin_access_grants: "identity.admin_access_grants",
+  billing_promotions: "billing.promotions",
+  billing_promotion_redemptions: "billing.promotion_redemptions",
   hosts: "identity.customers",
   host_sessions: "identity.host_sessions",
   auth_subjects: "identity.auth_subjects",

@@ -184,3 +184,7 @@ The studio lists edited drafts in the template gallery and records the time
 of the last successful save. Anonymous drafts can reopen in the same browser.
 Signed-in customers can reopen their designs using their account. See
 [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+## Designer Studio assignments · 27 December 2026
+
+The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md). In DEV only, a managed developer grant also permits creating and copying templates in all collections with MFA. Existing assignments from the owner require a separate artist grant. Production developer permissions remain unchanged.

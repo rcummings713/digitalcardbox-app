@@ -1,3 +1,5 @@
+import { textPanel } from "../../src/modules/design/folded-card.ts";
+import { cardBlockLimit, textLimits } from "../../src/modules/limits.ts";
 import { relationships } from "../../src/modules/cards/keepsake.ts";
 import { eventTypes } from "../../src/modules/events/occasions.ts";
 import { validateDesign } from "../../src/modules/design/contracts.ts";
@@ -213,4 +215,16 @@ export function validateCard(input, flags, includeNewCards = false) {
   if (typeof card.consent !== "boolean")
     fail(422, "Choose whether this card may appear in the event book.");
   return card;
+}
+
+export function checkTextLimit(value, name, max, previous) {
+  if (typeof value === "string" && value !== previous && value.length > max)
+    fail(400, `Use up to ${max} characters for ${name}.`, "text_limit");
+}
+export function checkCardText(design, previous) {
+  if (design.kind !== "card") return;
+  checkTextLimit(design.envelope?.to, "the envelope recipient", textLimits.recipient, previous?.envelope?.to);
+  const previousText = new Map(previous?.blocks.map(block => [block.id, block.text]));
+  for (const block of design.blocks)
+    checkTextLimit(block.text, block.label, cardBlockLimit(block.id, textPanel(block) === "front"), previousText.get(block.id));
 }

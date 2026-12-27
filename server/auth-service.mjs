@@ -19,7 +19,7 @@ export function authReturn(value) {
     const u = new URL(value, "https://return.invalid");
     if (
       u.origin === "https://return.invalid" &&
-      /^\/(?:workspace(?:\/|$)|invitations$|cards$|save-the-dates$)/.test(
+      /^\/(?:workspace(?:\/|$)|admin(?:\/|$)|invitations$|cards$|save-the-dates$)/.test(
         u.pathname,
       )
     )

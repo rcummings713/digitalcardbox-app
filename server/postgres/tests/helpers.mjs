@@ -84,6 +84,7 @@ export async function fixture(t, options = {}) {
   const server = createServer(
     createApiHandler(repo, {
       rateLimit: false,
+      ownerSubject: options.ownerSubject,
       services: { billing, auth, media, smsOptions: options.smsOptions },
     }),
   );

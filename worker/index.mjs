@@ -1,3 +1,5 @@
+import migration20 from "../server/migrations/020-designer-studio.sql";
+import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration16 from "../server/migrations/016-composition-drafts.sql";
 import migration15 from "../server/migrations/015-private-keepsake.sql";
 import { renderPageMetadata, sitemap } from "./site-metadata.mjs";
@@ -100,6 +102,8 @@ export class ReviewStore extends DurableObject {
           { version: 14, sql: migration14 },
           { version: 15, sql: migration15 },
           { version: 16, sql: migration16 },
+          { version: 18, sql: migration18 },
+          { version: 20, sql: migration20 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -129,6 +133,8 @@ export class ReviewStore extends DurableObject {
         hosted: true,
         reviewSessions: env.DCB_ENV !== "prod",
         production: env.DCB_ENV === "prod",
+        ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
+        developerStudio: env.DCB_ENV === "dev",
         includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
         studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),

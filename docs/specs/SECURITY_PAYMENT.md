@@ -145,3 +145,7 @@ Round 12 DEV composition endpoints require a verified account and a CSRF token
 for writes. The service encrypts draft designs and scopes reads and changes to
 the verified owner. Anonymous browser drafts carry the design only. Signed-in
 designs stay out of the anonymous browser cache. See [ADR 0030](../adr/0030-private-composition-drafts.md).
+
+## Designer Studio access · 27 December 2026
+
+Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, archive or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment. In DEV only, a managed developer grant also permits creating and copying templates in all collections with MFA. Existing assignments from the owner require a separate artist grant. Production developer permissions remain unchanged.

@@ -1,3 +1,4 @@
+import { requireEdition } from "./designer-studio.mjs";
 import { validateDesign } from "../src/modules/design/contracts.ts";
 import { fail } from "./domain/events.mjs";
 
@@ -28,6 +29,7 @@ export class CompositionDrafts {
     let design;
     try {
       design = validateDesign(input.design, kind);
+      requireEdition(this.repo, design);
       if ((design.variant || kind) !== input.scope) throw Error();
     } catch {
       fail(422, "This design cannot be saved.");

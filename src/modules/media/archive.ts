@@ -1,10 +1,11 @@
+import type { Edition } from "../design/artist.ts";
 import { designPhotos } from "../design/contracts.ts";
 import type { DesignDocument } from "../design/contracts.ts";
 import { findGif, gifCreditText, templates } from "./catalog.ts";
 interface CardRecord {
   gif?: string;
   style?: string;
-  design?: Pick<DesignDocument, "template" | "images" | "artId">;
+  design?: Pick<DesignDocument, "template" | "edition" | "images" | "artId">;
 }
 // A portable copy contains the actual selected media, never a provider URL alone.
 export async function cardArchive<T extends CardRecord>(
@@ -16,6 +17,7 @@ export async function cardArchive<T extends CardRecord>(
   async function embed(path: string) {
     if (
       !path.startsWith("/gifs/") &&
+      !/^\/api\/templates\/art\/[a-f0-9-]{36}$/.test(path) &&
       !Object.values(designPhotos).some(photo => photo.url === path) &&
       !/^\/api\/host\/studio-art\/[a-f0-9-]{36}$/.test(path) &&
       !/^\/templates\/(?:imported\/[a-z0-9-]+\.(?:png|jpg|webp)|studio\/[a-z0-9-]+\.(?:svg|webp))$/.test(
@@ -95,6 +97,16 @@ export async function cardArchive<T extends CardRecord>(
       });
   }
   const imageLayers = new Map<string, string>();
+  const editions = new Map<string, Edition>();
+  for(const {design} of cards){
+    if(!design?.edition || editions.has(design.edition)) continue;
+    const edition=await archiveEdition(design.edition,fetcher);
+    total+=new TextEncoder().encode(JSON.stringify(edition)).length;
+    if(total>40000000) throw new Error("Export fewer cards at a time.");
+    editions.set(edition.id,edition);
+    for(const layer of edition.layers) if(layer.asset && !imageLayers.has(layer.asset))
+      imageLayers.set(layer.asset,await embed("/api/templates/art/"+layer.asset));
+  }
   for (const { design } of cards) {
     for (const layer of design?.images || []) {
       const key = layer.source === "upload" ? design?.artId : layer.source;
@@ -106,6 +118,7 @@ export async function cardArchive<T extends CardRecord>(
     }
   }
   return {
+    ...(editions.size ? { editions: Object.fromEntries(editions) } : {}),
     ...(backgrounds.length ? { backgrounds } : {}),
     ...(imageLayers.size ? { imageLayers: Object.fromEntries(imageLayers) } : {}),
     format: "TheDigitalCardBox-card-archive",
@@ -114,4 +127,13 @@ export async function cardArchive<T extends CardRecord>(
     cards,
     animations,
   };
+}
+
+export async function archiveEdition(id:string,fetcher:typeof fetch=fetch):Promise<Edition> {
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Unknown template edition.");
+  const response=await fetcher("/api/templates/edition/"+id,{credentials:"same-origin",signal:AbortSignal.timeout(15000)});
+  if (!response.ok) throw new Error("Unable to save template artwork. Try again.");
+  const edition:Edition=await response.json();
+  if (edition.id!==id || !Array.isArray(edition.layers)) throw new Error("Missing artwork for this edition.");
+  return edition;
 }
