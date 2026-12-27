@@ -24,6 +24,7 @@ test("public pages show the current wordmark and private event navigation", asyn
   ]) {
     await page.goto(route);
     await expect(page.locator("h1")).toBeVisible();
+    await expect(page).toHaveTitle("TheDigitalCardBox");
     const logo = page.locator("header").getByRole("link", {
       name: "TheDigitalCardBox home",
       exact: true,
@@ -42,6 +43,9 @@ test("public pages show the current wordmark and private event navigation", asyn
       );
     }
   }
+  await page.getByRole("banner").getByRole("link", { name: "TheDigitalCardBox home" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page).toHaveTitle("TheDigitalCardBox");
 });
 
 test("mobile galleries and editing tools remain reachable with keyboard and reduced motion", async ({

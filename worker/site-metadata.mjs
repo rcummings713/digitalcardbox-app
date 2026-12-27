@@ -35,7 +35,7 @@ export function renderPageMetadata(response, url, production) {
   const path = url.pathname.replace(/\/$/, "") || "/";
   const page = Object.hasOwn(publicPages, path) ? publicPages[path] : null;
   const guest = /^\/g\//.test(path);
-  const title = (page?.[0] || (guest ? "You’re invited to leave a card" : "Cards, gifts & memories")) + " · " + brand;
+  const shareTitle = (page?.[0] || (guest ? "You’re invited to leave a card" : "Cards, gifts & memories")) + " · " + brand;
   const description = page?.[1] || (guest ? "Open your host’s private invitation to write a card." : "Create a card box or send a Personal Card.");
   const origin = production ? canonicalOrigin : url.origin;
   const indexable = production && !!page;
@@ -44,13 +44,12 @@ export function renderPageMetadata(response, url, production) {
   if (guest) response.headers.set("Cache-Control", "private, no-store");
   if (typeof HTMLRewriter === "undefined") return response;
   return new HTMLRewriter()
-    .on("title", { element(element) { element.setInnerContent(title); } })
     .on('meta[name="description"]', { element(element) { element.setAttribute("content", description); } })
     .on('meta[name="robots"]', { element(element) { if (indexable) element.remove(); } })
     .on("head", { element(element) {
       const canonical = page ? `<link rel="canonical" href="${canonicalOrigin}${path}">` : "";
       const tags = {
-        "og:site_name": brand, "og:title": title, "og:description": description,
+        "og:site_name": brand, "og:title": shareTitle, "og:description": description,
         "og:type": "website", "og:image": socialImage, "og:image:width": "1200", "og:image:height": "630",
       };
       const markup = Object.entries(tags).map(([property, content]) => `<meta property="${property}" content="${content.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">`).join("");

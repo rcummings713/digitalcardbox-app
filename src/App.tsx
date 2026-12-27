@@ -62,27 +62,17 @@ function Shell() {
     }
   }, [path]);
   useEffect(() => {
-    const updateTitle = () => {
-      const h1 = main.current?.querySelector("h1");
-      if (!h1?.textContent) return;
-      document.title = h1.textContent + " · TheDigitalCardBox";
-      observer.disconnect();
-    };
-    const observer = new MutationObserver(updateTitle);
-    if (main.current) observer.observe(main.current, { childList: true, subtree: true });
+    if (previousRoute.current === route) return;
     const timer = setTimeout(() => {
-      updateTitle();
-      if (previousRoute.current !== route) {
-        previousRoute.current = route;
-        // A changed filter updates the URL, but Back still belongs to the
-        // gallery. Its layout effect restores the selected tile and scroll.
-        if (history.state?.dcbTemplateGallery && history.state.gallery?.anchor) return;
-        main.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
+      previousRoute.current = route;
+      // A changed filter updates the URL, but Back still belongs to the
+      // gallery. Its layout effect restores the selected tile and scroll.
+      if (history.state?.dcbTemplateGallery && history.state.gallery?.anchor) return;
+      main.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
     }, 0);
-    return () => { clearTimeout(timer); observer.disconnect(); };
-  }, [route, ready, account]);
+    return () => clearTimeout(timer);
+  }, [route]);
   let content;
   if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={route} token={parts[1] || ""} />;

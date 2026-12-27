@@ -29,10 +29,6 @@ export default defineConfig({
             type: "asset",
             fileName: "terms.html",
             source: index.source
-              .replace(
-                /<title>.*?<\/title>/,
-                "<title>Terms of Service · TheDigitalCardBox</title>",
-              )
               .replace(/\s*<meta name="robots"[^>]*>/, "")
               .replace(root, () => `<div id="root">${terms}</div>`),
           });
