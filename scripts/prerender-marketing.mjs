@@ -13,7 +13,9 @@ const summaries = {
 const links = [
   ["/start", "Create a card box"],
   ["/sample-card-box", "See a sample card box"],
-  ["/designs", "Browse designs"],
+  ["/cards", "Card designs"],
+  ["/invitations", "Invitations"],
+  ["/save-the-dates", "Save-the-dates"],
   ["/pricing", "See pricing"],
 ];
 

@@ -42,6 +42,18 @@ test("the static production configuration applies browser security headers to ro
     await delay(150);
   }
   assert(ready, logs);
+  await t.test("legacy Designs URLs redirect to Card Studio and leave the sitemap", async () => {
+    for (const path of ["/designs", "/designs/?next=https://example.org", "/designs.html"]) {
+      const response = await fetch(base + path, { redirect: "manual" });
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get("location"), base + "/cards");
+    }
+    const sitemap = await (await fetch(base + "/sitemap.xml")).text();
+    assert.doesNotMatch(sitemap, /\/designs/);
+    for (const path of ["/cards", "/invitations", "/save-the-dates"]) {
+      assert(sitemap.includes(path + "</loc>"));
+    }
+  });
   for (const path of ["/", "/workspace/account", "/g/closed-link"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200);

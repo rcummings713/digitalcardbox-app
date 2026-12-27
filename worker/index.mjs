@@ -464,6 +464,10 @@ export default {
       }
     }
     if (path === "/sitemap.xml" && env.DCB_ENV === "prod") return sitemap();
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        ["/designs", "/designs/", "/designs.html"].includes(path)) {
+      return Response.redirect(new URL("/cards", request.url), 301);
+    }
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");

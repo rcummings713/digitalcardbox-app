@@ -277,8 +277,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   box-shadow: var(--shadow-card);
 }
 .site-header .navigation-bar .audit-design-dropdown a { display: flex; white-space: nowrap; }
-.audit-design-links { display: grid; gap: 8px; }
-.audit-design-links a { min-height: 44px; align-content: center; }
 .template-filters .audit-filters { flex-wrap: nowrap; overflow-x: auto; padding: 4px; max-width: 100%; }
 .template-filters .audit-filters > button { flex: 0 0 auto; }
 .template-browser .template-gallery button { font-size: 14px; }

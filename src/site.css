@@ -253,10 +253,10 @@
     min-inline-size: 0;
     max-inline-size: min(100%, 640px);
   }
-  .shell :is(.admin-tabs, .audit-design-links, .guest-stepper, .workspace-sidebar nav, .audit-host-tools nav, .account-sections) {
+  .shell :is(.admin-tabs, .guest-stepper, .workspace-sidebar nav, .audit-host-tools nav, .account-sections) {
     gap: var(--space-2);
   }
-  .shell :is(.admin-tabs a, .audit-design-links a, .guest-stepper a, .guest-stepper > span, .workspace-sidebar nav a, .workspace-sidebar .back-link) {
+  .shell :is(.admin-tabs a, .guest-stepper a, .guest-stepper > span, .workspace-sidebar nav a, .workspace-sidebar .back-link) {
     font: 600 14px/1.4 var(--font-body);
     text-transform: none;
     letter-spacing: normal;

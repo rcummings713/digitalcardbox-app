@@ -7,7 +7,6 @@ export const publicPages = {
   "/send": ["Send a Personal Card", "Design a $2.99 Personal Card and send a private card link by text."],
   "/invitations": ["Invitations", "Choose an occasion and design a free invitation to share with your guests."],
   "/save-the-dates": ["Save-the-dates", "Design and send a free save-the-date."],
-  "/designs": ["Designs", "Browse card, invitation and save-the-date designs."],
   "/cards": ["Cards for every occasion", "Browse designs for weddings, birthdays, graduation and other occasions."],
   "/table-qr": ["Table QR signs", "Give guests a printed sign that opens your private card box."],
   "/about": ["About us", "We bring the tradition of a card box to your phone."],

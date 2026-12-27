@@ -92,3 +92,10 @@ phone. Preserve browser zoom and keyboard access. End the page after the
 steps. The guest entry, sample, footer links and existing account flows
 remain available on their own routes. Limit this decision to the stable
 DEV homepage. The other five layouts remain available for comparison.
+
+### Collection navigation on DEV, 26 December 2026
+
+The mobile menu already offers each collection, so the owner removed the
+duplicate Designs page. Keep the three direct links in the menu and in
+prerendered navigation. Redirect old Designs bookmarks to Card Studio,
+the first destination on the former page.

@@ -8,7 +8,7 @@ import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
 import { DesignStudio } from "./ui/DesignStudio";
 import { FeedbackPage } from "./ui/FeedbackPages";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
 import {
   Contact,
@@ -58,11 +58,13 @@ function Shell() {
   const admin = parts[0] === "admin";
   const standalone = parts[0] === "card" || path === "/card-vault" || path === "/card-vault/inbox" ||
     (path === "/workspace/vault" && (mode === "review" || (ready && !!account)));
-  useEffect(() => {
-    if (path === "/prototype/index.html" || path === "/host") {
-      window.history.replaceState({}, "", "/workspace");
-      setRoute(locationKey());
-    }
+  useLayoutEffect(() => {
+    let destination;
+    if (path === "/prototype/index.html" || path === "/host") destination = "/workspace";
+    else if (path === "/designs" || path === "/designs.html") destination = "/cards";
+    else return;
+    window.history.replaceState({}, "", destination);
+    setRoute(locationKey());
   }, [path]);
   useEffect(() => {
     const updateTitle = () => {
@@ -127,14 +129,6 @@ function Shell() {
     content = configuration.billing.payToKeep && configuration.reviewSessions
       ? <EventForm startWithoutAccount />
       : <Start />;
-  else if (path === "/designs")
-    content = <section className="audit-section"><h1>Designs</h1>
-      <nav className="audit-design-links" aria-label="Design collections">
-        <Link to="/cards">Cards for every occasion</Link>
-        <Link to="/invitations">Invitations</Link>
-        <Link to="/save-the-dates">Save-the-dates</Link>
-      </nav>
-    </section>;
   else if (path === "/cards")
     content = <DesignStudio key={`cards:${account?.id ?? "anonymous"}`} kind="card" onContinue={details => { delivery.current = details; }} />;
   else if (path === "/invitations")
@@ -251,7 +245,6 @@ function Shell() {
                   <Link to="/table-qr">Event QR Boxes</Link>
                   <Link to="/cards#studio-templates">Card Templates</Link>
                   <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
-                  <Link to="/designs">Designs</Link>
                   <Link to="/cards">Card designs</Link>
                   <Link to="/invitations">Invitations</Link>
                   <Link to="/save-the-dates">Save-the-dates</Link>

@@ -46,6 +46,27 @@ test("public pages show the current wordmark and private event navigation", asyn
   }
 });
 
+test("the mobile menu links directly to each collection and old Designs bookmarks open Card Studio", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/pricing");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const menu = page.getByRole("dialog", { name: "Site navigation" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Designs", exact: true })).toHaveCount(0);
+  for (const [name, path] of [
+    ["Card designs", "/cards"],
+    ["Invitations", "/invitations"],
+    ["Save-the-dates", "/save-the-dates"],
+  ]) {
+    await expect(menu.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
+  }
+  await page.goto("/designs/?template=obsolete");
+  await expect(page).toHaveURL("/cards");
+  await expect(page.getByRole("button", { name: "Create blank", exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/pricing");
+});
+
 test("mobile galleries and editing tools remain reachable with keyboard and reduced motion", async ({
   page,
 }) => {
