@@ -539,7 +539,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.navigation-bar .profile-dropdown {
+:is(.navigation-bar, .home-header) .profile-dropdown {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
@@ -566,7 +566,7 @@
   font-size: 12px;
   color: #646a61;
 }
-.navigation-bar .profile-dropdown a,
+:is(.navigation-bar, .home-header) .profile-dropdown a,
 .profile-dropdown button {
   display: flex;
   justify-content: space-between;
@@ -584,7 +584,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.navigation-bar .profile-dropdown a:hover,
+:is(.navigation-bar, .home-header) .profile-dropdown a:hover,
 .profile-dropdown button:hover {
   background: #eff2e9;
 }

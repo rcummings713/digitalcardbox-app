@@ -6,10 +6,8 @@ import { Card, Heading, Link, Notice, go, copy } from "./shared";
 import { ConnectedStart } from "./AuthPages";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
-import { AuditHome, GiftFaq, PriceRows } from "./AuditMarketing";
+import { GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
-
-export const Home = AuditHome;
 
 export { TableQr } from "./EventQr";
 

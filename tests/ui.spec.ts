@@ -27,13 +27,16 @@ test("public pages show the current wordmark and private event navigation", asyn
       name: "TheDigitalCardBox home",
       exact: true,
     });
-    await expect(logo.locator("img")).toHaveAttribute(
-      "src",
-      /^\/images\/wordmark\.svg/,
-    );
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
+    const footer = page.locator(".site-footer.footer-redesign");
     if (route === "/") {
-      const footer = page.locator(".site-footer.footer-redesign");
+      await expect(logo).toHaveText("TheDigitalCardBox");
+      await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"))
+        .toHaveText(["How It Works", "Event QR Boxes", "Card Templates", "Pricing"]);
+      await expect(footer).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/auth/sign-in");
+    } else {
+      await expect(logo.locator("img")).toHaveAttribute("src", /^\/images\/wordmark\.svg/);
       await expect(footer.locator(".footer-wordmark")).toBeVisible();
       const horizontalPadding = (element: Element) => getComputedStyle(element).paddingInline;
       expect(await footer.evaluate(horizontalPadding)).toBe(
@@ -528,41 +531,53 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
   }
 });
 
-test("home artwork keeps the invitation form, sample and walkthrough usable", async ({ page }) => {
-  for (const width of [320, 390, 444, 768, 1280]) {
-    await page.setViewportSize({ width, height: 844 });
+test("the homepage keeps the approved composition and ends at the three steps", async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844], [586, 655], [844, 390], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
     await page.goto("/");
     const home = page.locator(".audit-home");
     const media = home.locator(".audit-hero-media");
     const walkthrough = media.getByRole("button", { name: "Play walkthrough" });
     await expect(walkthrough).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const qrSign = await media.locator(".home-sign").boundingBox();
-    const phone = await media.locator(".home-phone").boundingBox();
-    expect(phone!.x).toBeGreaterThan(qrSign!.x + qrSign!.width);
-    const title = await home.locator("h1").boundingBox();
-    expect(title!.x + title!.width).toBeLessThan(qrSign!.x);
-    for (const [selector, count] of [[".step-panels article", 3], [".comparison-pair article", 2], [".trust-row article", 3]] as const) {
-      const tops = await home.locator(selector).evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().top)));
-      expect(tops).toHaveLength(count);
-      expect(new Set(tops).size).toBe(1);
+    await expect(home.locator(":scope > *")).toHaveCount(2);
+    await expect(home.locator(":scope > :last-child")).toHaveId("two-ways");
+    await expect(home.locator(".step-panels article")).toHaveCount(3);
+    await expect(home).not.toContainText(/Card ?Vault/i);
+    const scale = Math.min(width / 586, height / 655);
+    const start = (width - 586 * scale) / 2;
+    for (const [selector, x, y, w, h] of [
+      [".home-header", 0, 0, 586, 34],
+      [".celebration-hero", 0, 34, 586, 278],
+      [".home-sign", 301, 64, 134, 123],
+      [".home-vault", 301, 194, 134, 74],
+      [".phone-wrap", 442, 64, 134, 204],
+      ["#two-ways", 0, 312, 586, 343],
+      [".step-panels article:first-child", 12, 496, 180, 114],
+      [".step-panels article:nth-child(2)", 203, 496, 180, 114],
+      [".step-panels article:last-child", 394, 496, 180, 114],
+    ] as const) {
+      const box = (await page.locator(selector).boundingBox())!;
+      const error = [box.x - start - x * scale, box.y - y * scale, box.width - w * scale, box.height - h * scale];
+      expect(Math.max(...error.map(Math.abs)), selector).toBeLessThan(1.5);
     }
-    if (width <= 444) {
-      const intro = await home.locator("#two-ways").boundingBox();
-      expect(intro!.y + intro!.height).toBeLessThan(585);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1750);
-    }
-    await home.getByText("Open a card box with a link or code").click();
-    await home.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
-    await home.getByRole("button", { name: "Open", exact: true }).click();
-    await expect(home.getByRole("alert")).toBeVisible();
+    const title = (await home.locator("h1").boundingBox())!;
+    expect(title.x + title.width).toBeLessThan((await media.boundingBox())!.x);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height + 1);
     await expect(media.locator("video")).toHaveCount(0);
     await walkthrough.click();
     await expect(media.locator("video")).toBeVisible();
     await expect(media.getByRole("button")).toBeInViewport();
-    await home.getByRole("link", { name: "See a sample card box" }).click();
-    await expect(page).toHaveURL(/\/sample-card-box$/);
   }
+});
+
+test("guest lookup rejects outside links and still opens the sample card box", async ({ page }) => {
+  await page.goto("/for-guests");
+  await page.getByLabel("Have a card box link or code?").fill("https://example.org/g/abcdef");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("link", { name: "See a sample card box" }).click();
+  await expect(page).toHaveURL(/\/sample-card-box$/);
 });
 
 test("active editors use the production layout and exit back to the site theme", async ({ page }) => {
@@ -646,8 +661,8 @@ test("homepage routes start event boxes in the QR designer and one-off cards in 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const create = page.getByRole("link", { name: "Create Free Card Box", exact: true });
-  await expect(create).toHaveCount(2);
-  for (const link of [create.first(), create.last(), page.getByRole("link", { name: "Start an Event Card Box" })]) {
+  await expect(create).toHaveCount(1);
+  for (const link of [create, page.getByRole("link", { name: "Start an Event Card Box" })]) {
     await link.click();
     await expect(page).toHaveURL(/\/table-qr$/);
     await expect(page.getByLabel("Event Title")).toBeVisible();
@@ -662,7 +677,7 @@ test("the sample organizer combines search and milestones, opens the reader and 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("link", { name: "Explore the sample Card Vault" }).click();
+  await page.getByRole("link", { name: "Explore the sample Digital Card Box" }).click();
   const list = page.getByRole("region", { name: "Saved keepsake cards" });
   const rows = list.getByRole("button");
   await expect(rows).toHaveCount(4);

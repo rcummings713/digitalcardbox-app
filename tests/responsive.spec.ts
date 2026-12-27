@@ -161,7 +161,16 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await fitsViewport()).toBe(true);
-    const footer = page.locator(".footer-redesign");
-    expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    if (path === "/") {
+      await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
+      const blocked = await page.locator(".home-board a, .home-board button").evaluateAll(elements => elements.filter(e => {
+        const b = e.getBoundingClientRect();
+        return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+      }).map(e => e.textContent));
+      expect(blocked).toEqual([]);
+    } else {
+      const footer = page.locator(".footer-redesign");
+      expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
   }
 });

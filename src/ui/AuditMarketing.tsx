@@ -5,7 +5,6 @@ import { cardTemplates } from "../modules/media/catalog";
 import type { PopUpLayer } from "./OpenEffect";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas } from "./DesignEditor";
-import { CelebrationHome } from "./CelebrationHome";
 import { go, Link } from "./shared";
 
 const questions = [
@@ -106,13 +105,6 @@ function GuestLinkForm() {
 
 function Section({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={"audit-section " + className}>{children}</section>;
-}
-
-export function AuditHome() {
-  return <CelebrationHome lookup={<GuestLinkForm />} faq={<GiftFaq all />}
-    occasions={occasionLinks.map(([title, to]) => <Link key={to} to={to}>{title}</Link>)}
-    envelope={<CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed envelopeTile
-      label="Open sample envelope for Maya & Alex" toolbarTitle="Sample card" />} />;
 }
 
 export function GuestEntry() {

@@ -2,24 +2,20 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
-## DEV visual review, 25 December 2026
+## DEV visual review, 26 December 2026
 
-Jeta’s homepage, QR generator, Card Studio, recipient view and mobile
-organizer guide the DEV layout. Keep TheDigitalCardBox name and wordmark. Use the
-existing local photos where the original photo links require sign-in.
-The home page pairs a wedding QR sign and sample card box with a birthday
-card. The walkthrough starts when the visitor presses Play. Both Create
-Free Card Box buttons and Start an Event Card Box open the QR generator.
-Send a One-Off Card opens Card Studio.
+The current DEV homepage follows the owner’s screenshot. Scale the 586 × 655
+website area as a unit to fit the screen. Keep the navigation, introduction
+beside the wedding and birthday samples, and Two Ways to Celebrate with one
+row of three steps. The page ends there. Keep the name TheDigitalCardBox.
+The wedding and birthday photos come from the owner’s target recording.
 
-The owner’s phone recording shows the homepage in two and three columns.
-Keep the introduction beside both samples, the steps in a single row,
-the studio illustration beside its description and the comparison panels
-side by side. Reduce the size of the examples with their columns. Keep the
-44px phone buttons, browser zoom, Menu, invitation lookup and sample
-envelope. Count the 50-word introduction separately from the steps now
-visible below it. With default text at phone widths from 320 to 444px,
-the steps should finish within 585px and the initial page within 1,750px.
+On this page only, scale the labels, button sizes and gaps proportionally.
+Keep browser zoom, working links, keyboard tabs and the signed-in account
+menu. The birthday example retains the existing walkthrough on request.
+Create Free Card Box and Start an Event Card Box open the QR generator.
+Send a One-Off Card opens Card Studio. The invitation lookup remains at
+`/for-guests`. Other pages retain their existing menus and footers.
 
 - The QR preview points to the sample card box unless the host selects an
   open event. The printed code uses the same guest link as Invite & share.

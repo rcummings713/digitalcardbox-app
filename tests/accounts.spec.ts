@@ -313,6 +313,12 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(menu).toHaveCount(0);
+  await page.goto("/");
+  await trigger.click();
+  await expect(menu).toHaveCSS("position", "absolute");
+  await expect(menu).toBeInViewport({ ratio: 0.99 });
+  await menu.getByRole("link", { name: "My card boxes" }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
   await trigger.click();
   await menu.getByRole("link", { name: "Account & settings" }).click();
   await expect(menu).toHaveCount(0);

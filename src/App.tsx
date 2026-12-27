@@ -2,6 +2,7 @@ import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
+import { CelebrationHome, HomeLayout } from "./ui/CelebrationHome";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
@@ -11,7 +12,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { EventForm, EventWorkspace, Workspace } from "./ui/HostPages";
 import {
   Contact,
-  Home,
   Informational,
   Missing,
   Start,
@@ -118,7 +118,7 @@ function Shell() {
   )
     content = <AccountCallback key={route} kind={parts[1]} />;
   else if (path === "/checkout/return") content = <CheckoutReturn />;
-  else if (path === "/") content = <Home />;
+  else if (path === "/") content = <CelebrationHome />;
   else if (path === "/sample-card-box") content = <SampleCardBox />;
   else if (path === "/for-guests") content = <GuestEntry />;
   else if (occasionLinks.some(([, url]) => url === path)) content = <OccasionPage path={path} />;
@@ -184,12 +184,22 @@ function Shell() {
       );
     else if (!account) content = <SignIn returnTo={route} />;
   }
+  const page = (
+    <main id="main-content" ref={main} tabIndex={-1}>
+      {storageError && (
+        <p className="notice" role="alert">
+          {storageError}
+        </p>
+      )}
+      <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
+    </main>
+  );
   return (
     <div
       className={
         "shell " +
         (!workspace && !admin && !guest ? "public-shell " : "") +
-        (path === "/" || path === "/table-qr" ? "celebration-site " : "") +
+        (path === "/table-qr" ? "celebration-site " : "") +
         (path === "/" ? "home-site " : "") +
         (workspace || admin ? "app-shell" : "") +
         (guest ? " guest-shell" : "")
@@ -198,7 +208,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {!standalone && (
+      {!standalone && path !== "/" && (
         <header className="site-header">
           {!guest && (
             <div className="navigation-bar">
@@ -254,8 +264,8 @@ function Shell() {
                 <ProfileMenu route={route} />
               ) : (
                 <div className="audit-header-actions">
-                  <Link to="/auth/sign-in" className="audit-desktop">{path === "/" || path === "/table-qr" ? "Log In" : "Sign in"}</Link>
-                  <Link to={path === "/" ? "/table-qr" : "/start"} className="primary">{path === "/" || path === "/table-qr" ? "Create Free Card Box" : "Create a card box"}</Link>
+                  <Link to="/auth/sign-in" className="audit-desktop">{path === "/table-qr" ? "Log In" : "Sign in"}</Link>
+                  <Link to="/start" className="primary">{path === "/table-qr" ? "Create Free Card Box" : "Create a card box"}</Link>
                 </div>
               )}
             </div>
@@ -269,14 +279,7 @@ function Shell() {
           )}
         </header>
       )}
-      <main id="main-content" ref={main} tabIndex={-1}>
-        {storageError && (
-          <p className="notice" role="alert">
-            {storageError}
-          </p>
-        )}
-        <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
-      </main>
+      {path === "/" ? <HomeLayout route={route}>{page}</HomeLayout> : page}
       <div
         className="toast-region"
         role="status"
@@ -295,7 +298,7 @@ function Shell() {
           </div>
         )}
       </div>
-      {!standalone && (
+      {!standalone && path !== "/" && (
         <footer className="site-footer footer-redesign">
           <div className="footer-layout">
             <Link

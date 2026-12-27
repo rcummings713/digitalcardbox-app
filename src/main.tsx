@@ -23,3 +23,4 @@ import "./ui/card-finishes.css";
 import "./site.css";
 import "./celebration.css";
 import "./organizer.css";
+import "./ui/celebration-home.css";

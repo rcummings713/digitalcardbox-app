@@ -141,6 +141,10 @@ export function spacingReport(page: Page, scope: string) {
       return true;
     });
     const name = (e: HTMLElement) => e.getAttribute("aria-label") || e.innerText.trim().slice(0, 45) || e.id || e.tagName;
+    // Only the screenshot-based homepage scales its whole layout, including
+    // the 36px header pills. Compare its gaps in the original layout units.
+    const board = document.querySelector<HTMLElement>(".home-board");
+    const scale = board ? board.getBoundingClientRect().width / board.offsetWidth : 1;
     const rects = controls.map(e => ({ e, r: e.getBoundingClientRect() }));
     const gaps = rects.flatMap(({e, r}, index) => rects.slice(index + 1).flatMap(({e: b, r: s}) => {
       if (e.contains(b) || b.contains(e) || e.closest(".design-canvas") || b.closest(".design-canvas")) return [];
@@ -150,8 +154,8 @@ export function spacingReport(page: Page, scope: string) {
           getComputedStyle(b.parentElement!).borderTopWidth !== "0px") return [];
       const x = Math.min(r.right,s.right) - Math.max(r.left,s.left);
       const y = Math.min(r.bottom,s.bottom) - Math.max(r.top,s.top);
-      const gap = x > 3 ? -y : y > 3 ? -x : 8;
-      return gap < 7.75 ? [`${name(e)} / ${name(b)} (${Math.round(gap)}px)`] : [];
+      const gap = x > 3 ? -y : y > 3 ? -x : Infinity;
+      return gap < 7.75 * scale ? [`${name(e)} / ${name(b)} (${Math.round(gap)}px)`] : [];
     }));
     const namedControls = controls.filter(element => element.matches("button, summary, a") && !element.closest(".design-canvas"));
     return {
@@ -159,7 +163,7 @@ export function spacingReport(page: Page, scope: string) {
       clipped: namedControls.filter(element => element.scrollWidth > element.clientWidth + 1).map(name),
       smallText: namedControls.filter(element =>
         parseFloat(getComputedStyle(element).fontSize) < (element.closest(".studio-page-strip, .design-bottom-tools") ? 12 : 14)).map(name),
-      smallTargets: innerWidth < 768 ? namedControls.filter(element => element.getBoundingClientRect().height < 43.75).map(name) : [],
+      smallTargets: innerWidth < 768 ? namedControls.filter(element => element.getBoundingClientRect().height < (board?.contains(element) ? 35.75 * scale : 43.75)).map(name) : [],
       sidewaysScroll: document.documentElement.scrollWidth > innerWidth + 1,
       strayBorders: Array.from(root.querySelectorAll("details")).filter(el =>
         el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).borderTopWidth) > 0 &&

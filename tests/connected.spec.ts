@@ -332,7 +332,11 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
     ]) {
       await page.goto(route);
       // Wait for React to mount the navigation before checking its loaded fonts.
-      await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+      if (route === "/") {
+        await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+      } else {
+        await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+      }
       await page.evaluate(() => document.fonts.ready);
       const size = await page.evaluate(() => ({
         width: innerWidth,
@@ -341,11 +345,12 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      await expect(
-        page.locator(
-          'footer a[href="https://www.instagram.com/thedigitalcardbox/"]',
-        ),
-      ).toBeVisible();
+      if (route === "/") {
+        expect(size.pageHeight).toBeLessThanOrEqual(size.height);
+        await expect(page.locator("footer")).toHaveCount(0);
+      } else {
+        await expect(page.locator('footer a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();
+      }
       const report = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze();

@@ -82,3 +82,13 @@ Jeta’s latest Studio link shows the recipient screen from the sender’s
 perspective. Reuse the recipient card and envelope with the current design
 in a local preview. Show that nothing was sent. Keep the full editor,
 verification, checkout and final send action in the existing flow.
+
+### Screenshot layout on stable DEV, 26 December 2026
+
+The owner's latest screenshot supersedes the previous homepage layout.
+Keep the navigation, introduction, examples and three steps together at
+every width. Scale the live controls and type proportionally even on a
+phone. Preserve browser zoom and keyboard access. End the page after the
+steps. The guest entry, sample, footer links and existing account flows
+remain available on their own routes. Limit this decision to the stable
+DEV homepage. The other five layouts remain available for comparison.
