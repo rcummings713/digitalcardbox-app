@@ -151,3 +151,13 @@ navigation, guest and vault views, received cards and the editor. Keep
 the Studio title available for options. In the editor, keep the current
 compact behavior when history controls need the space. This decision
 leaves the footer and card artwork unchanged.
+
+### Scrolling DEV homepage, 27 December 2026
+
+The owner supplied two more views of Home (#85). These supersede the
+26 December stopping point after the three steps. Keep that first view’s
+scale and let the document scroll through the rest of the page. The
+overlapping reference views share one comparison section. Use the existing
+Card Studio previews and payment rules. The homepage sample does not
+upload photos, store audio or carry gift amounts into delivery. The
+final creation banner uses the same QR destination as the first one.

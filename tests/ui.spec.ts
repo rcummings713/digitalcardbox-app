@@ -606,7 +606,7 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
   }
 });
 
-test("the homepage keeps the approved composition and ends at the three steps", async ({ page }) => {
+test("the homepage scrolls from the original layout through both reference views at one scale", async ({ page }) => {
   for (const [width, height] of [[320, 568], [390, 844], [586, 655], [844, 390], [768, 1024], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -615,10 +615,9 @@ test("the homepage keeps the approved composition and ends at the three steps", 
     const walkthrough = media.getByRole("button", { name: "Play walkthrough" });
     await expect(walkthrough).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await expect(home.locator(":scope > *")).toHaveCount(2);
-    await expect(home.locator(":scope > :last-child")).toHaveId("two-ways");
     await expect(home.locator(".step-panels article")).toHaveCount(3);
-    await expect(home).not.toContainText(/Card ?Vault/i);
+    await expect(page.locator(".home-board")).not.toContainText(/CardVault|256-bit|Apple Pay|autoplay on open/i);
+    await expect(page.locator(".home-footer")).toContainText("TheDigitalCardBox");
     const scale = Math.min(width / 586, height / 655);
     const start = (width - 586 * scale) / 2;
     for (const [selector, x, y, w, h] of [
@@ -631,6 +630,14 @@ test("the homepage keeps the approved composition and ends at the three steps", 
       [".step-panels article:first-child", 12, 496, 180, 114],
       [".step-panels article:nth-child(2)", 203, 496, 180, 114],
       [".step-panels article:last-child", 394, 496, 180, 114],
+      [".studio-example", 0, 655, 586, 256],
+      [".studio-mini", 252, 699, 323, 168],
+      [".home-comparison", 0, 911, 586, 367],
+      [".comparison-pair article:first-child", 11, 1032, 276.5, 202],
+      [".comparison-pair article:last-child", 298.5, 1032, 276.5, 202],
+      [".home-gifts > div", 11, 1314.5, 564, 78],
+      [".milestone-banner", 11, 1455, 564, 57],
+      [".home-links", 11, 1530, 564, 25.5],
     ] as const) {
       const box = (await page.locator(selector).boundingBox())!;
       const error = [box.x - start - x * scale, box.y - y * scale, box.width - w * scale, box.height - h * scale];
@@ -638,12 +645,53 @@ test("the homepage keeps the approved composition and ends at the three steps", 
     }
     const title = (await home.locator("h1").boundingBox())!;
     expect(title.x + title.width).toBeLessThan((await media.boundingBox())!.x);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height + 1);
+    await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
+    await page.locator(".home-tabs").evaluate(el => el.scrollIntoView({ block: "start" }));
+    await expect(page.locator(".studio-mini")).toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator(".comparison-pair")).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator(".home-links")).toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(media.locator("video")).toHaveCount(0);
     await walkthrough.click();
     await expect(media.locator("video")).toBeVisible();
     await expect(media.getByRole("button")).toBeInViewport();
   }
+});
+
+test("homepage Studio previews stay local and footer links open the existing tools", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", req => {
+    if (req.method() === "POST" && req.url().includes("/api/")) writes.push(req.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const example = page.locator(".studio-mini");
+  const range = example.getByRole("slider", { name: "Cash gift preview" });
+  await expect(range).toHaveValue("75");
+  await range.press("End");
+  await expect(example.locator("output")).toHaveText("$250");
+  await range.press("Home");
+  await expect(example.locator("output")).toHaveText("$10");
+  await example.getByRole("button", { name: "Cake" }).click();
+  await expect(example.locator(".sample-sticker")).toHaveAttribute("src", "/gifs/cake.svg");
+  await example.getByRole("button", { name: "Cake" }).click();
+  await expect(example.locator(".sample-sticker")).toHaveCount(0);
+  await example.getByLabel("Local preview photo").setInputFiles("public/images/home-wedding.png");
+  await expect(example.locator(".sample-slot img")).toBeVisible();
+  await example.getByRole("button", { name: "Remove preview photo" }).click();
+  await expect(example.locator(".sample-slot img")).toHaveCount(0);
+  const chooser = page.waitForEvent("filechooser");
+  await example.locator(".audio-row").click();
+  await (await chooser).setFiles([]);
+  expect(writes).toEqual([]);
+  await expect(page.locator(".vault-example")).toHaveAttribute("href", "/card-vault");
+  await expect(page.locator(".home-links nav a")).toHaveText(["How It Works", "Templates", "Security & Fees", "Privacy"]);
+  await page.locator(".home-links").getByRole("link", { name: "Templates" }).click();
+  await expect(page.locator("#studio-templates")).toBeInViewport();
+  await page.goBack();
+  await expect(range).toHaveValue("75");
 });
 
 test("rotating the phone keeps the selected explanation and fits without reloading", async ({ page }) => {
@@ -655,7 +703,7 @@ test("rotating the phone keeps the selected explanation and fits without reloadi
   for (const [width, height] of [[844, 390], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.locator(".home-board").evaluate(el =>
-      Math.round(el.getBoundingClientRect().height))).toBe(Math.round(Math.min(height, width * 655 / 586)));
+      Math.round(el.getBoundingClientRect().width))).toBe(Math.round(Math.min(width, height * 586 / 655)));
     await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
     await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
   }
@@ -775,8 +823,8 @@ test("homepage routes start event boxes in the QR designer and one-off cards in 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const create = page.getByRole("link", { name: "Create Free Card Box", exact: true });
-  await expect(create).toHaveCount(1);
-  for (const link of [create, page.getByRole("link", { name: "Start an Event Card Box" })]) {
+  await expect(create).toHaveCount(2);
+  for (const link of [create.first(), create.last(), page.getByRole("link", { name: "Start an Event Card Box" })]) {
     await link.click();
     await expect(page).toHaveURL(/\/table-qr$/);
     await expect(page.getByLabel("Event Title")).toBeVisible();

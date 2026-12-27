@@ -5,6 +5,7 @@ import { ProfileMenu } from "./ProfileMenu";
 import { useStore } from "./state";
 import { HomeLink, Link } from "./shared";
 import { SymbolIcon as Icon } from "./HomeArtwork";
+import { HomeFooter, StudioExample } from "./HomeShowcase";
 
 const journeys = [
   {
@@ -12,7 +13,7 @@ const journeys = [
     steps: [
       ["qr_code_2", "Create your Event Box & printable QR code", "Spin up a custom Event Box in seconds and download a printable QR code for reception tables, welcome signs, or e-invites."],
       ["redeem", "Guests scan to send cards + cash gifts", "Guests point their phone camera and send a personalized card with a cash gift—no paper envelopes, no last-minute ATM runs."],
-      ["inventory_2", "Save every card forever in your Box", "Every photo, note, and gift lands neatly in your private Digital Card Box so nothing gets lost during cleanup."],
+      ["inventory_2", "Save every card forever in your Vault", "Every photo, note, and gift lands neatly in your private Digital Card Vault so nothing gets lost during cleanup."],
     ],
   },
   {
@@ -105,6 +106,39 @@ function TwoWays() {
   </section>;
 }
 
+function KeepsakeComparison() {
+  return <section className="home-comparison" aria-labelledby="keepsakes-title">
+    <div className="center-copy">
+      <h2 id="keepsakes-title">Say goodbye to the attic shoebox.</h2>
+      <p>Keep every heartfelt message, photo, and milestone organized in one searchable place—always in your pocket.</p>
+    </div>
+    <div className="comparison-pair">
+      <article>
+        <small><Icon name="inventory_2" />Before</small>
+        <h3>A dusty shoebox in your attic</h3>
+        <img src="/images/home-shoebox.png" alt="A worn cardboard box full of old cards and letters" loading="lazy" />
+        <ul>
+          <li><Icon name="close" />Takes up closet space and fades over time</li>
+          <li><Icon name="close" />Impossible to find a specific card years later</li>
+        </ul>
+      </article>
+      <article>
+        <small><Icon name="check_circle" />With TheDigitalCardBox</small>
+        <h3>Your organized Digital Card Vault on your phone</h3>
+        <Link to="/card-vault" className="vault-example" aria-label="Search the sample Card Vault">
+          <span><Icon name="search" />Search “Wedding”, “Aunt Elena”, or “2026”...</span>
+          <CardBoxTiles />
+        </Link>
+        <ul>
+          <li><Icon name="check_circle" /><span><b>Zero storage space</b> — keep your cards online</span></li>
+          <li><Icon name="search" /><span><b>Instant search by event,</b> sender, or year</span></li>
+          <li><Icon name="menu_book" /><span><b>Downloadable keepsake books</b> to print anytime</span></li>
+        </ul>
+      </article>
+    </div>
+  </section>;
+}
+
 /** Scale the home and QR layouts as units to preserve the reference line breaks. */
 export function ScaledLayout({ children, route, qr }: { children: ReactNode; route: string; qr: boolean }) {
   const { account } = useStore();
@@ -135,6 +169,7 @@ export function ScaledLayout({ children, route, qr }: { children: ReactNode; rou
           </div>}
         </header>
         {children}
+        {!qr && <HomeFooter />}
       </div>
     </div>
   </>;
@@ -154,5 +189,23 @@ export function CelebrationHome() {
       <Artwork />
     </section>
     <TwoWays />
+    <StudioExample />
+    <KeepsakeComparison />
+    <section className="home-gifts" aria-label="Security and fees">
+      <div>
+        <article>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M2 9h20L12 3 2 9ZM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20" />
+          </svg>
+          <div><h3>Direct Cash Transfers</h3><p>Guests send gifts directly through the payment app you choose, such as Venmo, Zelle, or PayPal.</p></div>
+        </article>
+        <article><Icon name="lock" />
+          <div><h3>Private Card Access</h3><p>Your Card Vault is private. Share your event link only with the people you invite.</p></div>
+        </article>
+        <article><Icon name="payments" />
+          <div><h3>Zero Recipient Fees</h3><p>TheDigitalCardBox takes no cut of cash gifts. Your payment service may charge its own fees.</p></div>
+        </article>
+      </div>
+    </section>
   </div>;
 }

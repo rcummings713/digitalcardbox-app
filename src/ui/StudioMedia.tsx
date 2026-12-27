@@ -46,7 +46,9 @@ export function StudioGifs({ gif, onSelect }: { gif: Gif; onSelect: (gif: Gif) =
 }
 
 // Decode the selected clip in memory. It never enters the design or upload flow.
-export function StudioMusic({ input, showMusic }: { input: RefObject<HTMLInputElement | null>; showMusic: () => void }) {
+export function StudioMusic({ input, showMusic, homePreview = false }: {
+  input: RefObject<HTMLInputElement | null>; showMusic: () => void; homePreview?: boolean;
+}) {
   const context = useRef<AudioContext | null>(null);
   const source = useRef<AudioBufferSourceNode | null>(null);
   const [song, setSong] = useState<File>();
@@ -109,8 +111,13 @@ export function StudioMusic({ input, showMusic }: { input: RefObject<HTMLInputEl
       else showMusic();
     }} title={playing ? "Stop preview" : "Preview music on this device"}>
       <StudioIcon name={playing ? "Stop" : "Play"} />
-      <span>{song?.name || "Your 2006 Throwback Song · 0:24"}</span>
-      <StudioIcon name="Equalizer" />
+      {homePreview ? <>
+        <span>{playing ? "Playing" : "Preview"}: {song?.name || "Your 2006 Throwback Song"}</span>
+        {!song && <b>0:24</b>}
+      </> : <>
+        <span>{song?.name || "Your 2006 Throwback Song · 0:24"}</span>
+        <StudioIcon name="Equalizer" />
+      </>}
     </button>
     {error && <p role="alert">{error}</p>}
   </>;

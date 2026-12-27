@@ -348,11 +348,16 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      if (route === "/" || route === "/table-qr") {
+      if (route === "/table-qr") {
         expect(size.pageHeight).toBeLessThanOrEqual(size.height);
         await expect(page.locator("footer")).toHaveCount(0);
       } else {
         await expect(page.locator('footer a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();
+        if (route === "/") {
+          expect(size.pageHeight).toBeGreaterThan(size.height);
+          await page.locator(".home-links").scrollIntoViewIfNeeded();
+          await expect(page.locator(".home-links")).toBeInViewport({ ratio: 0.99 });
+        }
       }
       const audit = () => new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])

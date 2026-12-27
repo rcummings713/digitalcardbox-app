@@ -4,11 +4,19 @@
 
 ## DEV visual review, 27 December 2026
 
-The current DEV homepage follows the owner’s screenshot. Scale the 586 × 655
-website area as a unit to fit the screen. Keep the navigation, introduction
-beside the wedding and birthday samples, and Two Ways to Celebrate with one
-row of three steps. The page ends there. Keep the name TheDigitalCardBox.
-The wedding and birthday photos come from the owner’s target recording.
+Fit the opening 586 × 655 area of the DEV homepage to the screen. Keep
+the navigation, introduction beside the wedding and birthday samples,
+and Two Ways to Celebrate with one row of three steps. Continue at the
+same scale with normal vertical scrolling. The two additional references
+overlap at the shoebox comparison. Show it once.
+
+Keep Card Studio beside its introduction, the paper and digital examples
+side by side, and all three gift and privacy notes in one row. Finish with
+the yellow creation banner and the compact footer. The photo, GIF, music
+and gift previews on Home are local examples. They do not save a card or
+send a gift. Preview music from a file on the device only on request.
+Use the app’s existing access and fee terms. Both creation buttons open
+the QR generator. Templates opens the library in Card Studio.
 
 Every page header uses the Home envelope and TheDigitalCardBox wordmark.
 Use the same 36 px blush square, red envelope, 8 px gap and 19 px bold
