@@ -1,7 +1,7 @@
-import { validateDesign, type DesignDocument } from "./contracts.ts";
+import { createDesign, validateDesign, type DesignDocument } from "./contracts.ts";
 import { panelNames, type PanelName } from "./folded-card.ts";
-import { detailLevels, type TemplateDetail } from "../media/template-detail.ts";
-import { cardOccasions } from "../media/card-occasions.ts";
+import { templateDetail, detailLevels, type TemplateDetail } from "../media/template-detail.ts";
+import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
 import { templates, cardTemplates } from "../media/catalog.ts";
 
 export const collections = {
@@ -244,5 +244,59 @@ export function validateBlueprint(b: Blueprint, submit = false): Blueprint {
     cleared: b.cleared,
     design,
     layers: b.layers,
+  };
+}
+
+type Original = ReturnType<typeof originals>[number];
+export function starter(kind: Collection, item?: Original): Blueprint {
+  const card = kind === "card";
+  const category = item
+    ? card
+      ? cardCategory(item.category)
+      : item.category
+    : card
+      ? "Birthday"
+      : "Wedding";
+  const design = createDesign(
+    card ? "card" : "invitation",
+    category,
+    item?.id || (card ? "blank" : "botanical"),
+    kind === "save-the-date" ? kind : undefined,
+  );
+  if (!item) {
+    design.template = "blank";
+    design.background = "#fffaf2";
+    if (card)
+      design.blocks = design.blocks.map((b) =>
+        b.id === "cover-greeting" ? { ...b, text: "Happy birthday", font: "playfair-display" } : b,
+      );
+  }
+  const tone = item && "tone" in item ? item.tone : "Heartfelt";
+  return {
+    ...(card
+      ? {
+          tone:
+            tone === "Witty" || tone === "Cheeky"
+              ? "Funny"
+              : tone === "Cute"
+                ? "Sweet"
+                : tone === "Faith"
+                  ? "Faith"
+                  : "Heartfelt",
+          recipient: "Anyone",
+        }
+      : {}),
+    name: item?.name || "Untitled design",
+    kind,
+    category: categories(kind).includes(category) ? category : categories(kind)[0],
+    description: item?.description || "",
+    detail: item ? templateDetail(item) : "Balanced",
+    keywords: "",
+    design,
+    layers: [],
+    credit: item ? "TheDigitalCardBox" : "",
+    source: item ? "Original catalog · " + item.id : "",
+    rights: "",
+    cleared: false,
   };
 }

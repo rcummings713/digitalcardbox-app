@@ -219,3 +219,7 @@ A host can read the Card Vault for free. After cards close, a single $14.99 purc
 ## Artist workflow · 21 December 2026
 
 [Designer Studio](DESIGNER_STUDIO.md) gives commissioned artists a desktop workspace for greeting cards, invitations and save-the-dates. The owner grants temporary collection access and assigns individual projects. A designer can create, duplicate, rename, edit and submit work. The owner can request changes, publish the reviewed revision, restore a published version as a draft or retire a listing. Customers retain the simpler personal editor, including on phones. Saved designs keep their edition. See [ADR 0038](../adr/0038-designer-studio.md).
+
+## Designer Studio assignments · 27 December 2026
+
+The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md).

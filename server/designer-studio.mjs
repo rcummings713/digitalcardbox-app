@@ -1,3 +1,4 @@
+import { assignTemplates } from "./template-assignment.mjs";
 import { randomUUID } from "node:crypto";
 import { fail, keys, checkCardText } from "./domain/events.mjs";
 import { studioImageBytes } from "./studio-upload.mjs";
@@ -374,8 +375,14 @@ export async function designerHttp({
     "assignee",
     "original",
     "feedback",
+    "preview",
     "edition",
   ]);
+  if (["preview-assignment", "assign-templates"].includes(input.action)) {
+    const summary = repo.transaction(() => assignTemplates(repo, currentArtist(), issuer, input));
+    send(200, summary);
+    return true;
+  }
   if (input.action === "upload") {
     throttle("designer-upload:" + session.host.id, 15);
     if (production && !repo.artworkStore) fail(503, "Template storage is not configured.");

@@ -4,13 +4,11 @@ import {
   collections,
   collectionKeys,
   originals,
-  categories,
+  starter,
   type Blueprint,
   type Collection,
 } from "../../modules/design/artist";
-import { createDesign } from "../../modules/design/contracts";
-import { cardCategory } from "../../modules/media/card-occasions";
-import { templateDetail } from "../../modules/media/template-detail";
+import { BulkAssignment } from "./BulkAssignment";
 import { EnvelopeFace } from "../EnvelopeFace";
 import { DesignCanvas } from "../DesignEditor";
 import { request } from "../api";
@@ -60,59 +58,6 @@ export async function studioPost<T>(body: unknown) {
 }
 const date = (iso: string) => new Date(iso).toLocaleString();
 const status = { draft: "Draft", review: "In review", changes: "Changes requested", published: "Published" };
-type Original = ReturnType<typeof originals>[number];
-export function starter(kind: Collection, item?: Original): Blueprint {
-  const card = kind === "card";
-  const category = item
-    ? card
-      ? cardCategory(item.category)
-      : item.category
-    : card
-      ? "Birthday"
-      : "Wedding";
-  const design = createDesign(
-    card ? "card" : "invitation",
-    category,
-    item?.id || (card ? "blank" : "botanical"),
-    kind === "save-the-date" ? kind : undefined,
-  );
-  if (!item) {
-    design.template = "blank";
-    design.background = "#fffaf2";
-    if (card)
-      design.blocks = design.blocks.map((b) =>
-        b.id === "cover-greeting" ? { ...b, text: "Happy birthday", font: "playfair-display" } : b,
-      );
-  }
-  const tone = item && "tone" in item ? item.tone : "Heartfelt";
-  return {
-    ...(card
-      ? {
-          tone:
-            tone === "Witty" || tone === "Cheeky"
-              ? "Funny"
-              : tone === "Cute"
-                ? "Sweet"
-                : tone === "Faith"
-                  ? "Faith"
-                  : "Heartfelt",
-          recipient: "Anyone",
-        }
-      : {}),
-    name: item?.name || "Untitled design",
-    kind,
-    category: categories(kind).includes(category) ? category : categories(kind)[0],
-    description: item?.description || "",
-    detail: item ? templateDetail(item) : "Balanced",
-    keywords: "",
-    design,
-    layers: [],
-    credit: item ? "TheDigitalCardBox" : "",
-    source: item ? "Original catalog · " + item.id : "",
-    rights: "",
-    cleared: false,
-  };
-}
 export function Proof({
   draft,
   face = "front",
@@ -150,6 +95,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const [limit, setLimit] = useState(24);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
+  const [bulkArtist, setBulkArtist] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [versions, setVersions] = useState<Version[]>([]);
@@ -162,6 +109,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const review = data?.projects.find((p) => p.id === reviewId);
   const navigate = (tab: string) => {
     setPage(tab);
+    setBulkArtist("");
+    setNotice("");
     setSearch("");
     setFilter("");
     setLimit(24);
@@ -210,6 +159,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
     setError("");
     setBusy(true);
     try {
+      setBulkArtist("");
+      setNotice("");
       const result = await studioPost<Workspace & { id: string | null }>(body);
       setData(result);
       if (edit && result.id) {
@@ -486,7 +437,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
               <>
                 <h1>Artist access</h1>
                 <p>
-                  Use a verified account with an authenticator. Assign existing projects from the library.
+                  Grant collection access first. Then use Bulk assign for existing templates or Manage in the library for a single project.
                 </p>
                 <form
                   className="ds-access"
@@ -529,25 +480,48 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                     Grant or replace access
                   </button>
                 </form>
+                {notice && <p className="ds-bulk-summary" role="status">{notice}</p>}
                 {data.grants.map((g) => (
-                  <div className="ds-row" key={g.host_id}>
-                    <b>{g.email}</b>
-                    <span>{g.scopes.map((s) => collections[s]).join(", ")}</span>
-                    <span>
-                      {g.revoked_at
-                        ? "Revoked"
-                        : available.includes(g)
-                          ? "Expires " + date(g.expires_at)
-                          : "Expired"}
-                    </span>
-                    {available.includes(g) && (
-                      <button
-                        disabled={busy}
-                        onClick={() => void action({ action: "revoke", accountId: g.host_id })}
-                      >
-                        Revoke access
-                      </button>
-                    )}
+                  <div key={g.host_id}>
+                    <div className="ds-row">
+                      <b>{g.email}</b>
+                      <span>{g.scopes.map((s) => collections[s]).join(", ")}</span>
+                      <span>
+                        {g.revoked_at
+                          ? "Revoked"
+                          : available.includes(g)
+                            ? "Expires " + date(g.expires_at)
+                            : "Expired"}
+                      </span>
+                      {available.includes(g) && (
+                        <div className="ds-inline">
+                        <button className="ds-primary" disabled={busy} onClick={() => {
+                          setNotice("");
+                          setBulkArtist(g.host_id);
+                        }}>Bulk assign</button>
+                        <button
+                          disabled={busy}
+                          onClick={() => void action({ action: "revoke", accountId: g.host_id })}
+                        >
+                          Revoke access
+                        </button>
+                        </div>
+                      )}
+                    </div>
+                    {g.active && bulkArtist === g.host_id && <BulkAssignment
+                      email={g.email}
+                      scopes={g.scopes}
+                      dismiss={() => setBulkArtist("")}
+                      submit={(scopes, preview) => studioPost({
+                        action: preview ? "assign-templates" : "preview-assignment",
+                        assignee: g.host_id, scopes, preview,
+                      })}
+                      complete={count => {
+                        setBulkArtist("");
+                        setNotice(count + (count === 1 ? " template assigned to " : " templates assigned to ") + g.email + ". The artist can now refresh Library.");
+                        refresh();
+                      }}
+                    />}
                   </div>
                 ))}
               </>

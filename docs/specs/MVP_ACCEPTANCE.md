@@ -273,3 +273,7 @@ Rotate the sole owner subject in a fixture. Verify the previous authenticated ow
 - Start blank and copied designs for all three collections. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
 - Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive removes only discovery, and restoring an older version requires review.
 - Reopen a saved card, invitation and save-the-date after replacement and archive. Verify art, credit, mobile presentation and exports. Complete the [hosted acceptance and recovery checks](DESIGNER_STUDIO.md#release-checklist) before launch.
+
+## Designer Studio assignment acceptance · 27 December 2026
+
+Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh.

@@ -183,6 +183,21 @@ try {
       await click("← Library");
     }
     await click("Artists");
+    await click("Bulk assign");
+    await click("Preview assignment");
+    await page.getByText(/templates available/).waitFor();
+    await page.screenshot({ path: output + "/assignment.png" });
+    await click("Confirm assignment");
+    await page.getByText(/templates assigned to/).waitFor();
+    page = artistPage;
+    await click("Library");
+    await click("Refresh");
+    await page.getByLabel("Search templates").fill("rosewater");
+    await click("Edit");
+    await page.getByLabel("Design name").waitFor();
+    await click("← Library");
+    assert.equal(await button("Bulk assign").count(), 0);
+    page = owner;
     await click("Revoke access");
     await page.getByText("Revoked", { exact: true }).waitFor();
     assert.equal((await artistPage.request.get("/api/admin/studio")).status(), 403);

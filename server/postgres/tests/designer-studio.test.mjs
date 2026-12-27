@@ -16,3 +16,7 @@ test("PostgreSQL Designer Studio publication with encrypted object storage", (t)
   );
   return designerWorkflow(t, (test, options) => fixture(test, { ...options, artworkStore }));
 });
+
+import { bulkWorkflow } from "../../tests/bulk-assignment.mjs";
+test("PostgreSQL bulk assignment retains assignments, history and publications", t =>
+  bulkWorkflow(t, fixture));
