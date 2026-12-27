@@ -169,9 +169,16 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
         return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
       }).map(e => e.outerHTML.slice(0, 80)));
       expect(blocked).toEqual([]);
-    } else {
-      const footer = page.locator(".footer-redesign");
-      expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
+    const footer = page.locator(".footer-redesign");
+    expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const wrapped = await footer.locator("nav a, nav button").evaluateAll(links =>
+      links.filter(link => {
+        const label = document.createRange();
+        // Measure the label alone, excluding any leading icon and the page's zoom.
+        label.selectNodeContents(link.querySelector("span") ?? link.lastChild!);
+        return label.getClientRects().length > 1;
+      }).map(link => link.textContent));
+    expect(wrapped, path).toEqual([]);
   }
 });

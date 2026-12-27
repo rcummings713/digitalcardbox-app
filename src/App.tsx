@@ -19,7 +19,8 @@ import {
   TableQr,
 } from "./ui/PublicPages";
 import { GuestPage } from "./ui/GuestPages";
-import { HomeLink, InstagramLink, Link, Logo } from "./ui/shared";
+import { HomeLink, Link } from "./ui/shared";
+import { SiteFooter } from "./ui/SiteFooter";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
 import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
@@ -251,42 +252,7 @@ function Shell() {
         </header>
       )}
       {scaledPage ? <ScaledLayout key={path} route={route} qr={path === "/table-qr"}>{page}</ScaledLayout> : page}
-      {!standalone && !scaledPage && (
-        <footer className="site-footer footer-redesign">
-          <div className="footer-layout">
-            <Link
-              to="/"
-              className="footer-wordmark"
-              aria-label="TheDigitalCardBox home"
-            >
-              <Logo compact />
-            </Link>
-            <nav aria-label="Footer navigation">
-              <div>
-                <strong>Explore</strong>
-                <Link to="/how-it-works">How it works</Link>
-                <Link to="/pricing">Pricing</Link>
-                <Link to="/about">About</Link>
-              </div>
-              <div>
-                <strong>Support</strong>
-                <Link to="/contact">Contact</Link>
-                <Link to="/feedback">Feedback</Link>
-                <Link to="/accessibility">Accessibility</Link>
-              </div>
-              <div>
-                <strong>Information</strong>
-                <Link to="/privacy">Privacy</Link>
-                <Link to="/terms">Terms</Link>
-                <InstagramLink />
-              </div>
-            </nav>
-          </div>
-          <p className="copyright">
-            © {new Date().getFullYear()} TheDigitalCardBox
-          </p>
-        </footer>
-      )}
+      {!standalone && <SiteFooter home={path === "/"} />}
     </>
   );
   return (

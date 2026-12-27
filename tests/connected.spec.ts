@@ -348,17 +348,14 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      if (route === "/table-qr") {
-        expect(size.pageHeight).toBeLessThanOrEqual(size.height);
-        await expect(page.locator("footer")).toHaveCount(0);
-      } else {
-        await expect(page.locator('footer a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();
-        if (route === "/") {
-          expect(size.pageHeight).toBeGreaterThan(size.height);
-          await page.locator(".home-links").scrollIntoViewIfNeeded();
-          await expect(page.locator(".home-links")).toBeInViewport({ ratio: 0.99 });
-        }
-      }
+      if (route === "/") expect(size.pageHeight).toBeGreaterThan(size.height);
+      if (route === "/table-qr") await expect(page.locator(".home-frame")).toBeInViewport({ ratio: 0.99 });
+      const footer = page.getByRole("contentinfo");
+      await expect(footer.locator('a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();
+      await footer.scrollIntoViewIfNeeded();
+      await expect(footer).toBeInViewport({ ratio: 0.99 });
+      await expect(footer.getByRole("link", { name: "Accessibility" })).toHaveAttribute("href", "/accessibility");
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       const audit = () => new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze();

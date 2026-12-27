@@ -32,13 +32,17 @@ test("public pages show the current wordmark and private event navigation", asyn
     await expect(logo.locator('[data-symbol="mail"]')).toBeVisible();
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
     const footer = page.locator(".site-footer.footer-redesign");
+    await expect(footer.locator(".footer-wordmark")).toBeVisible();
+    await expect(footer.locator(".copyright")).toHaveText("© 2026 TheDigitalCardBox");
+    const links = footer.getByRole("navigation", { name: "Footer navigation" });
+    expect(await links.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href"))))
+      .toEqual(expect.arrayContaining(["/how-it-works", "/pricing", "/about", "/contact", "/feedback",
+        "/accessibility", "/privacy", "/terms", "https://www.instagram.com/thedigitalcardbox/"]));
     if (route === "/" || route === "/table-qr") {
       await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"))
         .toHaveText(["How It Works", "Event QR Boxes", "Send a Digital Card", "Pricing"]);
-      await expect(footer).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/auth/sign-in");
     } else {
-      await expect(footer.locator(".footer-wordmark")).toBeVisible();
       const horizontalPadding = (element: Element) => getComputedStyle(element).paddingInline;
       expect(await footer.evaluate(horizontalPadding)).toBe(
         await page.locator(".site-header .navigation-bar").evaluate(horizontalPadding),
@@ -617,7 +621,7 @@ test("the homepage scrolls from the original layout through both reference views
     await page.evaluate(() => document.fonts.ready);
     await expect(home.locator(".step-panels article")).toHaveCount(3);
     await expect(page.locator(".home-board")).not.toContainText(/CardVault|256-bit|Apple Pay|autoplay on open/i);
-    await expect(page.locator(".home-footer")).toContainText("TheDigitalCardBox");
+    await expect(page.getByRole("contentinfo")).toContainText("TheDigitalCardBox");
     const scale = Math.min(width / 586, height / 655);
     const start = (width - 586 * scale) / 2;
     for (const [selector, x, y, w, h] of [
@@ -637,7 +641,6 @@ test("the homepage scrolls from the original layout through both reference views
       [".comparison-pair article:last-child", 298.5, 1032, 276.5, 202],
       [".home-gifts > div", 11, 1314.5, 564, 78],
       [".milestone-banner", 11, 1455, 564, 57],
-      [".home-links", 11, 1530, 564, 25.5],
     ] as const) {
       const box = (await page.locator(selector).boundingBox())!;
       const error = [box.x - start - x * scale, box.y - y * scale, box.width - w * scale, box.height - h * scale];
@@ -648,9 +651,10 @@ test("the homepage scrolls from the original layout through both reference views
     await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
     await page.locator(".home-tabs").evaluate(el => el.scrollIntoView({ block: "start" }));
     await expect(page.locator(".studio-mini")).toBeInViewport({ ratio: 0.99 });
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.locator(".comparison-pair").scrollIntoViewIfNeeded();
     await expect(page.locator(".comparison-pair")).toBeInViewport({ ratio: 0.99 });
-    await expect(page.locator(".home-links")).toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 0.99 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(media.locator("video")).toHaveCount(0);
     await walkthrough.click();
@@ -687,8 +691,10 @@ test("homepage Studio previews stay local and footer links open the existing too
   await (await chooser).setFiles([]);
   expect(writes).toEqual([]);
   await expect(page.locator(".vault-example")).toHaveAttribute("href", "/card-vault");
-  await expect(page.locator(".home-links nav a")).toHaveText(["How It Works", "Templates", "Security & Fees", "Privacy"]);
-  await page.locator(".home-links").getByRole("link", { name: "Templates" }).click();
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Security & Fees" })).toHaveAttribute("href", "/pricing");
+  await expect(footer.getByRole("button", { name: "Share TheDigitalCardBox" })).toBeVisible();
+  await footer.getByRole("link", { name: "Templates" }).click();
   await expect(page.locator("#studio-templates")).toBeInViewport();
   await page.goBack();
   await expect(range).toHaveValue("75");

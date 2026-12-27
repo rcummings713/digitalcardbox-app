@@ -5,7 +5,7 @@ import { ProfileMenu } from "./ProfileMenu";
 import { useStore } from "./state";
 import { HomeLink, Link } from "./shared";
 import { SymbolIcon as Icon } from "./HomeArtwork";
-import { HomeFooter, StudioExample } from "./HomeShowcase";
+import { StudioExample } from "./HomeShowcase";
 
 const journeys = [
   {
@@ -169,7 +169,6 @@ export function ScaledLayout({ children, route, qr }: { children: ReactNode; rou
           </div>}
         </header>
         {children}
-        {!qr && <HomeFooter />}
       </div>
     </div>
   </>;
@@ -205,6 +204,13 @@ export function CelebrationHome() {
         <article><Icon name="payments" />
           <div><h3>Zero Recipient Fees</h3><p>TheDigitalCardBox takes no cut of cash gifts. Your payment service may charge its own fees.</p></div>
         </article>
+      </div>
+    </section>
+    <section className="home-milestone">
+      <div className="milestone-banner">
+        <div><h2>Ready for your next milestone?</h2>
+          <p>Create your free Event Card Box or send a personalized card in under a minute.</p></div>
+        <Link className="primary" to="/table-qr">Create Free Card Box</Link>
       </div>
     </section>
   </div>;

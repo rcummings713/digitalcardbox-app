@@ -109,6 +109,20 @@
   }
   .audit-header-actions > a.primary { padding-block: var(--space-2); }
   .shell .site-footer.footer-redesign { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  .shell:is(.home-site, .qr-site) > .site-footer { margin-top: auto; }
+  .shell:has(:is(.qr-zoom, .studio-zoom)[aria-pressed=true], .print-help[open]) > .site-footer {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .site-footer .footer-share {
+    display: inline-flex; align-items: center; justify-content: start; gap: 6px;
+    background: transparent; color: var(--muted); border: none; padding: 0; min-height: 44px;
+    font: 600 14px/1.25 var(--font-body); letter-spacing: normal; text-transform: none;
+  }
+  .site-footer .footer-share:hover { color: var(--brand-hover); }
+  @media (640px < width < 1024px) {
+    /* The public wordmark is hidden here. Let the links use its column too. */
+    .shell .site-footer .footer-layout { grid-template-columns: 1fr; }
+  }
   .footer-redesign .copyright { border-color: var(--line); color: var(--muted); }
   .shell .footer-layout nav a, .audit-main-nav { color: var(--muted); }
   .shell :is(.footer-layout nav a, .audit-main-nav a, .audit-design-nav summary, .audit-menu a, .audit-header-actions .audit-desktop):hover,

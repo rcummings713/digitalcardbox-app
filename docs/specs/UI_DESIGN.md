@@ -12,11 +12,17 @@ overlap at the shoebox comparison. Show it once.
 
 Keep Card Studio beside its introduction, the paper and digital examples
 side by side, and all three gift and privacy notes in one row. Finish with
-the yellow creation banner and the compact footer. The photo, GIF, music
+the yellow creation banner and the shared site footer. The photo, GIF, music
 and gift previews on Home are local examples. They do not save a card or
 send a gift. Preview music from a file on the device only on request.
 Use the app’s existing access and fee terms. Both creation buttons open
 the QR generator. Templates opens the library in Card Studio.
+
+Show one shared footer on standard pages. Keep Explore, Support,
+Information, Instagram and the copyright together. Place the footer
+after the fitted Home and QR layouts so their scale does not shrink
+the links. Home also keeps Templates, Share and Security & Fees.
+On tablets, let the links use the full width when the wordmark is hidden.
 
 Every page header uses the Home envelope and TheDigitalCardBox wordmark.
 Use the same 36 px blush square, red envelope, 8 px gap and 19 px bold
@@ -47,7 +53,8 @@ to `/cards#studio-templates` and `/send` continue to work.
   menu and step selector. Fit to screen restores the compact view.
 - Fit the Event QR Code Generator at `/table-qr` to a 1280 × 1024 layout.
   Keep the four groups of controls on the left and the sign and actions
-  on the right, including on phones. End the page after the two panels.
+  on the right, including on phones. The site footer follows the two
+  panels on screen and stays off the printed sign.
   Ready to Print opens the print guide and offers full-size controls.
   Keyboard users can also tab to this option after Skip to content.
 - The QR image downloads the same code shown on the sign. Keep the sample
@@ -259,7 +266,9 @@ Use real links, semantic landmarks/headings, labeled inputs, fieldsets, keyboard
 skip/navigation, main-content focus after routing, visible focus, live status
 messages, non-color status text, reduced motion and responsive text reflow.
 Avoid drag-only controls, animated search tiles and fixed-height note clipping.
-All pages have the copyright/footer and an accessibility contact path.
+Standard pages include the copyright, footer navigation and an accessibility
+contact path. Keep the full-screen editor, vault and private card views
+focused on their own controls. Omit site navigation from printed output.
 
 `npm run test:ui` runs browser journeys and axe checks. It covers direct links,
 refresh, local drafts, consent/hidden book filtering, gift acknowledgment,

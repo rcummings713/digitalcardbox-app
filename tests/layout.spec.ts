@@ -334,7 +334,7 @@ test("event QR keeps the same live two-panel composition in every viewport", asy
     expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
     expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
   }
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  await expect(page.locator(".home-frame")).toBeInViewport({ ratio: 0.99 });
   const blocked = await page.locator(".home-board :is(a,button,input,summary,select):visible").evaluateAll(items =>
     items.filter(e => {
       const b = e.getBoundingClientRect();
@@ -346,6 +346,17 @@ test("event QR keeps the same live two-panel composition in every viewport", asy
   const sign = page.locator(".designed-sign");
   await expect(sign).toContainText("Happy 30th, Jordan!");
   await expect(sign).toHaveCSS("background-color", "rgb(230, 241, 252)");
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer).toBeInViewport({ ratio: 0.99 });
+  await page.getByRole("button", { name: "Use full-size controls" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Fit to screen" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await footer.getByRole("link", { name: /Instagram/ }).click({ trial: true });
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".site-footer")).toBeHidden();
+  await expect(sign).toBeVisible();
 });
 
 test("Card Studio keeps the reference panels and live controls in every viewport", async ({ page }) => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { previewStudioPhoto } from "./DesignImages";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 import { useReducedMotion } from "./KeepsakeCard";
-import { copy, InstagramLink, Link } from "./shared";
+import { Link } from "./shared";
 import { useStore } from "./state";
 import { StudioMusic } from "./StudioMedia";
 
@@ -110,44 +110,4 @@ export function StudioExample() {
       </div>
     </div>
   </section>;
-}
-
-export function HomeFooter() {
-  const { notify } = useStore();
-  async function shareHome() {
-    const url = location.origin + "/";
-    if (!navigator.share) return copy(url, notify);
-    try {
-      await navigator.share({ title: "TheDigitalCardBox", url });
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) await copy(url, notify);
-    }
-  }
-
-  return <footer className="home-footer">
-    <div className="milestone-banner">
-      <div><h2>Ready for your next milestone?</h2>
-        <p>Create your free Event Card Box or send a personalized card in under a minute.</p></div>
-      <Link className="primary" to="/table-qr">Create Free Card Box</Link>
-    </div>
-    <div className="home-links">
-      <div><Icon name="mail" /><b>TheDigitalCardBox</b> © {new Date().getFullYear()}</div>
-      <nav aria-label="Footer navigation">
-        <Link to="/how-it-works">How It Works</Link>
-        <Link to="/cards#studio-templates">Templates</Link>
-        <Link to="/pricing">Security &amp; Fees</Link>
-        <Link to="/privacy">Privacy</Link>
-      </nav>
-      <div className="home-social">
-        <InstagramLink />
-        <button type="button" aria-label="Share TheDigitalCardBox" onClick={shareHome}>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none">
-            <circle cx="5" cy="12" r="3" /><circle cx="18" cy="5" r="3" /><circle cx="18" cy="19" r="3" />
-            <path d="m8 11 7-5M8 13l7 5" />
-          </svg>
-        </button>
-        <Link to="/about" aria-label="About TheDigitalCardBox"><span aria-hidden="true">i</span></Link>
-      </div>
-    </div>
-  </footer>;
 }

@@ -161,3 +161,12 @@ overlapping reference views share one comparison section. Use the existing
 Card Studio previews and payment rules. The homepage sample does not
 upload photos, store audio or carry gift amounts into delivery. The
 final creation banner uses the same QR destination as the first one.
+
+### Shared footer on DEV, 27 December 2026
+
+The owner requested the site footer on Home and the other standard
+pages (#85). Keep one shared footer outside the fitted Home and QR
+layouts. This preserves the banner and the sign dimensions while keeping
+support and legal links at their regular size. Pricing and How It Works
+retain their fitted footer and full-size option. Keep the standalone
+vault, private cards, editing tools and print layouts free of site navigation.
