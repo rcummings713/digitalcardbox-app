@@ -704,3 +704,19 @@ dialog.ds-app {
   margin: 6px 0 0;
 }
 .ds-app .ds-bulk [role="alert"] { color: #98283a; }
+.ds-app .ds-contributions {
+  margin: 16px 0;
+  padding: 12px;
+  background: #f7f6fb;
+  border: 1px solid var(--ds-line);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.ds-app .ds-contributions summary { cursor: pointer; font-weight: 650; }
+.ds-app .ds-contributions ol { list-style: none; padding: 0; margin: 0; max-height: 310px; overflow: auto; }
+.ds-app .ds-contributions li { padding: 9px 0; border-top: 1px solid var(--ds-line); }
+.ds-app .ds-contributions time { display: block; font-size: 12px; color: #585866; }
+.ds-app .ds-library button.ds-danger { border-color: #cb989f; color: #981932; background: #fff9fa; }
+.ds-app .ds-access .ds-removal { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ds-app .ds-removal legend { padding: 0; font-weight: 650; font-size: 13px; }
+.ds-app .ds-library .ds-rule { font-size: 13px; color: #484755; }

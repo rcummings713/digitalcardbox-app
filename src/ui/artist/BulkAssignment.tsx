@@ -4,6 +4,8 @@ import { collections, type Collection } from "../../modules/design/artist";
 type Summary = {
   count: number;
   originals: number;
+  designs: number;
+  templateIds: number;
   existing: number;
   assigned: number;
   other: number;
@@ -52,7 +54,9 @@ export function BulkAssignment({ email, scopes, submit, dismiss, complete }: {
       </div>
     </fieldset>
     {plan && <div className="ds-bulk-summary" role="status">
-      <strong>{plan.count} {plan.count === 1 ? "template" : "templates"} available</strong>
+      <strong>{plan.count} {plan.count === 1 ? "listing" : "listings"} available</strong>
+      <p>{plan.designs} distinct {plan.designs === 1 ? "design" : "designs"} · {plan.templateIds} template {plan.templateIds === 1 ? "ID" : "IDs"}</p>
+      <p>Matching originals share one design count. Each format has its own editable listing. Pages and layers stay together.</p>
       <p>{plan.originals} {plan.originals === 1 ? "original" : "originals"} will become editable drafts. The artist will also receive {plan.existing} existing {plan.existing === 1 ? "project" : "projects"}, including source and rights notes.</p>
       <p>Skipped {plan.assigned} already assigned to this artist, {plan.other} assigned to someone else and {plan.locked} archived or in review.</p>
       <p>Live designs stay unchanged. New additions need a separate assignment.</p>

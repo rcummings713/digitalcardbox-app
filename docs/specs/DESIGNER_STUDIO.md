@@ -8,7 +8,7 @@ The business owner decides which designs appear in the gallery. A commissioned a
 
 1. Have the artist register, verify their email and sign in on the correct site. Get the application Account ID from their profile and confirm the email directly with them. Each person keeps their own credentials and authenticator.
 2. In **Administration → Open Designer Studio → Artists**, enter the account ID and verified email. Choose greeting cards, invitations or save-the-dates, and set an expiry within one year. Grant only the collections needed for the commission. Replacing access resets the scopes and expiry.
-3. For a revision to an existing original, select **Originals → Manage original**. Return to **Library → Manage** and choose the assigned artist. The original stays live until the owner publishes a revision or archives it. Use **Copy** for another listing.
+3. For a revision to an existing original, select **Originals → Manage original**. Return to **Library → Manage** and choose the assigned artist. The original stays live until the owner publishes a revision or someone with permission hides or deletes the listing. Use **Copy** for another listing.
 4. The artist signs in, opens **Administration**, verifies an authenticator and enters **Designer Studio**. The library shows assigned projects. **New design** starts an independent project assigned to its creator.
 5. Use **Artists → Revoke access** at the end of the contract. Reassign any ongoing work. Revocation prevents new protected requests. The owner retains the saved work. Check **Activity** for the last 150 changes.
 
@@ -16,7 +16,19 @@ The business owner decides which designs appear in the gallery. A commissioned a
 
 After granting access, open **Artists → Bulk assign** beside the verified email. All granted collections start checked. Uncheck any you want to exclude. Choose **Preview assignment** and check the artist, count and scope before **Confirm assignment**. Unmanaged originals become editable drafts. The artist also gets unassigned projects in those collections, including their private source and rights notes. Check those records before sharing them.
 
-The batch skips archived work, submissions in review and all existing assignments. It never publishes, transfers another artist’s work or grants automatic access to future additions. Use **Library → Manage → Assigned artist** for a deliberate reassignment. If the eligible set changes, preview again. The artist can refresh **Library**, search for a design and choose **Edit**. **Copy** creates a separate listing.
+The batch skips hidden and trashed work, submissions in review and all existing assignments. It never publishes, transfers another artist’s work or grants automatic access to future additions. Use **Library → Manage → Assigned artist** for a deliberate reassignment. If the eligible set changes, preview again. The artist can refresh **Library**, search for a design and choose **Edit**. **Copy** creates a separate listing.
+
+### Reading the count
+
+The original catalog has 410 designs across 884 editable listings. Cards contribute 244 listings. Invitations and save-the-dates each contribute 320. There are 539 unique template IDs. Count a shared artwork file once, and use the template ID where the artwork is generated. Card panels, pages and layers stay together. A separate custom project counts as a separate design. The preview counts eligible work only.
+
+## History, hiding and recovery
+
+Open **Library → Manage → Template history** for the full project record. The current draft lists image uploaders. The timeline includes uploads made in the project, edits, review, publication and removal. Existing images retain their original uploader. The owner can identify the account by email. Assigned contributors see themselves as **You** and others by name or numbered contributor. Customers retain the approved artist credit.
+
+Only the owner can open **Artists → Edit access**. **Hide from gallery** and **Delete to Trash** are independent and default off. Select the permissions, check collections and expiry and choose **Save permissions**. Clear either permission and save again to remove it. The artist should refresh the library.
+
+Use **Manage → Hide from gallery** to stop new use of that listing. The owner can reverse this in **Archived → Manage → Return to gallery**. **Delete template** removes the assignment and puts the project in owner-only **Trash**. The owner can use **Manage → Recover template**. A recovered listing stays in **Archived** until explicitly returned or published. An unpublished independent draft returns to the private library. Assign again if needed. Finish pending reviews before removal. Existing customer designs, deliveries and exports retain the original artwork.
 
 ## Build and proof a design
 
@@ -43,7 +55,7 @@ The batch skips archived work, submissions in review and all existing assignment
 
 The owner opens **Review**, compares each face with the original or an earlier edition, checks the copy and verifies the source agreement. A photo mask or crop leaves the entire source image downloadable after release. Use only material cleared for this purpose. Keep confidential agreements outside listing fields. Assigned artists can read the private notes for their projects.
 
-**Request changes** returns a draft with a note. **Approve and publish** releases the exact reviewed version. A stale page cannot approve a newer edit. A published design remains visible while a revision is in progress. **Restore as draft** copies a previous publication into the editor and requires a fresh submission. **Archive** removes a listing while retaining old customer designs. **Return to gallery** reverses an archive. The owner can delete an unpublished draft outside review. An artist can delete only an assigned, unpublished draft they created outside review.
+**Request changes** returns a draft with a note. **Approve and publish** releases the exact reviewed version. A stale page cannot approve a newer edit. A published design remains visible while a revision is in progress. **Restore as draft** copies a previous publication into the editor and requires a fresh submission. See [History, hiding and recovery](#history-hiding-and-recovery) for removal and restoration.
 
 ## Release checklist
 

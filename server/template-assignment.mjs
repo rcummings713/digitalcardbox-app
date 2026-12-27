@@ -19,6 +19,19 @@ export function assignTemplates(repo, session, issuer, input) {
     fail(422, "Refresh the artist’s access before assigning templates.");
   const rows = repo.all("SELECT id,kind,original,stage,revision,assignee,archived FROM template_projects ORDER BY id");
   const managed = new Set();
+  // A named suite may reuse artwork across multiple editable formats.
+  // Count complete listings, never pages, layers or editable text fields.
+  const designs = new Set();
+  const templateIds = new Set();
+  const byOriginal = new Map();
+  for (const kind of scopes) {
+    for (const item of originals(kind)) byOriginal.set(kind + "/" + item.id, item);
+  }
+  function include(item, projectId) {
+    const id = item?.id ?? projectId;
+    templateIds.add(id);
+    designs.add(item?.artwork || id);
+  }
   const existing = [];
   const fresh = [];
   let assigned = 0, other = 0, locked = 0;
@@ -28,19 +41,25 @@ export function assignTemplates(repo, session, issuer, input) {
     if (row.archived || row.stage === "review") locked++;
     else if (row.assignee === assignee) assigned++;
     else if (row.assignee) other++;
-    else existing.push(row);
+    else {
+      existing.push(row);
+      include(byOriginal.get(row.kind + "/" + row.original), row.id);
+    }
   }
   for (const kind of scopes) {
     for (const item of originals(kind)) {
-      if (!managed.has(kind + "/" + item.id)) fresh.push({ kind, item });
+      if (!managed.has(kind + "/" + item.id)) {
+        fresh.push({ kind, item });
+        include(item);
+      }
     }
   }
   const count = existing.length + fresh.length;
   const token = createHash("sha256").update(JSON.stringify([
-    assignee, grant.subject, grant.granted_at, grant.expires_at, scopes,
+    assignee, grant.subject, grant.granted_at, grant.expires_at, grant.scopes, scopes,
     existing.map(row => [row.id, row.revision]), fresh.map(({kind, item}) => [kind, item.id]),
   ])).digest("hex");
-  const summary = { count, existing: existing.length, originals: fresh.length, assigned, other, locked };
+  const summary = { count, designs: designs.size, templateIds: templateIds.size, existing: existing.length, originals: fresh.length, assigned, other, locked };
   if (action === "preview-assignment") return { ...summary, preview: token };
   if (action !== "assign-templates" || token !== preview)
     fail(409, "The library or grant changed. Preview this assignment again.");

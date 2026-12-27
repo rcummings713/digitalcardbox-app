@@ -30,7 +30,6 @@ export class CompositionDrafts {
     let design;
     try {
       design = validateDesign(input.design, kind);
-      requireEdition(this.repo, design);
       if ((design.variant || kind) !== input.scope) throw Error();
     } catch {
       fail(422, "This design cannot be saved.");
@@ -47,6 +46,7 @@ export class CompositionDrafts {
         fail(422, "Your drafts are full.");
       const nextSave = Math.max(savedAt, Number(row?.saved_at ?? 0) + 1);
       const previous = row ? decode(this.repo.decrypt(row.ciphertext)) : undefined;
+      requireEdition(this.repo, design, previous?.design);
       const label = name ?? previous?.name ?? "";
       checkTextLimit(label, "the draft name", textLimits.designName, previous?.name);
       checkCardText(design, previous?.design);

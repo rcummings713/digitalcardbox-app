@@ -9,6 +9,7 @@ test("PostgreSQL Designer Studio publication with encrypted object storage", (t)
   const artworkStore = new PrivateArtwork(
     {
       put: async (key, data) => objects.set(key, Buffer.from(data)),
+      delete: async (key) => objects.delete(key),
       get: async (key) => ({ size: objects.get(key).length, arrayBuffer: async () => objects.get(key) }),
     },
     randomBytes(32).toString("hex"),

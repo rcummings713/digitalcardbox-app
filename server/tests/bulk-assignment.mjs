@@ -38,6 +38,12 @@ export async function bulkWorkflow(t, setup) {
   await post(owner, "preview-assignment", {assignee: secondId, scopes}, 422);
   await post(owner, "preview-assignment", {assignee, scopes:[]}, 422);
   const cards = originals("card");
+  const whole = await post(owner, "preview-assignment", selection);
+  const catalog = scopes.flatMap(originals);
+  assert.equal(whole.count, catalog.length);
+  assert.equal(whole.designs, new Set(catalog.map(item => item.artwork || item.id)).size);
+  assert.equal(whole.templateIds, new Set(catalog.map(item => item.id)).size);
+  assert.ok(whole.designs < whole.templateIds && whole.templateIds < whole.count);
   async function manage(i) {
     const draft = starter("card", cards[i]);
     return {id:(await post(owner, "create", {draft,original: cards[i].id})).id, revision:1, draft};
@@ -75,8 +81,15 @@ export async function bulkWorkflow(t, setup) {
   const project = library.find(r => r.kind === "invitation");
   const edit = {id:project.id, revision:project.revision, draft:{...project.draft, name:"Revised by artist"}};
   await post(artist, "save", edit);
+  const history = path + "/history/" + project.id;
+  const changes = (await owner.call(history)).data.events;
+  assert.deepEqual(changes.map(e => e.action), ["save", "bulk assign"]);
+  assert.equal(changes[0].user, user.email);
+  assert.equal(changes[1].user, auth.initial.email);
+  assert.ok((await owner.call(path + "/history/" + free.id)).data.events.some(e => e.action === "create"));
   await post(artist, "publish", {...edit, revision:2}, 403);
   await post(owner, "revoke", {accountId:assignee});
   await post(owner, "assign-templates", input, 422);
+  assert.equal((await artist.call(history)).status, 403);
   assert.equal((await artist.call(path)).status, 403);
 }

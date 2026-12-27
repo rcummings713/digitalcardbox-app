@@ -169,4 +169,6 @@ Allow only validated still images and bounded drawing and text data. Visible ima
 
 ## Designer Studio access · 27 December 2026
 
-Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, archive or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment.
+Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, recover, return listings or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment.
+
+Hide and Delete require independent, explicit permissions for assigned work. Both default off. Reject forged capabilities, expired grants, stale revisions and pending reviews. Project history requires current MFA and visibility. Only the owner sees contributor emails and trashed projects. Exclude hidden listings from new design selection and creation, while preserving previously saved records and historical editions.
