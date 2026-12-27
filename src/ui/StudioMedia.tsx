@@ -2,8 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useReducedMotion } from "./KeepsakeCard";
 
 const icons = {
-  Home: "M12 4 4 12l8 8M4 12h16",
-  Mail: "m5 8 7 5 7-5",
   Send: "M3 4l18 8-18 8z M3 12h10",
   Photos: "M7 3h14v14H7z M3 7v14h14 M9 14l3-4 2 3 2-2 3 3",
   GIFs: "M4 4h16v16H4z M10 10H8v4h2v-2 M13 10v4 M18 10h-2v4 M16 12h1",
@@ -18,10 +16,7 @@ const icons = {
 export function StudioIcon({ name }: { name: keyof typeof icons }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
     strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-    {name === "Mail" ? <>
-      <rect x="2" y="4" width="20" height="16" rx="2" stroke="none" fill="currentColor" />
-      <path d={icons.Mail} stroke="white" />
-    </> : <path d={icons[name]} fill={name === "Music" ? "currentColor" : "none"} />}
+    <path d={icons[name]} fill={name === "Music" ? "currentColor" : "none"} />
   </svg>;
 }
 

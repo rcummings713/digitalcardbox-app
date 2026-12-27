@@ -62,14 +62,11 @@
     & .studio-mode svg:last-child { width:16px; }
     & .studio-file summary svg { display:none; }
     & .editor-back svg { display:block; transform:rotate(90deg); }
-    & .editor-brand {
-      container:editor-brand / inline-size; min-width:0; flex:0 1 186px;
-      & img { width:100%; height:auto; display:block; }
-      /* When history controls appear, keep just the card box from the wordmark. */
-      @container editor-brand (width < 116px) {
-        & img { width:26px; height:28px; object-fit:cover; object-position:left; }
-      }
-      @container editor-brand (width < 28px) { & img { display:none; } }
+    & .editor-brand { container:brand / inline-size; flex:0 1 232px; min-width:0; display:flex; align-items:center; }
+    /* Keep history, file and save controls usable when space is tight. */
+    @container brand (width < 100px) {
+      & .editor-brand .site-brand { font-size:min(19px,50cqi); }
+      & .editor-brand .site-brand > span:last-child { display:none; }
     }
     & .studio-file-list {
       position:absolute; left:0; top:calc(100% + 8px); z-index:3;
@@ -445,7 +442,6 @@
       & .editor-title strong, & .editor-title > .template-favorite { display:none; }
       & .studio-file-list .template-favorite { display:flex; justify-content:start; padding-inline:10px; width:100%; }
       & .studio-file-list .template-favorite [data-heart-circle] { padding:0; }
-      & .editor-brand { flex-basis:156px; }
       & .studio-preview-action, & .studio-next-action {
         width:44px; justify-content:center; margin-left:0;
         & > svg { display:block; position:absolute; z-index:1; color:var(--ink); }

@@ -25,7 +25,7 @@ import {
   readDesignDraft,
   designArtworkUrl,
 } from "./DesignEditor";
-import { Heading, Link, go } from "./shared";
+import { Heading, HomeLink, Link, go } from "./shared";
 import { request } from "./api";
 import "./direct-cards.css";
 const money = (n: number) =>
@@ -1469,7 +1469,7 @@ function ReceivedView({ card, vault, sample, children }: {
 }) {
   return <div className="direct-received received-view">
     <div className="received-heading">
-      <Link to="/"><Icon name="mail" />TheDigitalCardBox</Link>
+      <HomeLink />
       <Link to={vault}><Icon name="inventory_2" />Open Vault</Link>
     </div>
     <div className="received-body">

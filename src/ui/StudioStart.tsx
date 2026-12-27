@@ -9,7 +9,7 @@ import { designArtworkUrl } from "./DesignEditor";
 import { uploadStudioPhoto } from "./DesignImages";
 import { useFittedBoard } from "./useFittedBoard";
 import { StudioIcon, StudioMusic, StudioGifs, gifNames } from "./StudioMedia";
-import { Link } from "./shared";
+import { HomeLink } from "./shared";
 import { useStore } from "./state";
 
 export type DeliveryPreview = { phone: string; amount: number; service: PaymentService };
@@ -116,9 +116,9 @@ export function StudioStart({ onEdit }: {
       <div className="studio-board" onChange={() => setSample(false)}>
         <div className="studio-start-bar">
           <div className="studio-title">
-            <Link to="/"><StudioIcon name="Home" />Home</Link>
+            <HomeLink />
             <h1><button type="button" title="Card Studio options" aria-haspopup="dialog" onClick={openOptions}>
-              <StudioIcon name="Mail" />Card Studio · Maya &amp; Leo’s Wedding
+              Card Studio · Maya &amp; Leo’s Wedding
             </button></h1>
           </div>
           <div className="switch-pill">

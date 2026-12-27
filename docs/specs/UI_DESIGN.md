@@ -2,13 +2,20 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
-## DEV visual review, 26 December 2026
+## DEV visual review, 27 December 2026
 
 The current DEV homepage follows the owner’s screenshot. Scale the 586 × 655
 website area as a unit to fit the screen. Keep the navigation, introduction
 beside the wedding and birthday samples, and Two Ways to Celebrate with one
 row of three steps. The page ends there. Keep the name TheDigitalCardBox.
 The wedding and birthday photos come from the owner’s target recording.
+
+Every page header uses the Home envelope and TheDigitalCardBox wordmark.
+Use the same 36 px blush square, red envelope, 8 px gap and 19 px bold
+Fraunces Display type. Scale these together with the fitted page or to
+fit the space beside the controls. The header links home except in the
+template editor, where the brand remains a label. Keep footer and card
+artwork separate.
 
 Scale labels, buttons and gaps together on Home, QR, Card Studio,
 Pricing and How It Works.
@@ -100,7 +107,7 @@ Verify reduced motion, compact landscape, keyboard focus and long names.
 
 ## December redesign preview
 
-The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
+The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
 
 ## Earlier visual direction
 

@@ -28,16 +28,6 @@
       height: 65px; padding-inline: 32px; background: white;
       grid-template-columns: 330px 1fr auto;
     }
-    & .home-brand { font: 700 18px/24px var(--font-body); letter-spacing: -.45px; }
-    & .home-brand .dcb-symbol { width: 32px; height: 32px; border-radius: 8px; }
-    & .home-brand .dcb-symbol::before {
-      content: ""; width: 15px; height: 12px; border-radius: 2px;
-      background: var(--brand); grid-area: 1 / 1;
-    }
-    & .home-brand .dcb-symbol::after {
-      content: ""; grid-area: 1 / 1; width: 7px; height: 7px; margin: -1px auto 0;
-      border: solid white; border-width: 0 1.5px 1.5px 0; transform: scaleY(.68) rotate(45deg);
-    }
     & .home-header > nav { gap: 32px; }
     & .home-header > nav a, & .home-signin a { font: 550 13px/18px var(--font-body); }
     & .home-header > nav [aria-current] { color: var(--brand); }

@@ -28,16 +28,13 @@
 .shell .organizer :is(a,button,input,section[tabindex]) { scroll-margin-block: 12px; }
 .organizer-line, .organizer-identity { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .organizer > header {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 8px;
   padding: 8px 16px;
   background: white; border-bottom: 1px solid var(--line);
 }
-.organizer-identity { gap: 4px; min-width: 0; }
-.shell .organizer .organizer-identity a {
-  width: 44px; flex: none; margin-left: -6px; background: none; border: none; padding: 0;
-}
-.organizer-identity .dcb-symbol {
-  width: 32px; height: 32px; border-radius: 8px; color: var(--brand); background: var(--pastel-blush);
-  font-variation-settings: "FILL" 1;
+.organizer-identity { grid-column: 1 / -1; flex-wrap: wrap; gap: 4px; }
+.shell .organizer > header > a:first-child {
+  justify-content: start; background: none; border: none; padding: 0;
 }
 .shell .organizer .organizer-new, .shell .organizer .organizer-filters button[aria-pressed=true] {
   color: white; background: var(--brand); border-color: var(--brand); flex: none;

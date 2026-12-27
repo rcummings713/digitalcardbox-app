@@ -123,10 +123,10 @@
     .site-header .navigation-bar { padding-inline: 14px; gap: var(--space-2); }
     .site-header .navigation-bar .audit-main-nav { gap: var(--space-3); }
     .audit-header-actions > a:is(.primary,.audit-desktop) { padding-inline: var(--space-2); }
-    .site-header .navigation-bar .navigation-logo .brand-logo-compact { width: 150px; }
   }
   @media (max-width: 767px) {
-    .site-header .navigation-bar .brand-logo-compact { width: min(39vw, 164px); }
+    .site-header .navigation-bar { flex-wrap: nowrap; }
+    .site-header .navigation-bar > :is(.audit-menu-toggle,.audit-header-actions,.profile-menu) { flex: none; }
     .audit-header-actions > a.primary { font-size: 14px; padding-inline: 8px; }
     .shell :is(.audit-bottom-action, .audit-workspace-tabs) { background-color: var(--surface); }
   }

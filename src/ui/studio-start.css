@@ -51,13 +51,9 @@
     padding: 12px 24px; background: white; border-bottom: 1px solid var(--line); justify-content: space-between;
   }
   & .studio-title { gap: 16px; }
-  & .studio-title a {
-    font: var(--studio-action); color: var(--muted); padding-right: 16px; gap: 6px;
-    border-right: 1px solid var(--line); height: 20px;
-  }
-  & .studio-title a svg, & .studio-actions svg { width: 14px; height: 14px; }
-  & .studio-title button { letter-spacing: .2px; }
-  & .studio-title button svg { width: 28px; height: 28px; padding: 6px; border-radius: 8px; color: var(--brand); background: var(--pastel-blush); }
+  & .studio-title a { padding-right: 16px; border-right: 1px solid var(--line); }
+  & .studio-actions svg { width: 14px; height: 14px; }
+  & .studio-title button { min-height: 36px; letter-spacing: .2px; }
   & .switch-pill { margin: 0; gap: 0; }
   & .switch-pill button { padding: 4px 14px; color: var(--muted); }
   & .switch-pill button[aria-pressed=true] { background: white; color: var(--ink); box-shadow: var(--card-shadow); }

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ProfileMenu } from "./ProfileMenu";
 import { useStore } from "./state";
-import { Link } from "./shared";
+import { HomeLink, Link } from "./shared";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 
 const journeys = [
@@ -122,9 +122,7 @@ export function ScaledLayout({ children, route, qr }: { children: ReactNode; rou
     <div className="home-frame" ref={frame}>
       <div className="home-board">
         <header className="site-header home-header">
-          <Link to="/" className="home-brand" aria-label="TheDigitalCardBox home">
-            <Icon name="mail" />TheDigitalCardBox
-          </Link>
+          <HomeLink className="home-brand" />
           <nav aria-label="Main navigation">
             <Link to="/how-it-works">How It Works</Link>
             <Link to="/table-qr" aria-current={qr ? "page" : undefined}>Event QR Boxes</Link>

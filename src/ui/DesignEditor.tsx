@@ -2,6 +2,7 @@ import { LayerHandles } from "./LayerHandles";
 import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
 import type { TextStyle } from "./SelectionTools";
 import { StudioIcon } from "./StudioIcons";
+import { SiteBrand } from "./HomeArtwork";
 import { StudioFooter, StudioPages, TemplatePanel } from "./StudioNavigation";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { cardBlockLimit } from "../modules/limits";
@@ -1069,7 +1070,7 @@ export function DesignEditor({
           {onTemplates && <button type="button" className="editor-back" aria-label="All templates" title="All templates" onClick={onTemplates}>
             <StudioIcon name="Down" />
           </button>}
-          <span className="editor-brand"><img src="/images/wordmark.svg" alt="TheDigitalCardBox" width="252" height="42" /></span>
+          <span className="editor-brand"><SiteBrand /></span>
           <details className="studio-file">
             <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
             <div className="studio-file-list">

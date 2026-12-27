@@ -10,6 +10,27 @@
   font-variant-ligatures: normal; font-feature-settings: "liga"; white-space: nowrap;
 }
 .dcb-symbol::before { content: attr(data-symbol); }
+
+/* The fitted boards scale the whole header. Native headers can also shrink
+   the entire mark together when other controls need the space. */
+.site-brand {
+  display: inline-flex; flex: none; align-items: center; gap: calc(8em / 19);
+  font: 700 19px/calc(24 / 19) var(--font-heading); color: var(--ink);
+  letter-spacing: normal; text-transform: none; white-space: nowrap;
+  -webkit-text-size-adjust: none; text-size-adjust: none;
+}
+.site-brand .dcb-symbol {
+  font-size: calc(18em / 19); width: 2em; height: 2em; border-radius: calc(10em / 18);
+  font-variation-settings: "FILL" 1; background: var(--pastel-blush); color: var(--brand);
+}
+.shell a:has(> .site-brand) { text-decoration: none; }
+.navigation-logo, .received-heading a:first-child, .organizer > header > a:first-child {
+  container: brand / inline-size; width: 232px; min-width: 0;
+}
+@container brand (width < 232px) {
+  .site-brand { font-size: 8cqi; }
+}
+
 .shell main:has(> .celebration, > .qr-design, > .received-view, .studio-start) {
   padding: 0; width: 100%; max-width: none; margin: 0; background: #fbf8f3;
 }
@@ -65,7 +86,7 @@
 
 /* The quick card layout leads to the existing full editor. */
 .studio-page:has(.studio-start) { max-width: none; padding: 0; }
-.received-heading a:first-child .dcb-symbol, .blank-callout > .dcb-symbol { width: 32px; height: 32px; background: var(--pastel-blush); color: var(--brand); border-radius: 8px; }
+.blank-callout > .dcb-symbol { width: 32px; height: 32px; background: var(--pastel-blush); color: var(--brand); border-radius: 8px; }
 .received-paper .between small:first-child {
   display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: white; color: var(--brand); padding: 4px 10px;
 }
@@ -124,8 +145,7 @@
 .shell .direct-received.received-view { width: min(100%,480px); margin-inline: auto; padding: 0; overflow-wrap: anywhere; }
 .received-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: white; border-bottom: 1px solid var(--line); padding: 8px 16px; }
 .shell .received-heading a { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); }
-.shell .received-view .received-heading a:first-child { font-weight: 700; }
-.received-heading a:last-child { background: #f7f3ec; padding-inline: 10px; border: 1px solid var(--line); border-radius: 999px; }
+.received-heading a:last-child { flex: none; background: #f7f3ec; padding-inline: 10px; border: 1px solid var(--line); border-radius: 999px; }
 .received-body { padding: 16px 16px 32px; display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
 .received-body > section { border-radius: 24px; border: 1px solid var(--line); padding: 16px; display: grid; gap: 12px; background: white; }
 .received-body .sms-bubble { border-radius: 20px; background: var(--pastel-sky); grid-template-columns: auto 1fr; gap: 8px; }

@@ -13,6 +13,7 @@ import { signQr } from "./sign-qr";
 import type { CardStyle, Entry } from "./model";
 import { gifCollection } from "./model";
 import { KeepsakeCard } from "./KeepsakeCard";
+import { SiteBrand } from "./HomeArtwork";
 
 export function go(path: string, state: Record<string, unknown> = {}) {
   window.history.pushState(state, "", path);
@@ -46,6 +47,10 @@ export function Link({
     </a>
   );
 }
+export function HomeLink({ className }: { className?: string }) {
+  return <Link to="/" className={className} aria-label="TheDigitalCardBox home"><SiteBrand /></Link>;
+}
+
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className={`brand-logo${compact ? " brand-logo-compact" : ""}`}>

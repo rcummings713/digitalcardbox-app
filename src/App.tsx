@@ -19,7 +19,7 @@ import {
   TableQr,
 } from "./ui/PublicPages";
 import { GuestPage } from "./ui/GuestPages";
-import { InstagramLink, Link, Logo } from "./ui/shared";
+import { HomeLink, InstagramLink, Link, Logo } from "./ui/shared";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
 import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
@@ -196,13 +196,7 @@ function Shell() {
         <header className="site-header">
           {!guest && (
             <div className="navigation-bar">
-              <Link
-                to="/"
-                className="navigation-logo"
-                aria-label="TheDigitalCardBox home"
-              >
-                <Logo compact />
-              </Link>
+              <HomeLink className="navigation-logo" />
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {[
                   ["/how-it-works", "How it works"],
@@ -251,9 +245,7 @@ function Shell() {
           )}
           {guest && (
             <div className="masthead">
-              <Link to="/" className="wordmark">
-                <Logo compact={workspace || admin || guest} />
-              </Link>
+              <HomeLink className="wordmark" />
             </div>
           )}
         </header>

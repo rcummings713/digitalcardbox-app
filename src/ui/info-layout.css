@@ -54,10 +54,10 @@
     padding: 0 16px; font: 600 14px/20px var(--font-body); white-space: nowrap;
   }
   & .site-header .navigation-bar .audit-header-actions .primary { padding-inline: 22px; }
-  & .site-header .navigation-bar .navigation-logo, & .footer-layout .footer-wordmark {
+  & .footer-layout .footer-wordmark {
     display: flex; align-items: center; align-self: center; width: 196px; min-height: 44px;
   }
-  & .site-header .navigation-bar .navigation-logo .brand-logo-compact, & .footer-layout .brand-logo-compact {
+  & .footer-layout .brand-logo-compact {
     display: block; width: 196px; max-width: none;
   }
   & .brand-logo img { width: 100%; max-width: none; height: auto; }

@@ -142,3 +142,12 @@ When a visitor opens the pricing tiers, FAQs or card examples, use the
 expanded height to fit the page again. The default controls are small on
 phones. The size button at the bottom right restores the standard
 responsive view and follows Skip to content in keyboard order.
+
+### Shared DEV header branding, 27 December 2026
+
+The owner chose the Home envelope and TheDigitalCardBox lettering for
+every page header (#85). Use one component for fitted pages, regular
+navigation, guest and vault views, received cards and the editor. Keep
+the Studio title available for options. In the editor, keep the current
+compact behavior when history controls need the space. This decision
+leaves the footer and card artwork unchanged.

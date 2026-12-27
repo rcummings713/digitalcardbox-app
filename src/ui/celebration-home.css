@@ -44,11 +44,7 @@
     font: 600 14px/20px var(--font-body); color: var(--muted);
   }
   .home-header > nav a:hover { color: var(--brand); }
-  .home-brand { font: 700 19px/24px var(--font-heading); color: var(--ink); justify-self: start; }
-  .home-brand .dcb-symbol {
-    width: 36px; height: 36px; border-radius: 10px; background: var(--pastel-blush);
-    font-variation-settings: "FILL" 1; color: var(--brand);
-  }
+  .home-brand { justify-self: start; }
   .home-signin a, .celebration-actions a {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     font: 600 14px/20px var(--font-body); text-decoration: none;

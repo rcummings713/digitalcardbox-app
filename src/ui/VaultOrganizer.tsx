@@ -4,7 +4,7 @@ import { CardViewer } from "./CardViewer";
 import { DesignCanvas, designArtworkUrl } from "./DesignEditor";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 import { eventWindow, type Occasion, type Store } from "./model";
-import { Link } from "./shared";
+import { HomeLink, Link } from "./shared";
 import { useStore } from "./state";
 
 export interface ReceivedCard {
@@ -147,15 +147,13 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
   const qr = open ? { signEvent: event.id } : undefined;
 
   return <div className="organizer">
-    <header className="organizer-line">
-      <div className="organizer-identity">
-        <Link to="/" aria-label="TheDigitalCardBox home"><Icon name="inventory_2" /></Link>
-        <div>
-          <h1>My Card Vault</h1>
-          <small>{countLabel(cards.length)} · {sample ? "Sample collection" : received ? "Private link" : "Zero attic clutter"}</small>
-        </div>
-      </div>
+    <header>
+      <HomeLink />
       <Link className="organizer-new" to="/cards"><Icon name="add" />New Card</Link>
+      <div className="organizer-identity">
+        <h1>My Card Vault</h1>
+        <small>{countLabel(cards.length)} · {sample ? "Sample collection" : received ? "Private link" : "Zero attic clutter"}</small>
+      </div>
     </header>
 
     <div ref={content} className="organizer-content" tabIndex={-1}>
