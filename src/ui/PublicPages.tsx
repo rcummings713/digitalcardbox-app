@@ -198,7 +198,6 @@ export function Informational({ page }: { page: string }) {
               <li key={title}><strong>{title}:</strong> {description}</li>
             ))}
           </ul>
-          <Link to="/sample-card-box">See what guests and hosts see</Link>
         </article>
       </>
     );
