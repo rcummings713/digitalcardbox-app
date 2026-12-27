@@ -53,6 +53,12 @@ horizontally scrollable tool strip on portrait phones. Switch the strip when
 the selection changes. Keep a side rail on short landscape screens to leave
 room for the design. The design itself retains its typefaces and proportions.
 
+The editor header uses the same white surface, warm divider, wordmark,
+Plus Jakarta Sans controls and red primary action as the public navigation.
+Use Fraunces for the template title. At narrow widths, reduce the wordmark
+to its symbol or hide it to keep editing actions and save status accessible.
+Keep these header styles out of the canvas, thumbnails and recipient views.
+
 Continue and Create card box occupy the top-right action position. Guests
 review their name and consent before sending. The fixed card faces, envelope
 and single-sheet invitation formats still apply. Uploads includes private

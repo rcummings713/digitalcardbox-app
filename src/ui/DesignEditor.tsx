@@ -1067,8 +1067,9 @@ export function DesignEditor({
       }}>
         <div className="editor-title">
           {onTemplates && <button type="button" className="editor-back" aria-label="All templates" title="All templates" onClick={onTemplates}>
-            <StudioIcon name="Home" /><span aria-hidden="true">‹</span>
+            <StudioIcon name="Down" />
           </button>}
+          <span className="editor-brand"><img src="/images/wordmark.svg" alt="TheDigitalCardBox" width="252" height="42" /></span>
           <details className="studio-file">
             <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
             <div className="studio-file-list">

@@ -604,7 +604,17 @@ test("active editors adapt their tools to the device and exit back to the site t
     const editor = page.getByRole("region", { name: "Personalize your design" });
     const next = editor.getByRole("link", { name: "Continue", exact: true });
     await expect(next).toHaveAttribute("href", "/send?from=studio");
-    await expect(editor.locator(".editor-toolbar")).toHaveCSS("background-image", /linear-gradient/);
+    const header = editor.locator(".editor-toolbar");
+    await expect(header).toHaveCSS("background-image", "none");
+    await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(header.locator(".editor-back svg")).toBeVisible();
+    await expect(header.getByRole("img", { name: "TheDigitalCardBox" })).toBeVisible();
+    await expect(header.locator(".studio-file summary")).toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(header.locator(".editor-title strong")).toHaveCSS("font-family", /Fraunces Display/);
+    await expect(next).toHaveCSS("background-color", "rgb(200, 40, 72)");
+    await expect(next).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(next).toHaveCSS("border-radius", "999px");
+    await expect(editor.locator(".editor-stage .design-canvas")).not.toHaveCSS("font-family", /Plus Jakarta Sans/);
     await expect(next).toBeInViewport({ ratio: 1 });
     const tools = editor.getByRole("navigation", { name: "Design tools" });
     const stage = editor.locator(".editor-stage");

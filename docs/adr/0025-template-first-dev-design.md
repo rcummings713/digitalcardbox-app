@@ -48,6 +48,11 @@ earlier one-tap typing requirement. Portrait phones use bottom sheets. At
 844×390 the landscape editor restores the side rail, top selection tools
 and zoom footer. Rotation preserves the current layer and draft.
 
+The site theme applies to the editor header and its menus. Keep the
+responsive editor control positions and use the public navigation colors,
+typefaces and wordmark. Preserve the existing artwork typography by scoping
+the shared theme to the toolbar while the editor is mounted.
+
 The editor and viewer share the same native text, photo and decoration
 renderers. Accept bounded, optional formatting in the existing design JSON.
 A single invitation sheet can carry the same validated graphic elements

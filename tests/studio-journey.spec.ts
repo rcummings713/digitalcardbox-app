@@ -426,6 +426,7 @@ test("small phones show the save status and keep the template name in File", asy
   expect(await title.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual((await title.boundingBox())!.width + 1);
   await page.setViewportSize({ width: 320, height: 568 });
   expect((await title.boundingBox())!.width).toBeGreaterThanOrEqual(96);
+  await expect(status.locator("svg")).toBeVisible();
   const menu = editor.locator(".studio-file-list").first();
   expect(await menu.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await expect(menu.getByRole("button", { name: "Browse templates" })).toBeInViewport({ ratio: 1 });

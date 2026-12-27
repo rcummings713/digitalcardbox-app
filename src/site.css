@@ -13,35 +13,39 @@
   font-display: swap;
 }
 
-/* Keep the surrounding shell, controls and inherited tokens identical to
-   production while an editor is mounted. Leaving restores the site theme. */
+/* The editor shares the public theme only in its header. Card artwork and
+   the recipient preview keep their own typography and colors. */
+:where(html:not(:has(.design-editor, .ds-app))):root,
+.studio-surface .editor-toolbar {
+  --pastel-blush: #fce9ee;
+  --pastel-mint: #e6f4ec;
+  --pastel-sky: #e6f1fc;
+  --pastel-butter: #faf1c8;
+  --canvas: #fbf8f3;
+  --blush: var(--canvas);
+  --surface-tint: #f5f0e8;
+  --line: #e7e0d6;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --ink-soft: var(--muted);
+  --brand: #c82848;
+  --brand-hover: #a81d3a;
+  --accent: var(--brand-hover);
+  --success: #156e49;
+  --focus: var(--brand-hover);
+  --favorite: var(--brand);
+  --font-display: "Fraunces Display", Georgia, serif;
+  --font-heading: var(--font-display);
+  --font-body: "Plus Jakarta Sans", Arial, sans-serif;
+  --font-label: var(--font-body);
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-input: 12px;
+  --shadow-card: 0 1px 3px #1c19170d, 0 3px 8px #1c191705;
+}
+
 :where(html:not(:has(.design-editor, .ds-app))) {
   &:root {
-    --pastel-blush: #fce9ee;
-    --pastel-mint: #e6f4ec;
-    --pastel-sky: #e6f1fc;
-    --pastel-butter: #faf1c8;
-    --canvas: #fbf8f3;
-    --blush: var(--canvas);
-    --surface-tint: #f5f0e8;
-    --line: #e7e0d6;
-    --ink: #1c1917;
-    --muted: #57534e;
-    --ink-soft: var(--muted);
-    --brand: #c82848;
-    --brand-hover: #a81d3a;
-    --accent: var(--brand-hover);
-    --success: #156e49;
-    --focus: var(--brand-hover);
-    --favorite: var(--brand);
-    --font-display: "Fraunces Display", Georgia, serif;
-    --font-heading: var(--font-display);
-    --font-body: "Plus Jakarta Sans", Arial, sans-serif;
-    --font-label: var(--font-body);
-    --radius-card: 16px;
-    --radius-sheet: 24px;
-    --radius-input: 12px;
-    --shadow-card: 0 1px 3px #1c19170d, 0 3px 8px #1c191705;
     background: var(--canvas);
     font-family: var(--font-body);
     color: var(--ink);
