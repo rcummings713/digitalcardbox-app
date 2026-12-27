@@ -63,7 +63,7 @@ export function StudioExample() {
   return <section className="studio-example" aria-labelledby="studio-example-title">
     <div className="example-copy">
       <h2 id="studio-example-title">Make every card feel unmistakably yours.</h2>
-      <p>Our Canva-style multimedia builder lets you drag in throwback photos, cue up their favorite song, layer playful GIF stickers, and preview a cash gift—all in one joyful canvas.</p>
+      <p>In Card Studio, drag in throwback photos, cue up a favorite song, add GIF stickers, and preview a cash gift.</p>
       <ul>
         <li><Icon name="photo_library" />Drag-and-drop photo slots with instant cropping</li>
         <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#266d92">

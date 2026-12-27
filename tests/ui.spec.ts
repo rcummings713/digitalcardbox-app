@@ -807,6 +807,9 @@ test("homepage Studio previews stay local and footer links open the existing too
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  const studioCopy = page.locator(".studio-example .example-copy");
+  await expect(studioCopy).toContainText("In Card Studio, drag in throwback photos");
+  await expect(studioCopy).not.toContainText(/\bCanva\b/i);
   const example = page.locator(".studio-mini");
   const range = example.getByRole("slider", { name: "Cash gift preview" });
   await expect(range).toHaveValue("75");

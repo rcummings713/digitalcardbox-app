@@ -184,12 +184,12 @@ document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provena
 background and per-layer text colors, text presets and four image layers to the
 blank-design workflow. An image may come from the site library or from one
 privately uploaded picture. Image placement, sizing, fit, order and alt text
-are editable. To reuse a Canva design, download a single PNG or JPG page and
-choose **Images → Import from Canva**. Use native text layers for words you
+are editable. To use a PNG or JPG as the design background, choose
+**Uploads → Import a background image**. Use native text layers for words you
 want to edit here. Creator uploads require the isolated DEV preview flag.
 
 ## Stable DEV editor review, 24 December 2026
 
-The Add tool supports Upload a picture and Import from Canva on stable DEV.
+The Uploads tool supports Upload a picture and Import a background image on stable DEV.
 The latter accepts an exported image as the background. A new browser
 session cannot retrieve another session’s unclaimed upload. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).

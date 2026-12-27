@@ -147,7 +147,7 @@ test("hosts can choose one saved version and review individual and CSV recipient
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test("blank editor adds colored text and privately imports a Canva-style export on a phone", async ({ page }) => {
+test("blank editor adds colored text and privately imports a background image on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/invitations");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
@@ -160,8 +160,8 @@ test("blank editor adds colored text and privately imports a Canva-style export 
   await page.getByLabel("Extra text", { exact: true }).fill("Editable heading");
   await page.getByRole("button", { name: "Uploads", exact: true }).click();
   await page.getByRole("button", { name: "Pink flowers", exact: true }).click();
-  await page.getByText("Import from Canva", { exact: true }).click();
-  await page.getByLabel("Choose Canva export").setInputFiles("public/images/flowers.jpg");
+  await page.getByText("Import a background image", { exact: true }).click();
+  await page.getByLabel("Choose a background image").setInputFiles("public/images/flowers.jpg");
   await expect(page.locator('.studio-image-layer img[src^="/api/studio/art/"]')).toHaveJSProperty("complete", true);
   await expect(page.locator('.studio-image-layer img[src^="/api/studio/art/"]')).not.toHaveJSProperty("naturalWidth", 0);
   await expect(page.locator(".studio-image-layer")).toHaveCount(2);

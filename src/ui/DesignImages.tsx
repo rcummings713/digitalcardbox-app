@@ -173,11 +173,11 @@ export function DesignImages({
                 if (file) void upload(file, false);
               }} />
             <details>
-              <summary>Import from Canva</summary>
+              <summary>Import a background image</summary>
               <a href="/templates/four-panel-design-kit.svg" download>Download the four-panel design guide</a>
-              <p>Download one Canva page as PNG or JPG. Import it as a background, then add your own editable text and images.</p>
-              <label htmlFor={id + "-canva"}>Choose Canva export</label>
-              <input id={id + "-canva"} type="file" accept="image/png,image/jpeg"
+              <p>Choose a PNG or JPG for the background, then add editable text and images over it.</p>
+              <label htmlFor={id + "-background"}>Choose a background image</label>
+              <input id={id + "-background"} type="file" accept="image/png,image/jpeg"
                 disabled={!hasUpload && (value.images?.length || 0) >= maxDesignImages}
                 onChange={e => {
                   const file = e.currentTarget.files?.[0];

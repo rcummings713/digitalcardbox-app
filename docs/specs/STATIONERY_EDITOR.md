@@ -286,8 +286,8 @@ Select a native text layer to type, change lettering and spacing or apply
 effects. Drag a corner to resize the box, a side to adjust its width, or the
 rotation handle to turn it. Arrow keys operate the move, resize and rotation
 controls. For a photo, Replace changes the library image while keeping the
-frame and placement. Crop changes the focus inside the frame. Uploads and
-Import from Canva still use the existing private image path. An imported
+frame and placement. Crop changes the focus inside the frame. Picture uploads and
+background image imports use the same private image path. An imported
 image has no independently selectable text or objects.
 
 Verify the same changes in the recipient preview and after reopening the
