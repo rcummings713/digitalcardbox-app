@@ -145,8 +145,8 @@ export function spacingReport(page: Page, scope: string) {
       return true;
     });
     const name = (e: HTMLElement) => e.getAttribute("aria-label") || e.innerText.trim().slice(0, 45) || e.id || e.tagName;
-    // Only the screenshot-based homepage scales its whole layout, including
-    // the 36px header pills. Compare its gaps in the original layout units.
+    // Home and QR scale as complete compositions. Measure in layout units.
+    // QR pills extend their hit areas into the whitespace above and below.
     const board = document.querySelector<HTMLElement>(".home-board");
     const scale = board ? board.getBoundingClientRect().width / board.offsetWidth : 1;
     const rects = controls.map(e => ({ e, r: e.getBoundingClientRect() }));
@@ -167,7 +167,13 @@ export function spacingReport(page: Page, scope: string) {
       clipped: namedControls.filter(element => element.scrollWidth > element.clientWidth + 1).map(name),
       smallText: namedControls.filter(element =>
         parseFloat(getComputedStyle(element).fontSize) < (element.closest(".studio-page-strip, .design-bottom-tools") ? 12 : 14)).map(name),
-      smallTargets: innerWidth < 768 ? namedControls.filter(element => element.getBoundingClientRect().height < (board?.contains(element) ? 35.75 * scale : 43.75)).map(name) : [],
+      smallTargets: innerWidth < 768 ? namedControls.filter(element => {
+        const hit = element.matches(".qr-controls :is(.sign-pills,.sign-url) button")
+          ? getComputedStyle(element, "::after") : null;
+        const extra = hit ? -parseFloat(hit.top) - parseFloat(hit.bottom) - 2 : 0;
+        const height = element.getBoundingClientRect().height + extra * scale;
+        return height < (board?.contains(element) ? 35.75 * scale : 43.75);
+      }).map(name) : [],
       sidewaysScroll: document.documentElement.scrollWidth > innerWidth + 1,
       strayBorders: Array.from(root.querySelectorAll("details")).filter(el =>
         el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).borderTopWidth) > 0 &&

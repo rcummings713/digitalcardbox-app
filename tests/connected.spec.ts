@@ -100,16 +100,14 @@ test("host creates and publishes, separate guests send real cards, and the host 
   const invitation = await page
     .getByLabel("Guest invitation link")
     .inputValue();
-  await expect(
-    page.getByAltText("QR code for this event’s guest link"),
-  ).toBeVisible();
-  const pixels = await page
-    .getByAltText("QR code for this event’s guest link")
-    .evaluate((element) => {
+  const decodeQr = async (label: string) => {
+    const code = page.getByAltText(label);
+    await expect(code).toBeVisible();
+    const pixels = await code.evaluate(async element => {
       const image = element as HTMLImageElement;
+      await image.decode();
       const canvas = document.createElement("canvas");
-      canvas.width = 640;
-      canvas.height = 640;
+      canvas.width = canvas.height = 640;
       const context = canvas.getContext("2d")!;
       context.drawImage(image, 0, 0, 640, 640);
       return {
@@ -117,14 +115,16 @@ test("host creates and publishes, separate guests send real cards, and the host 
         naturalWidth: image.naturalWidth,
       };
     });
-  expect(pixels.naturalWidth).toBe(1280);
-  const decoded = jsQR(new Uint8ClampedArray(pixels.data), 640, 640)?.data;
+    expect(pixels.naturalWidth).toBe(1280);
+    return jsQR(new Uint8ClampedArray(pixels.data), 640, 640)?.data;
+  };
+  const decoded = await decodeQr("QR code for this event’s guest link");
   expect(decoded).toBe(invitation);
   await page.getByRole("link", { name: "Customize QR sign" }).click();
   await expect(page.getByLabel("QR destination")).toHaveValue(invitation);
   await expect(page.getByLabel("Event Title")).toHaveValue("Our end-to-end little star");
   await page.getByLabel("Event Title").fill("Only on the table sign");
-  await expect(page.getByAltText("QR code for your private card box")).toBeVisible();
+  expect(await decodeQr("QR code for your private card box")).toBe(invitation);
   await page.getByRole("link", { name: "Back to Invite & share" }).click();
   await expect(page.getByLabel("Guest invitation link")).toHaveValue(invitation);
   await page.goto(eventBase + "/overview");
@@ -332,7 +332,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
     ]) {
       await page.goto(route);
       // Wait for React to mount the navigation before checking its loaded fonts.
-      if (route === "/") {
+      if (route === "/" || route === "/table-qr") {
         await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
       } else {
         await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
@@ -345,16 +345,29 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         pageHeight: document.documentElement.scrollHeight,
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
-      if (route === "/") {
+      if (route === "/" || route === "/table-qr") {
         expect(size.pageHeight).toBeLessThanOrEqual(size.height);
         await expect(page.locator("footer")).toHaveCount(0);
       } else {
         await expect(page.locator('footer a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();
       }
-      const report = await new AxeBuilder({ page })
+      const audit = () => new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze();
-      expect(report.violations, route).toEqual([]);
+      const report = await audit();
+      if (route === "/table-qr") {
+        // The requested fit-to-screen view has undersized phone targets.
+        // Verify the equivalent full-size controls are reachable and pass all rules.
+        expect(report.violations.filter(v => v.id !== "target-size"), route).toEqual([]);
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Tab");
+        await expect(page.getByRole("button", { name: "Use full-size controls" })).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("button", { name: "Fit to screen" })).toBeVisible();
+        expect((await audit()).violations, route).toEqual([]);
+      } else {
+        expect(report.violations, route).toEqual([]);
+      }
     }
   }
   await page.goto("/about");

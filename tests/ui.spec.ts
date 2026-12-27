@@ -29,7 +29,7 @@ test("public pages show the current wordmark and private event navigation", asyn
     });
     await expect(page.locator('a[href^="/g/"]')).toHaveCount(0);
     const footer = page.locator(".site-footer.footer-redesign");
-    if (route === "/") {
+    if (route === "/" || route === "/table-qr") {
       await expect(logo).toHaveText("TheDigitalCardBox");
       await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"))
         .toHaveText(["How It Works", "Event QR Boxes", "Send a Digital Card", "Pricing"]);
@@ -706,6 +706,9 @@ test("home tabs support keyboard navigation and Send a Digital Card leads to the
 
 test("the QR sign designer updates the preview and keeps the destination scannable", async ({ page }) => {
   await page.goto("/table-qr");
+  await expect(page.getByRole("link", { name: "Create Free Card Box" })).toHaveAttribute("href", "/start");
+  await expect(page.getByRole("link", { name: "Event QR Boxes" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Download QR code" })).toHaveAttribute("download", /QR.png$/);
   await page.getByRole("button", { name: "Graduation", exact: true }).click();
   await page.getByLabel("Event Title").fill("Class of 2027");
   await page.getByRole("button", { name: "Welcome Easel" }).click();
@@ -714,6 +717,14 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   const preview = page.getByRole("region", { name: "Live QR Sign Preview" });
   await expect(preview).toContainText("Class of 2027");
   await expect(preview).toContainText("8 × 10");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByText("Ready to Print", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "How to print your sign" })).toBeVisible();
+  await page.getByRole("button", { name: "Use full-size controls" }).click();
+  await expect(page.locator(".home-board")).toHaveCSS("transform", "none");
+  await page.getByRole("button", { name: "Fit to screen" }).click();
+  await expect(page.locator(".home-board")).not.toHaveCSS("transform", "none");
+  await expect(preview).toContainText("Class of 2027");
   await expect(preview).not.toContainText("Venmo");
   await expect(preview.locator("article")).toHaveCSS("background-color", "rgb(230, 244, 236)");
   const url = new URL("/sample-card-box", page.url()).href;

@@ -311,3 +311,38 @@ test("wide event names wrap in headings and fit the stationery thumbnails", asyn
     await expect.poll(() => overlappingCardText(page, ".template-gallery")).toEqual([]);
   }
 });
+
+test("event QR keeps the same live two-panel composition in every viewport", async ({ page }) => {
+  await page.goto("/table-qr");
+  await expect(page.locator(".designed-sign img")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const { width, height } = page.viewportSize()!;
+  const scale = Math.min(width / 1280, height / 1024);
+  const left = (width - scale * 1280) / 2;
+  for (const [selector,x,y,w,h] of [
+    [".home-header", 0, 0, 1280, 65],
+    [".qr-controls", 32, 245, 592, 614],
+    [".qr-preview", 656, 245, 592, 636],
+    [".designed-sign", 760, 314, 384, 472],
+    [".qr-panel", 851, 456, 202, 202],
+    [".qr-actions", 741, 810, 422, 46],
+  ] as const) {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(Math.abs(box.x - left - x * scale), selector).toBeLessThan(1);
+    expect(Math.abs(box.y - y * scale), selector).toBeLessThan(1);
+    expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
+    expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  const blocked = await page.locator(".home-board :is(a,button,input,summary,select):visible").evaluateAll(items =>
+    items.filter(e => {
+      const b = e.getBoundingClientRect();
+      return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    }).map(e => e.outerHTML.slice(0,80)));
+  expect(blocked).toEqual([]);
+  await page.getByRole("button", { name: "Birthday", exact: true }).click();
+  await page.getByRole("button", { name: "Sky", exact: true }).click();
+  const sign = page.locator(".designed-sign");
+  await expect(sign).toContainText("Happy 30th, Jordan!");
+  await expect(sign).toHaveCSS("background-color", "rgb(230, 241, 252)");
+});

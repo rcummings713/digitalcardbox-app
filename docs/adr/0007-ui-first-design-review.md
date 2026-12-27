@@ -90,8 +90,8 @@ Keep the navigation, introduction, examples and three steps together at
 every width. Scale the live controls and type proportionally even on a
 phone. Preserve browser zoom and keyboard access. End the page after the
 steps. The guest entry, sample, footer links and existing account flows
-remain available on their own routes. Limit this decision to the stable
-DEV homepage. The other five layouts remain available for comparison.
+remain available on their own routes. The five alternate layouts were retired
+after the owner selected the current DEV design.
 
 ### Collection navigation on DEV, 26 December 2026
 
@@ -102,3 +102,19 @@ photo cards, blank cards and templates, and the editor continues to the
 send flow. Keep Invitations and Save-the-dates as separate links and use
 the same collection labels in prerendered navigation. The Designs page
 stays retired and its bookmarks redirect to Card Studio.
+
+
+### Event QR Code Generator on stable DEV, 26 December 2026
+
+The owner chose a single two-column layout at every viewport size. Fit
+the 1280 × 1024 design with the same scaling method as the homepage.
+Small phone targets are a consequence of this choice. Preserve browser
+zoom and keyboard access and offer full-size controls in the print guide.
+Keep print dimensions independent of the fitted screen.
+
+Use the site's current name and navigation. The illustration in the
+reference is decorative. Generate a downloadable, scannable QR with a
+four-module quiet zone for the sample or the selected event's guest URL
+(#16). Keep sample and live signs distinct. The sample action starts
+event creation. Customizing a sign does not save changes to an event or
+enable gift destinations.

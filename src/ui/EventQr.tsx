@@ -13,9 +13,10 @@ const examples = [
 ];
 const formats = [
   ["table_restaurant", "Table Tent", "5 × 7", 5, 7],
-  ["style", "Welcome Easel", "8 × 10", 8, 10],
+  ["circle", "Welcome Easel", "8 × 10", 8, 10],
   ["mail", "E-Invite Card", "4 × 6", 4, 6],
 ] as const;
+const sampleServices = ["Zelle", "Venmo", "PayPal"] as const;
 const themes = { Blush: "#fce9ee", Mint: "#e6f4ec", Sky: "#e6f1fc", Butter: "#faf1c8" };
 
 export function TableQr() {
@@ -28,46 +29,44 @@ export function TableQr() {
       <div className="qr-intro">
         <Link to="/"><Icon name="arrow_back" />Back to TheDigitalCardBox Home</Link>
         <h1>Event QR Code Generator</h1>
-        <div className="between"><p>Customize a scannable QR sign for restaurant tables, welcome easels, or digital e-invites so guests can send cards and gifts.</p>
-          <small><Icon name="check_circle" />No app required for guests</small></div>
+        <div className="between">
+          <p>Customize a scannable QR sign for restaurant tables, welcome easels, or digital e-invites so guests can send cards &amp; cash gifts ahead of time.</p>
+          {!!events.length && <label className="event-picker">Choose your card box
+            <select value={event?.id ?? ""} onChange={e => setId(e.target.value)}>
+              <option value="">Sample card box</option>
+              {events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
+            </select>
+          </label>}
+          <small><Icon name="check_circle" />No app required for guests</small>
+        </div>
       </div>
-      {!!events.length && <label className="event-picker">Choose your card box
-        <select value={event?.id ?? ""} onChange={e => setId(e.target.value)}>
-          <option value="">Sample card box</option>
-          {events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
-        </select></label>}
       <SignDesigner key={event?.id ?? "sample"} event={event} />
-      <details className="print-help"><summary>How to print your sign</summary>
-        <p>Publish your card box, select the event here and check the code on your phone before printing. Use actual size and turn off browser headers and footers. Changes here affect the sign only.</p>
-        <Link to="/workspace">Open my card boxes</Link>
-        {account && data.events.length > 0 && <nav aria-label="Invite and share">
-          {data.events.map(item => <Link key={item.id} to={`/workspace/events/${item.id}/share`}>{item.title}</Link>)}
-        </nav>}
-      </details>
     </div>
   </div>;
 }
 
 function SignDesigner({ event }: { event?: Occasion }) {
-  const { data, configuration, notify } = useStore();
+  const { account, data, configuration, notify } = useStore();
   const [occasion, setOccasion] = useState(event?.type ?? examples[0][0]);
   const [title, setTitle] = useState(event?.title ?? examples[0][1]);
   const [details, setDetails] = useState(event ? [formatDate(event.date), event.location].filter(Boolean).join(" · ") : examples[0][2]);
-  const [message, setMessage] = useState(event ? "Scan to sign our digital card box" : "Scan to open the sample card box");
+  const [message, setMessage] = useState(event ? "Scan to sign our digital card box" : "Scan to sign our digital card box & send a gift");
   const [format, setFormat] = useState(0);
   const [theme, setTheme] = useState(themes.Blush);
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>(event ? [] : ["Cash App"]);
   const url = event ? (configuration.publicSiteUrl || location.origin) + "/g/" + event.token : location.origin + "/sample-card-box";
   const services = event ? paymentServices.filter(service => data.flags.gifts && event.destinations.some(
     d => d.service === service && d.enabled && d.confirmed
-  )) : paymentServices;
-  const visible = services.filter(service => !hidden.includes(service));
+  )) : sampleServices;
+  const visible = (event ? services : [...sampleServices, "Cash App"]).filter(service => !hidden.includes(service));
+  const toggle = (service: string) => setHidden(current => current.includes(service)
+    ? current.filter(s => s !== service) : [...current, service]);
   const [,formatName,dimensions,w,h] = formats[format];
   return <div className="qr-columns">
     <section aria-label="QR Sign Customizer" className="qr-controls">
       <div>
         <div className="between"><h2>1. Event Details</h2><small>Updates live</small></div>
-        {!event && <div className="sign-pills">{examples.map(([name, heading, date]) =>
+        {!event && <div className="sign-pills" role="group" aria-label="Milestone type">{examples.map(([name, heading, date]) =>
           <button type="button" key={name} aria-pressed={occasion === name} onClick={() => {
             setOccasion(name); setTitle(heading); setDetails(date);
           }}>{name}</button>)}</div>}
@@ -86,9 +85,8 @@ function SignDesigner({ event }: { event?: Occasion }) {
         <div><h3>3. Card Theme</h3><div className="color-options">{Object.entries(themes).map(([name, color]) =>
           <button type="button" key={name} aria-label={name} aria-pressed={color === theme} onClick={() => setTheme(color)} style={{ backgroundColor: color }} />)}</div></div>
         <div><h3>4. Cash Gift Methods</h3>
-          <div className="sign-pills" aria-label="Show on sign">{services.map(service => <button key={service} type="button"
-            aria-pressed={visible.includes(service)} onClick={() => setHidden(current => current.includes(service)
-              ? current.filter(s => s !== service) : [...current, service])}>{service}{visible.includes(service) && " ✓"}</button>)}</div>
+          <div className="sign-pills" role="group" aria-label="Show on sign">{services.map(service => <button key={service} type="button"
+            aria-pressed={visible.includes(service)} onClick={() => toggle(service)}>{service}{visible.includes(service) && " ✓"}</button>)}</div>
           {!services.length && <p>No gift methods enabled.</p>}
         </div>
       </div>
@@ -96,18 +94,40 @@ function SignDesigner({ event }: { event?: Occasion }) {
         <button type="button" onClick={() => copy(url, notify)}>Copy Link</button></div>
     </section>
     <section className="qr-preview" aria-label="Live QR Sign Preview">
-      <div className="between"><small>{formatName} ({dimensions} in)</small><small>{event ? "Event link" : "Sample QR only"}</small></div>
+      <div className="between">
+        <small>{format === 0 ? "Tabletop Tent (5×7 in)" : formatName + " (" + dimensions + " in)"}</small>
+        <details className="print-help" onKeyDown={e => {
+          if (e.key === "Escape") {
+            e.currentTarget.open = false;
+            e.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+          <summary title="How to print your sign"><span>Ready to Print</span></summary>
+          <div>
+            <h3>How to print your sign</h3>
+            <p>Publish your card box, select the event here and check the code on your phone before printing. Use actual size and turn off browser headers and footers. Changes here affect the sign only.</p>
+            <p>Tap the QR code to download it.</p>
+            {!event && <label><input type="checkbox" checked={!hidden.includes("Cash App")}
+              onChange={() => toggle("Cash App")} />Show Cash App on the sample sign</label>}
+            <Link to="/workspace">Open my card boxes</Link>
+            {account && data.events.length > 0 && <nav aria-label="Invite and share">
+              {data.events.map(item => <Link key={item.id} to={`/workspace/events/${item.id}/share`}>{item.title}</Link>)}
+            </nav>}
+          </div>
+        </details>
+      </div>
       <style>{`@media print { @page { size: ${w}in ${h}in; margin: 0 } }`}</style>
-      <article className="designed-sign" style={{ background: theme, aspectRatio: w / h }}>
-        <small>{event ? occasion : "Sample " + occasion} Card Box</small>
-        <h2>{title}</h2><p>{details}</p>
-        <QR url={url} label={event ? "QR code for your private card box" : "QR code for the sample card box"} />
+      <article className="designed-sign" data-long={title.length > 44 || details.length > 80 || message.length > 70}
+        style={{ background: theme, aspectRatio: format === 0 ? undefined : w / h }}>
+        <small>{occasion} Card Box</small>
+        <div><h2>{title}</h2><p>{details}</p></div>
+        <QR sign url={url} label={event ? "QR code for your private card box" : "QR code for the sample card box"} />
         <p>{message}</p>
         <div>{visible.length > 0 && <b>{visible.join(" · ")}</b>}<span>{event ? "Cards $2.99" : "Sample only"} · TheDigitalCardBox</span></div>
       </article>
-      <div className="celebration-actions">
+      <div className="qr-actions">
         {event ? <Link className="primary" to={`/workspace/events/${event.id}/share`}>Back to Invite &amp; share</Link>
-          : <Link className="primary" to={"/start?occasion=" + encodeURIComponent(occasion === "Bridal Shower" ? "Bridal shower" : occasion)}><Icon name="add_circle" />Create Event Card Box</Link>}
+          : <Link className="primary" to={"/start?occasion=" + encodeURIComponent(occasion === "Bridal Shower" ? "Bridal shower" : occasion)}><Icon name="check_circle" />Create Event Card Box</Link>}
         <button className="secondary" type="button" onClick={() => window.print()}><Icon name="print" />Print-Ready Sign</button>
       </div>
     </section>

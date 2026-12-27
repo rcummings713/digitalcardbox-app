@@ -13,7 +13,7 @@
   overflow: clip;
   flex: none;
 }
-.shell.home-site .home-board {
+.shell:is(.home-site, .qr-site) .home-board {
   width: 1172px;
   transform-origin: top left;
   text-size-adjust: none;
@@ -72,6 +72,8 @@
     background: white; border: 1px solid var(--line); color: var(--ink);
     &:hover { background: var(--surface-tint); }
   }
+}
+.shell.home-site .home-board {
   .celebration-hero {
     display: grid; grid-template-columns: 548px 550px; gap: 30px;
     padding: 60px 20px 88px 24px; align-items: center; background: #fffdfa;

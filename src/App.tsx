@@ -2,7 +2,7 @@ import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
-import { CelebrationHome, HomeLayout } from "./ui/CelebrationHome";
+import { CelebrationHome, ScaledLayout } from "./ui/CelebrationHome";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
@@ -53,6 +53,7 @@ function Shell() {
   }, []);
   const path = route.split("?")[0].replace(/\/$/, "") || "/";
   const parts = path.split("/").filter(Boolean);
+  const scaledPage = path === "/" || path === "/table-qr";
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
@@ -193,7 +194,7 @@ function Shell() {
       className={
         "shell " +
         (!workspace && !admin && !guest ? "public-shell " : "") +
-        (path === "/table-qr" ? "celebration-site " : "") +
+        (path === "/table-qr" ? "qr-site " : "") +
         (path === "/" ? "home-site " : "") +
         (workspace || admin ? "app-shell" : "") +
         (guest ? " guest-shell" : "")
@@ -202,7 +203,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {!standalone && path !== "/" && (
+      {!standalone && !scaledPage && (
         <header className="site-header">
           {!guest && (
             <div className="navigation-bar">
@@ -253,8 +254,8 @@ function Shell() {
                 <ProfileMenu route={route} />
               ) : (
                 <div className="audit-header-actions">
-                  <Link to="/auth/sign-in" className="audit-desktop">{path === "/table-qr" ? "Log In" : "Sign in"}</Link>
-                  <Link to="/start" className="primary">{path === "/table-qr" ? "Create Free Card Box" : "Create a card box"}</Link>
+                  <Link to="/auth/sign-in" className="audit-desktop">Sign in</Link>
+                  <Link to="/start" className="primary">Create a card box</Link>
                 </div>
               )}
             </div>
@@ -268,7 +269,7 @@ function Shell() {
           )}
         </header>
       )}
-      {path === "/" ? <HomeLayout route={route}>{page}</HomeLayout> : page}
+      {scaledPage ? <ScaledLayout key={path} route={route} qr={path === "/table-qr"}>{page}</ScaledLayout> : page}
       <div
         className="toast-region"
         role="status"
@@ -287,7 +288,7 @@ function Shell() {
           </div>
         )}
       </div>
-      {!standalone && path !== "/" && (
+      {!standalone && !scaledPage && (
         <footer className="site-footer footer-redesign">
           <div className="footer-layout">
             <Link

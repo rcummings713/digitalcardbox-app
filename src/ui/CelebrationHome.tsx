@@ -104,11 +104,11 @@ function TwoWays() {
   </section>;
 }
 
-/** The approved homepage is one composition. Scale the live layout as a unit
- * so the line breaks and all three examples survive even on a phone. */
-export function HomeLayout({ children, route }: { children: ReactNode; route: string }) {
+/** Scale the home and QR layouts as units to preserve the reference line breaks. */
+export function ScaledLayout({ children, route, qr }: { children: ReactNode; route: string; qr: boolean }) {
   const { account } = useStore();
   const frame = useRef<HTMLDivElement>(null);
+  const [fullSize, setFullSize] = useState(false);
   useLayoutEffect(() => {
     const viewport = frame.current!;
     const board = viewport.firstElementChild as HTMLElement;
@@ -129,27 +129,37 @@ export function HomeLayout({ children, route }: { children: ReactNode; route: st
       window.removeEventListener("resize", fit);
       observer.disconnect();
     };
-  }, []);
-  return <div className="home-frame" ref={frame}>
-    <div className="home-board">
-      <header className="site-header home-header">
-        <Link to="/" className="home-brand" aria-label="TheDigitalCardBox home">
-          <Icon name="mail" />TheDigitalCardBox
-        </Link>
-        <nav aria-label="Main navigation">
-          <Link to="/how-it-works">How It Works</Link>
-          <Link to="/table-qr">Event QR Boxes</Link>
-          <Link to="/cards">Send a Digital Card</Link>
-          <Link to="/pricing">Pricing</Link>
-        </nav>
-        {account ? <ProfileMenu route={route} /> : <div className="home-signin">
-          <Link to="/auth/sign-in" className="secondary">Log In</Link>
-          <Link to="/table-qr" className="primary">Create Free Card Box</Link>
-        </div>}
-      </header>
-      {children}
+  }, [qr]);
+  return <>
+    {qr && <button type="button" className="qr-zoom secondary" aria-pressed={fullSize}
+      onClick={() => {
+        const help = frame.current?.querySelector("details.print-help");
+        help?.removeAttribute("open");
+        frame.current?.scrollTo(0, 0);
+        window.scrollTo(0, 0);
+        setFullSize(!fullSize);
+      }}>{fullSize ? "Fit to screen" : "Use full-size controls"}</button>}
+    <div className="home-frame" ref={frame}>
+      <div className="home-board">
+        <header className="site-header home-header">
+          <Link to="/" className="home-brand" aria-label="TheDigitalCardBox home">
+            <Icon name="mail" />TheDigitalCardBox
+          </Link>
+          <nav aria-label="Main navigation">
+            <Link to="/how-it-works">How It Works</Link>
+            <Link to="/table-qr" aria-current={qr ? "page" : undefined}>Event QR Boxes</Link>
+            <Link to="/cards">Send a Digital Card</Link>
+            <Link to="/pricing">Pricing</Link>
+          </nav>
+          {account ? <ProfileMenu route={route} /> : <div className="home-signin">
+            <Link to="/auth/sign-in" className="secondary">Log In</Link>
+            <Link to={qr ? "/start" : "/table-qr"} className="primary">Create Free Card Box</Link>
+          </div>}
+        </header>
+        {children}
+      </div>
     </div>
-  </div>;
+  </>;
 }
 
 export function CelebrationHome() {
