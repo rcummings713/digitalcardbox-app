@@ -310,3 +310,7 @@ existing private design document, draft, ownership and retention rules apply.
 ## Managed studio · 27 December 2026
 
 Reuse production SQLite migrations 018 and 020 and PostgreSQL migrations 012 and 014 unchanged. Identity owns expiring developer and artist grants keyed to managed accounts. Cards owns template projects, immutable editions, artwork references and history. Assignments reuse these records. Keep the remaining production migrations, matching keys and private media on future promotion. DEV migrations leave unrelated version numbers reserved. No production data is imported into DEV.
+
+## Studio visibility and history · 27 December 2026
+
+The existing grant scope array can include reserved allow:hide and allow:delete entries. The server filters collection keys separately. Legacy grants contain neither permission. A trashed project has archived set, no assignee and a trash event matching its current revision. Recovery advances the revision without removing history. Artwork creator and timestamp come from template_assets. Project events use template_history, including project-linked uploads. Preserve all grants, projects, revisions, history, editions and media together across promotion. No schema changes.

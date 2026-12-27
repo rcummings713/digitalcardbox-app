@@ -126,3 +126,5 @@ managed PROD migration and recovery-receipt refresh are not part of DEV deployme
 Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
 
 27 December 2026. #72 reuses the deployed managed access and Designer Studio migrations for DEV. DCB-E18 retains migration and recovery ownership. Bulk assignment uses existing projects and history. Preserve edition identifiers and all private media when integrating the redesign.
+
+27 December 2026. #72 and #77 use the existing artist grant, project and history records for delegated removal and attribution. Include history when restoring Trash. Preserve earlier editions and media for #24 and #94. DCB-E18 retains recovery ownership. No new migration.

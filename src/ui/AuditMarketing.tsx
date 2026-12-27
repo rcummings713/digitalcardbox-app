@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { dataMode, request } from "./api";
+import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
@@ -212,11 +213,21 @@ export function SampleCardBox() {
 }
 
 export function OccasionPage({ path }: { path: string }) {
+  const [replaced, setReplaced] = useState<string[] | undefined>(dataMode === "server" ? undefined : []);
+  useEffect(() => {
+    if (dataMode !== "server") return;
+    let active = true;
+    void request<{replaced: string[]}>("/api/templates")
+      .then(catalog => { if (active) setReplaced(catalog.replaced); })
+      .catch(() => { /* The gallery link remains usable on failure. */ });
+    return () => { active = false; };
+  }, []);
+  const available = (id: string) => replaced && !replaced.includes("card/" + id);
   const occasion = occasionLinks.find(([, to]) => to === path);
   if (!occasion) return null;
   const [title, , image, eventType, category, heading, intro, question, answer, secondaryQuestion, secondaryAnswer] = occasion;
-  const cards = cardTemplates.filter(card => card.category === category && !("archived" in card));
-  const supportingCards = cardTemplates.filter(card => card.category === "Everyday" && card.id !== "blank");
+  const cards = cardTemplates.filter(card => available(card.id) && card.category === category && !("archived" in card));
+  const supportingCards = cardTemplates.filter(card => available(card.id) && card.category === "Everyday" && card.id !== "blank");
   const designs = [...cards, ...supportingCards].slice(0, 6);
   return (
     <div className="audit-reading audit-occasion-page">

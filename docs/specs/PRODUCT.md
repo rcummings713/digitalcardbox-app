@@ -188,3 +188,5 @@ Signed-in customers can reopen their designs using their account. See
 ## Designer Studio assignments · 27 December 2026
 
 The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md). In DEV only, a managed developer grant also permits creating and copying templates in all collections with MFA. Existing assignments from the owner require a separate artist grant. Production developer permissions remain unchanged.
+
+A listing is one editable collection entry. Count shared original artwork once across formats and keep every page and layer together. Authorized contributors can inspect project history. Customers see the approved artist credit. The owner can separately delegate hiding and moving assigned templates to owner-only Trash. Both options default off. Existing cards, invitations and save-the-dates keep working.

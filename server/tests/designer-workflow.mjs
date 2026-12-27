@@ -107,15 +107,52 @@ export async function designerWorkflow(t, setup) {
   const managed = await post(owner, "create", { draft, original: design.template });
   await post(owner, "assign", { id: managed.id, revision: 1, assignee: secondId });
   const artistCopy = await post(other, "create", { draft });
-  await post(other, "delete", { id: artistCopy.id, revision: 1 });
-  await post(owner, "archive", { id: managed.id, revision: 2 });
+  await post(other, "delete", { id: artistCopy.id, revision: 1 }, 403);
+  await post(owner, "delete", { id: artistCopy.id, revision: 1 });
+  const assigned = { id: managed.id, revision: 2 };
+  const grantOther = { ...grant, accountId: secondId, expectedEmail: second.email };
+  await post(owner, "grant", { ...grantOther, scopes: ["card", "allow:hide"] }, 422);
+  await post(owner, "grant", { ...grantOther, canDelete: "true" }, 422);
+  assert.equal((await other.call(endpoint)).data.removal.canHide, false);
+  await post(other, "archive", { ...assigned, canHide: true }, 403);
+  await post(other, "delete", assigned, 403);
+  await post(owner, "grant", { ...grantOther, canHide: true });
+  await post(other, "delete", assigned, 403);
+  await post(other, "archive", assigned);
+  const draftPath = "/api/host/composition-drafts/" + randomUUID();
+  assert.equal((await owner.call(draftPath, "POST", {scope:"card", design})).status, 422);
   assert.deepEqual((await guest.call("/api/templates")).data.replaced, ["card/" + design.template]);
-  await post(owner, "unarchive", { id: managed.id, revision: 3 });
-  await post(owner, "delete", { id: managed.id, revision: 4 });
+  await post(other, "unarchive", { ...assigned, revision: 3 }, 403);
+  await post(owner, "unarchive", { ...assigned, revision: 3 });
+  await post(owner, "grant", { ...grantOther, canDelete: true });
+  await post(other, "archive", { ...assigned, revision: 4 }, 403);
+  await post(other, "delete", { ...assigned, revision: 4 });
+  const trashed = (await owner.call(endpoint)).data.projects.find(p => p.id === managed.id);
+  assert.equal(trashed.trashed, 1);
+  assert.equal(trashed.assignee, null);
+  await post(other, "recover", { ...assigned, revision: 5 }, 404);
+  await post(owner, "assign", { ...assigned, revision: 5, assignee: secondId }, 409);
+  assert.equal((await other.call(endpoint + "/history/" + managed.id)).status, 404);
+  assert.equal((await owner.call(draftPath, "POST", {scope:"card", design})).status, 422);
+  await post(owner, "recover", { ...assigned, revision: 5 });
+  assert.deepEqual((await guest.call("/api/templates")).data.replaced, ["card/" + design.template]);
+  await post(owner, "unarchive", { ...assigned, revision: 6 });
   assert.deepEqual((await guest.call("/api/templates")).data.replaced, []);
+  assert.equal((await owner.call(draftPath, "POST", {scope:"card", design})).status, 200);
   const created = await post(artist, "create", { draft });
   assert.equal(created.history.length, 0);
   const id = created.id;
+  const history = endpoint + "/history/" + id;
+  const upload = { id, revision: 1, image: bytes.toString("base64") };
+  await post(other, "upload", upload, 404);
+  await post(artist, "upload", upload, 201);
+  assert.equal((await guest.call(history)).status, 401);
+  assert.equal((await other.call(history)).status, 404);
+  const privateHistory = (await owner.call(history)).data;
+  assert.ok(privateHistory.events.some(e => e.user === user.email && e.action === "upload artwork"));
+  assert.equal(privateHistory.images.length, 2);
+  assert.ok(privateHistory.images.every(image => image.user === user.email));
+  assert.ok((await artist.call(history)).data.events.every(e => e.user === "You"));
   assert.equal((await other.call(endpoint)).data.projects.length, 0);
   await post(other, "save", { id, revision: 1, draft }, 404);
   await post(artist, "submit", { id, revision: 1, draft: { ...draft, cleared: false } }, 422);
@@ -141,7 +178,16 @@ export async function designerWorkflow(t, setup) {
   await post(artist, "submit", { id, revision: 5, draft: { ...draft, name: "Folio 2" } });
   assert.equal((await guest.call("/api/templates")).data.editions[0].name, "Folio");
   await post(owner, "publish", { id, revision: 6 });
+  const path = "/api/host/composition-drafts/" + randomUUID();
+  const saved = await owner.call(path, "POST", {scope: "card", design: original.design});
+  assert.equal(saved.status, 200);
+  assert.equal(original.credit, "Illustrator");
+  assert.ok(!JSON.stringify(original).includes(user.email));
+  assert.ok(!JSON.stringify((await artist.call(history)).data).includes(auth.initial.email));
   await post(owner, "archive", { id, revision: 7 });
+  assert.equal((await owner.call(path, "POST", {scope:"card", design: original.design, previousSave:saved.data.draft.savedAt})).status, 200);
+  const freshPath = "/api/host/composition-drafts/" + randomUUID();
+  assert.equal((await owner.call(freshPath, "POST", {scope: "card", design: original.design})).status, 422);
   assert.equal((await guest.call("/api/templates")).data.editions.length, 0);
   assert.deepEqual((await guest.call("/api/templates/edition/" + original.id)).data, original);
   const exported = await cardArchive("Archived", [{ design: original.design }], (url, options) =>
@@ -151,17 +197,18 @@ export async function designerWorkflow(t, setup) {
   );
   assert.equal(exported.editions[original.id].credit, "Illustrator");
   assert.equal(exported.imageLayers[asset], "data:image/webp;base64," + bytes.toString("base64"));
-  const path = "/api/host/composition-drafts/" + randomUUID();
   const restored = await post(owner, "restore", { id, revision: 8, edition: original.id });
   assert.equal(restored.projects[0].draft.name, "Folio");
-  await post(owner, "delete", { id, revision: 9 }, 409);
+  await post(artist, "delete", { id, revision: 9 }, 403);
   await post(owner, "assign", { id, revision: 9, assignee: null });
   await post(artist, "save", { id, revision: 10, draft }, 404);
   await post(owner, "revoke", { accountId });
   assert.equal((await artist.call(endpoint)).status, 403);
   const invalid = { scope: "card", design: { ...original.design, edition: randomUUID() } };
-  assert.equal((await owner.call(path, "POST", invalid)).status, 422);
-  assert.equal((await owner.call(path, "POST", { scope: "card", design: original.design })).status, 200);
+  assert.equal((await owner.call(freshPath, "POST", invalid)).status, 422);
+  await post(owner, "delete", { id, revision: 10 });
+  assert.deepEqual((await guest.call("/api/templates/edition/" + original.id)).data, original);
+  assert.equal((await owner.call(freshPath, "POST", { scope: "card", design: original.design })).status, 422);
   for (const kind of ["invitation", "save-the-date"]) {
     const stationery = createDesign(
       "invitation",
@@ -184,7 +231,9 @@ export async function designerWorkflow(t, setup) {
       422,
     );
     assert.equal((await owner.call(address, "POST", { scope: kind, design: selection })).status, 200);
-    await post(owner, "archive", { id: project, revision: 3 });
+    await post(owner, "delete", { id: project, revision: 3 });
+    assert.equal((await owner.call(freshPath, "POST", { scope: kind, design: selection })).status, 422);
+    assert.equal((await owner.call(freshPath, "POST", { scope: kind, design: stationery })).status, 422);
     assert.deepEqual(
       (await guest.call("/api/templates/edition/" + selection.edition)).data.design,
       selection,

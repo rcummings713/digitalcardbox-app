@@ -85,6 +85,7 @@ for (const developerStudio of [false, true]) {
     if (!developerStudio) return assert.equal(result.status, 403);
     assert.equal(result.status, 200);
     assert.deepEqual(result.data.scopes, collectionKeys);
+    assert.deepEqual(result.data.removal, {scopes:[], canHide:false, canDelete:false});
     assert.equal((await other.call(access)).status, 403);
     const draft = starter("card", originals("card")[0]);
     const create = {action:"create", draft};
@@ -94,6 +95,7 @@ for (const developerStudio of [false, true]) {
     assert.deepEqual((await other.call(path)).data.projects.map(r => r.id), [created.data.id]);
     const edit = {id:created.data.id, revision:1, draft:{...draft, rights:"test artwork", cleared:true}};
     assert.equal((await other.call(path, "POST", {...edit, action:"save", id:privateDraft.data.id})).status, 404);
+    assert.equal((await other.call(path, "POST", {...edit, action:"delete"})).status, 403);
     assert.equal((await other.call(path, "POST", {...edit, action:"submit"})).status, 200);
     assert.equal((await other.call(path, "POST", {...edit, revision:2, action:"publish"})).status, 403);
     assert.equal((await other.call(path, "POST", {action:"preview-assignment", assignee:accountId, scopes:["card"]})).status, 403);

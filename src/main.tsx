@@ -6,7 +6,9 @@ import "./compact-mobile.css";
 import "./discovery.css";
 import "./media.css";
 
-import { getEdition } from "./ui/EditionArt";
+import { getEdition, rememberEdition } from "./ui/EditionArt";
+import { dataMode, request } from "./ui/api";
+import type { Edition } from "./modules/design/artist";
 
 import "./studio.css";
 import "./studio-typefaces.css";
@@ -33,8 +35,27 @@ function renderApp() {
   );
 }
 const edition = new URLSearchParams(location.search).get("template");
-if (edition && /^[a-f0-9-]{36}$/.test(edition)) {
-  void getEdition(edition).then(renderApp, () => {
+async function openTemplate(id: string) {
+  const managed = /^[a-f0-9-]{36}$/.test(id);
+  if (dataMode !== "server" || history.state?.draftId) {
+    if (managed) await getEdition(id);
+    return;
+  }
+  // New links use the current gallery. Historical reads remain available
+  // for the saved document and recipient views.
+  const catalog = await request<{ editions: Edition[]; replaced: string[] }>("/api/templates");
+  if (managed) {
+    const item = catalog.editions.find(e => e.id === id);
+    if (!item) throw Error("Unavailable listing");
+    rememberEdition(item);
+  } else {
+    const kind = location.pathname === "/invitations" ? "invitation" :
+      location.pathname === "/save-the-dates" ? "save-the-date" : "card";
+    if (catalog.replaced.includes(kind + "/" + id)) throw Error("Unavailable listing");
+  }
+}
+if (edition) {
+  void openTemplate(edition).then(renderApp, () => {
     const url = new URL(location.href);
     url.searchParams.delete("template");
     createRoot(document.getElementById("root")!).render(

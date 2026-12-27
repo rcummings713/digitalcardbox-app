@@ -29,7 +29,6 @@ export class CompositionDrafts {
     let design;
     try {
       design = validateDesign(input.design, kind);
-      requireEdition(this.repo, design);
       if ((design.variant || kind) !== input.scope) throw Error();
     } catch {
       fail(422, "This design cannot be saved.");
@@ -45,7 +44,9 @@ export class CompositionDrafts {
       if (!row && Number(this.repo.one("SELECT COUNT(*) AS total FROM composition_drafts WHERE host_id=?", hostId).total) >= 100)
         fail(422, "Your drafts are full.");
       const nextSave = Math.max(savedAt, Number(row?.saved_at ?? 0) + 1);
-      const label = name ?? (row ? decode(this.repo.decrypt(row.ciphertext)).name : "");
+      const previous = row ? decode(this.repo.decrypt(row.ciphertext)) : undefined;
+      requireEdition(this.repo, design, previous?.design);
+      const label = name ?? previous?.name ?? "";
       const encrypted = this.repo.encrypt(JSON.stringify({ design, name: label }));
       if (row) {
         const result = this.repo.run(

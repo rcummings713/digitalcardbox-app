@@ -95,7 +95,6 @@ export class InvitationService {
       let design;
       try {
         design = validateDesign(input.design, "invitation");
-        requireEdition(this.repo, design);
       } catch {
         fail(422, "Choose a valid editable design.");
       }
@@ -115,6 +114,7 @@ export class InvitationService {
         if (!row) fail(404, "Design not found.");
         if (row.kind !== input.kind || row.revision !== input.revision)
           fail(409, "Reload this design before saving.", "stale_revision");
+        requireEdition(this.repo, design, JSON.parse(row.design_json));
         this.repo.run(
           "UPDATE invitation_designs SET name=?,design_json=?,revision=revision+1,updated_at=? WHERE id=? AND event_id=?",
           name,
@@ -125,6 +125,7 @@ export class InvitationService {
         );
         return { id: row.id };
       }
+      requireEdition(this.repo, design);
       if (
         this.repo.one(
           "SELECT count(*) n FROM invitation_designs WHERE event_id=?",

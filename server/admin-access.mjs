@@ -1,4 +1,4 @@
-import { artistScopes, studioPath, designerHttp } from "./designer-studio.mjs";
+import { artistAccess, studioPath, designerHttp } from "./designer-studio.mjs";
 import { collectionKeys } from "../src/modules/design/artist.ts";
 import { fail, keys } from "./domain/events.mjs";
 
@@ -23,11 +23,12 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
   const grant = repo.one("SELECT * FROM admin_access_grants WHERE host_id=? AND issuer=? AND subject=?", link.host_id, issuer, bridge.subject);
   const owner = uuid.test(ownerSubject || "") && bridge.subject === ownerSubject;
   const developer = grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
-  const scopes = artistScopes(repo, link.host_id, issuer, bridge.subject);
+  const removal = artistAccess(repo, link.host_id, issuer, bridge.subject);
+  const { scopes } = removal;
   const role = owner ? "owner" : developer ? "developer" : scopes.length ? "designer" : null;
   const tokens = JSON.parse(repo.decrypt(bridge.tokens_ciphertext));
   const jwt = claims(tokens.access_token);
-  return { ...session, artistScopes: developer && developerStudio ? collectionKeys : scopes, assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
+  return { ...session, removal, artistScopes: developer && developerStudio ? collectionKeys : scopes, assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
     adminMfa: !!role && jwt.sub === bridge.subject && jwt.iss === issuer + "/auth/v1" &&
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }

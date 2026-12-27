@@ -229,3 +229,5 @@ tablet and desktop widths, including the two-row signed-in header at 768px.
 ## Designer Studio assignment acceptance · 27 December 2026
 
 Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh. Verify managed DEV developers can create, but cannot assign or publish, and ordinary accounts and review operators cannot enter.
+
+Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.
