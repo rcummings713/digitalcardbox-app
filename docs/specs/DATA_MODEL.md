@@ -298,7 +298,10 @@ Round 15 adds an optional `envelope.to` string to version 2 folded card design J
 
 The shared validator accepts optional text strike and uppercase flags, an
 allowlisted effect, tracking from −0.1 to 0.5 em, line height from 0.5 to 3,
-and rotation from −180 to 180 degrees. Photos can flip on either axis.
+and rotation from −180 to 180 degrees. Text can use justified alignment. Photos can flip on either axis.
+Optional brightness, contrast and saturation adjustments each range from
+−100 to 100. The optional filter is one of Natural, Warm, Cool, Vivid, Soft,
+Vintage, Mono or Color Pop. Older designs render without adjustments.
 Text and photo opacity ranges from 0 to 1. A version 1 invitation or
 save-the-date may include up to 40 graphic elements with the existing panel
 element checks. Version 2 cards continue to keep elements per face. The

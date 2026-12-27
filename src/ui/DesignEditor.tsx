@@ -1,5 +1,5 @@
 import { LayerHandles } from "./LayerHandles";
-import { SelectionTools, textAppearance } from "./SelectionTools";
+import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
 import type { TextStyle } from "./SelectionTools";
 import { StudioIcon } from "./StudioIcons";
 import { StudioFooter, StudioPages, TemplatePanel } from "./StudioNavigation";
@@ -12,7 +12,7 @@ import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
 import { CardColophon } from "./CardSuite";
-import { DesignLayers } from "./DesignLayers";
+import { DesignLayers, layerArrangement } from "./DesignLayers";
 import { DesignElements } from "./DesignElements";
 import { designPanel, withPanel, foldCard, pageTextures, panelLabels, panelNames, paperFinish, textPanel } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
@@ -140,7 +140,7 @@ export function DesignCanvas({
   const [needsInside, setNeedsInside] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const [messageFull, setMessageFull] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; text: string; original: string; height: number } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; original: string; height: number } | null>(null);
   const editingLayer = editing?.id;
   const longNote = note.length > 180;
   const inside = !face && value.kind === "card" && fitMessage && (longNote || needsInside);
@@ -192,6 +192,7 @@ export function DesignCanvas({
     moved?: boolean;
   } | null>(null);
   const suppressClick = useRef(false);
+  const selectOnly = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const typing = useRef(false);
   const placement = useRef<[number, number] | null>(null);
@@ -263,6 +264,7 @@ export function DesignCanvas({
     block: DesignBlock,
   ) {
     if (!onMove || event.button !== 0) return;
+    selectOnly.current = event.pointerType === "touch" && selected !== block.id;
     onSelect?.(block.id);
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { block, x: event.clientX, y: event.clientY };
@@ -359,7 +361,7 @@ export function DesignCanvas({
     if (firstDefault) touchedDefaults.current.add(block.id);
     placement.current = firstDefault ? [0, block.text.length] : [start, start];
     onSelect?.(block.id);
-    setEditing({ id: block.id, text: block.text, original: block.text, height: block.height });
+    setEditing({ id: block.id, original: block.text, height: block.height });
   }
   useLayoutEffect(() => {
     const field = input.current;
@@ -479,7 +481,7 @@ export function DesignCanvas({
             ...motionStyle(image.motion, index, image.id),
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
-            style={{ opacity: image.opacity, transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
+            style={{ opacity: image.opacity, filter: photoAppearance(image), transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
           return onImageSelect && onImageMove ? <DesignLayer key={image.id} className="studio-image-layer" minimum={10}
             label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style} locked={image.locked}
             onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
@@ -529,17 +531,16 @@ export function DesignCanvas({
               ref={input}
               rows={1}
               maxLength={card ? cardBlockLimit(block.id, textPanel(block) === "front") : 200}
-              value={editing.text}
+              value={block.text}
               onChange={event => {
                 const text = event.target.value;
                 const field = event.currentTarget;
-                if (card && block.id === "message" && text.length >= editing.text.length && !fitsCardMessage(field, block, text)) {
+                if (card && block.id === "message" && text.length >= block.text.length && !fitsCardMessage(field, block, text)) {
                   setMessageFull(true);
                   return;
                 }
                 setMessageFull(false);
                 setTypingHint(undefined);
-                setEditing({ ...editing, text });
                 const canvasHeight = frame.current?.clientHeight || 0;
                 const overflow = field.scrollHeight > field.clientHeight + 1;
                 const height = (!card || block.id !== "message") && overflow && canvasHeight
@@ -572,7 +573,8 @@ export function DesignCanvas({
               aria-label={`Edit ${block.label}`}
               aria-pressed={selected === block.id}
               onClick={event => {
-                if (suppressClick.current) {
+                if (event.detail && (suppressClick.current || selectOnly.current)) {
+                  selectOnly.current = false;
                   suppressClick.current = false;
                   return;
                 }
@@ -589,7 +591,7 @@ export function DesignCanvas({
               }}
               onKeyDown={(event) => {
                 if (event.metaKey || event.ctrlKey || event.altKey) return;
-                if (event.key === "Enter" || event.key === "F2") {
+                if (!block.locked && (event.key === "Enter" || event.key === "F2")) {
                   event.preventDefault();
                   beginEdit(block);
                   return;
@@ -765,10 +767,11 @@ export function DesignEditor({
   }, [recipientPreview]);
   const preview = false;
   const [tool, setTool] = useState("Text");
+  const [pageTools, setPageTools] = useState(false);
   const tools = showEnvelope
     ? ["To", "Colors", "Liner", "Seal", "Stamp"]
     : [...(onTemplates ? ["Templates"] : []), "Elements", "Text",
-        "Images", "Styles", "Animate", "Layers"];
+        "Images", "Styles", ...(pageTools ? ["Color"] : []), "Animate", "Layers"];
   const label = (name: string) => name === "Images" ? "Uploads" : name;
   const seen = useRef(value);
   const [history, setHistory] = useState<DesignDocument[]>([]);
@@ -931,7 +934,7 @@ export function DesignEditor({
   const [grid, setGrid] = useState(false);
   const [copy, setCopy] = useState<TextStyle>();
   const [full, setFull] = useState(false);
-  const [pageTools, setPageTools] = useState(!folded);
+  const [typingOnCanvas, setTypingOnCanvas] = useState(false);
   const photo = value.images?.find(item => item.id === imageSelection);
   const element = panel?.elements.find(item => item.id === elementSelection);
   const canDelete = !animatedItem?.locked && (!block || (block.id !== "message" && value.blocks.length > 1));
@@ -1039,7 +1042,9 @@ export function DesignEditor({
   return (
     <section ref={editorRef} className="design-editor studio-surface" data-grid={grid} data-expanded={full}
       data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction}
+      onFocusCapture={e => setTypingOnCanvas(e.target.matches(".design-inline-input"))}
       onBlur={event => {
+        if (event.target.matches(".design-inline-input")) setTypingOnCanvas(false);
         if (dismissToolsOnBlur && toolsOpen && event.relatedTarget instanceof Node &&
             !event.currentTarget.contains(event.relatedTarget) && matchMedia("(width < 768px) and (height > 500px)").matches) {
           setToolsOpen(false);
@@ -1184,7 +1189,9 @@ export function DesignEditor({
           </div>
           {animatedItem && !showEnvelope && <SelectionTools
             key={animatedItem.id} anchor={sheet.current} textLimit={blockTextLimit}
-            block={block} image={photo} element={element} font={value.font} ink={selectedPalette.ink}
+            typing={typingOnCanvas} edit={() => sheet.current?.querySelector<HTMLButtonElement>("button.design-text-layer.is-selected")?.click()}
+            arrangement={layerArrangement(value, page, animatedItem.id, commit)}
+            block={block} image={photo} uploadUrl={canvasArtUrl || fallbackArtUrl} element={element} font={value.font} ink={selectedPalette.ink}
             changeText={changeBlock} changeImage={updateImage}
             changeElement={patch => element && decorations?.change({ ...element, ...patch })}
             canDuplicate={canDuplicate} canDelete={canDelete}
@@ -1239,7 +1246,7 @@ export function DesignEditor({
               aria-controls={inspectorId}
               onClick={event => {
                 activeTool.current = event.currentTarget;
-                setPageTools(false);
+                setPageTools(name === "Color");
                 setGrid(false);
                 setTool(name);
                 editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
@@ -1251,7 +1258,10 @@ export function DesignEditor({
                 }
               }}
             >
-              <span className="studio-tool-icon"><StudioIcon name={name} /></span>
+              <span className="studio-tool-icon">
+                {name === "Color" ? <span className="paper-tint" style={{ background: value.background || selectedPalette.paper }} />
+                  : <StudioIcon name={name} />}
+              </span>
               <span>{label(name)}</span>
             </button>
           ))}
@@ -1321,8 +1331,8 @@ export function DesignEditor({
             {folded && tool === "Images" && <DesignElements value={folded} page={page}
                 librarySearch={assetSearch} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
           </div>
-          <div hidden={tool !== "Styles"}>
-            {folded && <fieldset className="design-paper-options">
+          <div hidden={tool !== "Styles" && tool !== "Color"}>
+            {folded && tool !== "Color" && <fieldset className="design-paper-options">
               <legend>Paper</legend>
               {pageTextures.map(texture => {
                 const finish = paperFinish(texture);
@@ -1337,12 +1347,10 @@ export function DesignEditor({
                 </button>;
               })}
             </fieldset>}
-            {(
-              <label className="studio-color">Background color
-                <input type="color" value={value.background || palettes[value.palette].paper}
-                  onChange={e => commit({ ...value, background: e.target.value })} />
-              </label>
-            )}
+            <label className="studio-color">Background color
+              <input type="color" value={value.background || palettes[value.palette].paper}
+                onChange={e => commit({ ...value, background: e.target.value })} />
+            </label>
             <div className="editor-field-row">
               <div>
                 <fieldset className="design-colorways">
@@ -1356,7 +1364,7 @@ export function DesignEditor({
                 </fieldset>
                 {messageContrast < 4.5 && <p className="field-error" role="status">Message color against the paper is below 4.5:1. Choose a stronger contrast.</p>}
               </div>
-              <div>
+              <div hidden={tool === "Color"}>
                 <label htmlFor={`font-${value.kind}`}>Typography</label>
                 <select
                   id={`font-${value.kind}`}
@@ -1602,6 +1610,7 @@ export function DesignEditor({
                   <option value="left">Left</option>
                   <option value="center">Center</option>
                   <option value="right">Right</option>
+                  <option value="justify">Justify</option>
                 </select>
               </div>
             </div>

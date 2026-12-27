@@ -372,6 +372,8 @@ test("the phone typing hint fits both card faces and dismisses after input or ti
         const tabTop = () => tabs.evaluate(element => element.getBoundingClientRect().top + scrollY);
         const before = await tabTop();
         await (layer === "front" ? canvas.locator("button.design-text-layer").first() : canvas.locator(`button[data-layer-id="${layer}"]`)).tap();
+        await expect(canvas.locator(".design-inline-input")).toHaveCount(0);
+        await page.getByRole("toolbar", { name: "Selected element" }).getByRole("button", { name: "Edit", exact: true }).tap();
         const hint = page.locator(".canvas-typing-hint");
         await expect(hint).toHaveText("Tap outside the text to finish.");
         await expect(hint).toHaveCSS("font-size", "14px");

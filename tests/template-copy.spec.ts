@@ -109,12 +109,12 @@ test("paper finishes round-trip through the shared validator without altering ot
 
 test("template controls round trip only bounded formatting and native graphics", () => {
   const design = createDesign("invitation", "Wedding", "blank");
-  const style = { tracking: .05, leading: 1.3, rotation: -10, effect: "lift" as const, opacity: .75, strike: true, uppercase: true };
+  const style = { align: "justify", tracking: .05, leading: 1.3, rotation: -10, effect: "lift" as const, opacity: .75, strike: true, uppercase: true };
   Object.assign(design.blocks[0], style);
   design.elements = [{ id: "foil-1", style: "circle", x: 4, y: 10, width: 30, height: 20,
     stroke: 1, color: "#afbdda", rotation: 5, opacity: .9, locked: false }];
   design.images = [{ id: "image-photo", alt: "", x: 0, y: 0, width: 40, height: 50, source: "bridalFlowers",
-    fit: "cover", flipX: true, flipY: true, opacity: .5 }];
+    fit: "cover", flipX: true, flipY: true, opacity: .5, saturation: -100, brightness: 10, contrast: 12, filter: "Mono" }];
   const saved = validateDesign(JSON.parse(JSON.stringify(design)), "invitation");
   expect(saved.blocks[0]).toMatchObject(style);
   expect(saved.elements).toEqual(design.elements);
@@ -123,7 +123,7 @@ test("template controls round trip only bounded formatting and native graphics",
     { uppercase: "true" }, { effect: "url(other)" }]) {
     expect(() => validateDesign({ ...design, blocks: [{ ...design.blocks[0], ...patch }] })).toThrow();
   }
-  for (const patch of [{ flipY: 1 }, { opacity: 1.1 }, { flipX: "no" }]) {
+  for (const patch of [{ filter: "url(external)" }, { brightness: 101 }, { contrast: "1" }, { saturation: -101 }, { flipY: 1 }, { opacity: 1.1 }, { flipX: "no" }]) {
     expect(() => validateDesign({ ...design, images: [{ ...design.images![0], ...patch }] })).toThrow();
   }
   expect(() => validateDesign({ ...design, elements: Array(41).fill(design.elements[0]) })).toThrow();

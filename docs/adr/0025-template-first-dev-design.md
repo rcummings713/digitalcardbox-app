@@ -42,6 +42,12 @@ recipient previews, fixed card faces, the envelope and event ownership in
 the application. Canva accounts, premium services, printing and collaboration
 are outside this change. No design content is sent to Canva.
 
+On touchscreens, the first tap selects an object for formatting or movement.
+A second tap on text or the Edit button starts typing. This supersedes the
+earlier one-tap typing requirement. Portrait phones use bottom sheets. At
+844×390 the landscape editor restores the side rail, top selection tools
+and zoom footer. Rotation preserves the current layer and draft.
+
 The editor and viewer share the same native text, photo and decoration
 renderers. Accept bounded, optional formatting in the existing design JSON.
 A single invitation sheet can carry the same validated graphic elements

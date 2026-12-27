@@ -103,6 +103,7 @@ export type LayerPlacement = {
   locked?: boolean;
   motion?: DesignMotion;
 };
+export const photoFilters = ["Natural", "Warm", "Cool", "Vivid", "Soft", "Vintage", "Mono", "Color Pop"] as const;
 export type DesignImage = LayerPlacement & {
   id: string;
   source: "upload" | keyof typeof designPhotos;
@@ -118,6 +119,10 @@ export type DesignImage = LayerPlacement & {
   focusY?: number;
   flipX?: boolean;
   flipY?: boolean;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  filter?: (typeof photoFilters)[number];
   opacity?: number;
 };
 
@@ -130,7 +135,7 @@ export interface DesignBlock extends LayerPlacement {
   width: number;
   height: number;
   size: number;
-  align: "left" | "center" | "right";
+  align: "left" | "center" | "right" | "justify";
   font?: keyof typeof fontChoices;
   bold?: boolean;
   italic?: boolean;
@@ -255,7 +260,7 @@ export function validateDesign(
       block.label.length > 40 ||
       typeof block.text !== "string" ||
       block.text.length > 5000 ||
-      !["left", "center", "right"].includes(String(block.align))
+      typeof block.align !== "string" || !["left", "center", "right", "justify"].includes(block.align)
     )
       return invalid();
     if (
@@ -347,8 +352,11 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "opacity", "flipX", "flipY", "panel", "order", "hidden", "locked", "motion"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "opacity", "flipX", "flipY", "filter", "brightness", "contrast", "saturation", "panel", "order", "hidden", "locked", "motion"]) ||
       !optionalNumber(image.opacity, 0, 1) ||
+      !optionalNumber(image.brightness, -100, 100) || !optionalNumber(image.contrast, -100, 100) ||
+      !optionalNumber(image.saturation, -100, 100) ||
+      (image.filter !== undefined && !photoFilters.includes(image.filter as NonNullable<DesignImage["filter"]>)) ||
       ["flipX", "flipY"].some(key => image[key] !== undefined && typeof image[key] !== "boolean") ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
@@ -372,6 +380,10 @@ export function validateDesign(
       ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
       ...(typeof rotation === "number" ? { rotation } : {}),
       ...(typeof image.opacity === "number" ? { opacity: image.opacity } : {}),
+      ...(typeof image.brightness === "number" ? { brightness: image.brightness } : {}),
+      ...(typeof image.contrast === "number" ? { contrast: image.contrast } : {}),
+      ...(typeof image.saturation === "number" ? { saturation: image.saturation } : {}),
+      ...(image.filter ? { filter: image.filter as DesignImage["filter"] } : {}),
       ...(image.flipX ? { flipX: true } : {}),
       ...(image.flipY ? { flipY: true } : {}),
       ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}),

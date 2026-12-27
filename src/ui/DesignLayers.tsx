@@ -27,14 +27,7 @@ export function designLayers(value: DesignDocument, page: PanelName): Layer[] {
   ].sort((a, b) => b.depth - a.depth);
 }
 
-export function DesignLayers({ value, page, onChange, onSelect }: {
-  value: DesignDocument;
-  page: PanelName;
-  onChange: (next: DesignDocument) => void;
-  onSelect: (layer: { kind: Kind; id: string }) => void;
-}) {
-  const [filter, setFilter] = useState<Kind | "All">("All");
-  const [dragging, setDragging] = useState<Layer>();
+function layerActions(value: DesignDocument, page: PanelName, onChange: (next: DesignDocument) => void) {
   const card = value;
   const panel = designPanel(value, page);
   const layers = designLayers(card, page);
@@ -56,6 +49,29 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
     ordered.splice(to, 0, layer);
     apply(new Map(ordered.map((item, index) => [item.kind + item.id, { order: ordered.length - index + 1 }])));
   }
+  return { layers, apply, back, move };
+}
+
+export function layerArrangement(value: DesignDocument, page: PanelName, id: string, onChange: (next: DesignDocument) => void) {
+  const { layers, back, move } = layerActions(value, page, onChange);
+  const index = layers.findIndex(layer => layer.id === id && layer.id !== "$template");
+  const current = layers[index];
+  return Object.entries({ Forward: index - 1, Backward: index + 1, "To front": 0, "To back": back })
+    .map(([label, to]) => ({
+      label, disabled: !current || current.locked || to < 0 || to === index || to > back,
+      run: () => current && move(current, to),
+    }));
+}
+
+export function DesignLayers({ value, page, onChange, onSelect }: {
+  value: DesignDocument;
+  page: PanelName;
+  onChange: (next: DesignDocument) => void;
+  onSelect: (layer: { kind: Kind; id: string }) => void;
+}) {
+  const [filter, setFilter] = useState<Kind | "All">("All");
+  const [dragging, setDragging] = useState<Layer>();
+  const { layers, back, move, apply } = layerActions(value, page, onChange);
   function toggle(layer: Layer, field: "hidden" | "locked") {
     apply(new Map([[layer.kind + layer.id, { [field]: !layer[field] }]]));
   }
@@ -90,7 +106,7 @@ export function DesignLayers({ value, page, onChange, onSelect }: {
             <button className="secondary" type="button" title={layer.locked ? "Unlock" : "Lock"}
               aria-label={(layer.locked ? "Unlock " : "Lock ") + layer.label} onClick={() => toggle(layer, "locked")}>{layer.locked ? "Unlock" : "Lock"}</button>
             <button className="secondary" type="button" title="Delete" aria-label={"Delete " + layer.label}
-              disabled={layer.locked || layer.id === "message" || (layer.kind === "Text" && card.blocks.length <= 1)} onClick={() => apply(new Map(), layer)}>Delete</button>
+              disabled={layer.locked || layer.id === "message" || (layer.kind === "Text" && value.blocks.length <= 1)} onClick={() => apply(new Map(), layer)}>Delete</button>
           </div>}
         </li>
       ))}

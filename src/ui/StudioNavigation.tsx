@@ -9,7 +9,7 @@ import { TemplateArt } from "./TemplateArt";
 import { CardInteriorArt } from "./CardInteriorArt";
 import { PanelDecor } from "./PanelDecor";
 import { fontFamily } from "../modules/design/fonts";
-import { textAppearance } from "./SelectionTools";
+import { textAppearance, photoAppearance } from "./SelectionTools";
 
 // The navigator is a small, non-interactive proof. Only the active sheet owns edit controls.
 function Proof({ value, face, art }: { value: DesignDocument; face: PanelName; art?: string }) {
@@ -29,7 +29,7 @@ function Proof({ value, face, art }: { value: DesignDocument; face: PanelName; a
       return !image.hidden && (image.panel || "front") === face && src && <img key={image.id} alt="" src={src}
         style={{ left: image.x + "%", top: image.y + "%", width: image.width + "%", height: image.height + "%",
           objectFit: image.fit, objectPosition: (image.focusX ?? 50) + "% " + (image.focusY ?? 50) + "%",
-          rotate: (image.rotation || 0) + "deg", opacity: image.opacity, scale: (image.flipX ? -1 : 1) + " " + (image.flipY ? -1 : 1),
+          rotate: (image.rotation || 0) + "deg", opacity: image.opacity, filter: photoAppearance(image), scale: (image.flipX ? -1 : 1) + " " + (image.flipY ? -1 : 1),
           zIndex: image.order ?? 2 }} />;
     })}
     {value.blocks.filter(b => !b.hidden && (value.kind !== "card" || textPanel(b) === face)).map(b =>
@@ -88,7 +88,7 @@ export function StudioFooter({ zoom, onZoom, tray, toggleTray, grid, toggleGrid,
     <button type="button" aria-label="Editing help" onClick={() => help.current?.showModal()}><StudioIcon name="Help" /></button>
     <dialog ref={help} aria-label="Editing help">
       <h2>Editing your design</h2>
-      <p>Choose a page below the design. Select words to type, drag a layer to move it, or use the arrow keys to nudge it.</p>
+      <p>Choose a page below the design. Tap text once to select it and again to type. Drag a layer to move it, or use the arrow keys to nudge it.</p>
       <p>Use Control or Command with Z to undo and Shift with Z to redo. Press Escape to cancel typing or clear the selection.</p>
       <button type="button" onClick={() => help.current?.close()}>Close</button>
     </dialog>

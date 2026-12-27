@@ -70,7 +70,7 @@ export function LayerHandles<T extends LayerGeometry>({ label, position, minimum
     event.preventDefault();
     commit(adjust(position, handle, dx, dy, (dx || dy) * 5));
   }
-  return <div className="layer-handles" data-invert={position.y + position.height > 88}>
+  return <div className="layer-handles" data-invert={position.y + position.height > 88} data-low={position.y + position.height > 65 && position.y > 25}>
     {handles.map(handle => {
       const control = handle === "rotate" ? "Rotate" : handle === "move" ? "Move" : undefined;
       return <button key={handle} type="button" data-grip={handle}

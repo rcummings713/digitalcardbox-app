@@ -269,8 +269,18 @@ Templates to switch designs in place. Use Undo to return to the previous
 layout and wording. File contains reset, grid view and fit to page. On a phone
 it also contains the template name and favorite action. Desktop provides a
 left tool rail, thumbnail strip and bottom zoom control. Phones move tools to a
-swipeable bottom strip and open details in a sheet. Short landscape screens
-use a compact side rail.
+swipeable bottom strip and open details in a sheet. At 844×390, check that the side rail, page thumbnails and zoom footer return
+and that an active selection has its toolbar above the design.
+
+On a touchscreen, tap once to select text. Choose Edit or tap the same layer
+again to type. Check that the keyboard toolbar lets you format the text
+without leaving the field. Format groups emphasis, alignment and lists.
+Advanced controls letter and line spacing. Position groups layer order,
+page alignment and rotation. Nudge moves the selection one screen pixel.
+Use More to copy a text style or lock an object. Adjust changes brightness,
+contrast and saturation. Filters previews the selected photo with each
+available treatment. Rotate the device during an edit and check that the
+same layer stays selected.
 
 Select a native text layer to type, change lettering and spacing or apply
 effects. Drag a corner to resize the box, a side to adjust its width, or the
