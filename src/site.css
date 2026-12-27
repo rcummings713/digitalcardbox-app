@@ -1,16 +1,11 @@
-/* Site typefaces are separate from the customer and artist font palettes.
-   Fontsource Variable, Latin normal: Fraunces 5.3.2 and Plus Jakarta Sans 5.3.1. */
-@font-face {
-  font-family: "Fraunces Display";
-  src: url("/fonts/site/fraunces.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  src: url("/fonts/site/plus-jakarta-sans.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
+@import url("/site-type.css");
+
+.skip-link { font: var(--type-nav); }
+/* The initial public HTML is also readable before React mounts. */
+#root > .audit-reading {
+  font: var(--type-body);
+  & h1 { font: var(--type-title); letter-spacing: -.015em; }
+  & h2 { font: var(--type-section); letter-spacing: -.01em; }
 }
 
 /* Isolate the site mark from custom card palettes, including inside the editor. */
@@ -33,9 +28,9 @@
   --success: #156e49;
   --focus: var(--brand-hover);
   --favorite: var(--brand);
-  --font-display: "Fraunces Display", Georgia, serif;
+  --font-display: var(--site-serif);
   --font-heading: var(--font-display);
-  --font-body: "Plus Jakarta Sans", Arial, sans-serif;
+  --font-body: var(--site-sans);
   --font-label: var(--font-body);
   --radius-card: 16px;
   --radius-sheet: 24px;
@@ -70,7 +65,7 @@
   .shell :is(.primary, .secondary) {
     border-radius: var(--radius-chip);
     gap: var(--space-2);
-    font-weight: 650;
+    font: var(--type-action);
     transition: background-color .15s ease-out, border-color .15s ease-out;
   }
   .shell .primary { box-shadow: var(--shadow-card); }
@@ -98,6 +93,12 @@
 
   /* Navigation */
   .site-header .navigation-bar { border-color: var(--line); }
+  .shell .site-header :is(.audit-main-nav a, .audit-design-nav summary, .audit-header-actions > a, .audit-menu-toggle, .audit-menu a, .audit-menu button),
+  .shell .footer-layout nav a, .shell .profile-dropdown :is(a,button) {
+    font: var(--type-nav);
+    letter-spacing: normal;
+  }
+  .shell .footer-layout nav strong { font: 700 14px/20px var(--site-sans); }
   .audit-design-nav summary { padding-inline-end: 4px; }
   .audit-header-actions { gap: var(--space-2); }
   .audit-header-actions > a.audit-desktop {
@@ -115,7 +116,7 @@
   .site-footer .footer-share {
     display: inline-flex; align-items: center; justify-content: start; gap: 6px;
     background: transparent; color: var(--muted); border: none; padding: 0; min-height: 44px;
-    font: 600 14px/1.25 var(--font-body); letter-spacing: normal; text-transform: none;
+    font: var(--type-nav); letter-spacing: normal; text-transform: none;
   }
   .site-footer .footer-share:hover { color: var(--brand-hover); }
   @media (640px < width < 1024px) {
@@ -124,7 +125,10 @@
       gap: 20px;
     }
   }
-  .footer-redesign .copyright { border-color: var(--line); color: var(--muted); }
+  .shell .footer-redesign .copyright {
+    border-color: var(--line); color: var(--muted);
+    font: var(--type-caption); letter-spacing: normal;
+  }
   .shell .footer-layout nav a, .audit-main-nav { color: var(--muted); }
   .shell :is(.footer-layout nav a, .audit-main-nav a, .audit-design-nav summary, .audit-menu a, .audit-header-actions .audit-desktop):hover,
   .audit-main-nav a[aria-current="page"] { color: var(--brand-hover); }
@@ -168,17 +172,57 @@
 :is(.audit-steps, .steps-grid) > :nth-child(1) { background: var(--pastel-blush); }
 :is(.audit-steps, .steps-grid) > :nth-child(2) { background: var(--pastel-mint); }
 :is(.audit-steps, .steps-grid) > :nth-child(3) { background: var(--pastel-sky); }
+/* Responsive screens use the same hierarchy as their fitted counterparts.
+   Compact workspaces and the artwork within a preview own their own metrics. */
+.shell:not(.home-site, .qr-site) #main-content:not(:has(.studio-surface, .ds-app)) {
+  & h1:not(:where(.studio-board *, .organizer *, .received-view *, .sr-only)) {
+    font: var(--type-title); letter-spacing: -.015em;
+  }
+  & h2:not(:where(.studio-board *, .organizer *, .received-view *, .book-stage *, .table-sign *, .design-canvas *, .live-card *)) {
+    font: var(--type-section); letter-spacing: -.01em;
+  }
+  & :is(.about-story, .reading-width, .audit-section, .direct-intro) { font: var(--type-body); }
+  & .reading-width > p { font: var(--type-body); }
+  & .audit-invitation-form + p { margin-top: 8px; font: var(--type-copy); }
+  & :is(.eyebrow, .badge):not(:where(.book-stage *, .table-sign *, .live-card *, .design-canvas *)) {
+    font: var(--type-label); letter-spacing: .04em;
+  }
+  & :is(.event-counts, .event-tile p:not(.eyebrow), .contact-addresses p, .tile-info small, .book-pagination span, .optional) {
+    font: var(--type-caption);
+  }
+  & :is(.event-tile, .workspace-tip, .admin-event-list, .audit-sample-grid, .inbox-item) :is(h2, h3) {
+    font: var(--type-panel); letter-spacing: normal;
+  }
+  & :is(.stat-grid strong, .destination strong) { font: var(--type-section); }
+  & .sidebar-note p { font: var(--type-copy); }
+  & :is(.sign-in-panel, .account-panel, .contact-form, .feedback-form, .account-card, .form-panel,
+        .audit-invitation-form, .workspace-content, .guest-layout, .admin-tabs ~ .panel, .direct-panel) {
+    & :is(label:not(.check), legend) { font: var(--type-nav); letter-spacing: normal; }
+    & :is(input, textarea, select):not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], .design-inline-input) {
+      font: 400 16px/22px var(--site-sans);
+    }
+    & .small:not(:where(.live-card *, .book-stage *, .table-sign *, .design-canvas *)) { font: var(--type-caption); }
+    & .check { font: var(--type-copy); }
+  }
+  & :is(.audit-faq, .audit-included, details[data-accordion]) summary {
+    font: var(--type-action); letter-spacing: normal;
+  }
+  & :is(.audit-faq, .audit-included, .steps-grid) p,
+  & .page-heading .heading-copy > p:not(.eyebrow, .status) { font: var(--type-copy); }
+  & .audit-price-rows > div { font: var(--type-copy); }
+  & .audit-price-rows dt { font-weight: 600; }
+  & .script-accent:not(.book-stage *) { font: var(--type-panel); letter-spacing: normal; }
+}
 .audit-faq summary:hover { color: var(--brand-hover); }
 .audit-price-rows dd { flex: none; }
 .audit-occasion-page .audit-hero { background: var(--pastel-blush); margin-top: var(--space-5); }
-.audit-occasion-page .audit-hero-copy h1 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.12; }
 
 @media (min-width: 768px) {
   .public-shell .steps-grid.audit-desktop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .public-shell .steps-grid .panel { display: flex; flex-direction: column; }
-  .public-shell .steps-grid h2 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); margin-top: 0; }
+  .public-shell .steps-grid h2 { margin-top: 0; }
   .public-shell .steps-grid p { font-size: .9375rem; margin-bottom: 16px; }
-  .public-shell .steps-grid .panel > a { margin-top: auto; color: var(--brand-hover); font-weight: 650; align-self: start; }
+  .public-shell .steps-grid .panel > a { margin-top: auto; color: var(--brand-hover); font: var(--type-action); align-self: start; }
 }
 /* Allow the wider site typeface to reflow without moving the adjacent action. */
 :where(html:not(:has(.design-editor, .ds-app))) {
@@ -274,8 +318,11 @@
   .shell :is(.admin-tabs, .guest-stepper, .workspace-sidebar nav, .audit-host-tools nav, .account-sections) {
     gap: var(--space-2);
   }
+  .shell :is(.account-sections > :is(a,button), .audit-host-tools :is(summary,a)) {
+    font: var(--type-nav); letter-spacing: normal; text-transform: none;
+  }
   .shell :is(.admin-tabs a, .guest-stepper a, .guest-stepper > span, .workspace-sidebar nav a, .workspace-sidebar .back-link) {
-    font: 600 14px/1.4 var(--font-body);
+    font: var(--type-nav);
     text-transform: none;
     letter-spacing: normal;
     min-block-size: var(--control-h);
@@ -384,7 +431,7 @@
     display: grid;
     place-content: center;
     text-align: center;
-    font: 600 14px/1.25 var(--font-body);
+    font: var(--type-nav);
     text-transform: none;
     letter-spacing: normal;
     min-block-size: var(--control-h);

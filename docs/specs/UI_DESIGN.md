@@ -99,11 +99,26 @@ widths and support Escape, outside taps and keyboard navigation.
   Show sender notes and host confirmation status without totaling gifts.
   Keep the organizer centered at phone width on larger screens.
 
-The interface uses locally hosted Fraunces headings, Plus Jakarta Sans labels
-and body text, cream backgrounds, red primary actions and pastel panels.
-Keep these styles separate from the fonts and measurements used to render
-cards and stationery. Verify keyboard focus, legible labels, phone controls,
-the sample viewer and the existing role-specific workflows before promotion.
+The interface uses cream backgrounds, red primary actions and pastel panels.
+Use the shared [type styles](../../public/site-type.css) for the same task on
+each page, including the full-size views.
+
+- Reserve Fraunces Display for the wordmark and main titles. A responsive
+  page title is 30–40 px and a compact toolbar title is 17 px. Preserve
+  the larger Home headline and the proportions of the fitted layouts.
+- Use Plus Jakarta Sans for section headings, text, labels and controls.
+  Standard section headings are 20–24 px bold. The numbered QR steps
+  share the same 18 px panel heading. Navigation and field labels use
+  14 px semibold. Use 12 px for captions and compact labels.
+- On Pricing, use 15 px semibold for each row label, Keepsake tiers
+  and the FAQ questions. Answers use regular weight at the same size.
+  The FAQ heading uses the same section style as How It Works.
+- Scale the fitted layouts as a unit. Check font loading, weight, line
+  height and spacing on phones, tablets and desktops with menus and
+  disclosures open. Verify keyboard focus and role-specific workflows.
+- Keep the Google sign-in button’s provider type, code samples, symbols
+  and font previews intact. Site styles must preserve customer and artist
+  lettering on cards, books, envelopes and printable signs.
 
 The 26 December DEV revision uses the signed-in Canva invitation editor as
 the reference for the shared customer template editor. On desktop, place

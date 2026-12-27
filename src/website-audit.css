@@ -872,7 +872,6 @@ html { background-color: #fff; }
 .contact-layout > aside.contact-info > details > p { max-inline-size: var(--body-measure); }
 .reading-width > p:last-child a,
 .site-header .navigation-logo { min-block-size: 44px; }
-.public-shell .contact-layout > .contact-form { padding-inline-start: 0; }
 .audit-sample-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,185px),240px)); }
 .audit-sample-grid > article > .design-presentation,
 .audit-sample-grid > article > button { max-inline-size: min(260px, 64dvh); }
@@ -889,7 +888,7 @@ html { background-color: #fff; }
     min-block-size: 44px;
     font-size: 15px;
   }
-  .audit-included > summary, .audit-faq h2, .feedback-page label { font-size: 15px; overflow-wrap: anywhere; }
+  .audit-included > summary, .feedback-page label { font-size: 15px; overflow-wrap: anywhere; }
   .footer-redesign .footer-layout nav a { min-height: 44px; display: inline-flex; align-items: center; }
 }
 @media (min-width: 768px) {

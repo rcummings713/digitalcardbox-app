@@ -198,3 +198,15 @@ Keep the footer logo visible on small screens and give the card credit
 a light background for dark paper. Preserve the editor’s noninteractive
 label, artist credits and card artwork. The browser tab uses the envelope
 alone so it remains recognizable at icon size.
+
+### Interface typography on DEV, 27 December 2026
+
+The owner flagged different lettering on Pricing and across navigation
+(#85). Use Fraunces Display for page titles and the brand. Use Plus Jakarta
+Sans for the remaining interface, including section headings and editor
+controls. Share font definitions and styles by role across React and
+the static credits page. Fitted screens scale the entire layout together.
+
+Compare matching rows, headings and controls in browser tests. Keep
+the card and sign renderers, font picker samples and Google sign-in
+branding independent of interface text sizes and font choices.

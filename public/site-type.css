@@ -1,0 +1,30 @@
+/* Site typefaces are separate from the customer and artist font palettes.
+   Fontsource Variable, Latin normal: Fraunces 5.3.2 and Plus Jakarta Sans 5.3.1. */
+@font-face {
+  font-family: "Fraunces Display";
+  src: url("/fonts/site/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/site/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* Common interface roles. Fitted pages scale these with the rest of the page. */
+:root {
+  --site-serif: "Fraunces Display", Georgia, serif;
+  --site-sans: "Plus Jakarta Sans", Arial, sans-serif;
+  --type-title: 700 clamp(1.875rem, 4vw, 2.5rem)/1.2 var(--site-serif);
+  --type-toolbar-title: 700 17px/22px var(--site-serif);
+  --type-section: 700 clamp(1.25rem, 2.25vw, 1.5rem)/1.25 var(--site-sans);
+  --type-panel: 700 18px/24px var(--site-sans);
+  --type-body: 400 1rem/1.55 var(--site-sans);
+  --type-copy: 400 15px/22px var(--site-sans);
+  --type-action: 600 15px/22px var(--site-sans);
+  --type-nav: 600 14px/20px var(--site-sans);
+  --type-label: 600 12px/16px var(--site-sans);
+  --type-caption: 400 12px/16px var(--site-sans);
+}

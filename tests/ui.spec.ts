@@ -91,6 +91,54 @@ test("site headers and footers match Home and keep the wordmark visible on phone
   }
 });
 
+test("shared typography follows the role of each heading, row and control", async ({ page }) => {
+  const styles = (selector: string) => page.locator(selector).evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    return [style.fontFamily.split(",")[0].replaceAll('"', ""), style.fontSize, style.fontWeight,
+      style.lineHeight, style.letterSpacing];
+  }));
+  const sans = "Plus Jakarta Sans";
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto("/pricing");
+    await expect(page.locator(".audit-faq:visible h2")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await page.evaluate(() => [...document.fonts].filter(font => font.status === "loaded").map(font => font.family));
+    expect(loaded).toEqual(expect.arrayContaining([sans, "Fraunces Display"]));
+    await expect(page.locator("main h1")).toHaveCSS("font-family", /Fraunces Display/);
+    const [section] = await styles(".audit-faq:visible h2");
+    expect(section.slice(0, 3)).toEqual([sans, "24px", "700"]);
+    const rows = await styles(".audit-price-rows dt:not(:has(span)), .audit-price-rows dt span:visible, .audit-pricing summary:visible");
+    expect(rows).toHaveLength(8);
+    for (const row of rows) expect(row).toEqual([sans, "15px", "600", "22px", "normal"]);
+    await page.getByRole("button", { name: "Use full-size controls" }).click();
+    if (width === 390) await page.getByText("Pricing questions", { exact: true }).click();
+    const nativeSection = await styles(".audit-faq:visible h2");
+    expect(nativeSection).toHaveLength(1);
+    await page.goto("/birthday-cards");
+    expect(await styles(".audit-faq h2")).toEqual(nativeSection);
+    await page.goto("/how-it-works");
+    expect(await styles(".steps-grid h2")).toEqual([section, section, section]);
+    await page.goto("/table-qr");
+    const steps = await styles(".qr-controls :is(h2, h3)");
+    expect(steps).toHaveLength(4);
+    for (const step of steps) expect(step).toEqual([sans, "18px", "700", "24px", "normal"]);
+    await page.goto("/card-vault");
+    await expect(page.locator(".organizer h1")).toHaveCSS("font-family", /Fraunces Display/);
+    await expect(page.locator(".organizer-list h2")).toHaveCSS("font-family", /Plus Jakarta Sans/);
+  }
+});
+
+test("site typography leaves the keepsake cover and printable sign lettering intact", async ({ page }) => {
+  await page.goto("/workspace/events/alex-maya/book");
+  await expect(page.locator(".book-cover h2")).toHaveCSS("font-family", /Fraunces Display/);
+  await expect(page.locator(".book-cover .script-accent")).toHaveCSS("font-family", /La Belle Aurore/);
+  await page.goto("/workspace/events/alex-maya/share");
+  await page.getByRole("button", { name: "Print a table sign" }).click();
+  await expect(page.locator(".table-sign-controls select")).toHaveCSS("font-family", /Plus Jakarta Sans/);
+  await expect(page.locator(".table-sign h2")).toHaveCSS("font-family", /Forum/);
+});
+
 test("More opens the same destinations on Home, Event QR and Card Studio", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true });
   for (const route of ["/", "/table-qr", "/cards"]) {
@@ -102,6 +150,11 @@ test("More opens the same destinations on Home, Event QR and Card Studio", async
     await expect(trigger).toBeInViewport({ ratio: 0.99 });
     await trigger.tap();
     await expect(panel).toBeInViewport({ ratio: 0.99 });
+    for (const item of [trigger, ...await panel.getByRole("link").all()]) {
+      await expect(item).toHaveCSS("font-family", /Plus Jakarta Sans/);
+      await expect(item).toHaveCSS("font-size", "14px");
+      await expect(item).toHaveCSS("font-weight", "600");
+    }
     await expect(panel.getByRole("link")).toHaveText(["For guests", "Card Vault", "Invitations", "Save-the-dates"]);
     expect(await panel.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))))
       .toEqual(["/for-guests", "/card-vault", "/invitations", "/save-the-dates"]);
@@ -818,6 +871,7 @@ test("active editors adapt their tools to the device and exit back to the site t
     await expect(editor.locator(".editor-stage .design-canvas")).not.toHaveCSS("font-family", /Plus Jakarta Sans/);
     await expect(next).toBeInViewport({ ratio: 1 });
     const tools = editor.getByRole("navigation", { name: "Design tools" });
+    await expect(tools.getByRole("button", { name: "Text", exact: true })).toHaveCSS("font-family", /Plus Jakarta Sans/);
     const stage = editor.locator(".editor-stage");
     await page.evaluate(() => document.fonts.ready);
     const dock = (await tools.boundingBox())!;

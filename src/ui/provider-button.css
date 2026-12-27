@@ -21,12 +21,11 @@
   border: 1px solid #747775;
   background: #fff;
   color: #1f1f1f;
-  font-size: 14px;
-  line-height: 20px;
+  font: 500 14px/20px var(--site-sans);
 }
-.provider-list .provider-google {
+.provider-list .provider-google,
+.public-shell :is(.sign-in-panel, .account-panel) .provider-list .provider-google {
   font-family: "Google Sans", Arial, sans-serif;
-  font-weight: 500;
 }
 .provider-button > .provider-icon {
   display: block;
