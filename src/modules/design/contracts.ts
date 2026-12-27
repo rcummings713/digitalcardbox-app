@@ -5,7 +5,7 @@ import { letteringCover, letteringPresets, printedSentimentSize } from "./letter
 import { refreshedCardCopy, studioCardCopy } from "../media/studio-card-copy.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
-import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
+import { foldCard, validateLayerPlacement, validatePanels, validateElements } from "./folded-card.ts";
 import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
 import { studioCover, studioTextBlocks } from "./studio-presets.ts";
@@ -116,6 +116,9 @@ export type DesignImage = LayerPlacement & {
   rotation?: number;
   focusX?: number;
   focusY?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  opacity?: number;
 };
 
 export interface DesignBlock extends LayerPlacement {
@@ -132,12 +135,20 @@ export interface DesignBlock extends LayerPlacement {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  strike?: boolean;
+  uppercase?: boolean;
+  tracking?: number;
+  leading?: number;
+  rotation?: number;
+  opacity?: number;
+  effect?: "shadow" | "lift" | "outline" | "echo" | "neon";
   color?: string;
   motion?: DesignMotion;
 }
 export interface DesignDocument {
   version: 1 | 2;
   pages?: CardPanels;
+  elements?: CardPanels["front"]["elements"];
   envelope?: Envelope;
   kind: DesignKind;
   occasion: string;
@@ -162,6 +173,10 @@ const only = (v: Record<string, unknown>, keys: string[]) =>
 const hexColor = (value: unknown): value is string =>
   typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 
+function optionalNumber(value: unknown, min: number, max: number) {
+  return value === undefined || typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
 export function validateDesign(
   value: unknown,
   kind?: DesignKind,
@@ -175,7 +190,7 @@ export function validateDesign(
     !plain(value) ||
     !only(value, [
       "version",
-      "pages",
+      "pages", "elements",
       "envelope",
       "kind",
       "occasion",
@@ -197,6 +212,7 @@ export function validateDesign(
     return invalid();
   if (
     (value.version !== 1 && value.version !== 2) ||
+    (value.elements !== undefined && value.kind !== "invitation") ||
     (value.version === 2 && value.kind !== "card") ||
     (value.version === 1 && (value.pages !== undefined || value.envelope !== undefined)) ||
     !["card", "invitation"].includes(String(value.kind)) ||
@@ -228,7 +244,7 @@ export function validateDesign(
         "font",
         "bold",
         "italic",
-        "underline",
+        "underline", "strike", "uppercase", "tracking", "leading", "rotation", "opacity", "effect",
         "color",
         "motion", "panel", "order", "hidden", "locked",
       ]) ||
@@ -250,7 +266,12 @@ export function validateDesign(
       (block.motion !== undefined &&
         (typeof block.motion !== "string" ||
           !Object.hasOwn(motionChoices, block.motion))) ||
-      ["bold", "italic", "underline"].some(
+      !optionalNumber(block.tracking, -0.1, 0.5) ||
+      !optionalNumber(block.leading, 0.5, 3) ||
+      !optionalNumber(block.rotation, -180, 180) ||
+      !optionalNumber(block.opacity, 0, 1) ||
+      (block.effect !== undefined && (typeof block.effect !== "string" || !["shadow", "lift", "outline", "echo", "neon"].includes(block.effect))) ||
+      ["bold", "italic", "underline", "strike", "uppercase"].some(
         (key) => block[key] !== undefined && typeof block[key] !== "boolean",
       )
     )
@@ -288,6 +309,13 @@ export function validateDesign(
       ...(b.bold ? { bold: true } : {}),
       ...(b.italic ? { italic: true } : {}),
       ...(b.underline ? { underline: true } : {}),
+      ...(b.strike ? { strike: true } : {}),
+      ...(b.uppercase ? { uppercase: true } : {}),
+      ...(b.effect ? { effect: b.effect } : {}),
+      ...(b.tracking !== undefined ? { tracking: b.tracking } : {}),
+      ...(b.leading !== undefined ? { leading: b.leading } : {}),
+      ...(b.rotation !== undefined ? { rotation: b.rotation } : {}),
+      ...(b.opacity !== undefined ? { opacity: b.opacity } : {}),
       ...(b.color ? { color: b.color } : {}),
       ...(b.motion ? { motion: b.motion } : {}),
       ...validateLayerPlacement(block, value.version === 2),
@@ -319,7 +347,9 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "panel", "order", "hidden", "locked", "motion"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "opacity", "flipX", "flipY", "panel", "order", "hidden", "locked", "motion"]) ||
+      !optionalNumber(image.opacity, 0, 1) ||
+      ["flipX", "flipY"].some(key => image[key] !== undefined && typeof image[key] !== "boolean") ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
       (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
@@ -341,11 +371,15 @@ export function validateDesign(
     return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit,
       ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
       ...(typeof rotation === "number" ? { rotation } : {}),
+      ...(typeof image.opacity === "number" ? { opacity: image.opacity } : {}),
+      ...(image.flipX ? { flipX: true } : {}),
+      ...(image.flipY ? { flipY: true } : {}),
       ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}),
       ...validateLayerPlacement(image, value.version === 2) };
   });
   const design: DesignDocument = {
     version: value.version,
+    ...(value.elements !== undefined ? { elements: validateElements(value.elements) } : {}),
     ...(value.version === 2 ? validatePanels(value.pages, value.envelope) : {}),
     kind: value.kind as DesignKind,
     occasion: String(value.occasion),

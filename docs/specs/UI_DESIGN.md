@@ -45,11 +45,19 @@ Keep these styles separate from the fonts and measurements used to render
 cards and stationery. Verify keyboard focus, legible labels, phone controls,
 the sample viewer and the existing role-specific workflows before promotion.
 
-While editing, use the production typography, colors, toolbar and page layout
-for cards, invitations, save-the-dates and Designer Studio where available.
-The card editor places Continue in the toolbar on desktop and at the bottom
-on phones. Compare against production at the same viewport size. Closing
-the editor restores the site theme.
+The 26 December DEV revision uses the signed-in Canva invitation editor as
+the reference for the shared customer template editor. On desktop, place
+tools to the left, selection controls above the design, thumbnails below it
+and zoom and page controls along the bottom. Use a 49px header and a floating,
+horizontally scrollable tool strip on portrait phones. Switch the strip when
+the selection changes. Keep a side rail on short landscape screens to leave
+room for the design. The design itself retains its typefaces and proportions.
+
+Continue and Create card box occupy the top-right action position. Guests
+review their name and consent before sending. The fixed card faces, envelope
+and single-sheet invitation formats still apply. Uploads includes private
+photos and flattened Canva exports when enabled. Closing the editor restores
+the site theme. Designer approval and publishing remain separate.
 
 Use at least 8px between adjacent actions and 44px touch targets. Leave 12px
 between saved design controls. Stack them below 1024px. Separate Overview

@@ -314,6 +314,7 @@ test("the card gallery restores filters and the selected tile and shares local f
   await expect(second.getByRole("button", { name: "Fire Department on Standby", exact: true })).toBeVisible();
   await tile.click();
   const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByLabel("File", { exact: true }).click();
   await expect(editor.getByRole("button", { name: "Remove Fire Department on Standby from favorites" })).toHaveAttribute("aria-pressed", "true");
   await editor.getByRole("button", { name: "All templates", exact: true }).click();
   await expect(tile).toBeFocused();
@@ -596,14 +597,14 @@ test("guest lookup rejects outside links and still opens the sample card box", a
   await expect(page).toHaveURL(/\/sample-card-box$/);
 });
 
-test("active editors use the production layout and exit back to the site theme", async ({ page }) => {
+test("active editors adapt their tools to the device and exit back to the site theme", async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/cards?template=studio-black-tie-v1");
     const editor = page.getByRole("region", { name: "Personalize your design" });
     const next = editor.getByRole("link", { name: "Continue", exact: true });
     await expect(next).toHaveAttribute("href", "/send?from=studio");
-    await expect(next).toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(editor.locator(".editor-toolbar")).toHaveCSS("background-image", /linear-gradient/);
     await expect(next).toBeInViewport({ ratio: 1 });
     const tools = editor.getByRole("navigation", { name: "Design tools" });
     const stage = editor.locator(".editor-stage");
@@ -612,8 +613,8 @@ test("active editors use the production layout and exit back to the site theme",
     const art = (await stage.boundingBox())!;
     const advance = (await next.boundingBox())!;
     if (width === 390) {
-      expect(advance.width).toBeGreaterThan(340);
-      expect(advance.y).toBeGreaterThanOrEqual(dock.y + dock.height);
+      expect(advance.width).toBeGreaterThanOrEqual(44);
+      expect(advance.y + advance.height).toBeLessThanOrEqual(art.y);
       expect(dock.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
     } else {
       expect(dock.x + dock.width).toBeLessThanOrEqual(art.x);
@@ -730,4 +731,97 @@ test("the sample organizer combines search and milestones, opens the reader and 
   await page.getByRole("link", { name: "Open Vault" }).click();
   await page.getByRole("link", { name: "QR Sign" }).click();
   await expect(page.getByLabel("QR destination")).toHaveValue(/\/sample-card-box$/);
+});
+
+for (const [width, height] of [[390,844], [721,883], [768,1024], [1440,900]]) {
+  test(`template selection tools and page controls adapt at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/invitations?template=scene-invite-rosewater-v2");
+    const root = page.locator(".studio-surface");
+    const canvas = root.locator(".editor-stage .design-canvas");
+    const title = canvas.locator("button[data-layer-id=title]");
+    const strip = root.getByRole("toolbar", { name: "Selected element" });
+    const button = (name: string) => strip.getByRole("button", { name, exact: true });
+    await title.click();
+    await root.locator(".design-inline-input").fill("Jamie & Morgan");
+    await root.locator(".design-inline-input").press("Control+Enter");
+    const bar = (await strip.boundingBox())!, sheet = (await canvas.boundingBox())!;
+    if (width < 768) {
+      expect(bar.y).toBeGreaterThanOrEqual(sheet.y + sheet.height);
+      await expect(button("Deselect")).toBeInViewport({ ratio: 1 });
+    } else expect(bar.y + bar.height).toBeLessThanOrEqual(sheet.y);
+    if (width < 768) {
+      await button("Font size").click();
+      await root.getByRole("button", { name: "Decrease font size" }).click();
+      await root.getByRole("button", { name: "Close options" }).click();
+    }
+    await button("Bold").click();
+    await button("Strikethrough").click();
+    await expect(title).toHaveCSS("text-decoration-line", "line-through");
+    await button("Effects").click();
+    await root.getByRole("button", { name: "Lift", exact: true }).click();
+    await root.getByRole("button", { name: "Close options" }).click();
+    await expect(title).not.toHaveCSS("text-shadow", "none");
+    await root.getByRole("button", { name: "Lock", exact: true }).click();
+    await button("Unlock").click();
+    await root.getByRole("button", { name: "Duplicate selection" }).click();
+    await expect(canvas.getByText("Jamie & Morgan", { exact: true })).toHaveCount(2);
+    await root.getByRole("button", { name: "Delete selection" }).click();
+    await expect(canvas.getByText("Jamie & Morgan", { exact: true })).toHaveCount(1);
+    await page.reload();
+    await expect(title).toHaveText("Jamie & Morgan");
+    await expect(title).toHaveCSS("text-decoration-line", "line-through");
+    await expect(title).toHaveCSS("font-weight", "700");
+    await expect(title).not.toHaveCSS("text-shadow", "none");
+    await root.getByRole("button", { name: "Elements", exact: true }).click();
+    await root.getByLabel("Search elements").fill("circle");
+    await root.getByRole("button", { name: "Circle", exact: true }).click();
+    await root.getByRole("button", { name: "Done", exact: true }).click();
+    await page.reload();
+    await expect(canvas.locator('[data-decoration="circle"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test("change templates in place and undo without losing the card message", async ({ page }) => {
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const root = page.locator(".studio-surface");
+  const canvas = root.locator(".editor-stage .design-canvas");
+  await root.getByRole("button", { name: "Inside right", exact: true }).click();
+  await canvas.locator('[data-layer-id="message"]').click();
+  await canvas.locator("textarea").fill("Our best wishes to you");
+  await canvas.locator("textarea").press("Control+Enter");
+  await root.getByRole("button", { name: "Templates", exact: true }).click();
+  await root.getByRole("searchbox", { name: "Search templates" }).fill("Little Meadow");
+  await root.getByRole("button", { name: "Little Meadow", exact: true }).click();
+  await expect(root.locator(".editor-title strong")).toHaveText("Little Meadow");
+  await root.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(canvas).toContainText("Our best wishes to you");
+  await root.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(root.locator(".editor-title strong")).toHaveText("The Black Tie");
+  await expect(canvas).toContainText("Our best wishes to you");
+});
+
+test("text grips resize, rotate and move a selected block and respect undo", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const canvas = page.locator(".editor-stage .design-canvas");
+  await canvas.locator("button.design-text-layer").first().click();
+  const handles = canvas.locator(".text-grips");
+  const start = (await handles.boundingBox())!;
+  const side = (await handles.locator('[data-grip="w"]').boundingBox())!;
+  await page.mouse.move(side.x + side.width / 2, side.y + side.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(side.x + 26, side.y + side.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const after = (await handles.boundingBox())!;
+  expect(after.width).toBeLessThan(start.width - 10);
+  expect(Math.abs(after.x + after.width - start.x - start.width)).toBeLessThan(1);
+  await handles.locator('[data-grip="rotate"]').press("ArrowLeft");
+  await expect(handles).toHaveCSS("rotate", "-5deg");
+  const before = await handles.evaluate(e => (e as HTMLElement).style.top);
+  await handles.locator('[data-grip="move"]').press("ArrowUp");
+  expect(await handles.evaluate(e => (e as HTMLElement).style.top)).not.toBe(before);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  expect(await handles.evaluate(e => (e as HTMLElement).style.top)).toBe(before);
 });

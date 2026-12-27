@@ -1,3 +1,8 @@
+import { LayerHandles } from "./LayerHandles";
+import { SelectionTools, textAppearance } from "./SelectionTools";
+import type { TextStyle } from "./SelectionTools";
+import { StudioIcon } from "./StudioIcons";
+import { StudioFooter, StudioPages, TemplatePanel } from "./StudioNavigation";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { cardBlockLimit } from "../modules/limits";
 import { TemplateFavorite } from "./TemplateFavorite";
@@ -7,9 +12,9 @@ import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
 import { CardColophon } from "./CardSuite";
-import { DesignLayers, designLayers } from "./DesignLayers";
+import { DesignLayers } from "./DesignLayers";
 import { DesignElements } from "./DesignElements";
-import { foldCard, pageTextures, panelLabels, panelNames, paperFinish, textPanel } from "../modules/design/folded-card";
+import { designPanel, withPanel, foldCard, pageTextures, panelLabels, panelNames, paperFinish, textPanel } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
 import { EnvelopeOptions } from "./EnvelopeOptions";
@@ -23,7 +28,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import {
   createDesign,
-  designPhotos,
+  designPhotos, maxDesignImages,
   palettes,
   motionChoices,
   motionSpeeds,
@@ -183,7 +188,6 @@ export function DesignCanvas({
     block: DesignBlock;
     x: number;
     y: number;
-    resize: boolean;
     next?: DesignBlock;
     moved?: boolean;
   } | null>(null);
@@ -222,6 +226,7 @@ export function DesignCanvas({
     (value.artworkMotion && value.artworkMotion !== "none") ||
     value.blocks.some((b) => b.motion && b.motion !== "none") ||
     faceImages.some(item => item.motion && item.motion !== "none") ||
+    value.elements?.some(item => item.motion && item.motion !== "none") ||
     (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
   useEffect(() => {
@@ -256,12 +261,11 @@ export function DesignCanvas({
   function start(
     event: PointerEvent<HTMLElement>,
     block: DesignBlock,
-    resize = false,
   ) {
     if (!onMove || event.button !== 0) return;
     onSelect?.(block.id);
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { block, x: event.clientX, y: event.clientY, resize };
+    drag.current = { block, x: event.clientX, y: event.clientY };
   }
   function move(event: PointerEvent<HTMLElement>) {
     const current = drag.current,
@@ -272,28 +276,11 @@ export function DesignCanvas({
     current.moved = Math.hypot(dx, dy) > 3;
     const round = (v: number) => Math.round(v * 10) / 10;
     const b = current.block;
-    const next = current.resize
-      ? {
-          ...b,
-          width: round(
-            Math.max(30, Math.min(97 - b.x, b.width + (dx / box.width) * 100)),
-          ),
-          height: round(
-            Math.max(
-              8,
-              Math.min(70, 97 - b.y, b.height + (dy / box.height) * 100),
-            ),
-          ),
-        }
-      : {
-          ...b,
-          x: round(
-            Math.max(3, Math.min(97 - b.width, b.x + (dx / box.width) * 100)),
-          ),
-          y: round(
-            Math.max(3, Math.min(97 - b.height, b.y + (dy / box.height) * 100)),
-          ),
-        };
+    const next = {
+      ...b,
+      x: round(Math.max(3, Math.min(97 - b.width, b.x + (dx / box.width) * 100))),
+      y: round(Math.max(3, Math.min(97 - b.height, b.y + (dy / box.height) * 100))),
+    };
     current.next = next;
     setMoving(next);
   }
@@ -394,7 +381,7 @@ export function DesignCanvas({
       y >= block.y - 3 && y <= block.y + block.height + 3));
   const coverMask = useId();
   const lettering = !!concept && value.blocks.some(block => block.id === "lettering-hook");
-  const panel = card && face ? card.pages[face] : value.pages?.front;
+  const panel = card && face ? card.pages[face] : value.elements ? designPanel(value, "front") : value.pages?.front;
   const selectedFinish = paperFinish(panel?.paper);
   const paper = selectedFinish?.color || value.background || palette.paper;
   const ink = selectedFinish && contrastRatio(palette.ink, paper) < 6 ? "#21170f" : palette.ink;
@@ -492,7 +479,7 @@ export function DesignCanvas({
             ...motionStyle(image.motion, index, image.id),
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
-            style={{ objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
+            style={{ opacity: image.opacity, transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
           return onImageSelect && onImageMove ? <DesignLayer key={image.id} className="studio-image-layer" minimum={10}
             label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style} locked={image.locked}
             onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
@@ -528,7 +515,7 @@ export function DesignCanvas({
               : {}),
             fontWeight: block.bold ? 700 : 400,
             fontStyle: block.italic ? "italic" : "normal",
-            textDecoration: block.underline ? "underline" : "none",
+            ...textAppearance(block),
             ...motionStyle(block.motion, index, block.id),
           } as CSSProperties;
           return editing?.id === block.id ? (
@@ -666,55 +653,11 @@ export function DesignCanvas({
             height="120"
           />
         )}
-        {onMove && selectedBlock && !selectedBlock.locked && !selectedBlock.hidden && !editing && (
-          <button
-            type="button"
-            className="design-resize-handle"
-            aria-label={`Resize ${selectedBlock.label}`}
-            style={{
-              left: `clamp(0px, calc(${selectedBlock.x + selectedBlock.width}% - 13px), calc(100% - 26px))`,
-              top: `clamp(0px, calc(${selectedBlock.y + selectedBlock.height}% - 13px), calc(100% - 26px))`,
-            }}
-            onPointerDown={(e) => start(e, selectedBlock, true)}
-            onPointerMove={move}
-            onPointerUp={finish}
-            onKeyDown={(e) => {
-              if (e.metaKey || e.ctrlKey || e.altKey) return;
-              const delta =
-                e.key === "ArrowRight" || e.key === "ArrowDown"
-                  ? 1
-                  : e.key === "ArrowLeft" || e.key === "ArrowUp"
-                    ? -1
-                    : 0;
-              if (!delta) return;
-              e.preventDefault();
-              onMove({
-                ...selectedBlock,
-                ...(e.key === "ArrowLeft" || e.key === "ArrowRight"
-                  ? {
-                      width: Math.max(
-                        30,
-                        Math.min(
-                          97 - selectedBlock.x,
-                          selectedBlock.width + delta,
-                        ),
-                      ),
-                    }
-                  : {
-                      height: Math.max(
-                        8,
-                        Math.min(
-                          70,
-                          97 - selectedBlock.y,
-                          selectedBlock.height + delta,
-                        ),
-                      ),
-                    }),
-              });
-            }}
-          >
-            <span aria-hidden="true">↘</span>
-          </button>
+        {onMove && selectedBlock && !selectedBlock.locked && !selectedBlock.hidden && (
+          <div className="text-grips" style={{ left: selectedBlock.x + "%", top: selectedBlock.y + "%",
+            width: selectedBlock.width + "%", height: selectedBlock.height + "%", rotate: (selectedBlock.rotation || 0) + "deg" }}>
+            <LayerHandles label={selectedBlock.label} position={selectedBlock} text preview={setMoving} commit={onMove} />
+          </div>
         )}
         {editing && typingHint && <p ref={hint} className="canvas-typing-hint" role="status">
           {typingHint === "touch" ? "Tap outside the text to finish."
@@ -807,8 +750,8 @@ export function DesignEditor({
   const [elementSelection, setElementSelection] = useState("");
   const [page, setPage] = useState<PanelName>("front");
   const [showEnvelope, setShowEnvelope] = useState(false);
-  const panel = folded?.pages[page];
-  const layerCount = folded ? designLayers(folded, page).length : 0;
+  const panel = designPanel(value, page);
+  const sheet = useRef<HTMLDivElement>(null);
   const enhanced = value.template === "blank" || !!value.images?.length;
   const studioArtUrl = designArtworkUrl(value);
   const canvasArtUrl = artUrl || studioArtUrl;
@@ -823,13 +766,10 @@ export function DesignEditor({
   const preview = false;
   const [tool, setTool] = useState("Text");
   const tools = showEnvelope
-    ? [{ name: "To", symbol: "Aa" }, { name: "Colors", symbol: "◒" }, { name: "Liner", symbol: "▧" }, { name: "Seal", symbol: "✿" }, { name: "Stamp", symbol: "▤" }]
-    : [
-      { name: "Text", symbol: "Aa" }, { name: "Styles", symbol: "◒" },
-      ...(folded || enhanced ? [{ name: "Images", symbol: "▧" }] : []),
-      { name: "Animate", symbol: "✦" },
-      ...(folded ? [{ name: "Elements", symbol: "◇" }, { name: "Layers", symbol: "▱" }] : []),
-    ];
+    ? ["To", "Colors", "Liner", "Seal", "Stamp"]
+    : [...(onTemplates ? ["Templates"] : []), "Elements", "Text",
+        "Images", "Styles", "Animate", "Layers"];
+  const label = (name: string) => name === "Images" ? "Uploads" : name;
   const seen = useRef(value);
   const [history, setHistory] = useState<DesignDocument[]>([]);
   const [future, setFuture] = useState<DesignDocument[]>([]);
@@ -892,14 +832,13 @@ export function DesignEditor({
     setFuture([]);
     emit(next);
   }
-  const decorations: DecorationEditing | undefined = folded && panel ? {
+  const decorations: DecorationEditing = {
     selection: elementSelection,
     select: selectDecor,
-    change: element => commit({
-      ...folded, pages: { ...folded.pages, [page]: { ...panel,
-        elements: panel.elements.map(item => item.id === element.id ? element : item) } },
-    }),
-  } : undefined;
+    change: element => commit(withPanel(value, page, {
+      ...panel, elements: panel.elements.map(item => item.id === element.id ? element : item),
+    })),
+  };
   useLayoutEffect(() => {
     if (focusNewNote.current && noteInput.current) {
       focusNewNote.current = false;
@@ -907,14 +846,14 @@ export function DesignEditor({
     }
   }, [selected, toolsOpen]);
 
-  function addText(text: string, label: string) {
+  function addText(text: string, label: string, size = 18) {
     const id = "text-" + crypto.randomUUID().slice(0, 8);
     commit({
       ...value,
       blocks: [...value.blocks, { id, label, ...pageAttributes, text, x: 15, y: 42,
-        width: 70, height: 12, size: 18, align: "center" }],
+        width: 70, height: 12, size, bold: size >= 24, align: "center" }],
     });
-    setSelected(id);
+    selectText(id);
   }
 
   function clearSelection() {
@@ -926,9 +865,12 @@ export function DesignEditor({
   useEffect(() => {
     const deselect = (event: globalThis.PointerEvent) => {
       if (!(event.target instanceof Element)) return;
-      if (event.target.closest(".design-text-layer,.studio-image-layer,.canvas-panel-artwork,.design-resize-handle,.editor-inspector,.design-bottom-tools,.studio-page-strip,dialog"))
+      if (!event.target.closest(".editor-toolbar"))
+        editorRef.current?.querySelectorAll(".editor-toolbar details[open]").forEach(menu => menu.removeAttribute("open"));
+      if (event.target.closest(".design-text-layer,.studio-image-layer,.canvas-panel-artwork,.layer-handles,.editor-inspector,.design-bottom-tools,.studio-page-strip,.selection-tools,.selection-actions,.editor-toolbar,.studio-footer,dialog"))
         return;
       clearSelection();
+      setPageTools(!!event.target.closest(".design-canvas"));
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.querySelector("dialog[open]")) clearSelection();
@@ -957,16 +899,16 @@ export function DesignEditor({
   }
   function setItemMotion(effect: DesignMotion) {
     if (!animatedItem || animatedItem.locked) return;
-    if (elementSelection && folded && panel) {
-      commit({ ...folded, pages: { ...folded.pages, [page]: {
+    if (elementSelection) {
+      commit(withPanel(value, page, {
         ...panel, elements: panel.elements.map(item => item.id === elementSelection ? { ...item, motion: effect } : item),
-      } } });
+      }));
     } else if (imageSelection) {
       commit({ ...value, images: value.images?.map(item => item.id === imageSelection ? { ...item, motion: effect } : item) });
     } else changeBlock({ motion: effect });
   }
   function changeBlock(patch: Partial<DesignBlock>) {
-    if (!block || block.locked) return;
+    if (!block || block.locked || (patch.text && patch.text.length > blockTextLimit)) return;
     commit({
       ...value,
       blocks: value.blocks.map((b) =>
@@ -983,8 +925,120 @@ export function DesignEditor({
     [blocks[index], blocks[next]] = [blocks[next], blocks[index]];
     commit({ ...value, blocks });
   }
+  const [templateWarning, setTemplateWarning] = useState("");
+  const [zoom, setZoom] = useState(100);
+  const [tray, setTray] = useState(true);
+  const [grid, setGrid] = useState(false);
+  const [copy, setCopy] = useState<TextStyle>();
+  const [full, setFull] = useState(false);
+  const [pageTools, setPageTools] = useState(!folded);
+  const photo = value.images?.find(item => item.id === imageSelection);
+  const element = panel?.elements.find(item => item.id === elementSelection);
+  const canDelete = !animatedItem?.locked && (!block || (block.id !== "message" && value.blocks.length > 1));
+  const canDuplicate = !animatedItem?.locked && (block ? value.blocks.length < blockLimit
+    : photo ? photo.source !== "upload" && (value.images?.length ?? 0) < maxDesignImages
+    : !!panel && panel.elements.length < 40);
+  function updateImage(patch: Partial<DesignImage>) {
+    if (photo) commit({ ...value,
+      ...(patch.source && patch.source !== "upload" && photo.source === "upload" ? { artId: undefined } : {}),
+      images: value.images?.map(item => item.id === photo.id ? { ...item, ...patch } : item) });
+  }
+  function changeSelection(action: "lock" | "delete" | "duplicate") {
+    if (!animatedItem || (action === "delete" && !canDelete) || (action === "duplicate" && !canDuplicate)) return;
+    const locked = !animatedItem.locked;
+    if (block) {
+      const id = "text-" + crypto.randomUUID().slice(0, 8);
+      const blocks = action === "lock" ? value.blocks.map(item => item.id === block.id ? { ...item, locked } : item)
+        : action === "delete" ? value.blocks.flatMap(item => item.id !== block.id ? [item]
+          : item.id === "inside-sentiment" ? [{ ...item, hidden: true, text: "" }] : [])
+        : [...value.blocks, { ...block, ...pageAttributes, id, label: "Copied text", size: Math.min(block.size, 40),
+          x: Math.min(97 - block.width, block.x + 2), y: Math.min(97 - block.height, block.y + 2) }];
+      commit({ ...value, blocks });
+      if (action === "duplicate") selectText(id);
+    } else if (photo) {
+      const id = "image-" + crypto.randomUUID().slice(0, 12);
+      const images = value.images || [];
+      commit({ ...value, images: action === "lock" ? images.map(item => item.id === photo.id ? { ...item, locked } : item)
+        : action === "delete" ? images.filter(item => item.id !== photo.id)
+        : [...images, { ...photo, id, x: Math.min(100 - photo.width, photo.x + 2), y: Math.min(100 - photo.height, photo.y + 2) }],
+        ...(action === "delete" && photo.source === "upload" ? { artId: undefined } : {}) });
+      if (action === "duplicate") selectPhoto(id);
+    } else if (element) {
+      const id = crypto.randomUUID();
+      const elements = action === "lock" ? panel.elements.map(item => item.id === element.id ? { ...item, locked } : item)
+        : action === "delete" ? panel.elements.filter(item => item.id !== element.id)
+        : [...panel.elements, { ...element, id, x: Math.min(100 - element.width, element.x + 2), y: Math.min(100 - element.height, element.y + 2) }];
+      commit(withPanel(value, page, { ...panel, elements }));
+      if (action === "duplicate") selectDecor(id);
+    }
+    if (action === "delete") clearSelection();
+  }
+  function travel(redo = false) {
+    const next = redo ? future[0] : history.at(-1);
+    if (!next) return;
+    setHistory(h => redo ? [...h, value] : h.slice(0,-1));
+    setFuture(f => redo ? f.slice(1) : [value, ...f]);
+    emit(next);
+  }
+  function openPanel(name: string) {
+    setTool(name);
+    setToolsOpen(true);
+    setGrid(false);
+    setPageTools(false);
+    if (name === "Animate") setMotionTarget(animatedItem ? "item" : "page");
+    if (name === "Text" && block) focusNewNote.current = true;
+    editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
+  }
+  function choosePage(name: PanelName | "envelope") {
+    if (name !== "envelope") setPage(name);
+    if (showEnvelope !== (name === "envelope")) {
+      setTool(name === "envelope" ? "To" : "Text");
+      setToolsOpen(false);
+    }
+    setPageTools(name !== "envelope" && !toolsOpen);
+    setShowEnvelope(name === "envelope");
+    setGrid(false);
+    clearSelection();
+  }
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const root = editorRef.current;
+    if (!root || !viewport) return;
+    const fit = () => {
+      const keyboard = viewport.scale === 1 && viewport.height < innerHeight - 110 && root.contains(document.activeElement);
+      if (keyboard) root.style.setProperty("--keyboard-h", viewport.height + "px");
+      else root.style.removeProperty("--keyboard-h");
+    };
+    viewport.addEventListener("resize", fit);
+    return () => viewport.removeEventListener("resize", fit);
+  }, []);
+  useEffect(() => {
+    const root = editorRef.current;
+    if (!root) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable],dialog")) return;
+      if (document.querySelector("dialog[open]")) return;
+      const mod = event.metaKey || event.ctrlKey;
+      if (event.key === "Escape") {
+        setGrid(false);
+        setPageTools(false);
+        setFull(false);
+        root.querySelectorAll("details[open]").forEach(node => node.removeAttribute("open"));
+        return;
+      }
+      if (mod && event.key.toLowerCase() === "z") travel(event.shiftKey);
+      else if (mod && event.key.toLowerCase() === "y") travel(true);
+      else if (mod && event.key.toLowerCase() === "d" && animatedItem) changeSelection("duplicate");
+      else if ((event.key === "Delete" || event.key === "Backspace") && animatedItem) changeSelection("delete");
+      else return;
+      event.preventDefault();
+    };
+    root.addEventListener("keydown", key);
+    return () => root.removeEventListener("keydown", key);
+  });
   return (
-    <section ref={editorRef} className="design-editor" data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction}
+    <section ref={editorRef} className="design-editor studio-surface" data-grid={grid} data-expanded={full}
+      data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction}
       onBlur={event => {
         if (dismissToolsOnBlur && toolsOpen && event.relatedTarget instanceof Node &&
             !event.currentTarget.contains(event.relatedTarget) && matchMedia("(width < 768px) and (height > 500px)").matches) {
@@ -999,100 +1053,78 @@ export function DesignEditor({
           <DesignCanvas value={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate />
         </dialog>
       )}
-      <div className="editor-toolbar">
+      <div className="editor-toolbar" onBlur={e => {
+        if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.querySelectorAll("details[open]").forEach(menu => menu.removeAttribute("open"));
+      }} onClick={e => {
+        const target = e.target as Element;
+        e.currentTarget.querySelectorAll("details[open]").forEach(menu => { if (!menu.contains(target)) menu.removeAttribute("open"); });
+      }}>
         <div className="editor-title">
-          {onTemplates && <button type="button" className="secondary editor-back" aria-label="All templates" onClick={onTemplates}>
-            <span aria-hidden="true">‹</span><span className="editor-back-label"><span> All templates</span><span className="editor-back-short"> Templates</span></span>
+          {onTemplates && <button type="button" className="editor-back" aria-label="All templates" title="All templates" onClick={onTemplates}>
+            <StudioIcon name="Home" /><span aria-hidden="true">‹</span>
           </button>}
+          <details className="studio-file">
+            <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
+            <div className="studio-file-list">
+              <b>{template?.name || "Blank"}</b>
+              {savedTime && <span>Last saved · {savedTime}</span>}
+              {template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} showLabel />}
+              {onTemplates && <button type="button" onClick={onTemplates}>Browse templates</button>}
+              <button type="button" onClick={event => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                if (!window.confirm("Reset layout and typography? Your words and artwork stay. You can undo the reset.")) return;
+                const base = createDesign(value.kind, value.occasion, value.template, value.variant);
+                const reset = { ...value, palette: base.palette, background: undefined, font: base.font,
+                  blocks: value.blocks.map(b => {
+                    const seed = base.blocks.find(item => item.id === b.id);
+                    return seed ? { ...seed, panel: b.panel, text: b.text } : b;
+                  }) };
+                commit(value.gif ? withDesignGif({ ...reset, gif: undefined }, value.gif) : reset);
+              }}>Reset layout</button>
+              <button type="button" onClick={e => {
+                e.currentTarget.closest("details")?.removeAttribute("open");
+                setGrid(true); setTray(true); clearSelection();
+              }}>Grid view</button>
+              <button type="button" onClick={e => {
+                e.currentTarget.closest("details")?.removeAttribute("open");
+                setZoom(100);
+              }}>Fit to page</button>
+            </div>
+          </details>
+          <details className="studio-mode">
+            <summary><StudioIcon name="Edit" /> Editing <StudioIcon name="Down" /></summary>
+            <div className="studio-file-list">
+              <button type="button" onClick={e => e.currentTarget.closest("details")?.removeAttribute("open")}>✓ Editing</button>
+              <button type="button" onClick={e => {
+                e.currentTarget.closest("details")?.removeAttribute("open");
+                editorRef.current?.querySelector<HTMLButtonElement>('[aria-label="Preview as recipient"]')?.click();
+              }}>Viewing</button>
+            </div>
+          </details>
+          <button type="button" aria-label="Undo" title="Undo" disabled={!history.length} onClick={() => travel()}><StudioIcon name="Undo" /></button>
+          <button type="button" aria-label="Redo" title="Redo" disabled={!future.length} onClick={() => travel(true)}><StudioIcon name="Redo" /></button>
+          {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? "Saved at " + savedTime : draftStatus}>
+            {savedTime ? <><StudioIcon name="Saved" /><span className="editor-save-announcement">Saved at {savedTime}</span></> : <span className="editor-status-notice">{draftStatus}</span>}
+          </small>}
           <strong>{template?.name || "Blank"}</strong>
           {template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
-          {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? `Saved at ${savedTime}` : undefined}>
-            {savedTime ? <>
-              <span aria-hidden="true">Saved<span className="editor-save-time"> · {savedTime}</span></span>
-              <span className="editor-save-announcement">Saved at {savedTime}</span>
-            </> : draftStatus}
-          </small>}
         </div>
         <div className="editor-toolbar-actions">
-          <button
-            type="button"
-            className="secondary"
-            aria-label="Undo"
-            title="Undo"
-            disabled={!history.length}
-            onClick={() => {
-              const previous = history[history.length - 1];
-              setFuture((f) => [value, ...f]);
-              setHistory((h) => h.slice(0, -1));
-              emit(previous);
-            }}
-          >
-            <span aria-hidden="true">↶</span>
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            aria-label="Redo"
-            title="Redo"
-            disabled={!future.length}
-            onClick={() => {
-              setHistory((h) => [...h, value]);
-              emit(future[0]);
-              setFuture((f) => f.slice(1));
-            }}
-          >
-            <span aria-hidden="true">↷</span>
-          </button>
-        <details className="editor-more">
-          <summary className="secondary" aria-label="More design actions">More</summary>
-          <button
-          type="button"
-          className="secondary"
-          onClick={event => {
-            event.currentTarget.closest("details")?.removeAttribute("open");
-            if (
-              window.confirm(
-                "Reset layout and typography? Your words and artwork stay. You can undo the reset.",
-              )
-            ) {
-              const base = createDesign(
-                value.kind,
-                value.occasion,
-                value.template,
-                value.variant,
-              );
-              const reset = {
-                ...value,
-                palette: base.palette,
-                background: undefined,
-                font: base.font,
-                blocks: value.blocks.map((block) => {
-                  const seed = base.blocks.find((b) => b.id === block.id);
-                  return seed ? { ...seed, panel: block.panel, text: block.text } : block;
-                }),
-              };
-              commit(
-                value.gif
-                  ? withDesignGif({ ...reset, gif: undefined }, value.gif)
-                  : reset,
-              );
-            }
-          }}
-        >
-          Reset layout
-          </button>
-        </details>
-        {value.kind === "card"
-          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} previewSender sealed />
-          : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
-          Preview
-        </button>}
-        {nextAction && <div className="studio-next-action">{nextAction}</div>}
+          <div className="studio-preview-action">
+            <StudioIcon name="Preview" />
+            {value.kind === "card"
+              ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} previewSender sealed />
+              : <button type="button" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>Preview</button>}
+          </div>
+          {nextAction && <div className="studio-next-action"><StudioIcon name="Continue" />{nextAction}</div>}
         </div>
       </div>
       <div className="editor-layout">
         <div className="editor-stage" data-envelope-preview={!!(folded && showEnvelope)}
           style={folded && showEnvelope ? { "--viewer-backdrop": folded.envelope.backdrop } as CSSProperties : undefined}>
+          <div className="sheet-viewport" style={{ "--zoom": zoom / 100 } as CSSProperties}>
+          <div className="editing-sheet" ref={sheet}>
           {folded && showEnvelope ? (
             <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
               role="img" aria-label="Envelope and liner preview"
@@ -1142,32 +1174,23 @@ export function DesignEditor({
             artUrl={canvasArtUrl}
             fallbackArtUrl={fallbackArtUrl}
             selectedImage={imageSelection}
-            onImageSelect={folded || enhanced ? selectPhoto : undefined}
+            onImageSelect={selectPhoto}
             onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
             decorationEditing={decorations}
             animate={playing}
             motionPreview={tool === "Animate" && toolsOpen ? motionPreview : undefined}
           />}
-          {folded && <nav className="studio-page-strip" aria-label="Card panels">
-            {panelNames.map(name => <button key={name} type="button" className="secondary"
-              aria-label={panelLabels[name]} aria-pressed={page === name && !showEnvelope} onClick={() => {
-                setPage(name);
-                clearSelection();
-                if (showEnvelope) setTool("Text");
-                setShowEnvelope(false);
-              }}>
-              <span className="studio-page-icon" data-panel={name} aria-hidden="true" />
-              <span className="studio-page-short">{name === "insideLeft" ? "Left" : name === "insideRight" ? "Right" : panelLabels[name]}</span>
-              <span className="studio-page-full">{panelLabels[name]}</span></button>)}
-            <button type="button" className="secondary" aria-pressed={showEnvelope}
-              onClick={() => {
-                if (!showEnvelope) setTool("To");
-                clearSelection();
-                setShowEnvelope(true);
-              }}>
-              <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope
-            </button>
-          </nav>}
+          </div>
+          </div>
+          {animatedItem && !showEnvelope && <SelectionTools
+            key={animatedItem.id} anchor={sheet.current} textLimit={blockTextLimit}
+            block={block} image={photo} element={element} font={value.font} ink={selectedPalette.ink}
+            changeText={changeBlock} changeImage={updateImage}
+            changeElement={patch => element && decorations?.change({ ...element, ...patch })}
+            canDuplicate={canDuplicate} canDelete={canDelete}
+            duplicate={() => changeSelection("duplicate")} remove={() => changeSelection("delete")} lock={() => changeSelection("lock")}
+            copy={copy} setCopy={setCopy} close={() => { clearSelection(); setPageTools(false); }} openPanel={openPanel}
+          />}
           {!toolsOpen && !showEnvelope && (leftNoteAvailable || leftPhotoAvailable) && <div className="studio-left-actions">
               {leftNoteAvailable && <button type="button" className="secondary" onClick={event => {
                 activeTool.current = event.currentTarget;
@@ -1183,7 +1206,7 @@ export function DesignEditor({
                   setToolsOpen(true);
                 }}>Add a photo on this page</button>}
             </div>}
-          {layerCount >= 8 && <p className="small">Lost something? Open Layers.</p>}
+
           {value.gif && (
             <button
               type="button"
@@ -1194,19 +1217,32 @@ export function DesignEditor({
             </button>
           )}
         </div>
+        {tray ? <StudioPages value={value} face={showEnvelope ? "envelope" : page} art={canvasArtUrl}
+          choose={choosePage} grid={grid} hide={() => { setGrid(false); setTray(false); }} />
+          : <button type="button" className="tray-show" aria-label="Show page thumbnails" onClick={() => setTray(true)}><StudioIcon name="Pages" /></button>}
+        <StudioFooter zoom={zoom} onZoom={setZoom} tray={tray} toggleTray={() => { setGrid(false); setTray(!tray); }}
+          grid={grid} toggleGrid={() => { clearSelection(); setGrid(!grid); setTray(true); }}
+          number={showEnvelope ? 5 : panelNames.indexOf(page)+1} total={folded ? 5 : 1} full={() => {
+            if (document.fullscreenElement) void document.exitFullscreen();
+            else if (editorRef.current?.requestFullscreen) void editorRef.current.requestFullscreen().catch(() => setFull(true));
+            else setFull(!full);
+          }} />
       <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options">
-          {tools.map(({name,symbol}) => (
+          {tools.map(name => (
             <button
               type="button"
               key={name}
-              aria-label={name === "Elements" ? "Decor" : name === "Images" ? "Add" : name}
+              aria-label={label(name)}
               aria-pressed={toolsOpen && tool === name}
               aria-controls={inspectorId}
               onClick={event => {
                 activeTool.current = event.currentTarget;
+                setPageTools(false);
+                setGrid(false);
                 setTool(name);
+                editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
                 if (!showEnvelope && toolsOpen && tool === name) {
                   clearSelection();
                   setToolsOpen(false);
@@ -1215,40 +1251,61 @@ export function DesignEditor({
                 }
               }}
             >
-              <span className="design-tool-symbol" aria-hidden="true">{symbol}</span>
-              <span>{name === "Images" ? "Add" : name === "Elements" ? "Decor" : name === "Layers" ? `Layers (${layerCount})` : name}</span>
+              <span className="studio-tool-icon"><StudioIcon name={name} /></span>
+              <span>{label(name)}</span>
             </button>
           ))}
         </div>
+        {pageTools && !showEnvelope && <button type="button" className="page-done" aria-label="Deselect page" onClick={() => setPageTools(false)}>✓</button>}
       </nav>
         <div
           className={"editor-inspector tool-" + tool}
           id={inspectorId}
           hidden={!toolsOpen || preview}
-          aria-label={(tool === "Elements" ? "Decor" : tool === "Images" ? "Add" : tool) + " tools"}
+          aria-label={label(tool) + " tools"}
           role="region"
         >
           <div className="editor-inspector-dismiss">
-            <strong>{tool === "Images" ? "Add" : tool === "Elements" ? "Decor" : tool} {folded && !showEnvelope &&
+            <strong>{label(tool)} {folded && !showEnvelope &&
               <span className="inspector-panel-name">· {panelLabels[page]}</span>}</strong>
             <button type="button" className="secondary" aria-label="Done" title="Close tools" onClick={() => {
               setToolsOpen(false);
               clearSelection();
               const target = activeTool.current?.isConnected ? activeTool.current
-                : editorRef.current?.querySelector<HTMLButtonElement>(`.design-dock-options button[aria-label="${tool === "Images" ? "Add" : tool}"]`);
+                : editorRef.current?.querySelector<HTMLButtonElement>(`.design-dock-options button[aria-label="${label(tool)}"]`);
               target?.focus({ preventScroll: true });
             }}>×</button>
           </div>
-          {folded && tool === "Layers" && <DesignLayers value={folded} page={page} onChange={commit} onSelect={layer => {
+          {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={dismissToolsOnBlur} choose={sample => {
+            if (sample.template === value.template) return;
+            const original = createDesign(value.kind, value.occasion, value.template, value.variant);
+            const changed = value.blocks.filter(b => b.text !== original.blocks.find(seed => seed.id === b.id)?.text);
+            const blocks = sample.blocks.map(seed => {
+              const match = changed.find(b => b.id === seed.id);
+              return match ? { ...seed, text: match.text } : seed;
+            });
+            const extra = changed.filter(b => !blocks.some(seed => seed.id === b.id));
+            if (extra.length + blocks.length > blockLimit) {
+              setTemplateWarning("This template has too many layers to keep all your words. Remove a text box first.");
+              return;
+            }
+            setTemplateWarning("");
+            commit({ ...value, template: sample.template, palette: sample.palette, font: sample.font,
+              background: sample.background, blocks: [...blocks, ...extra] });
+            clearSelection();
+            setPage("front");
+            setToolsOpen(false);
+          }} />}
+          {tool === "Templates" && templateWarning && <p role="alert">{templateWarning}</p>}
+          {tool === "Layers" && <DesignLayers value={value} page={page} onChange={commit} onSelect={layer => {
             if (layer.kind === "Text") { selectText(layer.id); setTool("Text"); }
             else if (layer.kind === "Photos") { selectPhoto(layer.id); setTool("Images"); }
             else { selectDecor(layer.id); setTool("Elements"); }
           }} />}
-          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
+          {tool === "Elements" && <DesignElements value={value} page={page} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
           {folded && showEnvelope && <EnvelopeOptions tool={tool} value={folded.envelope} recipient={recipient} colors={selectedPalette}
             onChange={patch => commit({ ...folded, envelope: { ...folded.envelope, ...patch } })} />}
-          {(folded || enhanced) && (
-            <div hidden={tool !== "Images"}>
+          <div hidden={tool !== "Images"}>
               <label>Search the asset library
                 <input type="search" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} />
               </label>
@@ -1263,8 +1320,7 @@ export function DesignEditor({
               />
             {folded && tool === "Images" && <DesignElements value={folded} page={page}
                 librarySearch={assetSearch} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
-            </div>
-          )}
+          </div>
           <div hidden={tool !== "Styles"}>
             {folded && <fieldset className="design-paper-options">
               <legend>Paper</legend>
@@ -1281,7 +1337,7 @@ export function DesignEditor({
                 </button>;
               })}
             </fieldset>}
-            {enhanced && (
+            {(
               <label className="studio-color">Background color
                 <input type="color" value={value.background || palettes[value.palette].paper}
                   onChange={e => commit({ ...value, background: e.target.value })} />
@@ -1373,8 +1429,14 @@ export function DesignEditor({
               disabled={value.blocks.length >= blockLimit}
               onClick={() => addText("Your words here", "Extra text")}
             >
-              + Add text
+              Add a text box
             </button>
+            {!block && <div className="studio-type-presets">
+              <strong>Default text styles</strong>
+              {["Add a heading", "Add a subheading", "Add a little bit of body text"].map((name, i) =>
+                <button type="button" key={name} className="secondary" disabled={value.blocks.length >= blockLimit}
+                  onClick={() => addText(name, ["Heading", "Subheading", "Body text"][i], [36,24,16][i])}>{name}</button>)}
+            </div>}
             {currentBlocks.length > 0 && <label htmlFor={`layer-${value.kind}`}>Text layer</label>}
             {currentBlocks.length > 0 && <select
               id={`layer-${value.kind}`}
@@ -1460,24 +1522,7 @@ export function DesignEditor({
                 type="button"
                 className="secondary"
                 disabled={value.blocks.length >= blockLimit}
-                onClick={() => {
-                  const id = "text-" + crypto.randomUUID().slice(0, 8);
-                  commit({
-                    ...value,
-                    blocks: [
-                      ...value.blocks,
-                      {
-                        ...block,
-                        ...pageAttributes,
-                        id,
-                        label: "Copied text",
-                        x: Math.min(97 - block.width, block.x + 2),
-                        y: Math.min(97 - block.height, block.y + 2),
-                      },
-                    ],
-                  });
-                  setSelected(id);
-                }}
+                onClick={() => changeSelection("duplicate")}
               >
                 Duplicate
               </button>

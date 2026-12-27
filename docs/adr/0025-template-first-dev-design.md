@@ -33,3 +33,16 @@ presentation and adds the separately enabled DEV keepsake export policy.
 [ADR 0029](0029-blank-design-controls-and-private-uploads.md) expands Create
 blank with custom styling, image layers and private photo uploads in the audit
 DEV preview, including flattened Canva image imports.
+
+## 26 December 2026 · Template editing on stable DEV
+
+The owner chose to keep editing inside TheDigitalCardBox. Use the observed
+Canva desktop and touch layouts for supported tools. Keep digital delivery,
+recipient previews, fixed card faces, the envelope and event ownership in
+the application. Canva accounts, premium services, printing and collaboration
+are outside this change. No design content is sent to Canva.
+
+The editor and viewer share the same native text, photo and decoration
+renderers. Accept bounded, optional formatting in the existing design JSON.
+A single invitation sheet can carry the same validated graphic elements
+as a card face. Existing records require no migration. See issues #24 and #94.

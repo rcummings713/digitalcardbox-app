@@ -92,7 +92,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
     tabsBox.x + tabsBox.width <= dockBox.x + 1 || dockBox.x + dockBox.width <= tabsBox.x + 1).toBe(true);
   await toolbar.scrollIntoViewIfNeeded();
   expect(await fitsViewport()).toBe(true);
-  for (const control of await toolbar.locator("button:visible, summary").all()) {
+  for (const control of await toolbar.locator("button:visible, summary:visible").all()) {
     expect(await control.evaluate(element => {
       const { width, height, left, right } = element.getBoundingClientRect();
       return width >= 44 && height >= 44 && left >= 0 && right <= innerWidth;
@@ -101,7 +101,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const toolButtons = await dock.getByRole("button").all();
   if ((await editor.boundingBox())!.width < 600 && page.viewportSize()!.height > 500) {
     const rows = await Promise.all(toolButtons.map(button => button.evaluate(el => el.offsetTop)));
-    expect(new Set(rows).size).toBe(viewport.width <= 370 ? 2 : 1);
+    expect(new Set(rows).size).toBe(1);
   }
   await dock.getByRole("button", { name: "Text", exact: true }).click();
   const panel = editor.getByRole("region", { name: "Text tools" });

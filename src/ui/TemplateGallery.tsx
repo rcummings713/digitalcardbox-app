@@ -1,8 +1,8 @@
+import { editorTemplates } from "./editorTemplates";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 import { Link } from "./shared";
 import { detailLevels, mixDetails, templateDetail } from "../modules/media/template-detail";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { cardTemplates, templates } from "../modules/media/catalog";
 import { cardCategory } from "../modules/media/card-occasions";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { holidayNames, seasonalHolidays } from "../modules/media/holidays";
@@ -65,12 +65,7 @@ export function TemplateGallery({
   const filterId = useId();
   const { upcoming } = seasonalHolidays();
   const seasons = new Set(upcoming.map(holiday => holiday.name));
-  const options = (card ? cardTemplates : templates).filter(item =>
-    item.id !== "blank" && (!("archived" in item) || !item.archived) &&
-    (card || "collection" in item || "artwork" in item) &&
-    (!("kinds" in item) || !item.kinds || (item.kinds as readonly string[]).includes(value.kind)) &&
-    !(guest && /baby|graduat|remembrance|sympathy/i.test(value.occasion) && "tone" in item && item.tone === "Cheeky"),
-  ).map(item => {
+  const options = editorTemplates(value, guest).map(item => {
     const concept = findCardConcept(item.id);
     const tone = "tone" in item ? item.tone : "Heartfelt";
     const mappedRecipients = new Set<string>();

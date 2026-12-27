@@ -138,6 +138,8 @@ export function spacingReport(page: Page, scope: string) {
         if (!/(auto|scroll|hidden|clip)/.test(getComputedStyle(ancestor).overflowY)) continue;
         const viewport = ancestor.getBoundingClientRect();
         if (rect.top < viewport.top - 1 || rect.bottom > viewport.bottom + 1) return false;
+        // A scrolled thumbnail outside the horizontal strip cannot overlap its collapse button.
+        if (ancestor.matches(".studio-page-strip") && (rect.left < viewport.left - 1 || rect.right > viewport.right + 1)) return false;
       }
       if (el.tagName === "A" && getComputedStyle(el).display === "inline") return false;
       return true;

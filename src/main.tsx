@@ -24,3 +24,4 @@ import "./site.css";
 import "./celebration.css";
 import "./organizer.css";
 import "./ui/celebration-home.css";
+import "./ui/template-editor.css";

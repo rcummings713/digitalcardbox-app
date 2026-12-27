@@ -1140,7 +1140,13 @@ function GuestJourney({
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
             <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur sender={draft.name} recipient={(event.hosts || event.title).slice(0, envelopeRecipientLimit)}
+            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur
+              nextAction={<button type="button" className="primary" onClick={() => {
+                const name = document.getElementById("guest-name");
+                name?.focus({ preventScroll: true });
+                name?.scrollIntoView({ block: "center" });
+              }}>Continue</button>}
+              sender={draft.name} recipient={(event.hosts || event.title).slice(0, envelopeRecipientLimit)}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}

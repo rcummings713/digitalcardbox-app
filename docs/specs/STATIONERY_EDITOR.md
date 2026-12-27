@@ -261,3 +261,26 @@ Lettering templates use editable cover blocks and brief-specific accents.
 Foil stops aim for 4.5:1 contrast across paper colors and use solid ink when
 the gradient cannot meet that threshold. Reduced motion uses a solid finish
 and forced colors follow the browser's text color.
+
+## 26 December 2026 · Stable DEV template controls
+
+Start a card, invitation or save-the-date from its gallery. In the editor, use
+Templates to switch designs in place. Use Undo to return to the previous
+layout and wording. File contains reset, grid view and fit to page. On a phone
+it also contains the template name and favorite action. Desktop provides a
+left tool rail, thumbnail strip and bottom zoom control. Phones move tools to a
+swipeable bottom strip and open details in a sheet. Short landscape screens
+use a compact side rail.
+
+Select a native text layer to type, change lettering and spacing or apply
+effects. Drag a corner to resize the box, a side to adjust its width, or the
+rotation handle to turn it. Arrow keys operate the move, resize and rotation
+controls. For a photo, Replace changes the library image while keeping the
+frame and placement. Crop changes the focus inside the frame. Uploads and
+Import from Canva still use the existing private image path. An imported
+image has no independently selectable text or objects.
+
+Verify the same changes in the recipient preview and after reopening the
+draft. Check phone portrait and landscape, tablet and desktop layouts. A
+card has four faces and its envelope. Invitations and save-the-dates each
+have one sheet. There is no Canva account connection in this workflow.

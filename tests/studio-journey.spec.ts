@@ -65,7 +65,7 @@ test.describe("Round 14 card editor journey", () => {
         await panels.getByRole("button", { name: panel, exact: true }).click();
         await expect(canvas.locator(".is-selected")).toHaveCount(0);
         expect(await overlappingCardText(page, ".editor-stage"), panel).toEqual([]);
-        for (const tool of ["Text", "Styles", "Add", "Animate", "Decor", "Layers"]) {
+        for (const tool of ["Text", "Styles", "Uploads", "Animate", "Elements", "Layers"]) {
           await tools.getByRole("button", { name: tool, exact: true }).click();
           await expect(editor.getByRole("button", { name: "Done", exact: true })).toBeVisible();
           await expect(canvas).toBeInViewport({ ratio: .98 });
@@ -376,7 +376,14 @@ test("the phone typing hint fits both card faces and dismisses after input or ti
         await expect(hint).toHaveText("Tap outside the text to finish.");
         await expect(hint).toHaveCSS("font-size", "14px");
         await expect(hint).toBeVisible();
-        expect(await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])).toEqual([width, width]);
+        const bounds = await page.evaluate(() => ({
+          width: document.documentElement.scrollWidth, viewport: innerWidth,
+          overflow: Array.from(document.querySelectorAll("body *")).filter(el => {
+            const rect = el.getBoundingClientRect();
+            return rect.right > innerWidth && rect.width && !el.closest(".selection-scroll,.design-dock-options,.studio-page-strip,.design-canvas");
+          }).slice(0, 12).map(el => [el.tagName, String(el.className), el.getBoundingClientRect().right]),
+        }));
+        expect([bounds.width, bounds.viewport], panel + JSON.stringify(bounds.overflow)).toEqual([width, width]);
         expect(await canvas.evaluate(element => {
           const bounds = element.getBoundingClientRect();
           const box = element.querySelector(".canvas-typing-hint")!.getBoundingClientRect();
@@ -399,7 +406,7 @@ test("the phone typing hint fits both card faces and dismisses after input or ti
   }
 });
 
-test("small phones keep the template name alongside the compact save status", async ({ page }) => {
+test("small phones show the save status and keep the template name in File", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/send?template=studio-black-tie-v1");
   const editor = page.getByRole("region", { name: "Personalize your design" });
@@ -410,7 +417,9 @@ test("small phones keep the template name alongside the compact save status", as
   await expect(status).toHaveAttribute("title", /^Saved at /);
   await expect(status).toBeVisible();
   await expect(status.locator(".editor-save-time")).toBeHidden();
-  const title = editor.locator(".editor-title strong");
+  await editor.getByLabel("File", { exact: true }).click();
+  const title = editor.locator(".studio-file-list b");
+  await expect(title).toBeVisible();
   await expect(title).toHaveText("The Black Tie");
   expect(await title.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual((await title.boundingBox())!.width + 1);
   await page.setViewportSize({ width: 320, height: 568 });

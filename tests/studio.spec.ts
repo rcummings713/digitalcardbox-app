@@ -29,6 +29,7 @@ for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
         .locator(".design-inline-input")
         .fill("Our own words on a blank design.");
       await page.locator(".design-inline-input").press("Control+Enter");
+      await page.getByRole("button", { name: "Deselect", exact: true }).click();
       await page.getByRole("button", { name: "Styles", exact: true }).click();
       await page.getByLabel("Typography", { exact: true }).selectOption("sans");
       if (
@@ -153,11 +154,11 @@ test("blank editor adds colored text and privately imports a Canva-style export 
   await page.getByRole("button", { name: "Styles", exact: true }).click();
   await page.getByLabel("Background color", { exact: true }).fill("#f4e8ff");
   await page.getByRole("button", { name: "Text", exact: true }).click();
-  await page.getByRole("button", { name: "Add text" }).click();
+  await page.getByRole("button", { name: "Add a text box" }).click();
   await page.getByLabel("Text style preset").selectOption("heading");
   await page.getByLabel("Text color", { exact: true }).fill("#443366");
   await page.getByLabel("Extra text", { exact: true }).fill("Editable heading");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Uploads", exact: true }).click();
   await page.getByRole("button", { name: "Pink flowers", exact: true }).click();
   await page.getByText("Import from Canva", { exact: true }).click();
   await page.getByLabel("Choose Canva export").setInputFiles("public/images/flowers.jpg");
@@ -175,7 +176,7 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cards");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.getByRole("button", { name: "Decor", exact: true }).click();
+  await page.getByRole("button", { name: "Elements", exact: true }).click();
   await page.getByRole("button", { name: "Arch photo", exact: true }).click();
   await page.getByRole("button", { name: "Border", exact: true }).click();
   await page.getByLabel("Paper texture").selectOption("linen");
@@ -196,7 +197,7 @@ test("a photo can be dragged, resized and rotated on the card", async ({ page })
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.getByRole("button", { name: "Decor", exact: true }).click();
+  await page.getByRole("button", { name: "Elements", exact: true }).click();
   await page.getByRole("button", { name: "Arch photo", exact: true }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   const layer = page.locator(".studio-image-layer");
@@ -214,6 +215,12 @@ test("a photo can be dragged, resized and rotated on the card", async ({ page })
   expect(await layer.evaluate(node => (node as HTMLElement).style.width)).not.toEqual(oldWidth);
   await page.getByRole("button", { name: /^Rotate image:/ }).press("ArrowRight");
   await expect(layer).toHaveCSS("transform", /matrix/);
+  const previousStyle = await layer.getAttribute("style");
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  await page.getByRole("group", { name: "Replace" }).getByRole("button", { name: "A quiet moment" }).click();
+  await expect(layer.locator("img")).toHaveAttribute("src", "/images/tea.jpg");
+  await expect(layer).toHaveAttribute("style", previousStyle!);
+  await expect(layer).toHaveAttribute("data-frame", "arch");
 });
 
 test("a funny card and the recipient use the same pages, layers and envelope", async ({ page }) => {
@@ -234,7 +241,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await expect(front.locator('[data-layer-id="message"], [data-layer-id="signature"]')).toHaveCount(0);
   await editor.getByRole("button", { name: "Inside right", exact: true }).click();
   await expect(editor.locator('[data-card-face="insideRight"]')).toContainText("the candles need their own cake");
-  await editor.getByRole("button", { name: "Add", exact: true }).click();
+  await editor.getByRole("button", { name: "Uploads", exact: true }).click();
   await editor.getByRole("button", { name: "Pink flowers", exact: true }).click();
   await editor.getByRole("button", { name: "Layers", exact: true }).click();
   await editor.getByLabel("Arrange Pink flowers").selectOption({ label: "To front" });
@@ -260,7 +267,7 @@ test("a picture added on desktop is available only to the originating editor ses
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards?template=studio-black-tie-v1");
   const editor = page.getByRole("region", { name: "Personalize your design" });
-  await editor.getByRole("button", { name: "Add", exact: true }).click();
+  await editor.getByRole("button", { name: "Uploads", exact: true }).click();
   await editor.getByLabel("Upload a picture", { exact: true }).setInputFiles("public/images/flowers.jpg");
   const picture = editor.locator('.editor-stage .studio-image-layer img[src^="/api/studio/art/"]');
   await expect(picture).toBeVisible();

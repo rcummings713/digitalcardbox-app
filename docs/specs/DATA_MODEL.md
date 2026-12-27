@@ -293,3 +293,13 @@ derived from the current identity session. These compositions are separate from
 checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).
 
 Round 15 adds an optional `envelope.to` string to version 2 folded card design JSON. The card validator bounds the value at 40 characters, discards surrounding whitespace, and rejects control characters. Draft and delivered design records retain the value through their existing storage paths. Earlier records without the field use contextual recipient names. See [ADR 0031](../adr/0031-envelope-addressee.md).
+
+## 26 December 2026 · Template formatting on DEV
+
+The shared validator accepts optional text strike and uppercase flags, an
+allowlisted effect, tracking from −0.1 to 0.5 em, line height from 0.5 to 3,
+and rotation from −180 to 180 degrees. Photos can flip on either axis.
+Text and photo opacity ranges from 0 to 1. A version 1 invitation or
+save-the-date may include up to 40 graphic elements with the existing panel
+element checks. Version 2 cards continue to keep elements per face. The
+existing private design document, draft, ownership and retention rules apply.
