@@ -58,7 +58,7 @@
     & .studio-file summary svg, & .editor-back span { display:none; }
     & .studio-file-list {
       position:absolute; left:0; top:calc(100% + 8px); z-index:3;
-      display:grid; padding:12px; width:min(270px,85vw); gap:4px; max-height:calc(100dvh - 72px); overflow:auto; background:white;
+      display:flex; flex-direction:column; padding:12px; width:min(270px,85vw); gap:4px; max-height:calc(100dvh - 72px); overflow:auto; background:white;
       color:var(--ui-ink); border-radius:12px; box-shadow:0 6px 32px #0b122a29;
       & button { justify-content:start; padding:0 10px; }
       & button:hover { background:var(--workspace); }
@@ -362,7 +362,7 @@
       padding:0 4px; gap:0;
       & .editor-title, & .editor-toolbar-actions { gap:8px; }
       & .editor-title strong, & .editor-title > .template-favorite, & .editor-back svg { display:none; }
-      & .studio-file-list .template-favorite { display:flex; width:100%; }
+      & .studio-file-list .template-favorite { display:flex; justify-content:start; padding-inline:10px; width:100%; }
       & .studio-file-list .template-favorite [data-heart-circle] { padding:0; }
       & .studio-file-list .template-favorite path { stroke:currentColor; }
       & .editor-back span { display:block; font:400 29px/1 var(--ui); }
