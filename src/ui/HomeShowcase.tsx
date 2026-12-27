@@ -82,7 +82,8 @@ export function StudioExample() {
         <div className="sample-paper">
           <div className="sample-photos">
             <div>
-              <img src="/images/home-friends.png" loading="lazy" alt="Two friends celebrating outdoors" />
+              <img src="/images/home-friends.webp" srcSet="/images/home-friends@2x.webp 2x"
+                width="147" height="134" loading="lazy" alt="Two friends celebrating outdoors" />
               <small>Photo 1</small>
               {sticker && <img className="sample-sticker" alt="" src={"/gifs/" + sticker + (animated && !reduced ? ".gif" : ".svg")} />}
             </div>

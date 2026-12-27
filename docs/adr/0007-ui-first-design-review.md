@@ -170,3 +170,12 @@ layouts. This preserves the banner and the sign dimensions while keeping
 support and legal links at their regular size. Pricing and How It Works
 retain their fitted footer and full-size option. Keep the standalone
 vault, private cards, editing tools and print layouts free of site navigation.
+
+### Homepage photo quality on DEV, 27 December 2026
+
+The four screen captures in Home (#85) lacked detail when enlarged.
+Use locally hosted, high-resolution recreations of the same scenes with
+standard and high-density WebP versions. Allow for phone zoom in the
+files themselves because pinching can enlarge the current image without
+requesting another one. Keep labels, layout, the walkthrough and customer
+artwork unchanged.

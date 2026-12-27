@@ -10,6 +10,11 @@ and Two Ways to Celebrate with one row of three steps. Continue at the
 same scale with normal vertical scrolling. The two additional references
 overlap at the shoebox comparison. Show it once.
 
+Use high-resolution photos for the wedding sign, birthday card, friends
+and shoebox. Keep the same framing as Home scales. Check the selected
+image against the displayed size and device pixel ratio, including room
+for pinch zoom on phones. Load the two lower photos lazily.
+
 Keep Card Studio beside its introduction, the paper and digital examples
 side by side, and all three gift and privacy notes in one row. Finish with
 the yellow creation banner and the shared site footer. The photo, GIF, music

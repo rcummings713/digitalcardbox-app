@@ -46,7 +46,8 @@ function Artwork() {
     <div className="art-pair" inert={show}>
       <div className="home-sign" aria-hidden="true">
         <div className="sign-photo">
-          <img src="/images/home-wedding.png" alt="" fetchPriority="high" />
+          <img src="/images/home-wedding.webp" srcSet="/images/home-wedding@2x.webp 2x"
+            width="240" height="162" alt="" fetchPriority="high" />
           <span><Icon name="qr_code_2" />Table QR Sign</span>
         </div>
         <div className="between"><b>Maya &amp; Leo’s<br /> Wedding</b><small>Scan to<br /> Sign</small></div>
@@ -61,7 +62,8 @@ function Artwork() {
         <div className="phone-card" aria-hidden="true">
           <b>Happy 30th, Jordan!</b>
           <small className="green-badge"><Icon name="payments" /> $100 Cash Gift</small>
-          <img src="/images/home-birthday.png" alt="" />
+          <img src="/images/home-birthday.webp" srcSet="/images/home-birthday@2x.webp 2x"
+            width="220" height="168" alt="" />
           <strong>“Still the life of every<br /> party since 1996!”</strong>
         </div>
         <button className="audio-row audit-video-toggle" type="button" aria-label={playing ? "Pause walkthrough" : "Play walkthrough"} title="Wedding sign walkthrough" onClick={toggle}>
@@ -116,7 +118,8 @@ function KeepsakeComparison() {
       <article>
         <small><Icon name="inventory_2" />Before</small>
         <h3>A dusty shoebox in your attic</h3>
-        <img src="/images/home-shoebox.png" alt="A worn cardboard box full of old cards and letters" loading="lazy" />
+        <img src="/images/home-shoebox.webp" srcSet="/images/home-shoebox@2x.webp 2x"
+          width="507" height="204" alt="A worn cardboard box full of old cards and letters" loading="lazy" />
         <ul>
           <li><Icon name="close" />Takes up closet space and fades over time</li>
           <li><Icon name="close" />Impossible to find a specific card years later</li>

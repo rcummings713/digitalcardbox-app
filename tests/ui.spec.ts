@@ -663,6 +663,35 @@ test("the homepage scrolls from the original layout through both reference views
   }
 });
 
+test("homepage photos cover their display pixels with room for phone zoom", async ({ browser, baseURL }) => {
+  for (const [width, height, deviceScaleFactor, zoom] of [
+    [390, 844, 3, 3.5], [1024, 1366, 2, 2], [3840, 2160, 1, 1],
+  ]) {
+    const page = await browser.newPage({ baseURL, viewport: { width, height }, deviceScaleFactor });
+    try {
+      await page.goto("/");
+      const photos = page.locator(".audit-home img");
+      await expect(photos).toHaveCount(4);
+      for (const photo of await photos.all()) {
+        await photo.scrollIntoViewIfNeeded();
+        const { url, density } = await photo.evaluate(async (img: HTMLImageElement) => {
+          await img.decode();
+          // Read the chosen file directly. srcset adjusts the element's naturalWidth for density.
+          const source = new Image();
+          source.src = img.currentSrc;
+          await source.decode();
+          const box = img.getBoundingClientRect();
+          const density = Math.min(source.naturalWidth / box.width, source.naturalHeight / box.height);
+          return { url: img.currentSrc, density };
+        });
+        expect(density, `${url} at ${width}px`).toBeGreaterThanOrEqual(deviceScaleFactor * zoom);
+      }
+    } finally {
+      await page.close();
+    }
+  }
+});
+
 test("homepage Studio previews stay local and footer links open the existing tools", async ({ page }) => {
   const writes: string[] = [];
   page.on("request", req => {
@@ -682,7 +711,7 @@ test("homepage Studio previews stay local and footer links open the existing too
   await expect(example.locator(".sample-sticker")).toHaveAttribute("src", "/gifs/cake.svg");
   await example.getByRole("button", { name: "Cake" }).click();
   await expect(example.locator(".sample-sticker")).toHaveCount(0);
-  await example.getByLabel("Local preview photo").setInputFiles("public/images/home-wedding.png");
+  await example.getByLabel("Local preview photo").setInputFiles("public/images/home-wedding.webp");
   await expect(example.locator(".sample-slot img")).toBeVisible();
   await example.getByRole("button", { name: "Remove preview photo" }).click();
   await expect(example.locator(".sample-slot img")).toHaveCount(0);
