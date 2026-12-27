@@ -43,3 +43,7 @@ test("Originals keep their text fields and can seed new editions", () => {
     }
   }
 });
+
+import { bulkWorkflow } from "./bulk-assignment.mjs";
+test("Owner bulk assignment is scoped, review-safe and repeatable across all collections", t =>
+  bulkWorkflow(t, setup));

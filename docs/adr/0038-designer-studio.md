@@ -23,3 +23,7 @@ A developer does not have to package or deploy routine artwork. Publishing now d
 DCB-E02 #72 owns delegated access. DCB-E04 #24 and DCB-E20 #94 own customer use. DCB-E12 #77 owns rights evidence. DCB-E18 retains migration, backup and recovery acceptance. This decision extends the post-October product. The original October constraints and estimates remain historical.
 
 See [Designer Studio](../specs/DESIGNER_STUDIO.md) for the operating procedure and release checklist.
+
+## 27 December 2026 — Owner bulk assignment
+
+An owner can preview and confirm a snapshot of selected collections within a verified artist’s current grant. A single transaction rechecks the owner, grant and eligible revisions. It creates ordinary managed drafts for unclaimed originals, assigns unassigned projects, records each change, and leaves live editions, archives, work in review and prior assignments intact. Repeating the operation cannot duplicate an original. The existing grant and project tables suffice.

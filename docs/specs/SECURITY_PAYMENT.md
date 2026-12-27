@@ -166,3 +166,7 @@ The server owns promo eligibility, exact frozen prices and redemption limits. Re
 Each designer grant binds a verified account, issuer and subject to selected collections and an expiry within 366 days. The server checks the active authenticator, role and project assignment. Writes require CSRF protection and recheck the grant inside the transaction. Only the owner grants access, sees activity across accounts, assigns projects, reviews for publication and retires listings. A designer grant confers no checkout, diagnostics, campaign management, customer data or infrastructure permissions. Developer grants remain independent.
 
 Allow only validated still images and bounded drawing and text data. Visible image layers release the entire file on publication. Private review notes, source records, rights evidence and hidden layers stay outside the public catalog. A retired public edition remains retrievable for old cards. See [Designer Studio](DESIGNER_STUDIO.md) for operational checks.
+
+## Designer Studio access · 27 December 2026
+
+Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, archive or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment.

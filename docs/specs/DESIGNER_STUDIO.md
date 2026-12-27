@@ -12,6 +12,12 @@ The business owner decides which designs appear in the gallery. A commissioned a
 4. The artist signs in, opens **Administration**, verifies an authenticator and enters **Designer Studio**. The library shows assigned projects. **New design** starts an independent project assigned to its creator.
 5. Use **Artists → Revoke access** at the end of the contract. Reassign any ongoing work. Revocation prevents new protected requests. The owner retains the saved work. Check **Activity** for the last 150 changes.
 
+## Assign a collection in one step
+
+After granting access, open **Artists → Bulk assign** beside the verified email. All granted collections start checked. Uncheck any you want to exclude. Choose **Preview assignment** and check the artist, count and scope before **Confirm assignment**. Unmanaged originals become editable drafts. The artist also gets unassigned projects in those collections, including their private source and rights notes. Check those records before sharing them.
+
+The batch skips archived work, submissions in review and all existing assignments. It never publishes, transfers another artist’s work or grants automatic access to future additions. Use **Library → Manage → Assigned artist** for a deliberate reassignment. If the eligible set changes, preview again. The artist can refresh **Library**, search for a design and choose **Edit**. **Copy** creates a separate listing.
+
 ## Build and proof a design
 
 - Select an artboard. For a card, work on the front, both inside faces, the back and the envelope settings. Invitations and save-the-dates use a single face.
