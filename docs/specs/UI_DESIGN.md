@@ -45,11 +45,17 @@ Send a One-Off Card opens Card Studio. The invitation lookup remains at
 `/for-guests`.
 
 Use one **Send a Digital Card** link in the homepage header, desktop
-navigation and mobile Menu. It opens Card Studio at `/cards`, where
-visitors can start with a photo, a blank card or a template. Keep
-Invitations and Save-the-dates separate in the mobile Menu and desktop
-More menu. Old `/designs` bookmarks still open Card Studio. Direct links
-to `/cards#studio-templates` and `/send` continue to work.
+navigation and mobile navigation. It opens Card Studio at `/cards`, where
+visitors can start with a photo, a blank card or a template. Old `/designs`
+bookmarks still open Card Studio. Direct links to `/cards#studio-templates`
+and `/send` continue to work.
+
+Show **More** in the main header, including Home and Event QR, and on
+the Card Studio start bar. On narrow pages with collapsed navigation,
+More opens the full mobile menu. Include For guests, Card Vault,
+Invitations and Save-the-dates. Card Vault opens the visitor sample
+or the signed-in user's own vault. Keep the dropdown readable at phone
+widths and support Escape, outside taps and keyboard navigation.
 
 - Fit Pricing and How It Works to a 1280 × 1024 desktop layout on every
   screen. Keep the header, pricing rows or three paths, and footer in view.

@@ -41,12 +41,12 @@
   }
   .home-header > nav, .home-signin, .home-brand { display: flex; align-items: center; gap: 8px; }
   .home-header > nav { gap: 30px; }
-  .home-header > nav a, .home-brand {
+  .home-header > nav :is(a, summary), .home-brand {
     display: inline-flex; align-items: center; min-height: 44px;
     text-decoration: none; text-transform: none; letter-spacing: normal;
     font: 600 14px/20px var(--font-body); color: var(--muted);
   }
-  .home-header > nav a:hover { color: var(--brand); }
+  .home-header > nav :is(a, summary):hover { color: var(--brand); }
   .home-brand { justify-self: start; }
   .home-signin a, .celebration-actions a {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -56,7 +56,7 @@
   }
   .home-signin .primary { width: 178px; }
   /* Extend touch areas into the vertical whitespace. Never cover a neighbor. */
-  .home-header > nav a, .home-brand, .home-signin a, .celebration-actions a,
+  .home-header > nav > a, .home-brand, .home-signin a, .celebration-actions a,
   .home-tabs button, .celebration-art:not(:has(video)) .home-phone button {
     position: relative;
     &::after {
@@ -64,7 +64,7 @@
       top: 50%; transform: translateY(-50%); height: max(100%, var(--home-tap));
     }
   }
-  .home-header > nav a::after, .home-brand::after, .home-signin a::after {
+  .home-header > nav > a::after, .home-brand::after, .home-signin a::after {
     top: auto; bottom: min(0px, 100% - var(--home-tap)); transform: none;
   }
   .home-signin .secondary, .celebration-actions .secondary {

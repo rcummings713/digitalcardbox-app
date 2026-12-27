@@ -29,7 +29,7 @@
       grid-template-columns: 330px 1fr auto;
     }
     & .home-header > nav { gap: 32px; }
-    & .home-header > nav a, & .home-signin a { font: 550 13px/18px var(--font-body); }
+    & .home-header > nav :is(a, summary), & .home-signin a { font: 550 13px/18px var(--font-body); }
     & .home-header > nav [aria-current] { color: var(--brand); }
     & .home-signin a { width: 71px; height: 36px; }
     & .home-signin .primary { width: 181px; height: 34px; }

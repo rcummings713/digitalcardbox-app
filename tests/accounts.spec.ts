@@ -314,7 +314,11 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await expect(trigger).toBeFocused();
   await expect(menu).toHaveCount(0);
   await page.goto("/");
+  const more = page.locator(".home-header summary");
+  await more.click();
+  await expect(page.locator(".home-header").getByRole("link", { name: "Card Vault" })).toHaveAttribute("href", "/workspace/vault");
   await trigger.click();
+  await expect(page.locator(".home-header .audit-design-dropdown")).toBeHidden();
   await expect(menu).toHaveCSS("position", "absolute");
   await expect(menu).toBeInViewport({ ratio: 0.99 });
   await menu.getByRole("link", { name: "My card boxes" }).click();

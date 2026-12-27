@@ -53,6 +53,10 @@
   & .studio-title { gap: 16px; }
   & .studio-title a { padding-right: 16px; border-right: 1px solid var(--line); }
   & .studio-actions svg { width: 14px; height: 14px; }
+  & .studio-actions .audit-design-nav summary {
+    min-height: 36px; padding-inline: 10px; color: var(--muted); font: var(--studio-action);
+  }
+  & .studio-actions .audit-design-dropdown a { min-height: 44px; font: var(--studio-action); }
   & .studio-title button { min-height: 36px; letter-spacing: .2px; }
   & .switch-pill { margin: 0; gap: 0; }
   & .switch-pill button { padding: 4px 14px; color: var(--muted); }

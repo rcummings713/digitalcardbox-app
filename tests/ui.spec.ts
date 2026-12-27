@@ -78,6 +78,37 @@ test("site headers match Home and keep the whole wordmark visible on phones", as
   }
 });
 
+test("More opens the same destinations on Home, Event QR and Card Studio", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true });
+  for (const route of ["/", "/table-qr", "/cards"]) {
+    await page.goto(route);
+    if (route === "/cards") await expect(page.locator(".studio-title")).toBeVisible();
+    const trigger = page.locator(".audit-design-nav:visible summary");
+    const panel = page.locator(".audit-design-nav[open] .audit-design-dropdown");
+    await expect(trigger).toHaveText("More");
+    await expect(trigger).toBeInViewport({ ratio: 0.99 });
+    await trigger.tap();
+    await expect(panel).toBeInViewport({ ratio: 0.99 });
+    await expect(panel.getByRole("link")).toHaveText(["For guests", "Card Vault", "Invitations", "Save-the-dates"]);
+    expect(await panel.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))))
+      .toEqual(["/for-guests", "/card-vault", "/invitations", "/save-the-dates"]);
+    await page.touchscreen.tap(8, 250);
+    await expect(panel).toHaveCount(0);
+    await trigger.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("link", { name: "For guests" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(panel).toHaveCount(0);
+  }
+  await page.locator(".studio-start-bar summary").tap();
+  // WebKit moves focus to the surrounding main during a tap on a Studio link.
+  await page.locator("#main-content").focus();
+  await page.locator(".studio-start-bar").getByRole("link", { name: "Invitations" }).tap();
+  await expect(page).toHaveURL("/invitations");
+  await page.close();
+});
+
 test("mobile and desktop navigation offer one card link and separate event stationery", async ({ page }) => {
   for (const width of [390, 844, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -87,7 +118,7 @@ test("mobile and desktop navigation offer one card link and separate event stati
     const menu = mobile
       ? page.getByRole("dialog", { name: "Site navigation" })
       : page.getByRole("navigation", { name: "Main navigation" });
-    if (mobile) await page.getByRole("button", { name: "Menu", exact: true }).click();
+    if (mobile) await page.getByRole("button", { name: "More", exact: true }).click();
     else await menu.getByText("More", { exact: true }).click();
     await expect(menu.getByRole("link", { name: /^(Send a card|Card Templates|Designs|Card designs)$/i })).toHaveCount(0);
     for (const [name, path] of [

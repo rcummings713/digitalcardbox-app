@@ -179,3 +179,12 @@ standard and high-density WebP versions. Allow for phone zoom in the
 files themselves because pinching can enlarge the current image without
 requesting another one. Keep labels, layout, the walkthrough and customer
 artwork unchanged.
+
+### More in DEV navigation, 27 December 2026
+
+Home and Event QR used a separate header that omitted More (#85).
+Share the dropdown with the standard header and Card Studio start bar.
+Keep the fitted page proportions while letting the open links use
+regular touch targets. Label the existing mobile navigation button
+More so the same destinations are easy to find at every width.
+Keep the dedicated template editor and private viewing controls unchanged.

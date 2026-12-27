@@ -3,6 +3,7 @@ import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { CelebrationHome, ScaledLayout } from "./ui/CelebrationHome";
+import { MoreLinks, MoreMenu } from "./ui/MoreMenu";
 import { InfoLayout } from "./ui/InfoLayout";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
@@ -208,29 +209,18 @@ function Shell() {
                 ].map(([to, title]) => (
                   <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
                 ))}
-                <details className="audit-design-nav" key={route}>
-                  <summary>More</summary>
-                  <div className="audit-design-dropdown">
-                    <Link to="/for-guests">For guests</Link>
-                    <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
-                    <Link to="/invitations">Invitations</Link>
-                    <Link to="/save-the-dates">Save-the-dates</Link>
-                  </div>
-                </details>
+                <MoreMenu key={route} />
               </nav>
               <button type="button" className="secondary audit-phone audit-menu-toggle"
-                onClick={() => mobileMenu.current?.showModal()}>Menu</button>
+                aria-haspopup="dialog" onClick={() => mobileMenu.current?.showModal()}>More</button>
               <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
                 <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
                 <div>
                   <Link to="/how-it-works">How it works</Link>
                   <Link to="/cards" aria-current={path === "/cards" ? "page" : undefined}>Send a Digital Card</Link>
                   <Link to="/table-qr">Event QR Boxes</Link>
-                  <Link to={account ? "/workspace/vault" : "/card-vault"}>Card Vault</Link>
-                  <Link to="/invitations">Invitations</Link>
-                  <Link to="/save-the-dates">Save-the-dates</Link>
                   <Link to="/pricing">Pricing</Link>
-                  <Link to="/for-guests">For guests</Link>
+                  <MoreLinks />
                   <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "My card boxes" : "Sign in"}</Link>
                 </div>
               </dialog>

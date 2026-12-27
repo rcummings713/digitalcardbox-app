@@ -338,7 +338,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
       } else if (route === "/cards") {
         await expect(page.locator(".studio-start-bar")).toBeVisible();
       } else {
-        await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "More", exact: true })).toBeVisible();
       }
       await page.evaluate(() => document.fonts.ready);
       const size = await page.evaluate(() => ({
@@ -384,7 +384,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
   await expect(aboutStory.getByRole("listitem")).toHaveCount(3);
   await expect(aboutStory.getByText(/private CardVault after the event/)).toBeVisible();
   await expect(aboutStory.getByText(/Any transfer takes place in the chosen payment service/)).toBeVisible();
-  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const menu = page.getByRole("button", { name: "More", exact: true });
   await menu.click();
   await expect(page.getByRole("dialog", { name: "Site navigation" }).getByRole("link", { name: "Pricing" })).toBeVisible();
   await page.keyboard.press("Escape");

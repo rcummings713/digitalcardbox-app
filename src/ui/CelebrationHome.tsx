@@ -2,6 +2,7 @@ import { useFittedBoard } from "./useFittedBoard";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ProfileMenu } from "./ProfileMenu";
+import { MoreMenu } from "./MoreMenu";
 import { useStore } from "./state";
 import { HomeLink, Link } from "./shared";
 import { SymbolIcon as Icon } from "./HomeArtwork";
@@ -165,6 +166,7 @@ export function ScaledLayout({ children, route, qr }: { children: ReactNode; rou
             <Link to="/table-qr" aria-current={qr ? "page" : undefined}>Event QR Boxes</Link>
             <Link to="/cards">Send a Digital Card</Link>
             <Link to="/pricing">Pricing</Link>
+            <MoreMenu key={route} />
           </nav>
           {account ? <ProfileMenu route={route} /> : <div className="home-signin">
             <Link to="/auth/sign-in" className="secondary">Log In</Link>

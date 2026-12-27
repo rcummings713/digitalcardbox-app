@@ -14,6 +14,8 @@ export function useFittedBoard(enabled = true) {
       if (!scale) return;
       board.style.transform = `scale(${scale})`;
       board.style.setProperty("--home-tap", `${32 / scale}px`);
+      // Keep the open menu readable even when its header fits a phone screen.
+      board.style.setProperty("--menu-scale", String(Math.max(1, 1 / scale)));
       viewport.style.height = `${board.offsetHeight * scale}px`;
     };
     fit();
@@ -27,6 +29,7 @@ export function useFittedBoard(enabled = true) {
       observer.disconnect();
       board.style.removeProperty("transform");
       board.style.removeProperty("--home-tap");
+      board.style.removeProperty("--menu-scale");
       viewport.style.removeProperty("height");
       viewport.style.removeProperty("--board-height");
     };

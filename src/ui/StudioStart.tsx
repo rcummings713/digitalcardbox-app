@@ -10,6 +10,7 @@ import { uploadStudioPhoto } from "./DesignImages";
 import { useFittedBoard } from "./useFittedBoard";
 import { StudioIcon, StudioMusic, StudioGifs, gifNames } from "./StudioMedia";
 import { HomeLink } from "./shared";
+import { MoreMenu } from "./MoreMenu";
 import { useStore } from "./state";
 
 export type DeliveryPreview = { phone: string; amount: number; service: PaymentService };
@@ -126,6 +127,7 @@ export function StudioStart({ onEdit }: {
             <button type="button" aria-pressed={inside} onClick={() => setInside(true)}>Inside Note</button>
           </div>
           <div className="studio-actions">
+            <MoreMenu />
             <CardViewer design={design} artUrl={designArtworkUrl(design)} label="Preview Card" previewSender sealed />
             <button className="primary" type="button" disabled={loading} aria-haspopup="dialog" onClick={() => {
               setPreviewing(true);
