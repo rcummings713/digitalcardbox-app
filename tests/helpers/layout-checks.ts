@@ -104,7 +104,9 @@ export function sizeReport(page: Page) {
     }
     for (const text of document.querySelectorAll("main p, main li, main dd, dialog p")) {
       if (!visible(text) || text.closest(".design-canvas") || (text.textContent?.trim().length ?? 0) < 100) continue;
-      const width = text.getBoundingClientRect().width;
+      // Compare layout width to layout font size. A transformed bounding box
+      // includes the homepage scale, while getComputedStyle().fontSize does not.
+      const width = text.closest(".home-board") ? text.clientWidth : text.getBoundingClientRect().width;
       const charactersPerLine = width / (parseFloat(getComputedStyle(text).fontSize) * 0.5);
       if (charactersPerLine > 75.5) issues.push(`About ${Math.round(charactersPerLine)} characters per line: ${label(text)}`);
     }

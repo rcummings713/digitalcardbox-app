@@ -150,7 +150,7 @@
   #two-ways { padding: 86px 24px 90px; border-top: 1px solid var(--line); }
   .center-copy { text-align: center; }
   .center-copy h2 { text-align: center; font: 700 36px/44px var(--font-heading); letter-spacing: -.5px; }
-  .center-copy p { margin: 14px auto 0; max-inline-size: 690px; font: 400 16px/25px var(--font-body); text-align: center; text-wrap: wrap; }
+  .center-copy p { margin: 14px auto 0; max-inline-size: 37.5em; font: 400 16px/25px var(--font-body); text-align: center; text-wrap: wrap; }
   .home-tabs {
     display: flex; padding: 6px; gap: 8px; width: 424px; height: 50px; margin: 25px auto 0;
     border: 1px solid var(--line); border-radius: 999px; background: white;

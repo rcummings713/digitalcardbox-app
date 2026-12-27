@@ -81,7 +81,7 @@ function TwoWays() {
     <div className="celebration-width">
       <div className="center-copy">
         <h2>Two Ways to Celebrate</h2>
-        <p>Whether you’re hosting a big milestone or sending love from afar, pick the flow<br /> that fits your moment.</p>
+        <p>Whether you’re hosting a big milestone or sending love from afar, pick the flow that fits your moment.</p>
         <div className="home-tabs" role="tablist" aria-label="Celebration modes">
           {journeys.map(({ title, icon }, i) =>
             <button type="button" key={title} role="tab" aria-selected={index === i} tabIndex={index === i ? 0 : -1}
