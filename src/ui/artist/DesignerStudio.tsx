@@ -176,7 +176,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
       ) {
         setReviewId("");
         setSelected("");
-        navigate("Library");
+        const recovered = body.action === "recover" && result.projects.find(p => p.id === result.id);
+        navigate(recovered && recovered.archived ? "Archived" : "Library");
       }
       return true;
     } catch (e) {
@@ -249,7 +250,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
             </strong>
             <nav>
               {tabs.map((tab) => (
-                <button key={tab} aria-pressed={page === tab} onClick={() => navigate(tab)}>
+                <button key={tab} disabled={busy} aria-pressed={page === tab} onClick={() => navigate(tab)}>
                   {tab}
                   {tab === "Review" && !!count && " (" + count + ")"}
                 </button>
