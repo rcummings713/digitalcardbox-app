@@ -18,9 +18,9 @@ const journeys = [
     ],
   },
   {
-    title: "Sending a One-Off Gift", icon: "sms", heading: "Individual SMS Ecards & Cash Gifts",
+    title: "Send a Digital Card", icon: "sms", heading: "How to Send a Digital Card",
     steps: [
-      ["auto_awesome", "Design a personal card", "Add a photo and message. Choose your paper, seal and envelope."],
+      ["auto_awesome", "Design your digital card", "Add a photo and message. Choose your paper, seal and envelope."],
       ["sms", "Enter their phone number", "Review your $2.99 card and send it to a US mobile number. Gifts are optional."],
       ["bookmark_heart", "They open their card", "A private link opens the envelope. They can turn the pages and reply."],
     ],
@@ -184,10 +184,10 @@ export function CelebrationHome() {
     <section className="celebration-hero">
       <div className="home-intro">
         <h1>Every card, every<br /> milestone, kept<br /> forever—zero clutter.</h1>
-        <p>Replace the physical party card box with a custom event QR code, or text a personalized multimedia card with cash in seconds. No apps to download.</p>
+        <p>Replace the physical party card box with a custom event QR code, or send a digital card with an optional gift. No apps to download.</p>
         <div className="celebration-actions">
           <Link className="primary" to="/table-qr"><Icon name="qr_code_2" />Start an Event Card Box</Link>
-          <Link className="secondary" to="/cards">Send a One-Off Card</Link>
+          <Link className="secondary" to="/cards">Send a Digital Card</Link>
         </div>
       </div>
       <Artwork />
@@ -214,7 +214,7 @@ export function CelebrationHome() {
     <section className="home-milestone">
       <div className="milestone-banner">
         <div><h2>Ready for your next milestone?</h2>
-          <p>Create your free Event Card Box or send a personalized card in under a minute.</p></div>
+          <p>Create your free Event Card Box or send a digital card in under a minute.</p></div>
         <Link className="primary" to="/table-qr">Create Free Card Box</Link>
       </div>
     </section>

@@ -10,7 +10,7 @@ import { go, Link } from "./shared";
 
 const questions = [
   ["Do guests need an app or account?", "Guests open your card box and write their cards in the browser."],
-  ["Who pays?", "Guests and Personal Card senders pay $2.99 per card. Invitations and save-the-dates are free to send. Hosts pay once to download their cards."],
+  ["Who pays?", "It costs $2.99 to send a digital card directly or leave a card in an event card box. Invitations and save-the-dates are free to send. Hosts pay once to download their cards."],
   ["How do gifts work?", "When you enable a gift service, guests complete their transfers in that app. Check your own app for receipt. TheDigitalCardBox never holds gift money."],
   ["Is my card box private?", "Your card box is never listed in a public directory. Share your link with the people you want to invite."],
   ["Can I use it without a QR code?", "Yes. The private link opens the same card box as the QR code."],
@@ -37,9 +37,9 @@ export const occasionLinks = [
     "Can I share it before the graduation party?", "Yes. Send the link in advance once the card box is open.",
     "Do I need to print a sign?", "No. The same private link works in a text, email or graduation announcement."],
   ["Birthday", "/birthday-cards", "birthday", "Birthday", "Birthday", "Birthday cards and card boxes",
-    "Collect stories, jokes and birthday wishes in one place. For a single birthday greeting, send a Personal Card by text.",
+    "Collect stories, jokes and birthday wishes in one place. For a birthday greeting, send a digital card directly.",
     "Can the card box be a surprise?", "Yes. Share the private link with guests and save the cards for the reveal.",
-    "Can I send just one card?", "Yes. Send a $2.99 Personal Card without opening a card box."],
+    "Can I send a digital card without a card box?", "Yes. Choose a design and send a private card link for $2.99."],
   ["Sweet 16 & quinceañera", "/milestone-birthday-cards", "milestone", "Sweet 16", "Birthday", "Sweet 16 and quinceañera cards",
     "Save messages from the people who have watched them grow. Share the link with family, friends and guests who are celebrating from far away.",
     "Can I set up a quinceañera card box?", "Yes. Choose Quinceañera from More occasions and customize the title and design.",
@@ -72,7 +72,7 @@ export function PriceRows() {
   return (
     <dl className="audit-price-rows">
       <div><dt>Invitations and save-the-dates</dt><dd>Free to send</dd></div>
-      <div><dt><ResponsiveCopy full="Guest and Personal Cards" short="Guest and Personal Cards" /></dt><dd>$2.99 each</dd></div>
+      <div><dt>Guest cards and digital cards</dt><dd>$2.99 each</dd></div>
       <div><dt><ResponsiveCopy full="Card box and private Card Vault" short="Private card box" /></dt><dd>Free to open</dd></div>
       <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>$15 / $30 / $79</dd></div>
     </dl>

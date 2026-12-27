@@ -44,14 +44,16 @@ Pricing and How It Works.
 Keep browser zoom, working links, keyboard tabs and the signed-in account
 menu. The birthday example retains the existing walkthrough on request.
 Create Free Card Box and Start an Event Card Box open the QR generator.
-Send a One-Off Card opens Card Studio. The invitation lookup remains at
+Send a Digital Card opens Card Studio. The invitation lookup remains at
 `/for-guests`.
 
 Use one **Send a Digital Card** link in the homepage header, desktop
 navigation and mobile navigation. It opens Card Studio at `/cards`, where
 visitors can start with a photo, a blank card or a template. Old `/designs`
 bookmarks still open Card Studio. Direct links to `/cards#studio-templates`
-and `/send` continue to work.
+and `/send` continue to work. Use **Send a Digital Card** for the feature
+across the homepage, How It Works, and the standalone composer. Use
+**digital card** in descriptions and distinguish optional gifts from delivery.
 
 Show **More** in the main header, including Home and Event QR, and on
 the Card Studio start bar. On narrow pages with collapsed navigation,

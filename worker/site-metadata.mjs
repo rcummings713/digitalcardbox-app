@@ -4,10 +4,10 @@ export const publicPages = {
   "/": ["The card box, reimagined for your phone", "Guests scan, write and send cards. Read them in your private Card Vault."],
   "/how-it-works": ["How it works", "Share a private link or QR sign, collect cards and keep them in one place."],
   "/pricing": ["Pricing", "Invitations are free to send. Cards cost $2.99. Hosts can unlock card downloads and a keepsake book after the event."],
-  "/send": ["Send a Personal Card", "Design a $2.99 Personal Card and send a private card link by text."],
+  "/send": ["Send a Digital Card", "Choose a design, write a message, and send a private link for $2.99."],
   "/invitations": ["Invitations", "Choose an occasion and design a free invitation to share with your guests."],
   "/save-the-dates": ["Save-the-dates", "Design and send a free save-the-date."],
-  "/cards": ["Cards for every occasion", "Browse designs for weddings, birthdays, graduation and other occasions."],
+  "/cards": ["Send a Digital Card", "Browse designs for weddings, birthdays, graduation and other occasions."],
   "/table-qr": ["Table QR signs", "Give guests a printed sign that opens your private card box."],
   "/about": ["About us", "We bring the tradition of a card box to your phone."],
   "/contact": ["Contact us", "Get help creating, sharing or using your digital card box."],
@@ -18,8 +18,8 @@ export const publicPages = {
   "/wedding-card-box": ["Wedding card boxes", "Collect cards from wedding guests with a private link or QR sign."],
   "/bridal-shower-card-box": ["Bridal shower card boxes", "Collect cards from bridal shower guests in a private card box."],
   "/baby-shower-cards": ["Baby shower cards", "Find cards and create a private card box for a baby shower."],
-  "/graduation-cards": ["Graduation cards", "Send a card or collect wishes in a private graduation card box."],
-  "/birthday-cards": ["Birthday cards", "Design a Personal Card or create a card box for a birthday."],
+  "/graduation-cards": ["Graduation cards", "Send a digital card or collect wishes in a private graduation card box."],
+  "/birthday-cards": ["Birthday cards", "Send a digital card or create a card box for a birthday."],
   "/milestone-birthday-cards": ["Sweet 16 and quinceañera cards", "Collect cards from friends and family at a milestone birthday."],
   "/retirement-cards": ["Retirement cards", "Collect good wishes in a private retirement card box."],
   "/sympathy-cards": ["Sympathy cards and memorial card boxes", "Share words of care in a private remembrance card box."],
@@ -35,7 +35,7 @@ export function renderPageMetadata(response, url, production) {
   const page = Object.hasOwn(publicPages, path) ? publicPages[path] : null;
   const guest = /^\/g\//.test(path);
   const title = (page?.[0] || (guest ? "You’re invited to leave a card" : "Cards, gifts & memories")) + " · " + brand;
-  const description = page?.[1] || (guest ? "Open your host’s private invitation to write a card." : "Create a card box or send a Personal Card.");
+  const description = page?.[1] || (guest ? "Open your host’s private invitation to write a card." : "Create a card box or send a digital card.");
   const origin = production ? canonicalOrigin : url.origin;
   const indexable = production && !!page;
   const socialImage = origin + "/images/card-box-sharing.webp";

@@ -331,10 +331,20 @@ test("the phone homepage introduction and pricing explain the offer within 50 wo
   await context.close();
 });
 
-test("Personal Cards shows its name and price before editing on phones", async ({ page }) => {
+test("How It Works and the composer use Send a Digital Card on desktop and phones", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/how-it-works");
+  const digitalCard = page.locator(".steps-grid .panel").filter({
+    has: page.getByRole("heading", { name: "Send a Digital Card", exact: true }),
+  });
+  await expect(digitalCard.getByRole("link", { name: "Send a Digital Card" })).toHaveAttribute("href", "/send");
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/send");
-  await expect(page.getByRole("heading", { level: 1, name: "Send a personal card." })).toBeVisible();
+  await page.getByRole("button", { name: "Use full-size controls" }).click();
+  await page.getByRole("button", { name: "Send a Digital Card", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "Send a Digital Card", exact: true }).click();
+  await expect(page).toHaveURL("/send");
+  await expect(page.getByRole("heading", { level: 1, name: "Send a Digital Card" })).toBeVisible();
   await expect(page.locator(".direct-intro")).toBeVisible();
   await expect(page.locator(".direct-intro")).toContainText("$2.99");
 });
@@ -831,12 +841,12 @@ test("rotating the phone keeps the selected explanation and fits without reloadi
   page.on("pageerror", error => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Sending a One-Off Gift" }).click();
+  await page.getByRole("tab", { name: "Send a Digital Card" }).click();
   for (const [width, height] of [[844, 390], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.locator(".home-board").evaluate(el =>
       Math.round(el.getBoundingClientRect().width))).toBe(Math.round(Math.min(width, height * 586 / 655)));
-    await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
+    await expect(page.getByRole("tabpanel")).toContainText("How to Send a Digital Card");
     await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
   }
   expect(errors).toEqual([]);
@@ -905,8 +915,8 @@ test("home tabs support keyboard navigation and Send a Digital Card leads to the
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("tab", { name: "Hosting an Event" }).press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Sending a One-Off Gift" })).toBeFocused();
-  await expect(page.getByRole("tabpanel")).toContainText("Individual SMS Ecards");
+  await expect(page.getByRole("tab", { name: "Send a Digital Card" })).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toContainText("How to Send a Digital Card");
   await page.keyboard.press("Home");
   await expect(page.getByRole("tabpanel")).toContainText("Digital Card Box & QR Code");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Send a Digital Card" }).press("Enter");
@@ -952,7 +962,7 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   expect(jsQR(new Uint8ClampedArray(pixels), 400, 400)?.data).toBe(url);
 });
 
-test("homepage routes start event boxes in the QR designer and one-off cards in Card Studio", async ({ page }) => {
+test("homepage opens the QR designer for event boxes and Card Studio for digital cards", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const create = page.getByRole("link", { name: "Create Free Card Box", exact: true });
@@ -963,7 +973,7 @@ test("homepage routes start event boxes in the QR designer and one-off cards in 
     await expect(page.getByLabel("Event Title")).toBeVisible();
     await page.goBack();
   }
-  await page.getByRole("link", { name: "Send a One-Off Card" }).click();
+  await page.locator(".celebration-actions").getByRole("link", { name: "Send a Digital Card", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
   await expect(page.getByLabel("Card Headline")).toBeVisible();
 });

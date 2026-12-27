@@ -152,7 +152,7 @@ export function Informational({ page }: { page: string }) {
         <Heading title="How TheDigitalCardBox works" />
         <div className="audit-phone">
           <div className="audit-filters" role="group" aria-label="How you’re using TheDigitalCardBox">
-            {["Host", "Guest", "Personal card"].map(item => (
+            {["Host", "Guest", "Send a Digital Card"].map(item => (
               <button key={item} type="button" aria-pressed={audience === item} onClick={() => setAudience(item)}>{item}</button>
             ))}
           </div>
@@ -161,17 +161,17 @@ export function Informational({ page }: { page: string }) {
               ? ["Create your card box", "Share the private link or QR", "Read cards in your Card Vault"]
               : audience === "Guest"
                 ? ["Open your host’s link", "Write a card for $2.99", "Pay and send"]
-                : ["Pick a design", "Write your card", "Send it by text for $2.99"]).map(step => <li key={step}>{step}</li>)}
+                : ["Pick a design", "Write your card", "Send a private link for $2.99"]).map(step => <li key={step}>{step}</li>)}
           </ol>
           <div className="audit-bottom-action"><Link className="primary"
             to={audience === "Host" ? "/start" : audience === "Guest" ? "/sample-card-box" : "/send"}>
-            {audience === "Host" ? "Create your card box" : audience === "Guest" ? "See a sample card box" : "Send a personal card"}
+            {audience === "Host" ? "Create your card box" : audience === "Guest" ? "See a sample card box" : "Send a Digital Card"}
           </Link></div>
         </div>
         <div className="steps-grid audit-desktop">
           <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your Card Vault.</p><Link to="/start">Create a card box</Link></section>
           <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
-          <section className="panel"><h2>Send to one person</h2><p>Design a Personal Card and send a private card link by text for $2.99.</p><Link to="/send">Send a personal card</Link></section>
+          <section className="panel"><h2>Send a Digital Card</h2><p>Choose a design, write a message, and send a private link for $2.99.</p><Link to="/send">Send a Digital Card</Link></section>
         </div>
         <section className="keepsake-examples">
           <button type="button" className="secondary" aria-expanded={examplesOpen}
@@ -212,7 +212,7 @@ export function Informational({ page }: { page: string }) {
         mode === "server"
           ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Unsent guest names, messages and basic design choices can stay in this browser for up to seven days. Photos and checkout details stay out of that backup. Premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain stored with the card box; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion to ask about stored records. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
-        "Standalone text cards save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
+        "When you send a digital card directly, we save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. No advertising trackers or external GIF searches are loaded by this interface.",
       ],
     ],
@@ -221,7 +221,7 @@ export function Informational({ page }: { page: string }) {
       "A thoughtful place, used thoughtfully.",
       [
         "Share only words and images that you have permission to use. Keep payment credentials, financial documents and sensitive personal information out of notes.",
-        "Send standalone cards only as personal, one-time messages to people you know and have permission to contact. A sender verification code authorizes transactional texts to that sender; it does not subscribe a recipient to marketing. Recipients can stop future card texts through the card’s opt-out control or, when supported, by replying STOP. A premium-card refund covers the platform purchase; gift money stays with the external payment service and its own refund process.",
+        "Send digital cards directly only as personal, one-time messages to people you know and have permission to contact. A sender verification code authorizes transactional texts to that sender; it does not subscribe a recipient to marketing. Recipients can stop future card texts through the card’s opt-out control or, when supported, by replying STOP. A premium-card refund covers the platform purchase; gift money stays with the external payment service and its own refund process.",
         "External gift activity is separate from a card. A guest report or an app handoff does not verify receipt. The host checks their own payment service before marking a gift as received.",
         mode === "server"
           ? "The price and currency appear at checkout. If you need help with a card or keepsake purchase, contact support with your purchase reference. Complete optional gifts in your chosen payment service."
@@ -243,7 +243,7 @@ export function Informational({ page }: { page: string }) {
     page === "terms"
       ? content[2].filter(
           (p) =>
-            p.startsWith("Send standalone cards") ||
+            p.startsWith("Send digital cards directly") ||
             p.startsWith("External gift activity"),
         )
       : [];

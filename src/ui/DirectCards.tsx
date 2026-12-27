@@ -666,7 +666,7 @@ function SendReview({
                 />
                 <span>
                   I have reviewed this card and the recipient’s mobile number.
-                  Text this one-time personal card now.
+                  Text this one-time digital card now.
                 </span>
               </label>
               <button
@@ -1006,17 +1006,10 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
   const composing = !!session && !card && step === "design" && editing;
   return (
     <div className={composing ? "direct-page is-composing" : "direct-page"}>
-      {!composing && <><Heading
-        eyebrow="Personal Cards"
-        title={
-          card
-            ? "A personal card. A private delivery."
-            : "Send a personal card."
-        }
-      />
+      {!composing && <><Heading title={card ? "Your Digital Card" : "Send a Digital Card"} />
       <p className="direct-intro">
-        One card, for one person, delivered by text. $2.99, no account needed.
-        US mobile numbers only.
+        Send a private card link for $2.99. No account needed.
+        Text delivery supports US mobile numbers.
       </p></>}
       {session &&
         !composing && !card &&
@@ -1027,12 +1020,12 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
             save an editable copy below.
           </p>
         )}
-      {composing && <h1 className="composer-step">Send a personal card · Personalize</h1>}
+      {composing && <h1 className="composer-step">Send a Digital Card · Personalize</h1>}
       {session && !composing && paidCollection && (
         <p className="audit-phone direct-phone-step">Step {card ? 4 : step === "verify" ? 3 : step === "details" ? 2 : 1} of 4 · {card ? "Pay & send" : step === "verify" ? "Review & verify" : step === "details" ? "Details" : editing ? "Personalize" : "Choose a design"}</p>
       )}
       {session && !composing && (
-        <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a card steps">
+        <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a Digital Card steps">
           <li aria-current={!card && step === "design" ? "step" : undefined}>
             1 · {editing ? "Personalize" : "Choose a design"}
           </li>
@@ -1339,7 +1332,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       <label className="direct-check">
                         <input type="checkbox" required checked={personal && privacy}
                           onChange={e => { setPersonal(e.target.checked); setPrivacy(e.target.checked); }} />
-                        <span>I checked their number and have permission to send this personal card. I agree to the{" "}
+                        <span>I checked their number and have permission to send this digital card. I agree to the{" "}
                           <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy notice</Link>.
                         </span>
                       </label>
@@ -1352,7 +1345,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         onChange={(e) => setPersonal(e.target.checked)}
                       />
                       <span>
-                        This is a one-time personal card for someone I know. I
+                        This is a one-time digital card for someone I know. I
                         have checked their mobile number.
                       </span>
                     </label>
@@ -1477,7 +1470,7 @@ function ReceivedView({ card, vault, sample, children }: {
       <section className="received-reply">
         <h2>Send a thank you to {card.senderName}</h2>
         <Link to={vault} className="secondary">View in My Card Vault →</Link>
-        <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
+        <Link to="/send" className="primary"><Icon name="send" />Send a Digital Card</Link>
       </section>
       {children}
     </div>

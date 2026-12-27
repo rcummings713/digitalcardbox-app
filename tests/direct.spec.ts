@@ -38,11 +38,11 @@ async function address(page: import("@playwright/test").Page, name = "Sam", paid
   if (paidCollection) {
     await page.getByLabel(/I checked their number and have permission/).check();
   } else {
-    await page.getByLabel(/This is a one-time personal card/).check();
+    await page.getByLabel(/This is a one-time digital card/).check();
     await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
   }
 }
-test("personal card search lines up with Filters on phones", async ({ page }) => {
+test("digital card search lines up with Filters on phones", async ({ page }) => {
   await page.goto("/send");
   const search = page.getByRole("searchbox", { name: "Search templates" });
   const filters = page.getByRole("button", { name: "Filters", exact: true });

@@ -10,6 +10,10 @@ Hosts can open, publish and read a card box for free. After cards close, a singl
 
 Gift setup is optional. Guest gift actions appear only during the permitted window and when an enabled, host-confirmed destination exists. An external transfer remains unconfirmed until the host checks their own app.
 
+## 27 December 2026 feature naming
+
+Use **Send a Digital Card** for the standalone card feature in DEV customer copy. Refer to the product as a **digital card** in descriptions, pricing and delivery copy.
+
 ## Implementation
 
 `DCB_PAY_TO_KEEP=true` activates the new host policy. It disables provisional book quotes, uses the existing `event-book` product and tier prices, and checks server-side entitlement, ownership, fresh authentication, the cards cutoff and feature switches for export. A previously verified and still active book purchase also unlocks downloads once cards close. A full refund or dispute revokes export access. Private Card Vault reading remains available.

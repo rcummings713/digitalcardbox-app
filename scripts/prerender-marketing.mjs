@@ -3,9 +3,9 @@ import { publicPages } from "../worker/site-metadata.mjs";
 import about from "../src/ui/about-copy.json" with { type: "json" };
 
 const summaries = {
-  "/": ["Every card, every milestone, kept forever—zero clutter.", "Replace the physical party card box with a custom event QR code, or text a personalized multimedia card with cash in seconds. No apps to download."],
+  "/": ["Every card, every milestone, kept forever—zero clutter.", "Replace the physical party card box with a custom event QR code, or send a digital card with an optional gift. No apps to download."],
   "/how-it-works": ["How TheDigitalCardBox works", "Choose an occasion and create your card box. Share a free invitation, send the private link or print a table sign. Guests write and send cards from their phones.", "Return to your private Card Vault to read the cards. Download a keepsake book in Editorial or Collage layout."],
-  "/pricing": ["Pricing", "A card box and private Card Vault are free to open. Invitations and save-the-dates are free to send. Every Guest or Personal Card costs $2.99.", "Download your cards and a keepsake book for $15 for up to 99 cards, $30 for 100–299 cards or $79 for 300 or more cards."],
+  "/pricing": ["Pricing", "A card box and private Card Vault are free to open. Invitations and save-the-dates are free to send. Guest cards and digital cards cost $2.99 each.", "Download your cards and a keepsake book for $15 for up to 99 cards, $30 for 100–299 cards or $79 for 300 or more cards."],
   "/sample-card-box": ["Maya & Alex", "Explore a sample wedding card box, the private Card Vault and the keepsake book. Guests can send a $2.99 card without an account. The sample accepts no payments."],
   "/table-qr": ["Event QR Code Generator", "Publish your card box and open Invite & share to print a QR sign for your welcome table or guest book. Guests can scan the sign with their phone."],
 };
@@ -38,7 +38,7 @@ for (const [path, [title, description]] of Object.entries(publicPages)) {
   const [heading, ...paragraphs] = summaries[path] || [title, description];
   const navigation = path === "/" ? [
     ["/table-qr", "Start an Event Card Box"],
-    ["/cards", "Send a One-Off Card"],
+    ["/cards", "Send a Digital Card"],
   ] : links;
   const nav = navigation.filter(([href]) => href !== path)
     .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("");

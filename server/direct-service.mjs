@@ -306,7 +306,7 @@ export class DirectService {
         "phone_verification_required",
       );
     if (input.privacyConsent !== true || input.personalDelivery !== true)
-      fail(422, "Confirm the privacy notice and personal card delivery.");
+      fail(422, "Confirm the privacy notice and digital card delivery.");
     keys(input.sender, ["name", "email"]);
     keys(input.recipient, ["name", "phone"]);
     const sender = {

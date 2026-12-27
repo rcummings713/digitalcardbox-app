@@ -66,9 +66,9 @@ keep the existing external payment wording.
 ### Mobile organizer and homepage links, 25 December 2026
 
 Use the updated homepage links on DEV. Start event setup in the QR
-preview and one-off cards in Card Studio. Show the mobile organizer as a
-sample, as a view of the host’s existing event cards or as a view of the
-single card opened from a private text link. Keep the original access
+preview and use Send a Digital Card to open Card Studio. Show the mobile
+organizer as a sample, as a view of the host’s existing event cards or as a
+view of the single card opened from a private text link. Keep the original access
 checks, storage, gift status and event management controls in each flow.
 
 ### Compact homepage and Studio recipient preview, 25 December 2026

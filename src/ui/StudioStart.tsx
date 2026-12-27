@@ -226,7 +226,7 @@ export function StudioStart({ onEdit }: {
               {!sample && <p>Gifts are sent separately in your payment app. <button type="button" onClick={openOptions}>More options</button></p>}
             </div>
             <div className="studio-group">
-              <h2>Text as Ecard (Optional)</h2>
+              <h2>Text delivery (optional)</h2>
               <label>Recipient Phone<input type="tel" autoComplete="off" maxLength={24} placeholder="(555) 234-8910"
                 value={delivery.phone} onChange={e => setDelivery({ ...delivery, phone: e.target.value })} /></label>
               <div className="sms-example"><b>SMS Preview</b><p>{sample
