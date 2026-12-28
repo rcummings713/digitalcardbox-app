@@ -155,7 +155,7 @@ export function AccountBilling({ section }: { section: "payments" | "purchases" 
           <>
             {cards === null ? (
               <p className="small">
-                View saved cards or add and update them securely with Stripe.
+                View, add or update your saved cards.
               </p>
             ) : cards.length ? (
               <ul className="saved-card-list">
@@ -204,7 +204,7 @@ export function AccountBilling({ section }: { section: "payments" | "purchases" 
         )}
         {cardError && <p role="alert">{cardError}</p>}
         <p className="small account-security-note">
-          Stripe stores your payment details securely.
+          Payment details are managed in a secure portal.
         </p>
       </section>}
       {section === "purchases" && <section
