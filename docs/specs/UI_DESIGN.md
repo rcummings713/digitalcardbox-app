@@ -87,7 +87,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/contact` | Support/info addresses and a local email draft; no silent sending |
 | `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |
-| `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover |
+| `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover photo picker and preview |
 | `/workspace/events/:id/overview` | Cards/photos/gifts counts and next actions |
 | `/workspace/events/:id/edit` | Editable details; date/type lock after contributions |
 | `/workspace/events/:id/share` | Publication, guest preview, copy invite, functional downloadable QR |

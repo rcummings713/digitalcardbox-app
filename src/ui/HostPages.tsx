@@ -1,3 +1,5 @@
+import { coverPhotoUrl } from "../modules/events/covers";
+import { CoverPicker, useCoverPhoto } from "./CoverPicker";
 import { CardViewer } from "./CardViewer";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
@@ -54,7 +56,7 @@ export function Workspace() {
         {data.events.map((event) => (
           <article className="event-tile" key={event.id}>
             <Link to={`/workspace/events/${event.id}/overview`}>
-              <img src={`/images/${event.cover}.jpg`} alt="" />
+              <img src={coverPhotoUrl(event.cover)} loading="lazy" alt="" />
               <div>
                 <div className="row-between">
                   <p className="eyebrow">{event.type}</p>
@@ -104,13 +106,14 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
   const [setUpGifts, setSetUpGifts] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [previewDate, setPreviewDate] = useState(event?.date || "");
-  const [mood, setMood] = useState(event?.cover || "celebration");
+  const cover = useCoverPhoto(type, event?.cover);
   const [error, setError] = useState("");
   const locked =
     !!event &&
     (!!event.locked || data.entries.some((x) => x.eventId === event.id));
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || cover.busy) return;
     const f = new FormData(e.currentTarget);
     const date = String(f.get("date") || event?.date);
     const title = String(f.get("title")).trim();
@@ -131,6 +134,9 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         return;
       }
     }
+    setError("");
+    const selectedCover = await cover.save();
+    if (!selectedCover) return;
     const created: Occasion = {
       id: event?.id || uid(),
       token: event?.token || uid(),
@@ -141,7 +147,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       timezone: String(f.get("timezone") || event?.timezone),
       location: String(f.get("location")).trim(),
       welcome: String(f.get("welcome")).trim(),
-      cover: String(f.get("cover")),
+      cover: selectedCover,
       status: event?.status || "draft",
       bookLayout: event?.bookLayout,
       destinations: event?.destinations || [],
@@ -351,26 +357,8 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           aria-describedby="event-welcome-limit"
         />
         <FieldLimit id="event-welcome-limit" value={welcome} limit={textLimits.welcomeNote} />
-        {startWithoutAccount ? (
-          <fieldset className="audit-mood-swatches">
-            <legend>Set the mood</legend>
-            {([["celebration", "Candlelit"], ["flowers", "Soft blooms"], ["tea", "Quiet"]] as const).map(([value, name]) => (
-              <label key={value}><input type="radio" name="cover" value={value} checked={mood === value}
-                onChange={() => setMood(value)} /><img src={`/images/${value}.jpg`} alt="" />{name}</label>
-            ))}
-          </fieldset>
-        ) : <>
-        <label htmlFor="event-cover">Set the mood</label>
-        <select
-          name="cover"
-          id="event-cover"
-          defaultValue={event?.cover || "celebration"}
-        >
-          <option value="celebration">Candlelit celebration</option>
-          <option value="flowers">Soft blooms</option>
-          <option value="tea">Quiet moments</option>
-        </select>
-        </>}
+        <CoverPicker cover={cover} disabled={busy}
+          hasInvitation={!!event?.invitation || new URLSearchParams(location.search).get("design") === "invitation"} />
         <p className="small audit-desktop">
           {type === "One-off occasion"
             ? "Your page accepts contributions until the closing date, within 90 days of publishing."
@@ -392,12 +380,12 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           </p>
         )}
         <div className="buttons">
-          <button className="primary" disabled={busy}>
-            {busy
+          <button className="primary" disabled={busy || cover.busy}>
+            {cover.status || (busy
               ? "Saving…"
               : event
                 ? "Save event details"
-                : "Create card box"}
+                : "Create card box")}
           </button>
           <Link
             className="secondary"
@@ -409,7 +397,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       </form>
       {startWithoutAccount && (
         <aside className="panel audit-create-preview" aria-label="Guest landing preview">
-          <img src={`/images/${mood}.jpg`} alt="" width="450" height="240" />
+          <img src={cover.preview} alt="" width="450" height="240" />
           <p className="eyebrow">Leave a card for</p>
           <h2>{hostNames || "Your host names"}</h2>
           {previewDate && <p>{formatDate(previewDate)}</p>}

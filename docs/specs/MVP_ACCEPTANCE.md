@@ -279,3 +279,15 @@ Rotate the sole owner subject in a fixture. Verify the previous authenticated ow
 Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh.
 
 Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.
+
+## Card box covers
+
+Check three suggestions for each occasion, the full library, keyboard and
+touch selection, a changing preview, saved choices after reload and the
+original three covers. Test valid and invalid files, cancellation before
+upload, upload failure and retry, and a disabled upload switch. Verify the
+saved cover in All card boxes and on a separate guest browser. Check that
+a custom invitation takes precedence, a scheduled or inactive link cannot
+retrieve the photo, and a different host or event cannot claim or read it.
+Replace an upload with a library cover and verify access to the previous
+image ends immediately. Exercise private storage cleanup separately.

@@ -1,7 +1,7 @@
 import { studioImageBytes } from "./studio-upload.mjs";
 import { randomUUID } from "node:crypto";
 import { hash, secret } from "./domain/identity.mjs";
-import { fail, keys, dayInZone, windowFor } from "./domain/events.mjs";
+import { fail, keys, dayInZone, windowFor, guestCover } from "./domain/events.mjs";
 import { cardChoices, consume, AI_POLICY } from "./media-service.mjs";
 export class StudioService {
   constructor(repo, media) {
@@ -100,11 +100,14 @@ export class StudioService {
   }
   async upload(cookieToken, csrf, input, ip) {
     keys(input, ["kind", "image", "requestKey"]);
-    if (!["card", "invitation"].includes(input.kind) ||
+    if (!["card", "invitation", "cover"].includes(input.kind) ||
       typeof input.requestKey !== "string" || !/^[a-f0-9-]{36}$/.test(input.requestKey))
-      fail(422, "Choose a card or invitation and a valid upload.");
+      fail(422, "Choose a valid photo upload.");
     const bytes = studioImageBytes(input.image);
-    const source = "photo:" + hash(bytes);
+    // Covers use invitation storage, with a distinct purpose in the server-owned
+    // photo fingerprint so they cannot be attached to stationery or cards.
+    const kind = input.kind === "cover" ? "invitation" : input.kind;
+    const source = (input.kind === "cover" ? "photo:cover:" : "photo:") + hash(bytes);
     const store = this.repo.artworkStore;
     const reservation = await this.repo.transaction(() => {
       const session = this.requireSession(cookieToken, csrf);
@@ -113,8 +116,9 @@ export class StudioService {
         session.token_hash, input.requestKey,
       );
       if (previous) {
-        if (previous.kind !== input.kind || previous.choices !== source)
+        if (previous.kind !== kind || previous.choices !== source)
           fail(409, "That upload reference belongs to a different image.");
+        if (previous.state === "blocked") fail(409, "Choose a new photo to replace this cover.");
         if (previous.state === "approved") return { artId: previous.id, repeated: true };
         if (previous.state === "processing") fail(409, "Wait for your current photo upload to finish.");
       }
@@ -140,7 +144,7 @@ export class StudioService {
       } else {
         this.repo.run(
           "INSERT INTO studio_jobs(id,session_hash,request_key,kind,choices,state,image,created_at) VALUES(?,?,?,?,?,?,?,?)",
-          id, session.token_hash, input.requestKey, input.kind, source,
+          id, session.token_hash, input.requestKey, kind, source,
           object ? "processing" : "approved", object?.reference ?? bytes, this.repo.now(),
         );
       }
@@ -285,6 +289,23 @@ export class StudioService {
       throw error;
     }
   }
+  // Called within the owned event write. Detach a replaced cover for existing
+  // expired-upload cleanup and revoke all reads in the same transaction.
+  replaceCover(eventId, previous, next, cookieToken, enabled) {
+    if (next) {
+      if (!enabled) fail(409, "Photo uploads are paused. Choose a library cover.");
+      const session = this.requireSession(cookieToken);
+      const claimed = this.repo.run(
+        "UPDATE studio_jobs SET event_id=? WHERE id=? AND session_hash=? AND choices LIKE 'photo:cover:%' AND kind='invitation' AND state='approved' AND event_id IS NULL AND guest_id IS NULL AND direct_card_id IS NULL",
+        eventId, next, session.token_hash,
+      );
+      if (!claimed.changes) fail(404, "Choose your cover photo again.");
+    }
+    if (previous) this.repo.run(
+      "UPDATE studio_jobs SET state='blocked',event_id=NULL WHERE id=? AND event_id=? AND choices LIKE 'photo:cover:%'",
+      previous, eventId,
+    );
+  }
   authorize(design, context, cookieToken) {
     if (!design?.artId) return;
     const row = this.repo.one(
@@ -292,7 +313,7 @@ export class StudioService {
       design.artId,
       design.kind,
     );
-    if (!row)
+    if (!row || row.choices.startsWith("photo:cover:"))
       fail(
         404,
         "Your design artwork is unavailable. Choose a template or create another design.",
@@ -320,7 +341,7 @@ export class StudioService {
   image(cookieToken, id) {
     const session = this.requireSession(cookieToken);
     const row = this.repo.one(
-      "SELECT * FROM studio_jobs WHERE id=? AND session_hash=? AND state='approved'",
+      "SELECT * FROM studio_jobs WHERE id=? AND session_hash=? AND state='approved' AND choices NOT LIKE 'photo:cover:%'",
       id,
       session.token_hash,
     );
@@ -339,7 +360,7 @@ export class StudioService {
   }
   stationeryArtwork(eventId,id) {
     if (!id) fail(404,"Artwork is unavailable.");
-    const row = this.repo.one("SELECT * FROM studio_jobs WHERE id=? AND event_id=? AND kind='invitation' AND guest_id IS NULL AND state='approved'", id,eventId);
+    const row = this.repo.one("SELECT * FROM studio_jobs WHERE id=? AND event_id=? AND kind='invitation' AND guest_id IS NULL AND state='approved' AND choices NOT LIKE 'photo:cover:%'", id,eventId);
     if (!row) fail(404,"Artwork is unavailable.");
     return row;
   }
@@ -352,10 +373,11 @@ export class StudioService {
       session.guest_id,
     );
     if (!row) fail(404, "Design artwork not found.");
-    if (
-      row.kind === "invitation" &&
-      ["closed", "paused"].includes(windowFor(event, this.repo.clock()))
-    )
+    const window = windowFor(event, this.repo.clock());
+    if (row.choices.startsWith("photo:cover:") &&
+        guestCover(event, window) !== "photo:" + id)
+      fail(404, "Cover photo not found.");
+    if (row.kind === "invitation" && ["closed", "paused"].includes(window))
       fail(404, "Design artwork not found.");
     return row;
   }
