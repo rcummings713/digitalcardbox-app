@@ -33,14 +33,16 @@ a:has(> .site-brand) { text-decoration: none; }
 }
 /* Use a light backing on the card credit so dark paper never hides the lettering. */
 .card-colophon-brand .site-brand {
+  --font-heading: "Fraunces Display", Georgia, serif;
+  --ink: #1c1917; --brand: #c82848; --pastel-blush: #fce9ee;
   font-size: min(14px, 7cqi);
   padding: .35em .8em .35em .35em;
   background: #fffdfa;
   border-radius: .85em;
 }
 
-.shell main:has(> .celebration, > .qr-design, > .received-view, .studio-start) {
-  padding: 0; width: 100%; max-width: none; margin: 0; background: #fbf8f3;
+.shell main:has(> .celebration, > .home-frame, > .received-view, .studio-start) {
+  padding: 0; width: 100%; max-width: none; margin: 0; background: var(--canvas);
 }
 .shell .celebration, .shell .qr-design, .shell .studio-start, .shell .received-view {
   --edge: 32px; --card-shadow: 0 1px 2px #1c19170d; --lift: 0 4px 6px -1px #1c19171a, 0 2px 4px -2px #1c19171a;

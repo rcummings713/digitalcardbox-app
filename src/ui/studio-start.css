@@ -1,5 +1,4 @@
-/* The Studio reference has its own navigation. Only its opening screen
-   scales. The template gallery, dialogs and full editor stay at native size. */
+/* The templates, dialogs and editor always use their native size. */
 .shell:has(.studio-start) > .site-header { display: none; }
 
 .shell .studio-start {
@@ -14,12 +13,15 @@
     position: fixed; right: 16px; bottom: 16px; z-index: 5;
     min-height: 44px; background: white; box-shadow: var(--shadow-card);
   }
-  & .studio-zoom[aria-pressed=false]:not(:focus-visible) {
+  & .studio-zoom[aria-pressed=true]:not(:focus-visible) {
     clip-path: inset(50%); width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden;
   }
-  &:has(.studio-zoom[aria-pressed=true]) {
-    & .studio-frame { width: min(100%,1280px); height: auto !important; overflow: auto; }
-    & .studio-board { transform: none !important; }
+  & .studio-frame[data-fit=false] {
+    width: min(100%,1280px); overflow: visible;
+    & .studio-board {
+      width: auto; min-height: auto;
+      -webkit-text-size-adjust: auto; text-size-adjust: auto;
+    }
   }
   & .studio-options {
     width: min(420px, 94vw); max-height: 90dvh; padding: 20px; background: white;
@@ -155,4 +157,106 @@
     & .sms-example b { font: var(--studio-label); }
     & p button { color: var(--brand); text-decoration: underline; }
   }
+}
+
+/* The same controls remain mounted as the canvas moves between columns. */
+.shell .studio-start .studio-frame[data-fit=false] .studio-board {
+  --studio-copy: var(--type-copy);
+  --studio-label: var(--type-nav);
+  --studio-title: var(--type-panel);
+  --studio-tint: var(--surface-tint);
+  .studio-start-bar { flex-wrap: wrap; gap: 12px; padding: 12px 20px; }
+  .studio-title, .studio-actions, .between { flex-wrap: wrap; }
+  .studio-title { min-width: 0; }
+  .studio-title a { min-height: 44px; }
+  button, .studio-title button, .studio-actions summary, .photo-upload { min-height: 44px; }
+  .studio-group :is(input:not([type=file]), textarea) {
+    height: auto; min-height: 44px; font: var(--type-body); padding-block: 10px;
+  }
+  .studio-group textarea { resize: vertical; min-height: 108px; }
+  .studio-group .photo-upload {
+    background: var(--pastel-blush); margin: 0; border-radius: 99px; padding-inline: 12px;
+  }
+  .studio-group .photo-upload input { height: 100%; }
+  .color-options button { width: 44px; height: 44px; }
+  .studio-toolbox { grid-template-columns: 100px minmax(0,1fr); }
+  .studio-toolbox nav :is(a,button) { font: var(--type-label); }
+  .studio-delivery { padding: 16px; }
+  .studio-live { gap: 8px; }
+  .studio-photo-frame { aspect-ratio: 2 / 1; }
+  .studio-photo-frame img { height: 100%; }
+  .studio-live .card-example { padding: 16px; }
+  .studio-live .card-example :is(.audio-row, .studio-photo-frame) { width: min(100%,450px); align-self: center; }
+  .card-example p { font: var(--type-copy); }
+  .card-example .between { gap: 8px; }
+  .card-example .audio-row { padding: 6px 10px; text-align: left; }
+  .card-example .audio-row span { overflow-wrap: anywhere; white-space: normal; }
+  .card-example .photo-caption { max-height: calc(100% - 16px); overflow: auto; }
+  .studio-note { overflow-wrap: anywhere; }
+  .studio-group :is(.choice-pill, .sign-pills button), .studio-delivery .sign-pills button { min-height: 44px; }
+  .studio-actions .audit-design-dropdown { max-height: calc(100dvh - 100px); overflow-y: auto; }
+  @media (width < 1200px) {
+    .studio-columns { gap: 16px; padding: 16px; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); }
+    .studio-toolbox { grid-column: 1; grid-template-columns: minmax(0,1fr); }
+    .studio-toolbox nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(74px,1.2fr); gap: 8px; border: 0; padding: 4px; }
+    .studio-toolbox nav :is(a,button) { padding: 8px 0; }
+    .studio-fields { padding: 12px; }
+    .studio-photo { max-width: 410px; }
+    .studio-live { grid-column: 2; grid-row: 1/3; position: sticky; top: 12px; align-self: start; }
+    @media (width < 768px) { .studio-live { top: 72px; } }
+    @media (height < 680px) { .studio-live { position: static; } }
+    .studio-live .between { padding: 0; }
+    .studio-delivery { grid-column: 1; gap: 16px; }
+    .studio-delivery .studio-group + .studio-group { padding-top: 16px; }
+    .studio-start-bar { display: grid; grid-template-columns: auto 1fr; padding: 12px 16px; }
+    .studio-title { grid-column: 1/-1; justify-content: space-between; }
+    .studio-title a { border: 0; }
+    .studio-actions { justify-content: end; }
+    .studio-actions button, .studio-actions button.primary { padding-inline: 12px; }
+    .studio-actions .audit-design-dropdown { right: 0; left: auto; transform: none; }
+  }
+  @media (width < 1024px) {
+    .studio-toolbox, .studio-delivery, .studio-live .card-example { border-radius: 16px; }
+    .studio-start-bar { gap: 8px; }
+    .studio-photo img { width: 48px; height: 48px; }
+    .studio-live .card-example { gap: 12px; padding: 12px; }
+    .studio-live h2 { font: 600 1.25rem/1.3 var(--font-display); }
+    .studio-photo-frame { border-radius: 12px; }
+    .color-options button { width: 40px; height: 40px; min-height: 40px; }
+    .studio-live .canvas-label, .studio-live .gif-badge, .studio-live .audio-row, .switch-pill button { font: var(--type-label); }
+    .studio-group .photo-upload { font: var(--type-label); }
+  }
+  @media (width < 720px) {
+    .studio-columns { grid-template-columns: minmax(0,1fr); max-width: 560px; margin-inline: auto; padding-top: 8px; }
+    .studio-live { position: static; grid-column: 1; grid-row: 1; }
+    .studio-start-bar { grid-template-columns: minmax(0,1fr); max-width: 560px; margin-inline: auto; }
+    .studio-title { gap: 8px; }
+    .studio-title h1 { width: 100%; }
+    .studio-title h1 button { text-align: left; font: var(--type-toolbar-title); }
+    .studio-title h1 button::after { content: "⌄"; margin-left: 2px; color: var(--brand); }
+    .studio-actions { justify-content: center; }
+    .studio-actions button { flex: 1; min-width: 0; justify-content: center; white-space: normal; font: var(--type-nav); }
+    .studio-actions button.primary { flex: 1.45; }
+    .switch-pill { order: 1; }
+    .switch-pill button { flex: 1; }
+    .studio-live .between { gap: 4px; }
+    .studio-live .card-example .between { gap: 8px; }
+    .studio-live .color-options { gap: 6px; }
+    .studio-note { min-height: 180px; }
+    .studio-group :is(.choice-pill, .studio-photo) { max-width: none; }
+  }
+  @media (width < 380px) {
+    .studio-actions button, .studio-actions button.primary { font: var(--type-label); padding-inline: 6px; }
+    .studio-actions button svg { display: none; }
+    .studio-live > .between { justify-content: center; }
+    .studio-live .gif-badge, .studio-live .green-badge { padding-inline: 6px; }
+    .studio-toolbox nav :is(a,button) { letter-spacing: -.2px; }
+  }
+}
+@media (width < 1024px) {
+  .shell:has(.studio-start) > .site-header { display: block; }
+  .shell .studio-frame[data-fit=false] .studio-board :is(.studio-title a,.studio-actions .audit-design-nav) { display: none; }
+  .shell .studio-start .studio-options { padding: 16px; }
+  .shell .studio-options :is(input,select) { font-size: 16px; }
+  .shell .studio-start { background: var(--canvas); }
 }

@@ -46,8 +46,9 @@ export function StudioStart({ onEdit }: {
   onEdit: (design: DesignDocument, delivery?: DeliveryPreview) => void;
 }) {
   const { configuration } = useStore();
-  const frame = useFittedBoard();
-  const [fullSize, setFullSize] = useState(false);
+  const [fullSize, setFullSize] = useState(true);
+  const frame = useFittedBoard(!fullSize);
+  const shortcuts = useRef<HTMLElement>(null);
   const options = useRef<HTMLDialogElement>(null);
   const [tool, setTool] = useState<typeof tools[number]>("Photos");
   const songInput = useRef<HTMLInputElement>(null);
@@ -98,6 +99,11 @@ export function StudioStart({ onEdit }: {
     window.scrollTo(0, 0);
     setFullSize(!fullSize);
   }
+  function showTool(name: typeof tools[number]) {
+    setTool(name);
+    if (fullSize && window.matchMedia("(max-width: 719px)").matches)
+      shortcuts.current?.querySelectorAll("button")[tools.indexOf(name)].focus();
+  }
   function chooseAmount(value: number) {
     setSample(false);
     setDelivery({ ...delivery, amount: delivery.amount === value ? 0 : value });
@@ -114,7 +120,7 @@ export function StudioStart({ onEdit }: {
   }
   return <div className="studio-start">
     <button type="button" className="studio-zoom secondary" aria-pressed={fullSize} onClick={toggleSize}>{sizeLabel}</button>
-    <div className="studio-frame" ref={frame}>
+    <div className="studio-frame" ref={frame} data-fit={!fullSize}>
       <div className="studio-board" onChange={() => setSample(false)}>
         <div className="studio-start-bar">
           <div className="studio-title">
@@ -139,7 +145,7 @@ export function StudioStart({ onEdit }: {
         </div>
         <div className="studio-columns">
           <aside className="studio-toolbox" aria-label="Card elements">
-            <nav aria-label="Card Studio shortcuts">
+            <nav ref={shortcuts} aria-label="Card Studio shortcuts">
               {tools.map(name => <button key={name} type="button" aria-pressed={tool === name}
                 onClick={() => setTool(name)}><StudioIcon name={name} />{name}</button>)}
               <a href="#studio-templates"><StudioIcon name="Templates" />Templates</a>
@@ -195,7 +201,7 @@ export function StudioStart({ onEdit }: {
             </div>
             <article className="card-example" style={{ backgroundColor: paper }}>
               <div className="between">
-                <button className="gif-badge" type="button" onClick={() => setTool("GIFs")} title="Preview GIFs">
+                <button className="gif-badge" type="button" onClick={() => showTool("GIFs")} title="Preview GIFs">
                   <StudioIcon name="Confetti" />GIF: {gifNames[gif]}
                 </button>
                 {!!amount && <small className="green-badge" title={sample ? "Example gift" : "Gift note"}>+${amount} via {service}</small>}
@@ -208,7 +214,7 @@ export function StudioStart({ onEdit }: {
                 </button>
                 <div><h2>{heading}</h2><p>{message}</p></div>
               </>}
-              <StudioMusic input={songInput} showMusic={() => setTool("Music")} />
+              <StudioMusic input={songInput} showMusic={() => showTool("Music")} />
             </article>
           </section>
           <aside className="studio-delivery" aria-label="Gift and delivery">

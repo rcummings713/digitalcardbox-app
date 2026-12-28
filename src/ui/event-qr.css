@@ -1,40 +1,20 @@
-/* The supplied sign designer is a 1280 × 1024 composition, including its
-   navigation. Fit it once, keeping the fields beside the printable sign. */
+/* Sign editing is responsive. The optional overview and print layouts
+   share the same sign, destination and form state. */
 .shell.qr-site {
-  --home-width: min(100vw, 100svh * 1280 / 1024);
   --field-max: 100%;
   padding: 0;
-  background: linear-gradient(white calc(var(--home-width) * 65 / 1280), var(--canvas) 0);
-  min-height: 100svh;
-
-  /* The keyboard shortcut also appears when the print menu is open.
-     Full size uses the same controls and preserves the edited sign. */
-  & .qr-zoom {
-    position: fixed; bottom: 16px; right: 16px; z-index: 5;
-    min-height: 44px; background: white; box-shadow: var(--shadow-card);
+  & .home-frame { max-width: 1280px; margin-inline: auto; }
+  & .home-frame[data-fit=true] {
+    width: min(100%, 100svh * 1280 / 1024);
+    overflow: clip;
+    .home-board { width: 1280px; transform-origin: top left; }
   }
-  &:not(:has(.print-help[open])) .qr-zoom[aria-pressed=false]:not(:focus-visible) {
-    clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden;
+  & .qr-zoom { display: flex; min-height: 44px; margin: 12px auto 24px; }
+  & .qr-zoom[aria-pressed=true] {
+    position: fixed; bottom: 16px; right: 16px; z-index: 5; margin: 0;
+    background: white; box-shadow: var(--shadow-card);
   }
-  &:has(.qr-zoom[aria-pressed=true]) {
-    & .home-frame { width: min(100%,1280px); height: auto !important; overflow: auto; padding-bottom: 64px; }
-    & .home-board { transform: none !important; }
-  }
-  & .home-board {
-    -webkit-font-smoothing: antialiased;
-    width: 1280px;
-    min-height: 1024px;
-    & .home-header {
-      height: 65px; padding-inline: 32px; background: white;
-      grid-template-columns: 330px 1fr auto;
-    }
-    & .home-header > nav { gap: 32px; }
-    & .home-header > nav [aria-current] { color: var(--brand); }
-    & .home-signin a { width: 71px; height: 36px; }
-    & .home-signin .primary { width: 181px; height: 34px; }
-    & .home-header a::after { height: 100%; bottom: 0; background: transparent; }
-  }
-
+  & .qr-jump { display: none; }
   & .qr-main { display: grid; grid-template-columns: minmax(0,1fr); gap: 32px; padding: 32px; }
   & .qr-intro {
     display: grid; gap: 4px;
@@ -111,11 +91,13 @@
     }
   }
   & label { display: grid; gap: 6px; margin: 0; color: var(--ink); font: var(--type-label); letter-spacing: .1px; }
-  & :is(input,select) {
+  & :is(input,select,textarea) {
     padding: 8px 12px; margin: 0; min-width: 0; width: 100%; min-height: 0; height: 37px;
-    font: 400 13px/19px var(--font-body); background: var(--canvas); color: var(--ink);
+    font: 400 13px/19px var(--font-body); background-color: var(--canvas); color: var(--ink);
     border: 1px solid var(--line); border-radius: 8px;
   }
+  & .event-picker select { padding-right: 32px; }
+  & .sign-fields textarea { height: auto; resize: vertical; }
   & .qr-preview {
     justify-items: center; box-shadow: var(--lift);
     & > .between { width: 100%; }
@@ -190,6 +172,73 @@
         & .qr-panel { width: 170px; height: 170px; }
         & .qr-panel img { width: 168px; height: 168px; }
       }
+    }
+  }
+}
+
+@media screen {
+  .shell.qr-site .home-frame[data-fit=false] {
+    .qr-main { padding: clamp(12px, 3vw, 32px); gap: 20px; }
+    .qr-intro { gap: 8px; }
+    .qr-intro h1 { font: var(--type-title); }
+    .qr-intro > a { min-height: 44px; font: var(--type-nav); margin: 0; }
+    .qr-intro .between { flex-wrap: wrap; gap: 16px; align-items: center; }
+    .qr-intro .between p { max-width: 36em; font: var(--type-copy); }
+    .event-picker { max-width: 100%; margin: 0; }
+    .qr-columns { gap: 20px; }
+    .qr-controls, .qr-preview { padding: clamp(12px, 2vw, 24px); gap: 20px; min-width: 0; }
+    .qr-controls > div { grid-template-columns: minmax(0,1fr); }
+    .qr-controls > .sign-options { grid-template-columns: repeat(auto-fit,minmax(min(212px,100%),1fr)); gap: 16px; }
+    .qr-controls .sign-pills { gap: 8px; }
+    .qr-controls button { min-height: 44px; font: var(--type-nav); }
+    .qr-controls button::after { content: none; }
+    .qr-controls .color-options button { height: 44px; width: 44px; }
+    .qr-controls .sign-formats { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .qr-controls .sign-formats button { padding: 4px; height: auto; min-height: 76px; white-space: normal; }
+    .qr-controls .sign-fields { grid-template-columns: repeat(auto-fit, minmax(min(232px,100%),1fr)); }
+    .qr-controls .sign-url { min-width: 0; padding: 8px; }
+    .qr-controls .sign-url button { flex: none; }
+    label { min-width: 0; font: var(--type-nav); }
+    :is(input:not([type=checkbox]),select,textarea) { min-height: 44px; font: var(--type-body); }
+    :is(.qr-controls,.qr-preview) > .between, .qr-controls .between { flex-wrap: wrap; }
+    .sign-fields textarea { min-height: calc(3em + 18px); field-sizing: content; }
+    .qr-preview .print-help summary { min-height: 44px; margin: 0; }
+    .qr-preview .print-help > div { width: min(360px, 100vw - 76px); max-height: min(400px,60dvh); padding: 16px; }
+    .print-help h3 { font: var(--type-panel); }
+    .print-help p { font: var(--type-copy); }
+    .designed-sign {
+      width: min(100%,384px); min-width: 0; padding: clamp(12px,2vw,24px);
+      --font-heading: "Fraunces Display", Georgia, serif;
+      --font-body: "Plus Jakarta Sans", Arial, sans-serif;
+      --brand: #c82848; --ink: #1c1917; --muted: #57534e;
+    }
+    .designed-sign > * { min-width: 0; max-width: 100%; }
+    .designed-sign .qr-panel { max-width: 100%; height: auto; aspect-ratio: 1; }
+    .designed-sign .qr-panel img { width: 100%; height: auto; }
+    .qr-actions { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+    .qr-actions :is(a,button) { min-height: 46px; height: auto; padding: 8px 12px; max-width: 100%; }
+    @media (width < 1024px) {
+      .qr-controls, .qr-preview { border-radius: 16px; }
+      .qr-intro .between { gap: 8px; }
+      .qr-controls > div + div:not(.sign-url) { padding-top: 16px; }
+      .qr-controls .sign-pills { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .qr-controls .sign-pills button { padding: 4px; }
+      .qr-controls .sign-options .sign-pills button { min-height: 44px; }
+      .qr-actions { width: 100%; flex-direction: column; }
+      .qr-actions :is(a,button) { width: min(100%,360px); }
+    }
+    @media (width < 768px) {
+      .qr-main { max-width: 632px; margin-inline: auto; gap: 8px; padding: 8px 16px 24px; }
+      .qr-columns { grid-template-columns: minmax(0,1fr); gap: 16px; }
+      .qr-jump { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); justify-self: start; }
+      .qr-preview { gap: 8px; }
+      .qr-preview .between { position: relative; }
+      .qr-preview .print-help { position: static; }
+      .qr-preview .print-help > div { width: 100%; }
+      .qr-preview .print-help summary span { padding-inline: 6px; }
+      .qr-controls .sign-options { grid-template-columns: 1fr; }
+      .qr-controls .sign-pills button, .qr-controls .sign-formats button { font: var(--type-label); }
+      .qr-controls, .qr-preview { scroll-margin-top: 76px; }
     }
   }
 }

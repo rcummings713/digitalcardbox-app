@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { initialStore, STORAGE_KEY } from "../src/ui/model";
 import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCornerReport } from "./helpers/layout-checks";
 
@@ -58,7 +58,6 @@ test("the public FAQ, contact and legal controls meet the audited spacing and si
   for (const path of ["/wedding-card-box", "/birthday-cards", "/pricing"]) {
     await page.goto(path);
     if (path === "/pricing") {
-      await page.getByRole("button", { name: "Use full-size controls" }).click();
       if (width === 390) await page.getByText("Pricing questions", { exact: true }).click();
     }
     const faq = page.locator(".audit-faq:visible");
@@ -171,7 +170,7 @@ test("each gallery popover fits from the top, middle and bottom of the viewport"
   test.skip(![768, 1024, 1440].includes(width));
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
-  const header = page.locator(".site-header:visible, .studio-start-bar:visible");
+  const header = page.locator(".site-header:visible, .studio-start-bar:visible").first();
   const gallery = page.getByRole("region", { name: "Choose a template" });
   for (const name of ["Occasion", "For", "Tone"]) {
     const trigger = gallery.getByRole("button", { name, exact: true });
@@ -316,143 +315,122 @@ test("wide event names wrap in headings and fit the stationery thumbnails", asyn
   }
 });
 
-test("event QR keeps the same live two-panel composition in every viewport", async ({ page }) => {
+// Check the actual on-screen pixels. A transform can leave computed font
+// sizes unchanged while shrinking both the labels and their tap areas.
+async function checkControls(board: Locator) {
+  await expect(board).toHaveCSS("transform", "none");
+  const issues = await board.locator("a:visible, button:visible, input:visible, textarea:visible, select:visible, summary:visible")
+    .evaluateAll(items => items.flatMap(item => {
+      item.scrollIntoView({ block: "center", behavior: "instant" });
+      const rect = item.getBoundingClientRect();
+      const size = parseFloat(getComputedStyle(item).fontSize);
+      const field = item.matches("input:not([type=file]),textarea,select");
+      const minimum = item.matches(".color-options button") ? 40 : 44;
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return rect.left < -1 || rect.right > innerWidth + 1 || rect.height < minimum - .25 ||
+        rect.width < minimum - .25 || size < (field ? 16 : 12) || !item.contains(hit)
+        ? [item.outerHTML.slice(0, 90) + " " + [rect.width, rect.height, size, hit?.className].join("/")] : [];
+    }));
+  expect(issues).toEqual([]);
+}
+
+test("event QR editing reflows beside or above the live sign and prints the sign alone", async ({ page }) => {
   await page.goto("/table-qr");
   await expect(page.locator(".designed-sign img")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  const { width, height } = page.viewportSize()!;
-  const scale = Math.min(width / 1280, height / 1024);
-  const left = (width - scale * 1280) / 2;
-  for (const [selector,x,y,w,h] of [
-    [".home-header", 0, 0, 1280, 65],
-    [".qr-controls", 32, 245, 592, 614],
-    [".qr-preview", 656, 245, 592, 636],
-    [".designed-sign", 760, 314, 384, 472],
-    [".qr-panel", 851, 456, 202, 202],
-    [".qr-actions", 741, 810, 422, 46],
-  ] as const) {
-    const box = (await page.locator(selector).boundingBox())!;
-    expect(Math.abs(box.x - left - x * scale), selector).toBeLessThan(1);
-    expect(Math.abs(box.y - y * scale), selector).toBeLessThan(1);
-    expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
-    expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
-  }
-  await expect(page.locator(".home-frame")).toBeInViewport({ ratio: 0.99 });
-  const blocked = await page.locator(".home-board :is(a,button,input,summary,select):visible").evaluateAll(items =>
-    items.filter(e => {
-      const b = e.getBoundingClientRect();
-      return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
-    }).map(e => e.outerHTML.slice(0,80)));
-  expect(blocked).toEqual([]);
+  const { width } = page.viewportSize()!;
+  const controls = (await page.locator(".qr-controls").boundingBox())!;
+  const preview = (await page.locator(".qr-preview").boundingBox())!;
+  if (width < 768) {
+    expect(preview.y).toBeGreaterThan(controls.y + controls.height);
+    await page.getByRole("link", { name: "View live sign", exact: false }).click();
+    await expect(page.locator(".qr-preview")).toBeFocused();
+    await page.getByRole("link", { name: /Edit sign/ }).click();
+    await expect(page.locator(".qr-controls")).toBeFocused();
+  } else expect(preview.x).toBeGreaterThan(controls.x + controls.width);
+  expect((await page.locator(".qr-panel img").boundingBox())!.width).toBeGreaterThanOrEqual(190);
+  await checkControls(page.locator(".qr-design"));
   await page.getByRole("button", { name: "Birthday", exact: true }).click();
   await page.getByRole("button", { name: "Sky", exact: true }).click();
   const sign = page.locator(".designed-sign");
   await expect(sign).toContainText("Happy 30th, Jordan!");
+  const message = page.getByLabel("Guest Sign Message");
+  expect(await message.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await message.fill("Scan to leave a card for Jordan");
+  await expect(sign).toContainText("Scan to leave a card for Jordan");
   await expect(sign).toHaveCSS("background-color", "rgb(230, 241, 252)");
-  const footer = page.getByRole("contentinfo");
-  await footer.scrollIntoViewIfNeeded();
-  await expect(footer).toBeInViewport({ ratio: 0.99 });
-  await page.getByRole("button", { name: "Use full-size controls" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Fit to screen" })).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await footer.getByRole("link", { name: /Instagram/ }).click({ trial: true });
+  await page.getByLabel("Event Title").fill("W".repeat(100));
+  await page.getByLabel("Date & Venue").fill("W".repeat(190));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("contentinfo").getByRole("link", { name: /Instagram/ }).click({ trial: true });
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".site-footer")).toBeHidden();
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.locator(".qr-controls")).toBeHidden();
   await expect(sign).toBeVisible();
 });
 
-test("Card Studio keeps the reference panels and live controls in every viewport", async ({ page }) => {
+test("Card Studio offers readable live controls and preserves changes on resize", async ({ page }) => {
   await page.goto("/cards");
   await expect(page.locator(".studio-photo-frame img")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  const { width, height } = page.viewportSize()!;
-  const scale = Math.min(width / 1280, height / 1024);
-  const left = (width - scale * 1280) / 2;
-  for (const [selector, x, y, w, h] of [
-    [".studio-start-bar", 0, 0, 1280, 61],
-    [".studio-toolbox", 24, 85, 394.67, 535],
-    [".card-example", 442.67, 125, 499.33, 476],
-    [".studio-photo-frame", 467.67, 190, 449.33, 226],
-    [".audio-row", 467.67, 526, 449.33, 50],
-    [".studio-delivery", 966, 85, 290, 417],
-    [".sms-example", 991, 376, 240, 101],
-  ] as const) {
-    const box = (await page.locator(selector).boundingBox())!;
-    expect(Math.abs(box.x - left - x * scale), selector).toBeLessThan(1);
-    expect(Math.abs(box.y - y * scale), selector).toBeLessThan(1);
-    expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
-    expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(page.locator("#studio-templates")).not.toBeInViewport();
-  const blocked = await page.locator(".studio-board :is(a,button,input,textarea):visible").evaluateAll(items =>
-    items.filter(e => {
-      const b = e.getBoundingClientRect();
-      return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
-    }).map(e => e.outerHTML.slice(0, 80)));
-  expect(blocked).toEqual([]);
+  const { width } = page.viewportSize()!;
+  const toolbox = (await page.locator(".studio-toolbox").boundingBox())!;
+  const live = (await page.locator(".studio-live").boundingBox())!;
+  const delivery = (await page.locator(".studio-delivery").boundingBox())!;
+  expect(live.width).toBeGreaterThanOrEqual(280);
+  if (width < 720) expect(toolbox.y).toBeGreaterThan(live.y + live.height);
+  else expect(live.x).toBeGreaterThan(toolbox.x + toolbox.width);
+  if (width < 1200) expect(delivery.y).toBeGreaterThan(toolbox.y + toolbox.height);
+  else expect(delivery.x).toBeGreaterThan(live.x + live.width);
+  await checkControls(page.locator(".studio-board"));
   await page.getByRole("button", { name: "1996 Birthday" }).click();
   await expect(page.locator(".photo-caption")).toHaveText("1996 Birthday");
   await page.getByRole("button", { name: "Mint paper" }).click();
+  await page.getByLabel("Personal Note").fill("Happy birthday!");
+  await page.getByRole("button", { name: "Inside Note" }).click();
+  await page.setViewportSize(width < 720 ? {width: 1024, height: 768} : {width: 320, height: 568});
+  await expect(page.locator(".studio-note")).toHaveText("Happy birthday!");
   await expect(page.locator(".card-example")).toHaveCSS("background-color", "rgb(230, 244, 236)");
+  await page.getByRole("link", {name: "Templates", exact: true}).click();
+  await expect(page.locator("#studio-templates")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("Pricing and How It Works fit the same desktop layout, including expanded content", async ({ page }) => {
-  const { width, height } = page.viewportSize()!;
-  const scale = Math.min(width / 1280, height / 1024);
+test("Pricing and How It Works reflow at native size, including expanded content", async ({ page }) => {
+  const { width } = page.viewportSize()!;
   for (const path of ["/pricing", "/how-it-works"]) {
     await page.goto(path);
-    const board = page.locator(".info-frame .info-board");
+    const board = page.locator(".info-native .info-board");
     await expect(board.locator("h1")).toBeVisible();
+    await expect(board).toHaveCSS("transform", "none");
     await page.evaluate(() => document.fonts.ready);
-    const checkFit = async () => {
-      await expect.poll(() => board.evaluate(element => {
-        const box = element.getBoundingClientRect();
-        const controls = [...element.querySelectorAll("summary,button,a")].filter(item => {
-          const r = item.getBoundingClientRect();
-          if (!r.width || !r.height || item.closest('[inert], [aria-hidden="true"]')) return false;
-          if (item.parentElement?.closest("details:not([open])") && !item.matches("summary")) return false;
-          return !item.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-        });
-        return {
-          fits: document.documentElement.scrollWidth <= innerWidth &&
-            document.documentElement.scrollHeight <= innerHeight && box.bottom <= innerHeight + 0.5,
-          blocked: controls.map(item => item.getAttribute("aria-label") || item.textContent),
-        };
-      })).toEqual({ fits: true, blocked: [] });
-    };
-    await checkFit();
-    const rows = path === "/pricing" ? ".audit-price-rows" : ".steps-grid";
-    for (const [selector, x, y, w, h] of [
-      ["header", 0, 0, 1280, 68],
-      ["footer", 0, 787, 1280, 237],
-      [rows, 40, path === "/pricing" ? 202 : 172, 1200, path === "/pricing" ? 197 : 206],
-    ] as const) {
-      const box = (await board.locator(selector).boundingBox())!;
-      expect(Math.abs(box.x - (width - 1280 * scale) / 2 - x * scale), selector).toBeLessThan(1);
-      expect(Math.abs(box.y - y * scale), selector).toBeLessThan(1);
-      expect(Math.abs(box.width - w * scale), selector).toBeLessThan(1);
-      expect(Math.abs(box.height - h * scale), selector).toBeLessThan(1);
-    }
     if (path === "/pricing") {
       await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$15 / $30 / $79"]);
-      const questions = board.locator("main summary:visible");
-      await expect(questions).toHaveCount(4);
+      await expect(board.locator(".audit-price-rows dt span:visible")).toHaveCount(2);
+      if (width < 768) await board.getByText("Pricing questions", { exact: true }).click();
+      const questions = board.locator("main .audit-faq:visible summary");
+      await expect(questions).toHaveCount(3);
+      await board.getByText("Keepsake tiers", {exact:true}).click();
       for (const summary of await questions.all()) await summary.click();
-      await expect(board.locator("main details[open]")).toHaveCount(4);
-      await expect(board.locator(".audit-faq:visible").getByText(/never holds gift money/)).toBeInViewport();
+      await expect(board.locator("main .audit-faq:visible details[open]")).toHaveCount(3);
+      await expect(board.locator(".audit-faq:visible").getByText(/never holds gift money/)).toBeVisible();
     } else {
-      const links = board.locator(".steps-grid .panel a");
-      await expect(links).toHaveCount(3);
-      expect(await links.evaluateAll(items => items.map(item => item.getAttribute("href"))))
-        .toEqual(["/start", "/sample-card-box", "/send"]);
+      for (const [name,href] of [["Host","/start"],["Guest","/sample-card-box"],["Send a Digital Card","/send"]]) {
+        if (width < 768) await board.getByRole("button", {name, exact:true}).click();
+        await expect(board.locator('main a[href="' + href + '"]:visible')).toBeVisible();
+      }
       await board.getByRole("button", { name: "Explore card examples" }).click();
       await board.getByRole("button", { name: "Before", exact: true }).click();
-      await expect(board.locator(".comparison-feature > img")).toBeInViewport();
+      await expect(board.locator(".comparison-feature > img")).toBeVisible();
       await board.getByRole("button", { name: "After", exact: true }).click();
-      await expect(board.locator(".comparison-feature .design-canvas")).toBeInViewport();
+      await expect(board.locator(".comparison-feature .design-canvas")).toBeVisible();
     }
-    await checkFit();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "Fit to screen" }).click();
+    await expect(page.locator(".info-frame .info-board")).toBeInViewport({ ratio: .99 });
+    await page.getByRole("button", { name: "Use full-size controls" }).click();
+    await expect(board).toHaveCSS("transform", "none");
+    await expect(board.locator(path === "/pricing" ? ".audit-faq:visible details[open]" : ".example-pair").first()).toBeVisible();
   }
 });

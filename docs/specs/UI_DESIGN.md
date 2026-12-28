@@ -2,21 +2,26 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
-## DEV visual review, 27 December 2026
+## Responsive site, 28 December 2026
 
-Fit the opening 586 × 655 area of the DEV homepage to the screen. Keep
-the navigation, introduction beside the wedding and birthday samples,
-and Two Ways to Celebrate with one row of three steps. Continue at the
-same scale with normal vertical scrolling. The two additional references
-overlap at the shoebox comparison. Show it once.
+Use the 28 December Jeta phone homepage as the visual reference for
+small screens. Let the layout respond to the available width and scroll
+vertically. Preserve browser zoom. Start every page with readable controls.
+Keep **Fit to screen** as an optional overview on Pricing, How It Works,
+Event QR and Card Studio. Return to full size without losing edits.
+
+On Home, put the introduction above the wedding and birthday samples
+on narrow screens. Keep both creation paths. Let phone visitors step
+through Two Ways to Celebrate and show the steps together when they fit.
+Show the shoebox comparison once.
 
 Use high-resolution photos for the wedding sign, birthday card, friends
 and shoebox. Keep the same framing as Home scales. Check the selected
 image against the displayed size and device pixel ratio, including room
 for pinch zoom on phones. Load the two lower photos lazily.
 
-Keep Card Studio beside its introduction, the paper and digital examples
-side by side, and all three gift and privacy notes in one row. Finish with
+Group the studio tools, comparison and three gift and privacy notes
+in rows on wide screens and stack them on small screens. Finish with
 the yellow creation banner and the shared site footer. The photo, GIF, music
 and gift previews on Home are local examples. They do not save a card or
 send a gift. Preview music from a file on the device only on request.
@@ -24,23 +29,19 @@ Use the app’s existing access and fee terms. Both creation buttons open
 the QR generator. Templates opens the library in Card Studio.
 
 Show one shared footer on standard pages. Keep Explore, Support,
-Information, Instagram and the copyright together. Place the footer
-after the fitted Home and QR layouts so their scale does not shrink
-the links. Home also keeps Templates, Share and Security & Fees.
+Information, Instagram and the copyright together. Keep footer links at reading size, including on Home and Event QR. Home also keeps Templates, Share and Security & Fees.
 Keep the logo beside the links on tablets and centered above the
 links in compact footers. Leave room between the touch targets.
 
 Use the Home logo in headers, footers and existing card-back credits.
-Use the same 36 px blush square, red envelope, 8 px gap and 19 px bold
-Fraunces Display type. Scale these together with the fitted page or to
-fit the available space. Header and footer logos link home except in
+Size the envelope and wordmark together. Keep the original type and
+colors on printed and saved artwork. Header and footer logos link home except in
 the template editor, where the brand remains a label. Give the credit
 a light backing for contrast on dark paper. Preserve each card’s artwork,
 attributions and existing links. Use just the envelope on blush in the
 browser tab.
 
-Scale labels, buttons and gaps together on Home, QR, Card Studio,
-Pricing and How It Works.
+Use 44 px touch targets for the main actions and 16 px form text on phones.
 Keep browser zoom, working links, keyboard tabs and the signed-in account
 menu. The birthday example retains the existing walkthrough on request.
 Create Free Card Box and Start an Event Card Box open the QR generator.
@@ -55,34 +56,28 @@ and `/send` continue to work. Use **Send a Digital Card** for the feature
 across the homepage, How It Works, and the standalone composer. Use
 **digital card** in descriptions and distinguish optional gifts from delivery.
 
-Show **More** in the main header, including Home and Event QR, and on
-the Card Studio start bar. On narrow pages with collapsed navigation,
-More opens the full mobile menu. Include For guests, Card Vault,
+Show **More** in the wide header. On narrow screens, use the menu icon
+to open the full navigation. Include For guests, Card Vault,
 Invitations and Save-the-dates. Card Vault opens the visitor sample
 or the signed-in user's own vault. Keep the dropdown readable at phone
 widths and support Escape, outside taps and keyboard navigation.
 
-- Fit Pricing and How It Works to a 1280 × 1024 desktop layout on every
-  screen. Keep the header, pricing rows or three paths, and footer in view.
-  Recalculate the fit when a question or card example opens. Use full-size
-  controls returns to the standard responsive view, including the phone
-  menu and step selector. Fit to screen restores the compact view.
-- Fit the Event QR Code Generator at `/table-qr` to a 1280 × 1024 layout.
-  Keep the four groups of controls on the left and the sign and actions
-  on the right, including on phones. The site footer follows the two
-  panels on screen and stays off the printed sign.
-  Ready to Print opens the print guide and offers full-size controls.
-  Keyboard users can also tab to this option after Skip to content.
+- Keep pricing rows and prices together. Phone users can expand pricing
+  questions and switch between host, guest and direct card instructions.
+  The comparison and card examples remain interactive.
+- Keep the generator at `/table-qr` in two columns when there is room.
+  On small screens, stack the controls and live sign with links between
+  them. Keep the footer and controls off the printed sign.
 - The QR image downloads the same code shown on the sign. Keep the sample
   clearly labeled. Hosts can select an open event to use its Invite & share
   link and confirmed gift methods. Sign edits only change the sign. Print
   one sheet at the chosen physical size, independent of screen scaling.
-- At `/cards`, fit the owner’s 1280 × 1024 Card Studio view to the screen.
-  Keep the photo drawer, live canvas and delivery options side by side.
+- At `/cards`, put the live card above the tools and delivery options on
+  phones, alongside them on tablets and between them on wide screens.
   Use the same high-resolution throwback photo in the picker, live card
   and editor. Leave room above each head in the wide preview. Retain
   the original artwork for previously saved and sent cards.
-  Select the Studio title for full-size controls or the photo to edit.
+  Select the photo to edit.
   Templates jumps to the library below. The example phone and $100 gift
   stay out of delivery. Only an explicit amount adds a gift note. GIFs
   and local music previews stay in the starter.
@@ -108,17 +103,15 @@ The interface uses cream backgrounds, red primary actions and pastel panels.
 Use the shared [type styles](../../public/site-type.css) for the same task on
 each page, including the full-size views.
 
-- Reserve Fraunces Display for the wordmark and main titles. A responsive
-  page title is 30–40 px and a compact toolbar title is 17 px. Preserve
-  the larger Home headline and the proportions of the fitted layouts.
-- Use Plus Jakarta Sans for section headings, text, labels and controls.
-  Standard section headings are 20–24 px bold. The numbered QR steps
-  share the same 18 px panel heading. Navigation and field labels use
-  14 px semibold. Use 12 px for captions and compact labels.
+- Below 1,024 px, use locally hosted Playfair Display for display titles
+  and Poppins for controls and body copy. Use deep rose actions on ivory
+  with blush and pastel panels. Scale headings within readable limits.
+- From 1,024 px, retain Fraunces Display and Plus Jakarta Sans. Let
+  content width determine when columns stack and menus collapse.
 - On Pricing, use 15 px semibold for each row label, Keepsake tiers
   and the FAQ questions. Answers use regular weight at the same size.
   The FAQ heading uses the same section style as How It Works.
-- Scale the fitted layouts as a unit. Check font loading, weight, line
+- Check font loading, weight, line
   height and spacing on phones, tablets and desktops with menus and
   disclosures open. Verify keyboard focus and role-specific workflows.
 - Keep the Google sign-in button’s provider type, code samples, symbols

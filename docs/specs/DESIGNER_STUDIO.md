@@ -1,6 +1,6 @@
 # Designer Studio
 
-The business owner decides which designs appear in the gallery. A commissioned artist uses a personal website account. Editing needs a desktop browser at least 1,024 pixels wide. A phone can open the library and review a submission. Customers keep their usual editor.
+The business owner decides which designs appear in the gallery. A commissioned artist uses a personal website account. Below 1,024 pixels, select Canvas, Layers or Inspector to switch panels while editing. The Canvas toolbar scrolls horizontally. Larger screens show the panels together. Library and review are available at either size. Customers keep their usual editor.
 
 [Decision record](../adr/0038-designer-studio.md)
 

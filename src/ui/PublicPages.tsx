@@ -133,7 +133,7 @@ export function Informational({ page }: { page: string }) {
     return (
       <div className="audit-reading audit-pricing">
         <Heading title="Pricing">
-          <p className="audit-desktop">Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
+          <p>Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
         </Heading>
         <PriceRows />
         <details className="audit-included">
@@ -163,6 +163,7 @@ export function Informational({ page }: { page: string }) {
                 ? ["Open your host’s link", "Write a card for $2.99", "Pay and send"]
                 : ["Pick a design", "Write your card", "Send a private link for $2.99"]).map(step => <li key={step}>{step}</li>)}
           </ol>
+          {audience === "Guest" && <p>If gifts are enabled, complete any transfer in the selected payment app.</p>}
           <div className="audit-bottom-action"><Link className="primary"
             to={audience === "Host" ? "/start" : audience === "Guest" ? "/sample-card-box" : "/send"}>
             {audience === "Host" ? "Create your card box" : audience === "Guest" ? "See a sample card box" : "Send a Digital Card"}

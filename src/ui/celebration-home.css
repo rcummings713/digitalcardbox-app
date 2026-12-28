@@ -1,86 +1,20 @@
-/* The website area of the reference is 586 × 655, excluding the phone
-   and Stitch controls. Use twice those dimensions for the type scale. */
-.shell.home-site {
-  --home-width: min(100vw, 100svh * 1172 / 1310);
-  --home-unit: calc(var(--home-width) / 1172);
-  background: linear-gradient(#fffdfa calc(624 * var(--home-unit)),
-    var(--canvas) 0 calc(1310 * var(--home-unit)), #fffdfa 0 calc(1822 * var(--home-unit)),
-    var(--canvas) 0 calc(2556 * var(--home-unit)), #fffdfa 0 calc(2857 * var(--home-unit)), var(--canvas) 0);
-  min-height: 100svh;
-  padding: 0;
-}
-.home-frame {
-  width: var(--home-width);
-  max-width: 100%;
-  margin-inline: auto;
-  overflow: clip;
-  flex: none;
-}
-.shell:is(.home-site, .qr-site) .home-board {
-  width: 1172px;
-  transform-origin: top left;
-  text-size-adjust: none;
-  -webkit-text-size-adjust: none;
-  color: var(--ink);
-  font: 400 16px/1.5 var(--font-body);
-
-  #main-content, .celebration { margin: 0; padding: 0; width: 100%; max-width: none; min-height: 0; }
-  .home-header {
-    display: grid;
-    grid-template-columns: 284px 1fr auto;
-    align-items: center;
-    position: relative;
-    z-index: 2;
-    height: 68px;
-    min-height: 0;
-    padding: 0 24px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: #fffdfa;
-    box-shadow: none;
-  }
-  .home-header > nav, .home-signin, .home-brand { display: flex; align-items: center; gap: 8px; }
-  .home-header > nav { gap: 30px; }
-  .home-header > nav :is(a, summary), .home-brand {
-    display: inline-flex; align-items: center; min-height: 44px;
-    text-decoration: none; text-transform: none; letter-spacing: normal;
-    font: var(--type-nav); color: var(--muted);
-  }
-  .home-header > nav :is(a, summary):hover { color: var(--brand); }
-  .home-brand { justify-self: start; }
-  .home-signin a, .celebration-actions a {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    font: var(--type-nav); text-decoration: none;
-    padding: 0; border-radius: 999px; min-height: 0; box-shadow: 0 1px 3px #1c19170d;
-    height: 36px; text-align: center; white-space: nowrap; width: 76px;
-  }
-  .home-signin .primary { width: 178px; }
-  /* Extend touch areas into the vertical whitespace. Never cover a neighbor. */
-  .home-header > nav > a, .home-brand, .home-signin a, .celebration-actions a,
-  .home-tabs button, .celebration-art:not(:has(video)) .home-phone button {
-    position: relative;
-    &::after {
-      content: ""; position: absolute; inset-inline: 0;
-      top: 50%; transform: translateY(-50%); height: max(100%, var(--home-tap));
-    }
-  }
-  .home-header > nav > a::after, .home-brand::after, .home-signin a::after {
-    top: auto; bottom: min(0px, 100% - var(--home-tap)); transform: none;
-  }
-  .home-signin .secondary, .celebration-actions .secondary {
-    background: white; border: 1px solid var(--line); color: var(--ink);
-    &:hover { background: var(--surface-tint); }
-  }
-}
+.shell.home-site { padding: 0; }
 .shell.home-site .home-board {
+  max-width: 1172px;
+  margin-inline: auto;
+  .celebration-actions a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    font: var(--type-nav); padding: 0; border-radius: 999px; text-align: center;
+  }
+  .step-picker, .step-paging, .step-photo { display: none; }
   .celebration-hero {
-    display: grid; grid-template-columns: 548px 550px; gap: 30px;
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,49%); gap: 30px;
     padding: 60px 20px 88px 24px; align-items: center; background: #fffdfa;
   }
   .home-intro { display: grid; gap: 22px; }
   .home-intro h1 {
     font: 700 51px/57px var(--font-display); letter-spacing: -1px;
-    white-space: nowrap; text-align: left;
+    white-space: normal; text-align: left;
   }
   .home-intro p { font: 400 17px/26px var(--font-body); text-wrap: wrap; }
   .celebration-actions { gap: 14px; padding: 6px 0 0; }
@@ -112,7 +46,7 @@
   }
   .home-vault .between b { font-size: 14px; }
   .home-vault small { font-size: 11px; background: #f7f3ec; padding: 1px 8px; border-radius: 999px; }
-  .box-tiles { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .box-tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
   .box-tiles > div {
     display: flex; flex-direction: column; gap: 3px; padding: 9px;
     border-radius: 14px; font: 600 11px/15px var(--font-body);
@@ -171,8 +105,7 @@
   .step-panels p { font: 400 14px/22px var(--font-body); text-wrap: wrap; margin-top: 8px; }
 }
 
-/* Continue at Home's original scale. The top 1310px still fit the viewport.
-   Bleed the paper bands into the margins on wide displays. */
+
 .shell.home-site .home-board {
   #two-ways, .studio-example, .home-comparison, .home-gifts, .home-milestone {
     -webkit-font-smoothing: antialiased;
@@ -224,6 +157,7 @@
     display: grid; grid-template-rows: 140px 52px; gap: 14px;
     padding: 14px; background: var(--pastel-blush); border-radius: 22px;
     & .audio-row {
+      width: 100%; max-width: 420px; justify-self: center;
       display: flex; align-items: center; gap: 8px; padding: 0 14px; min-width: 0;
       border-radius: 999px; background: white; color: var(--ink); border: 1px solid #f2e6e2;
       & span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
@@ -257,7 +191,7 @@
     & > small { color: var(--muted); padding-left: 14px; }
     & > div {
       /* Allow at least 24 screen pixels between the centers on phones. */
-      --pitch: clamp(72px, var(--home-tap) * .76, 90px);
+      --pitch: 72px;
       --key: min(63px, 234px - 2 * var(--pitch));
       display: grid; grid-template-columns: repeat(3,var(--key)); gap: calc(var(--pitch) - var(--key));
       justify-content: center; margin-top: 10px;
@@ -347,4 +281,186 @@
     & p { margin: 4px 0 0; max-inline-size: none; color: inherit; font: 400 14px/22px var(--font-body); }
     & .primary { padding: 0 22px; height: 44px; font: var(--type-nav); }
   }
+}
+
+/* Keep the sample collage together as the introduction reflows. */
+.shell.home-site .home-board {
+  .home-vault .box-tiles > div { padding-inline: 5px; }
+  .home-phone button { min-height: 44px; }
+  .home-tabs { height: auto; }
+  .home-tabs button { min-height: 44px; }
+  .sample-gift input { height: 44px; }
+  .sample-gift input::-webkit-slider-thumb { width: 22px; height: 22px; }
+  .studio-mini .between a { min-height: 44px; }
+  .studio-mini > .between { height: auto; padding-bottom: 8px; }
+  .studio-mini, .sample-paper, .sample-tray, .home-phone, .art-pair, .phone-wrap { min-width: 0; }
+  .milestone-banner { gap: 16px; }
+  .milestone-banner .primary { flex: none; }
+  @media (width < 1172px) {
+    .home-intro h1 { font-size: clamp(2rem, 4.3vw, 3.125rem); line-height: 1.16; }
+    .home-intro br { display: none; }
+    .celebration-hero { padding: 32px 24px; gap: 24px; }
+    .celebration-art { grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; height: auto; }
+    .art-pair { grid-template-rows: auto 1fr; }
+    .home-sign small { margin: 0; }
+    .home-vault { grid-template-rows: auto 1fr; }
+    .home-vault .between { flex-wrap: wrap; }
+    .home-vault .box-tiles > div { padding: 6px 2px; align-items: center; }
+    .home-vault .box-tiles b { overflow-wrap: anywhere; }
+    .home-phone { height: calc(100% - 25px); grid-template-rows: 1fr auto; align-content: center; }
+    .home-phone button { padding: 4px 8px; height: auto; white-space: normal; }
+    .phone-card { align-content: center; }
+    .home-phone button span:last-child { display: none; }
+    #two-ways, .studio-example, .home-comparison, .home-gifts, .home-milestone { padding: 40px 24px; }
+    .studio-example { grid-template-columns: minmax(0,1fr) minmax(0, 56%); gap: 24px; }
+    .sample-tools { grid-template-columns: 1.3fr 1fr; gap: 12px; }
+    .sample-paper .audio-row span { white-space: normal; overflow-wrap: anywhere; }
+    .sample-stickers > div { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding-inline: 8px; }
+    .studio-mini { padding: 14px; min-height: 0; }
+    .studio-mini > .between { flex-wrap: wrap; }
+    .center-copy h2, .example-copy h2 { font: var(--type-title); }
+    .home-gifts > div, .step-panels { gap: 12px; }
+    .home-gifts > div, .step-panels article { padding: 16px; }
+    .comparison-pair { margin-top: 20px; gap: 16px; }
+    .vault-example .box-tiles > div { padding: 8px; }
+  }
+  @media (width < 1024px) {
+    .celebration-hero, #two-ways, .studio-example, .home-comparison, .home-gifts, .home-milestone {
+      padding: 0; border: 0; background: transparent;
+    }
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 32px;
+    padding: 24px; background: var(--canvas);
+    .celebration-hero { grid-template-columns: minmax(0,1fr) minmax(0, 52%); gap: 16px; }
+    .home-intro { gap: 8px; min-width: 0; }
+    .home-intro h1 { font: var(--type-title); letter-spacing: -.2px; }
+    .home-intro p { font: var(--type-copy); }
+    .celebration-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 8px; padding: 4px 0 0; }
+    .celebration-actions a, .celebration-actions .primary {
+      width: auto; white-space: normal; height: auto; min-height: 44px;
+      line-height: 18px; padding: 6px 8px; gap: 4px; text-wrap: balance;
+    }
+    .celebration-art { gap: 8px; }
+    .art-pair { gap: 8px; }
+    .home-sign, .home-vault {
+      padding: 8px; border: 1px solid var(--line); background: white; gap: 4px;
+      border-radius: 12px; grid-template-columns: minmax(0,1fr);
+    }
+    .home-sign br, .phone-card br, .phone-wrap::before { display: none; }
+    .home-sign .between { display: grid; justify-content: start; gap: 0; font: var(--type-label); }
+    .home-sign small { font: var(--type-caption); }
+    .sign-photo img { height: clamp(80px, 21vw, 122px); border-radius: 6px; }
+    .sign-photo span:not(.dcb-symbol) { top: 4px; left: 4px; padding: 2px 5px; font: var(--type-label); color: var(--brand); }
+    .home-vault .between { gap: 4px; }
+    .home-vault .between b, .home-vault small { font: var(--type-label); }
+    .home-vault .box-tiles { gap: 4px; }
+    .home-vault .box-tiles > div { border-radius: 6px; gap: 2px; text-align: center; justify-content: center; }
+    .home-vault .box-tiles > div > span:last-child { max-width: none; }
+    .phone-wrap { display: grid; padding: 0; border-radius: 16px; background: var(--ink); box-shadow: var(--shadow-card); }
+    .home-phone { height: auto; padding: 8px; border-radius: inherit; gap: 8px; background: transparent; color: var(--canvas); }
+    .phone-card { align-content: space-around; gap: 6px; }
+    .phone-card small { margin: 0; font: var(--type-label); padding: 3px 6px; letter-spacing: 0; }
+    .phone-card img { height: clamp(96px, 25vw, 148px); border: 0; border-radius: 6px; margin: 0; }
+    .phone-card strong { font: 600 1rem/1.375 var(--site-serif); }
+    .home-phone button { justify-content: center; border-radius: 8px; }
+    .home-phone button span:nth-child(2) { font: var(--type-label); }
+    .note-icon { flex: none; background: none; color: var(--brand); width: 14px; }
+    .celebration-art:has(video) .audit-video-toggle { width: max-content; max-width: 90%; }
+    .center-copy h2, .example-copy h2 { font: 600 1.5rem/1.25 var(--site-serif); letter-spacing: -.2px; }
+    .center-copy, .center-copy h2, .center-copy p { text-align: left; }
+    .center-copy p, .home-comparison .center-copy p, .example-copy p {
+      margin: 6px 0 0; max-inline-size: 36em; font: var(--type-copy);
+    }
+    .home-tabs { margin: 12px 0 0; width: min(100%,440px); padding: 4px; }
+    .home-tabs button { flex: 1; gap: 4px; white-space: normal; line-height: 18px; }
+    #celebration-steps > b { text-align: left; margin: 16px 0 8px; font: var(--type-panel); }
+    .step-panels h3 { font: var(--type-nav); text-wrap: pretty; }
+    .step-panels p { margin-top: 4px; font: var(--type-copy); }
+    .studio-example { grid-template-columns: minmax(0,1fr); gap: 12px; }
+    .example-copy ul { margin-top: 12px; }
+    .example-copy li svg { flex: none; }
+    .studio-mini { border-radius: 16px; }
+    .sample-tools { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); margin-top: 12px; }
+    .sample-paper { grid-template-rows: 1fr auto; gap: 8px; padding: 12px; }
+    .sample-photos { min-height: 128px; }
+    .sample-paper .audio-row { padding: 6px 8px; }
+    .sample-paper .audio-row span { font: var(--type-label); white-space: normal; overflow-wrap: anywhere; }
+    .sample-tray { gap: 8px; }
+    .sample-stickers { padding: 8px 0; }
+    .sample-stickers small { font: var(--type-label); }
+    .sample-gift { padding: 8px 14px; }
+    .comparison-pair article { min-width: 0; min-height: 0; padding: 12px; gap: 8px; border-radius: 12px; }
+    .comparison-pair h3 { font: var(--type-panel); }
+    .comparison-pair img { height: 136px; }
+    .vault-example { padding: 8px; }
+    .vault-example > span { height: auto; min-height: 44px; padding: 6px 10px; font: var(--type-caption); }
+    .vault-example .box-tiles { gap: 4px; }
+    .vault-example .box-tiles > div { padding: 6px 2px; text-align: center; border-radius: 6px; font: var(--type-label); }
+    .home-gifts > div { border-radius: 12px; }
+    .home-gifts article { gap: 8px; }
+    .home-gifts .dcb-symbol, .home-gifts svg { width: 32px; height: 32px; padding: 6px; }
+    .home-gifts h3, .milestone-banner h2 { font: var(--type-nav); }
+    .home-gifts article p, .milestone-banner p { font: var(--type-caption); margin-top: 2px; }
+    .milestone-banner { border-radius: 12px; padding: 16px; }
+  }
+  @media (width < 768px) {
+    max-width: 600px; gap: 24px; padding: 16px 16px 24px;
+    .celebration-hero, .step-panels, .comparison-pair, .home-gifts > div { grid-template-columns: minmax(0,1fr); }
+    .center-copy p, .home-comparison .center-copy p, .example-copy p,
+    .step-panels p, .example-copy ul, .comparison-pair ul { font: var(--type-caption); }
+    .home-tabs { max-width: none; }
+    #celebration-steps:has(.step-picker) {
+      background: white; border: 1px solid var(--line); box-shadow: var(--shadow-card);
+      padding: 8px; margin-top: 8px; border-radius: 16px;
+    }
+    #celebration-steps > b { margin: 8px 0; font: var(--type-nav); text-align: center; }
+    .step-picker, .step-paging { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+    .step-picker button, .step-paging button {
+      border-radius: 99px; padding: 4px; min-height: 44px; background: var(--surface-tint);
+      border: 1px solid var(--line); color: var(--muted); line-height: 18px;
+    }
+    .step-picker button { flex: 1; white-space: normal; }
+    .step-picker button[aria-pressed=true] { background: var(--pastel-blush); border-color: var(--brand); color: var(--brand); }
+    .step-panels { gap: 8px; }
+    .step-panels article { min-height: 0; padding: 12px; border-radius: 12px; }
+    .step-panels h3 { margin-top: 0; }
+    .step-panels[data-guided=false] article { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+    .step-panels[data-guided=false] article > .dcb-symbol { grid-row: span 2; width: 36px; height: 36px; font-size: 20px; }
+    .step-panels[data-guided=true] article { padding: 8px 0; background: none; color: var(--ink); }
+    .step-panels[data-guided=true] article[data-active=false], .step-panels[data-guided=true] article > .dcb-symbol { display: none; }
+    .step-photo { display: block; position: relative; margin-bottom: 8px; }
+    .step-photo img { display: block; width: 100%; height: clamp(120px, 34vw, 188px); object-fit: cover; border-radius: 8px; }
+    .step-photo span { position: absolute; left: 8px; top: 8px; font: var(--type-label); background: white; color: var(--brand); border-radius: 99px; padding: 4px 8px; }
+    .step-paging button { padding-inline: 12px; }
+    .step-paging span { display: flex; gap: 6px; }
+    .step-paging i { width: 7px; height: 7px; background: var(--line); border-radius: 50%; }
+    .step-paging i[data-active=true] { background: var(--brand); }
+    .studio-mini { padding: 8px; }
+    .studio-mini > .between { gap: 4px; }
+    .studio-mini > .between > div { gap: 4px; flex-wrap: wrap; }
+    .studio-mini > .between small { padding-inline: 6px; }
+    .sample-tools { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    .sample-paper { border-radius: 12px; }
+    .sample-stickers, .sample-gift { border-radius: 12px; }
+    .sample-photos { min-height: 108px; }
+    .sample-photos .sample-slot { padding-inline: 4px; white-space: normal; text-wrap: balance; }
+    .comparison-pair { gap: 8px; margin-top: 12px; }
+    .comparison-pair article:first-child { grid-template-columns: 30% minmax(0,1fr); align-items: center; }
+    .comparison-pair img { grid-column: 1; grid-row: 1/3; height: 90px; }
+    .comparison-pair ul { grid-column: 1/-1; gap: 4px; }
+    .milestone-banner { flex-direction: column; align-items: stretch; gap: 12px; }
+    .milestone-banner h2 { font: var(--type-panel); }
+  }
+  @media (width < 380px) {
+    .celebration-actions .dcb-symbol, .home-tabs .dcb-symbol { display: none; }
+    .home-vault .box-tiles { gap: 2px; }
+    .vault-example .box-tiles { grid-template-columns: 1fr; }
+    .vault-example .box-tiles > div { flex-direction: row; justify-content: space-between; padding: 6px 10px; }
+  }
+}
+
+.shell.home-site .tile-brief { display: none; }
+@media (width < 1024px) {
+  .shell.home-site .tile-full { display: none; }
+  .shell.home-site .tile-brief { display: inline; }
+  .shell.home-site .home-board .home-vault .box-tiles > div { font: var(--type-label); }
 }

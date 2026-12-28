@@ -162,7 +162,8 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await fitsViewport()).toBe(true);
     if (path === "/") {
-      await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator(".step-panels")).toBeVisible();
+      await expect(page.locator(".home-board")).toHaveCSS("transform", "none");
       const blocked = await page.locator(".home-board :is(a,button,input):visible").evaluateAll(elements => elements.filter(e => {
         e.scrollIntoView({ block: "center", behavior: "instant" });
         const b = e.getBoundingClientRect();

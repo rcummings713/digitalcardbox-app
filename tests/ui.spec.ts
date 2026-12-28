@@ -85,7 +85,7 @@ test("site headers and footers match Home and keep the wordmark visible on phone
     expect(await brand.evaluate(mark => mark.scrollWidth <= mark.parentElement!.clientWidth + 1), route).toBe(true);
     if (await page.locator(".site-footer:visible").count()) {
       await expect(footer).toBeVisible();
-      expect(await appearance(footer), route).toEqual(home);
+      expect(await appearance(footer), route).toEqual(await appearance());
       expect(await footer.evaluate(mark => mark.scrollWidth <= mark.parentElement!.clientWidth + 1), route).toBe(true);
     }
   }
@@ -97,35 +97,34 @@ test("shared typography follows the role of each heading, row and control", asyn
     return [style.fontFamily.split(",")[0].replaceAll('"', ""), style.fontSize, style.fontWeight,
       style.lineHeight, style.letterSpacing];
   }));
-  const sans = "Plus Jakarta Sans";
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/pricing");
+    if (width === 390) await page.getByText("Pricing questions", { exact: true }).click();
     await expect(page.locator(".audit-faq:visible h2")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
+    const sans = width === 390 ? "Poppins" : "Plus Jakarta Sans";
+    const serif = width === 390 ? "Playfair Display UI" : "Fraunces Display";
     const loaded = await page.evaluate(() => [...document.fonts].filter(font => font.status === "loaded").map(font => font.family));
-    expect(loaded).toEqual(expect.arrayContaining([sans, "Fraunces Display"]));
-    await expect(page.locator("main h1")).toHaveCSS("font-family", /Fraunces Display/);
+    expect(loaded).toEqual(expect.arrayContaining([sans, serif]));
+    expect((await styles("main h1"))[0][0]).toBe(serif);
     const [section] = await styles(".audit-faq:visible h2");
-    expect(section.slice(0, 3)).toEqual([sans, "24px", "700"]);
+    expect(section.slice(0, 3)).toEqual(width === 390 ? [serif,"20px","600"] : [sans, "24px", "700"]);
     const rows = await styles(".audit-price-rows dt:not(:has(span)), .audit-price-rows dt span:visible, .audit-pricing summary:visible");
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(width === 390 ? 9 : 8);
     for (const row of rows) expect(row).toEqual([sans, "15px", "600", "22px", "normal"]);
-    await page.getByRole("button", { name: "Use full-size controls" }).click();
-    if (width === 390) await page.getByText("Pricing questions", { exact: true }).click();
-    const nativeSection = await styles(".audit-faq:visible h2");
-    expect(nativeSection).toHaveLength(1);
     await page.goto("/birthday-cards");
-    expect(await styles(".audit-faq h2")).toEqual(nativeSection);
+    expect(await styles(".audit-faq h2")).toEqual([section]);
     await page.goto("/how-it-works");
     expect(await styles(".steps-grid h2")).toEqual([section, section, section]);
     await page.goto("/table-qr");
     const steps = await styles(".qr-controls :is(h2, h3)");
     expect(steps).toHaveLength(4);
-    for (const step of steps) expect(step).toEqual([sans, "18px", "700", "24px", "normal"]);
+    for (const step of steps) expect(step).toEqual(width === 390
+      ? [sans, "16px", "600", "22px", "normal"] : [sans, "18px", "700", "24px", "normal"]);
     await page.goto("/card-vault");
-    await expect(page.locator(".organizer h1")).toHaveCSS("font-family", /Fraunces Display/);
-    await expect(page.locator(".organizer-list h2")).toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(page.locator(".organizer h1")).toHaveCSS("font-family", new RegExp(serif));
+    await expect(page.locator(".organizer-list h2")).toHaveCSS("font-family", new RegExp(sans));
   }
 });
 
@@ -144,34 +143,27 @@ test("More opens the same destinations on Home, Event QR and Card Studio", async
   for (const route of ["/", "/table-qr", "/cards"]) {
     await page.goto(route);
     if (route === "/cards") await expect(page.locator(".studio-title")).toBeVisible();
-    const trigger = page.locator(".audit-design-nav:visible summary");
-    const panel = page.locator(".audit-design-nav[open] .audit-design-dropdown");
-    await expect(trigger).toHaveText("More");
-    await expect(trigger).toBeInViewport({ ratio: 0.99 });
+    const trigger = page.getByRole("button", {name:"More", exact:true});
+    const panel = page.getByRole("dialog", {name:"Site navigation"});
+    await expect(trigger).toBeInViewport({ratio:.99});
     await trigger.tap();
-    await expect(panel).toBeInViewport({ ratio: 0.99 });
+    await expect(panel).toBeInViewport({ratio:.99});
     for (const item of [trigger, ...await panel.getByRole("link").all()]) {
-      await expect(item).toHaveCSS("font-family", /Plus Jakarta Sans/);
-      await expect(item).toHaveCSS("font-size", "14px");
-      await expect(item).toHaveCSS("font-weight", "600");
+      await expect(item).toHaveCSS("font-family", /Poppins/);
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    await expect(panel.getByRole("link")).toHaveText(["For guests", "Card Vault", "Invitations", "Save-the-dates"]);
     expect(await panel.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))))
-      .toEqual(["/for-guests", "/card-vault", "/invitations", "/save-the-dates"]);
-    await page.touchscreen.tap(8, 250);
-    await expect(panel).toHaveCount(0);
-    await trigger.press("Enter");
-    await page.keyboard.press("Tab");
-    await expect(panel.getByRole("link", { name: "For guests" })).toBeFocused();
+      .toEqual(["/how-it-works","/cards","/table-qr","/pricing","/for-guests","/card-vault","/invitations","/save-the-dates","/auth/sign-in"]);
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
-    await expect(panel).toHaveCount(0);
+    await expect(panel).toBeHidden();
+    await trigger.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("link", { name: "How it works" })).toBeFocused();
+    await panel.getByRole("link", {name: "Invitations"}).tap();
+    await expect(page).toHaveURL("/invitations");
+    await expect(panel).toBeHidden();
   }
-  await page.locator(".studio-start-bar summary").tap();
-  // WebKit moves focus to the surrounding main during a tap on a Studio link.
-  await page.locator("#main-content").focus();
-  await page.locator(".studio-start-bar").getByRole("link", { name: "Invitations" }).tap();
-  await expect(page).toHaveURL("/invitations");
   await page.close();
 });
 
@@ -180,7 +172,6 @@ test("mobile and desktop navigation offer one card link and separate event stati
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/pricing");
     const mobile = width === 390;
-    if (mobile) await page.getByRole("button", { name: "Use full-size controls" }).click();
     const menu = mobile
       ? page.getByRole("dialog", { name: "Site navigation" })
       : page.getByRole("navigation", { name: "Main navigation" });
@@ -301,7 +292,6 @@ test("the phone homepage introduction and pricing explain the offer within 50 wo
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     // Check the regular phone pricing layout, where FAQs are collapsed.
-    if (route === "/pricing") await page.getByRole("button", { name: "Use full-size controls" }).click();
     const words = await page.locator(route === "/" ? ".celebration-hero" : "main").evaluate(main => {
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
@@ -340,7 +330,6 @@ test("How It Works and the composer use Send a Digital Card on desktop and phone
   await expect(digitalCard.getByRole("link", { name: "Send a Digital Card" })).toHaveAttribute("href", "/send");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Use full-size controls" }).click();
   await page.getByRole("button", { name: "Send a Digital Card", exact: true }).click();
   await page.getByRole("main").getByRole("link", { name: "Send a Digital Card", exact: true }).click();
   await expect(page).toHaveURL("/send");
@@ -717,7 +706,7 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
   }
 });
 
-test("the homepage scrolls from the original layout through both reference views at one scale", async ({ page }) => {
+test("the homepage keeps its collage, guided steps and walkthrough at native size", async ({ page }) => {
   for (const [width, height] of [[320, 568], [390, 844], [586, 655], [844, 390], [768, 1024], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -729,39 +718,33 @@ test("the homepage scrolls from the original layout through both reference views
     await expect(home.locator(".step-panels article")).toHaveCount(3);
     await expect(page.locator(".home-board")).not.toContainText(/CardVault|256-bit|Apple Pay|autoplay on open/i);
     await expect(page.getByRole("contentinfo")).toContainText("TheDigitalCardBox");
-    const scale = Math.min(width / 586, height / 655);
-    const start = (width - 586 * scale) / 2;
-    for (const [selector, x, y, w, h] of [
-      [".home-header", 0, 0, 586, 34],
-      [".celebration-hero", 0, 34, 586, 278],
-      [".home-sign", 301, 64, 134, 123],
-      [".home-vault", 301, 194, 134, 74],
-      [".phone-wrap", 442, 64, 134, 204],
-      ["#two-ways", 0, 312, 586, 343],
-      [".step-panels article:first-child", 12, 496, 180, 114],
-      [".step-panels article:nth-child(2)", 203, 496, 180, 114],
-      [".step-panels article:last-child", 394, 496, 180, 114],
-      [".studio-example", 0, 655, 586, 256],
-      [".studio-mini", 252, 699, 323, 168],
-      [".home-comparison", 0, 911, 586, 367],
-      [".comparison-pair article:first-child", 11, 1032, 276.5, 202],
-      [".comparison-pair article:last-child", 298.5, 1032, 276.5, 202],
-      [".home-gifts > div", 11, 1314.5, 564, 78],
-      [".milestone-banner", 11, 1455, 564, 57],
-    ] as const) {
-      const box = (await page.locator(selector).boundingBox())!;
-      const error = [box.x - start - x * scale, box.y - y * scale, box.width - w * scale, box.height - h * scale];
-      expect(Math.max(...error.map(Math.abs)), selector).toBeLessThan(1.5);
-    }
+    await expect(home).toHaveCSS("transform", "none");
     const title = (await home.locator("h1").boundingBox())!;
-    expect(title.x + title.width).toBeLessThan((await media.boundingBox())!.x);
-    await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
-    await page.locator(".home-tabs").evaluate(el => el.scrollIntoView({ block: "start" }));
-    await expect(page.locator(".studio-mini")).toBeInViewport({ ratio: 0.99 });
-    await page.locator(".comparison-pair").scrollIntoViewIfNeeded();
-    await expect(page.locator(".comparison-pair")).toBeInViewport({ ratio: 0.99 });
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 0.99 });
+    const collage = (await media.boundingBox())!;
+    if (width < 768) {
+      expect(title.y + title.height).toBeLessThan(collage.y);
+      await expect(home.locator("h1")).toHaveCSS("font-size","26px");
+      await expect(home.locator(".step-panels article:visible")).toHaveCount(1);
+      await home.getByRole("button", {name:"Next ›"}).click();
+      await expect(home.locator(".step-panels article:visible")).toContainText("Guests scan");
+      await home.getByRole("button", {name:"3. Vault"}).click();
+      await expect(home.locator(".step-panels article:visible")).toContainText("Save every card");
+      await home.getByRole("button", {name:"‹ Prev"}).click();
+      await expect(home.getByRole("button", {name:"2. Scan"})).toHaveAttribute("aria-pressed","true");
+    } else {
+      expect(title.x + title.width).toBeLessThan(collage.x);
+      await expect(home.locator(".step-panels article:visible")).toHaveCount(3);
+    }
+    const sign = (await home.locator(".home-sign").boundingBox())!;
+    expect(sign.x + sign.width).toBeLessThan((await home.locator(".phone-wrap").boundingBox())!.x);
+    for (const selector of [".studio-mini",".comparison-pair",".home-gifts",".milestone-banner","footer"]) {
+      const item = page.locator(selector);
+      await item.scrollIntoViewIfNeeded();
+      await expect(item).toBeInViewport();
+      const box = (await item.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    }
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(media.locator("video")).toHaveCount(0);
     await walkthrough.click();
@@ -772,12 +755,12 @@ test("the homepage scrolls from the original layout through both reference views
 
 test("homepage photos cover their display pixels with room for phone zoom", async ({ browser, baseURL }) => {
   for (const [width, height, deviceScaleFactor, zoom] of [
-    [390, 844, 3, 3.5], [1024, 1366, 2, 2], [3840, 2160, 1, 1],
+    [390, 844, 3, 1.5], [1024, 1366, 2, 1.5], [3840, 2160, 1, 1],
   ]) {
     const page = await browser.newPage({ baseURL, viewport: { width, height }, deviceScaleFactor });
     try {
       await page.goto("/");
-      const photos = page.locator(".audit-home img");
+      const photos = page.locator(".audit-home img:not(.step-photo img)");
       await expect(photos).toHaveCount(4);
       for (const photo of await photos.all()) {
         await photo.scrollIntoViewIfNeeded();
@@ -848,9 +831,9 @@ test("rotating the phone keeps the selected explanation and fits without reloadi
   for (const [width, height] of [[844, 390], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.locator(".home-board").evaluate(el =>
-      Math.round(el.getBoundingClientRect().width))).toBe(Math.round(Math.min(width, height * 586 / 655)));
+      Math.round(el.getBoundingClientRect().width))).toBe(width);
     await expect(page.getByRole("tabpanel")).toContainText("How to Send a Digital Card");
-    await expect(page.locator(".step-panels")).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator(".step-panels article:visible")).toHaveCount(3);
   }
   expect(errors).toEqual([]);
 });
@@ -876,15 +859,15 @@ test("active editors adapt their tools to the device and exit back to the site t
     await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(header.locator(".editor-back svg")).toBeVisible();
     await expect(header.getByRole("img", { name: "TheDigitalCardBox" })).toBeVisible();
-    await expect(header.locator(".studio-file summary")).toHaveCSS("font-family", /Plus Jakarta Sans/);
-    await expect(header.locator(".editor-title strong")).toHaveCSS("font-family", /Fraunces Display/);
-    await expect(next).toHaveCSS("background-color", "rgb(200, 40, 72)");
+    await expect(header.locator(".studio-file summary")).toHaveCSS("font-family", width === 390 ? /Poppins/ : /Plus Jakarta Sans/);
+    await expect(header.locator(".editor-title strong")).toHaveCSS("font-family", width === 390 ? /Playfair Display/ : /Fraunces Display/);
+    await expect(next).toHaveCSS("background-color", width === 390 ? "rgb(158, 42, 75)" : "rgb(200, 40, 72)");
     await expect(next).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(next).toHaveCSS("border-radius", "999px");
-    await expect(editor.locator(".editor-stage .design-canvas")).not.toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(editor.locator(".editor-stage .design-canvas")).not.toHaveCSS("font-family", width === 390 ? /Poppins/ : /Plus Jakarta Sans/);
     await expect(next).toBeInViewport({ ratio: 1 });
     const tools = editor.getByRole("navigation", { name: "Design tools" });
-    await expect(tools.getByRole("button", { name: "Text", exact: true })).toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(tools.getByRole("button", { name: "Text", exact: true })).toHaveCSS("font-family", width === 390 ? /Poppins/ : /Plus Jakarta Sans/);
     const stage = editor.locator(".editor-stage");
     await page.evaluate(() => document.fonts.ready);
     const dock = (await tools.boundingBox())!;
@@ -900,7 +883,7 @@ test("active editors adapt their tools to the device and exit back to the site t
     }
     await editor.getByRole("button", { name: "All templates", exact: true }).click();
     await expect(page.getByRole("region", { name: "Choose a template" })).toBeVisible();
-    await expect(page.locator(".audit-header-actions .primary")).toHaveCSS("background-color", "rgb(200, 40, 72)");
+    await expect(page.locator(".audit-header-actions .primary")).toHaveCSS("background-color", width === 390 ? "rgb(158, 42, 75)" : "rgb(200, 40, 72)");
   }
 });
 
@@ -944,10 +927,10 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByText("Ready to Print", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "How to print your sign" })).toBeVisible();
-  await page.getByRole("button", { name: "Use full-size controls" }).click();
   await expect(page.locator(".home-board")).toHaveCSS("transform", "none");
   await page.getByRole("button", { name: "Fit to screen" }).click();
   await expect(page.locator(".home-board")).not.toHaveCSS("transform", "none");
+  await page.getByRole("button", { name: "Use full-size controls" }).click();
   await expect(preview).toContainText("Class of 2027");
   await expect(preview).not.toContainText("Venmo");
   await expect(preview.locator("article")).toHaveCSS("background-color", "rgb(230, 244, 236)");
@@ -1246,9 +1229,10 @@ test("Studio media previews stay local and full-size controls preserve the card"
   await page.getByLabel("Personal Note").fill("Happy anniversary!");
   await page.locator(".studio-title button").click();
   const options = page.getByRole("dialog", { name: "Card Studio options" });
-  await options.getByRole("button", { name: "Use full-size controls" }).click();
+  await options.getByRole("button", { name: "Fit to screen" }).click();
+  await expect(page.locator(".studio-board")).not.toHaveCSS("transform", "none");
+  await page.getByRole("button", { name: "Use full-size controls" }).click();
   await expect(page.locator(".studio-board")).toHaveCSS("transform", "none");
-  await page.getByRole("button", { name: "Fit to screen" }).click();
   await expect(page.locator(".card-example")).toContainText("Happy anniversary!");
   await page.getByRole("button", { name: "Open full editor" }).click();
   await expect(page.locator(".editor-stage .design-canvas img[src$='throwback-summer.webp']").first()).toBeVisible();

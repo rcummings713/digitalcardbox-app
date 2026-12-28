@@ -685,7 +685,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                             aria-label={"Open " + p.draft.name}
                             className="ds-thumb"
                             onClick={() =>
-                              p.trashed || p.stage === "review" || innerWidth < 1024
+                              p.trashed || p.stage === "review"
                                 ? setReviewId(p.id)
                                 : setSelected(p.id)
                             }

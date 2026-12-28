@@ -88,7 +88,25 @@ try {
     assert.equal(await page.getByLabel("New template collection").locator("option").count(), 1);
     await page.getByLabel("Search templates").fill("rosewater");
     await page.locator(".ds-grid article").first().getByRole("button", { name: "Copy" }).click();
-    await fill("Design name", "Bluebell Proof");
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024]]) {
+      await page.setViewportSize({ width, height });
+      await fill("Design name", "Bluebell Proof");
+      const panels = page.getByRole("navigation", { name: "Studio panels" });
+      for (const panel of ["Layers", "Inspector", "Canvas"]) {
+        await panels.getByRole("button", { name: panel }).click();
+        const view = { Layers: ".ds-stack", Inspector: ".ds-inspector", Canvas: ".ds-surface" }[panel];
+        await page.locator(view).waitFor();
+        assert.ok(await page.locator(".ds-app").evaluate((el) => el.scrollWidth <= el.clientWidth), panel + " at " + width);
+      }
+      assert.ok(await page.locator(".ds-surface").evaluate((el) => el.clientWidth >= 200));
+      await click("Zoom in");
+      await click("120%");
+      await click("Proof");
+      await page.locator(".ds-surface").waitFor();
+      await click("Exit proof");
+    }
+    await page.setViewportSize({ width: 1440, height: 920 });
+    assert.equal(await page.getByLabel("Design name").inputValue(), "Bluebell Proof");
     await click("Add sparkle");
     await click("Duplicate");
     await click("Undo");

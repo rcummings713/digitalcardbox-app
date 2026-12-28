@@ -2,7 +2,7 @@ import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
-import { CelebrationHome, ScaledLayout } from "./ui/CelebrationHome";
+import { CelebrationHome } from "./ui/CelebrationHome";
 import { MoreLinks, MoreMenu } from "./ui/MoreMenu";
 import { InfoLayout } from "./ui/InfoLayout";
 import { ProfileMenu } from "./ui/ProfileMenu";
@@ -56,7 +56,7 @@ function Shell() {
   }, []);
   const path = route.split("?")[0].replace(/\/$/, "") || "/";
   const parts = path.split("/").filter(Boolean);
-  const scaledPage = path === "/" || path === "/table-qr";
+  const showcase = path === "/" || path === "/table-qr";
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
@@ -194,14 +194,14 @@ function Shell() {
   );
   const layout = (
     <>
-      {!standalone && !scaledPage && (
-        <header className="site-header">
+      {!standalone && (
+        <header className={showcase ? "site-header home-header" : "site-header"}>
           {!guest && (
             <div className="navigation-bar">
               <HomeLink className="navigation-logo" />
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {[
-                  ["/how-it-works", "How it works"],
+                  ["/how-it-works", showcase ? "How It Works" : "How it works"],
                   ["/table-qr", "Event QR Boxes"],
                   ["/cards", "Send a Digital Card"],
                   ["/pricing", "Pricing"],
@@ -211,8 +211,23 @@ function Shell() {
                 ))}
                 <MoreMenu key={route} />
               </nav>
+              {account || (mode === "review" && (workspace || admin)) ? (
+                <ProfileMenu route={route} />
+              ) : (
+                <div className="audit-header-actions">
+                  <Link to="/auth/sign-in" className="audit-desktop">{showcase ? "Log In" : "Sign in"}</Link>
+                  <Link to={path === "/" ? "/table-qr" : "/start"} className="primary">
+                    <span className="audit-desktop">{showcase ? "Create Free Card Box" : "Create a card box"}</span>
+                    <span className="audit-phone">Create Box</span>
+                  </Link>
+                </div>
+              )}
               <button type="button" className="secondary audit-phone audit-menu-toggle"
-                aria-haspopup="dialog" onClick={() => mobileMenu.current?.showModal()}>More</button>
+                aria-label="More" aria-haspopup="dialog" onClick={() => mobileMenu.current?.showModal()}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 6h18M3 12h18M3 18h18" />
+                </svg>
+              </button>
               <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
                 <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
                 <div>
@@ -224,14 +239,6 @@ function Shell() {
                   <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "My card boxes" : "Sign in"}</Link>
                 </div>
               </dialog>
-              {account || (mode === "review" && (workspace || admin)) ? (
-                <ProfileMenu route={route} />
-              ) : (
-                <div className="audit-header-actions">
-                  <Link to="/auth/sign-in" className="audit-desktop">Sign in</Link>
-                  <Link to="/start" className="primary">Create a card box</Link>
-                </div>
-              )}
             </div>
           )}
           {guest && (
@@ -241,7 +248,7 @@ function Shell() {
           )}
         </header>
       )}
-      {scaledPage ? <ScaledLayout key={path} route={route} qr={path === "/table-qr"}>{page}</ScaledLayout> : page}
+      {page}
       {!standalone && <SiteFooter home={path === "/"} />}
     </>
   );

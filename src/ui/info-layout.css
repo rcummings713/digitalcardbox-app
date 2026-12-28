@@ -1,7 +1,7 @@
-/* The default view fits the whole desktop page, including both navigation
+/* The optional overview fits the whole desktop page, including both navigation
    areas. Turning off the fit restores the original responsive controls. */
 .info-native, .info-native .info-board { display: contents; }
-.shell .info-native .info-zoom { margin: 8px auto; min-height: 44px; }
+.shell > .info-zoom { margin: 8px auto; min-height: 44px; flex: none; }
 .shell:has(> .info-frame) {
   position: relative; padding: 0; background: white;
 }
@@ -25,10 +25,6 @@
   width: 1280px; min-height: 1024px; position: relative; transform-origin: top left;
   display: flex; flex-direction: column; font: var(--type-copy);
   -webkit-text-size-adjust: none; text-size-adjust: none; -webkit-font-smoothing: antialiased;
-  & .info-zoom {
-    position: absolute; bottom: 8px; right: 40px; z-index: 1;
-    padding: 6px 16px; min-height: 36px; font: var(--type-nav);
-  }
   & .audit-phone { display: none; }
   & .audit-desktop { display: block; }
   & .site-header {
@@ -146,4 +142,18 @@
     width: 100%; margin: 12px 0 0; padding: 0; min-height: 52px; display: flex; align-items: center;
     border-top: 1px solid var(--line); font: var(--type-caption);
   }
+}
+
+/* Ensure the comparison remains interactive at every width. */
+.info-native .example-pair {
+  .comparison-switch {
+    display: flex; justify-content: center; gap: 8px; width: fit-content; margin: 0 auto 12px;
+    padding: 4px; background: var(--surface-tint); border-radius: 999px;
+  }
+  .comparison-switch button {
+    color: var(--ink); background: transparent; padding: 6px 20px; border: 0;
+    border-radius: 999px; font: var(--type-nav); min-height: 44px;
+  }
+  .comparison-switch [aria-pressed=true] { background: white; box-shadow: var(--shadow-card); }
+  .comparison-reading-copy { display: block; font: var(--type-copy); text-align: center; }
 }

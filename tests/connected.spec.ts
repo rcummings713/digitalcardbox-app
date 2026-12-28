@@ -332,14 +332,8 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
     ]) {
       await page.goto(route);
       // Wait for React to mount the navigation before checking its loaded fonts.
-      const info = route === "/pricing" || route === "/how-it-works";
-      if (route === "/" || route === "/table-qr" || info) {
-        await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
-      } else if (route === "/cards") {
-        await expect(page.locator(".studio-start-bar")).toBeVisible();
-      } else {
-        await expect(page.getByRole("button", { name: "More", exact: true })).toBeVisible();
-      }
+      await expect(page.getByRole("button", { name: "More", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", {level: 1}).first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const size = await page.evaluate(() => ({
         width: innerWidth,
@@ -349,7 +343,8 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
       if (route === "/") expect(size.pageHeight).toBeGreaterThan(size.height);
-      if (route === "/table-qr") await expect(page.locator(".home-frame")).toBeInViewport({ ratio: 0.99 });
+      for (const content of await page.locator(".home-board,.studio-board,.info-board").all())
+        await expect(content).toHaveCSS("transform", "none");
       const footer = page.getByRole("contentinfo");
       await expect(footer.locator('a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();
       await footer.scrollIntoViewIfNeeded();
@@ -360,19 +355,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze();
       const report = await audit();
-      if (route === "/table-qr" || route === "/cards" || info) {
-        // The requested fit-to-screen view has undersized phone targets.
-        // Verify the equivalent full-size controls are reachable and pass all rules.
-        expect(report.violations.filter(v => v.id !== "target-size"), route).toEqual([]);
-        await page.keyboard.press("Tab");
-        await page.keyboard.press("Tab");
-        await expect(page.getByRole("button", { name: "Use full-size controls" })).toBeFocused();
-        await page.keyboard.press("Enter");
-        await expect(page.getByRole("button", { name: "Fit to screen" })).toBeVisible();
-        expect((await audit()).violations, route).toEqual([]);
-      } else {
-        expect(report.violations, route).toEqual([]);
-      }
+      expect(report.violations, route).toEqual([]);
     }
   }
   await page.goto("/about");

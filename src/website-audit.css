@@ -204,12 +204,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   margin: var(--space-4) auto;
 }
 @media (max-width: 767px) {
-  .audit-home .audit-header-actions { display: none; }
   .audit-pricing .audit-price-rows { margin-top: 0; }
-}
-@media (max-width: 767px) {
-  .shell:has(.audit-home) .audit-header-actions,
-  .shell:has(.audit-pricing) .audit-header-actions { display: none; }
 }
 .design-canvas .studio-image-layer {
   position: absolute;

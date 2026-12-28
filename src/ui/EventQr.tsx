@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useFittedBoard } from "./useFittedBoard";
 import { paymentServices } from "../modules/gifts/public";
 import { eventWindow, formatDate, type Occasion } from "./model";
 import { copy, Link, QR } from "./shared";
@@ -24,25 +25,37 @@ export function TableQr() {
   const [id, setId] = useState<string>(history.state?.signEvent || "");
   const events = (account || mode === "review") ? data.events.filter(e => eventWindow(e) === "open") : [];
   const event = events.find(e => e.id === id);
-  return <div className="qr-design">
-    <div className="qr-main">
-      <div className="qr-intro">
-        <Link to="/"><Icon name="arrow_back" />Back to TheDigitalCardBox Home</Link>
-        <h1>Event QR Code Generator</h1>
-        <div className="between">
-          <p>Customize a scannable QR sign for restaurant tables, welcome easels, or digital e-invites so guests can send cards &amp; cash gifts ahead of time.</p>
-          {!!events.length && <label className="event-picker">Choose your card box
-            <select value={event?.id ?? ""} onChange={e => setId(e.target.value)}>
-              <option value="">Sample card box</option>
-              {events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
-            </select>
-          </label>}
-          <small><Icon name="check_circle" />No app required for guests</small>
+  const [fit, setFit] = useState(false);
+  const frame = useFittedBoard(fit);
+  return <>
+    <div className="home-frame" ref={frame} data-fit={fit}>
+      <div className="qr-design home-board">
+        <div className="qr-main">
+          <div className="qr-intro">
+            <Link to="/"><Icon name="arrow_back" />Back to TheDigitalCardBox Home</Link>
+            <h1>Event QR Code Generator</h1>
+            <div className="between">
+              <p>Customize a scannable QR sign for restaurant tables, welcome easels, or digital e-invites so guests can send cards &amp; cash gifts ahead of time.</p>
+              {!!events.length && <label className="event-picker">Choose your card box
+                <select value={event?.id ?? ""} onChange={e => setId(e.target.value)}>
+                  <option value="">Sample card box</option>
+                  {events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
+                </select>
+              </label>}
+              <small><Icon name="check_circle" />No app required for guests</small>
+            </div>
+          </div>
+          <a className="qr-jump" href="#sign-preview">View live sign ↓</a>
+          <SignDesigner key={event?.id ?? "sample"} event={event} />
         </div>
       </div>
-      <SignDesigner key={event?.id ?? "sample"} event={event} />
     </div>
-  </div>;
+    <button type="button" className="qr-zoom secondary" aria-pressed={fit} onClick={() => {
+      frame.current?.querySelector("details.print-help")?.removeAttribute("open");
+      setFit(!fit);
+      window.scrollTo(0, 0);
+    }}>{fit ? "Use full-size controls" : "Fit to screen"}</button>
+  </>;
 }
 
 function SignDesigner({ event }: { event?: Occasion }) {
@@ -63,7 +76,7 @@ function SignDesigner({ event }: { event?: Occasion }) {
     ? current.filter(s => s !== service) : [...current, service]);
   const [,formatName,dimensions,w,h] = formats[format];
   return <div className="qr-columns">
-    <section aria-label="QR Sign Customizer" className="qr-controls">
+    <section aria-label="QR Sign Customizer" className="qr-controls" id="sign-fields" tabIndex={-1}>
       <div>
         <div className="between"><h2>1. Event Details</h2><small>Updates live</small></div>
         {!event && <div className="sign-pills" role="group" aria-label="Milestone type">{examples.map(([name, heading, date]) =>
@@ -73,7 +86,7 @@ function SignDesigner({ event }: { event?: Occasion }) {
         <div className="sign-fields">
           <label>Event Title<input value={title} maxLength={100} onChange={e => setTitle(e.target.value)} /></label>
           <label>Date &amp; Venue<input value={details} maxLength={190} onChange={e => setDetails(e.target.value)} /></label>
-          <label>Guest Sign Message<input value={message} maxLength={120} onChange={e => setMessage(e.target.value)} /></label>
+          <label>Guest Sign Message<textarea rows={2} value={message} maxLength={120} onChange={e => setMessage(e.target.value)} /></label>
         </div>
       </div>
       <div>
@@ -93,7 +106,7 @@ function SignDesigner({ event }: { event?: Occasion }) {
       <div className="sign-url"><Icon name="link" /><input aria-label="QR destination" readOnly value={url} onFocus={e => e.target.select()} />
         <button type="button" onClick={() => copy(url, notify)}>Copy Link</button></div>
     </section>
-    <section className="qr-preview" aria-label="Live QR Sign Preview">
+    <section className="qr-preview" id="sign-preview" tabIndex={-1} aria-label="Live QR Sign Preview">
       <div className="between">
         <small>{format === 0 ? "Tabletop Tent (5×7 in)" : formatName + " (" + dimensions + " in)"}</small>
         <details className="print-help" onKeyDown={e => {
@@ -116,6 +129,7 @@ function SignDesigner({ event }: { event?: Occasion }) {
           </div>
         </details>
       </div>
+      <a className="qr-jump" href="#sign-fields">Edit sign ↑</a>
       <style>{`@media print { @page { size: ${w}in ${h}in; margin: 0 } }`}</style>
       <article className="designed-sign" data-long={title.length > 44 || details.length > 80 || message.length > 70}
         style={{ background: theme, aspectRatio: format === 0 ? undefined : w / h }}>

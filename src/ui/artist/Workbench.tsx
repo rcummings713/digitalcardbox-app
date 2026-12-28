@@ -68,6 +68,7 @@ export function Workbench({
   const [after, setAfter] = useState<Blueprint[]>([]);
   const [face, setFace] = useState<PanelName>("front");
   const [ids, select] = useState<string[]>([]);
+  const [panel, setPanel] = useState("Canvas");
   const [tab, setTab] = useState("Design");
   const [proof, setProof] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -510,13 +511,9 @@ export function Workbench({
   const size =
     proof && proofWidth !== "Fit"
       ? proofWidth + "px"
-      : "calc(min(" +
-        (proof ? "84vw" : "100vw - 640px") +
-        ", (100dvh - 222px) * .71428) * " +
-        (proof ? 1 : zoom) +
-        ")";
+      : `calc(var(--artboard-width) * ${proof ? 1 : zoom})`;
   return (
-    <div className={"ds-work" + (proof ? " is-proof" : "")}>
+    <div className={"ds-work" + (proof ? " is-proof" : "")} data-panel={proof ? "Canvas" : panel}>
       <header className="ds-top">
         <button onClick={back}>← Library</button>
         <input
@@ -557,6 +554,15 @@ export function Workbench({
           Submit for review
         </button>
       </header>
+      {!proof && (
+        <nav className="ds-small" aria-label="Studio panels">
+          {["Canvas", "Layers", "Inspector"].map((name) => (
+            <button key={name} aria-pressed={panel === name} onClick={() => setPanel(name)}>
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="ds-tools">
         {proof ? (
           <>
@@ -974,14 +980,6 @@ export function Workbench({
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      <div className="ds-small">
-        <h2>Open Studio on a larger screen</h2>
-        <p>
-          The editor needs 1,024 pixels of width. You can review and manage templates from the library on this
-          device.
-        </p>
-        <button onClick={back}>Back to library</button>
-      </div>
     </div>
   );
 }

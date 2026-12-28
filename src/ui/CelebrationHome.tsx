@@ -1,10 +1,5 @@
-import { useFittedBoard } from "./useFittedBoard";
 import { useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { ProfileMenu } from "./ProfileMenu";
-import { MoreMenu } from "./MoreMenu";
-import { useStore } from "./state";
-import { HomeLink, Link } from "./shared";
+import { Link } from "./shared";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 import { StudioExample } from "./HomeShowcase";
 
@@ -27,10 +22,11 @@ const journeys = [
   },
 ];
 
-function CardBoxTiles() {
+function CardBoxTiles({ compact = false }: { compact?: boolean }) {
   return <div className="box-tiles" aria-hidden="true">
-    {([["favorite", "Wedding", 48], ["school", "Graduation", 24], ["cake", "Birthdays", 31]] as const).map(([icon, name, count]) =>
-      <div key={name}><Icon name={icon} /><b>{name}</b><span>{count} cards</span></div>)}
+    {([["favorite", "Wedding", "Wed", 48], ["school", "Graduation", "Grad", 24], ["cake", "Birthdays", "Bday", 31]] as const).map(([icon, name, short, count]) =>
+      <div key={name}><Icon name={icon} /><b>{compact ? <><span className="tile-full">{name}</span><span className="tile-brief">{short}</span></> : name}</b>
+        <span>{count}{compact ? <span className="tile-full"> cards</span> : " cards"}</span></div>)}
   </div>;
 }
 
@@ -54,8 +50,8 @@ function Artwork() {
         <div className="between"><b>Maya &amp; Leo’s<br /> Wedding</b><small>Scan to<br /> Sign</small></div>
       </div>
       <Link to="/card-vault" className="home-vault" aria-label="Explore the sample Digital Card Box">
-        <div className="between" aria-hidden="true"><b>Your Digital Card Box</b><small>3 Events</small></div>
-        <CardBoxTiles />
+        <div className="between" aria-hidden="true"><b><span className="tile-full">Your Digital </span>Card Box</b><small>3 Events</small></div>
+        <CardBoxTiles compact />
       </Link>
     </div>
     <div className="phone-wrap">
@@ -82,6 +78,9 @@ function Artwork() {
 function TwoWays() {
   const [index, select] = useState(0);
   const active = journeys[index];
+  const [step, setStep] = useState(0);
+  const labels = ["QR Sign", "Scan", "Vault"];
+  const photos = ["wedding", "friends", "birthday"];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">
       <div className="center-copy">
@@ -102,8 +101,23 @@ function TwoWays() {
       </div>
       <div role="tabpanel" id="celebration-steps" aria-labelledby={"path-" + index}>
         <b>{active.heading}</b>
-        <div className="step-panels">{active.steps.map(([icon, title, text], i) =>
-          <article key={icon}><Icon name={icon} /><h3>{i + 1}. {title}</h3><p>{text}</p></article>)}</div>
+        {index === 0 && <div className="step-picker" role="group" aria-label="Hosting steps">
+          {labels.map((label, i) => <button type="button" key={label} aria-pressed={step === i}
+            onClick={() => setStep(i)}>{i + 1}. {label}</button>)}
+        </div>}
+        <div className="step-panels" data-guided={index === 0} aria-live="polite">{active.steps.map(([icon, title, text], i) =>
+          <article key={icon} data-active={step === i}>
+            {index === 0 && <div className="step-photo">
+              <img src={`/images/home-${photos[i]}.webp`} srcSet={`/images/home-${photos[i]}@2x.webp 2x`} alt="" loading="lazy" />
+              <span>Step {i + 1} of 3</span>
+            </div>}
+            <Icon name={icon} /><h3>{i + 1}. {title}</h3><p>{text}</p>
+          </article>)}</div>
+        {index === 0 && <div className="step-paging">
+          <button type="button" onClick={() => setStep((step + 2) % 3)}>‹ Prev</button>
+          <span aria-hidden="true">{labels.map((label, i) => <i key={label} data-active={step === i} />)}</span>
+          <button type="button" onClick={() => setStep((step + 1) % 3)}>Next ›</button>
+        </div>}
       </div>
     </div>
   </section>;
@@ -143,50 +157,14 @@ function KeepsakeComparison() {
   </section>;
 }
 
-/** Scale the home and QR layouts as units to preserve the reference line breaks. */
-export function ScaledLayout({ children, route, qr }: { children: ReactNode; route: string; qr: boolean }) {
-  const { account } = useStore();
-  const frame = useFittedBoard();
-  const [fullSize, setFullSize] = useState(false);
-  return <>
-    {qr && <button type="button" className="qr-zoom secondary" aria-pressed={fullSize}
-      onClick={() => {
-        const help = frame.current?.querySelector("details.print-help");
-        help?.removeAttribute("open");
-        frame.current?.scrollTo(0, 0);
-        window.scrollTo(0, 0);
-        setFullSize(!fullSize);
-      }}>{fullSize ? "Fit to screen" : "Use full-size controls"}</button>}
-    <div className="home-frame" ref={frame}>
-      <div className="home-board">
-        <header className="site-header home-header">
-          <HomeLink className="home-brand" />
-          <nav aria-label="Main navigation">
-            <Link to="/how-it-works">How It Works</Link>
-            <Link to="/table-qr" aria-current={qr ? "page" : undefined}>Event QR Boxes</Link>
-            <Link to="/cards">Send a Digital Card</Link>
-            <Link to="/pricing">Pricing</Link>
-            <MoreMenu key={route} />
-          </nav>
-          {account ? <ProfileMenu route={route} /> : <div className="home-signin">
-            <Link to="/auth/sign-in" className="secondary">Log In</Link>
-            <Link to={qr ? "/start" : "/table-qr"} className="primary">Create Free Card Box</Link>
-          </div>}
-        </header>
-        {children}
-      </div>
-    </div>
-  </>;
-}
-
 export function CelebrationHome() {
-  return <div className="audit-home celebration">
+  return <div className="audit-home celebration home-board">
     <section className="celebration-hero">
       <div className="home-intro">
         <h1>Every card, every<br /> milestone, kept<br /> forever—zero clutter.</h1>
         <p>Replace the physical party card box with a custom event QR code, or send a digital card with an optional gift. No apps to download.</p>
         <div className="celebration-actions">
-          <Link className="primary" to="/table-qr"><Icon name="qr_code_2" />Start an Event Card Box</Link>
+          <Link className="primary" to="/table-qr"><Icon name="qr_code_2" /><span>Start <span className="tile-full">an </span>Event <span className="tile-full">Card </span>Box</span></Link>
           <Link className="secondary" to="/cards">Send a Digital Card</Link>
         </div>
       </div>

@@ -57,3 +57,13 @@ The editor and viewer share the same native text, photo and decoration
 renderers. Accept bounded, optional formatting in the existing design JSON.
 A single invitation sheet can carry the same validated graphic elements
 as a card face. Existing records require no migration. See issues #24 and #94.
+
+## 28 December 2026 — Responsive site
+
+The owner requested mobile layouts throughout the site. Use the 28 December
+Jeta phone example for typography, spacing, colors and navigation. Keep one
+set of routes, data and actions across screen sizes. Reflow controls at
+reading size by default, including when the phone rotates. Pricing, How It
+Works, Event QR and Card Studio retain an optional fitted overview. Keep
+the artwork, printed sign dimensions and delivery checks independent of
+the screen layout. See #85 and #57.

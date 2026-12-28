@@ -32,6 +32,20 @@
   --font-heading: var(--font-display);
   --font-body: var(--site-sans);
   --font-label: var(--font-body);
+  @media screen and (width < 1024px) {
+    --pastel-blush: #fdf2f4;
+    --pastel-mint: #edf7f1;
+    --pastel-sky: #edf4fc;
+    --pastel-butter: #faf4dc;
+    --canvas: #faf8f5;
+    --surface-tint: #f3f1ec;
+    --line: #e2dcd5;
+    --ink: #24191a;
+    --muted: #574144;
+    --brand: #9e2a4b;
+    --brand-hover: #801e3c;
+    --success: #126d38;
+  }
   --radius-card: 16px;
   --radius-sheet: 24px;
   --radius-input: 12px;
@@ -465,4 +479,87 @@
     background-position: right 16px center, right 11px center;
     background-repeat: no-repeat;
   }
+}
+
+/* A single masthead for marketing, account and workspace pages. Keep
+   tap targets intact and allow scrolling on short landscape screens. */
+@media screen and (width < 1024px) {
+  .shell .site-header { background: var(--canvas); }
+  .shell .site-header .navigation-bar { border-color: var(--line); background: var(--canvas); }
+  .shell .site-header .navigation-logo { display: flex; align-items: center; min-height: 44px; }
+  .shell .site-header .audit-menu {
+    overflow: auto; overscroll-behavior: contain;
+    padding: max(16px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));
+  }
+  .shell .audit-menu form { display: flex; justify-content: end; }
+  .shell .audit-menu a[aria-current=page] { color: var(--brand); }
+  .shell .audit-menu a:last-child {
+    background: var(--brand); color: white; margin-top: 16px;
+    border-radius: 99px; justify-content: center;
+  }
+  .shell .site-header .navigation-bar .profile-dropdown { max-height: calc(100dvh - 76px); overflow-y: auto; }
+  .shell .site-header .navigation-bar .audit-design-dropdown { max-height: calc(100dvh - 120px); overflow-y: auto; }
+  .shell .audit-price-rows dt { font: var(--type-action); }
+  .shell .audit-price-rows > div { gap: 12px; }
+  .shell .audit-price-rows dd { margin: 0; font-weight: 600; }
+  .shell .audit-pricing .audit-included > summary { padding-block: 12px; min-height: 46px; }
+  .shell .audit-pricing .audit-faq h2 { margin-block: 16px; }
+  .shell .audit-steps { padding: 0; gap: 12px; }
+  .shell .audit-steps li { border-radius: 16px; }
+  .shell .audit-filters button { white-space: normal; min-height: 44px; }
+  .shell .audit-reading, .shell .about-story { overflow-wrap: anywhere; }
+  .shell .audit-reading p, .shell .about-story p { max-inline-size: min(100%, 36em); }
+  .shell :is(.template-browser, .feedback-form, .organizer, .received-view, .audit-reading)
+    :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),textarea,select) { font-size: 16px; }
+  .shell .organizer { font: var(--type-copy); }
+  .shell .organizer .organizer-identity h1 { font: var(--type-toolbar-title); }
+  .shell .site-footer .footer-layout nav :is(a, button) { min-height: 44px; }
+  .shell .footer-redesign .copyright { text-align: center; }
+}
+@media screen and (width < 768px) {
+  .shell .site-header .navigation-bar, .shell .site-header:has(.profile-menu) .navigation-bar {
+    display: flex; gap: 8px; padding: 8px clamp(8px, 4vw, 20px); min-height: 60px;
+  }
+  .shell .site-header .navigation-logo { margin-right: auto; max-width: 204px; }
+  .shell .site-header .navigation-logo .site-brand { font-size: min(8.55cqi, 17px); }
+  .shell .site-header .navigation-bar .audit-menu-toggle {
+    border: 1px solid var(--line); border-radius: 50%; padding: 0; min-width: 44px; width: 44px; min-height: 44px;
+    align-items: center; justify-content: center; color: var(--ink); background: white;
+  }
+  .shell .site-header .audit-header-actions .primary {
+    padding: 6px clamp(8px, 2.5vw, 16px); max-width: none; min-height: 44px;
+    border-radius: 99px; font: var(--type-nav); white-space: nowrap;
+  }
+  .shell .site-header .audit-header-actions .audit-desktop { display: none; }
+  .shell .site-header .audit-header-actions .audit-phone { display: inline; }
+  .shell .audit-price-rows > div { display: flex; justify-content: space-between; align-items: center; }
+  .shell .audit-pricing .audit-price-rows dd { text-align: end; }
+  .shell .audit-pricing .audit-price-rows dt { min-width: 0; }
+  .shell .audit-invitation-form button { flex: none; white-space: nowrap; }
+  .shell .info-native .audit-bottom-action {
+    position: static; margin-top: 16px; padding: 0; background: none; border: 0;
+  }
+  .shell .info-native .site-footer.footer-redesign { padding-bottom: 12px; }
+  .shell :is(.event-tile, .invitation) { border-radius: 16px; overflow: clip; }
+  .shell .event-tile { border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+  .shell .event-tile:focus-within { outline: 2px solid var(--focus); }
+  .shell .site-footer.footer-redesign .footer-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .shell .site-footer.footer-redesign .footer-wordmark { justify-self: center; justify-content: center; }
+  .shell .site-footer.footer-redesign .footer-layout nav {
+    display: grid; width: min(100%, 440px); justify-self: center; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .shell .site-footer.footer-redesign .footer-layout nav div { display: contents; }
+  .shell .site-footer.footer-redesign .footer-layout nav strong { display: none; }
+  .shell .site-footer.footer-redesign .footer-layout nav :is(a,button) {
+    display: inline-flex; justify-content: center; text-align: center; padding: 0; margin: 0; font: var(--type-nav);
+  }
+}
+@media screen and (width < 768px) and (height > 500px) {
+  .shell:not(:has(.info-frame)) .site-header:has(.navigation-bar) {
+    position: sticky; top: 0; z-index: 21;
+  }
+  html:has(.navigation-bar) { scroll-padding-top: 68px; }
+}
+@media screen and (height <= 500px) {
+  .shell .site-header { position: static; }
 }

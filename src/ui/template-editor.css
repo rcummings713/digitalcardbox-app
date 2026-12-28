@@ -335,7 +335,7 @@
     & .design-bottom-tools { position:relative; left:auto; bottom:auto; margin:8px; width:auto; }
     &[data-page-tools=false] .design-bottom-tools {
       background:transparent; box-shadow:none; border-radius:0;
-      & .design-dock-options button { flex:0 0 60px; padding:0; color:#56585c; }
+      & .design-dock-options button { flex:0 0 auto; min-width:64px; padding:0 2px; color:#56585c; }
       & .studio-tool-icon { height:26px; }
     }
     & .design-bottom-tools .design-dock-options { min-width:0; flex:1; }
