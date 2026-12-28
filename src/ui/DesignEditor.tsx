@@ -845,9 +845,24 @@ export function DesignEditor({
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const focusNewNote = useRef(false);
   useLayoutEffect(() => {
-    if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches)
-      editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-  }, []);
+    const editor = editorRef.current;
+    if (!editor) return;
+    const align = () => editor.scrollIntoView({ block: "start", behavior: "instant" });
+    if (source.kind !== "invitation") {
+      if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches) align();
+      return;
+    }
+    // Opening a template replaces a scrolled gallery. Folding or rotating a
+    // phone can also move the event navigation above or beside the editor.
+    let width = 0;
+    const observer = new ResizeObserver(() => {
+      if (editor.clientWidth === width) return;
+      width = editor.clientWidth;
+      if (window.innerWidth < 1024 || editor.getBoundingClientRect().top < 0) align();
+    });
+    observer.observe(editor);
+    return () => observer.disconnect();
+  }, [source.kind]);
   useEffect(() => {
     if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
     editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
