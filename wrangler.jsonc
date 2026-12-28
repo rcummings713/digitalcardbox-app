@@ -130,6 +130,7 @@
       },
       "vars": {
         "DCB_ENV": "prod",
+        "DCB_CANVAS_EDITOR": "all",
         "STRIPE_MODE": "live",
         "PAYPAL_ENVIRONMENT": "live",
         "STRIPE_AMAZON_PAY_ENABLED": "true",

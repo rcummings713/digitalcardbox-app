@@ -174,8 +174,13 @@ export function useCompositionDrafts(scope: string, enabled = true, initialId?: 
   function save(design: DesignDocument) {
     const id = activeId.current;
     // Associate the edit with this entry before a server save can outlast navigation.
-    if ((local || remote) && history.state?.draftId !== id) {
-      history.replaceState({ ...history.state, draftId: id }, "");
+    if (local || remote) {
+      const url = new URL(location.href);
+      const key = design.edition || design.template;
+      const changedTemplate = url.searchParams.has("template") && url.searchParams.get("template") !== key;
+      if (changedTemplate) url.searchParams.set("template", key);
+      if (changedTemplate || history.state?.draftId !== id)
+        history.replaceState({ ...history.state, draftId: id }, "", url);
     }
     dirty.current.add(id);
     currentDesigns.current.set(id, design);

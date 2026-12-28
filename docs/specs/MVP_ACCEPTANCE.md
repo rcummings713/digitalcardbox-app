@@ -291,3 +291,12 @@ a custom invitation takes precedence, a scheduled or inactive link cannot
 retrieve the photo, and a different host or event cannot claim or read it.
 Replace an upload with a library cover and verify access to the previous
 image ends immediately. Exercise private storage cleanup separately.
+
+## 28 December 2026 · Customer canvas acceptance
+
+- Confirm the production wordmark, navigation, footer, fonts, blush workspace and green controls throughout the editor. Check a save-the-date on both phone and desktop. Keep the artwork, customer fonts, color swatches and recipient preview independent of the site theme.
+- On phone, tablet and desktop, start from a blank design, a template link and an existing draft. Test keyboard, touch, rotation, reduced motion, selection, resize, formatting, private photo replacement, template changes, undo and redo. Check visible Continue, save status, File, Layers and every labeled face including the envelope.
+- Save and reopen a styled draft. Switch to classic controls, edit and save, then return to the canvas. Verify effects, photos and invitation graphics survive. Compare recipient, Vault, book and export rendering. Check continuation pages for 600-character messages.
+- Exercise personal checkout, cancellation, retry, verification and explicit Send with test providers and delivery sinks. Verify guest windows, consent, destination versions and unconfirmed external gifts. Check host stationery, recipient selection and save-the-date variants.
+- Verify customer denial, assigned artist access, owner publication, published credits and retired links. Stop rollout for any lost content, preview mismatch, permission, checkout or delivery regression. Require owner review on the isolated TEST preview before production.
+- Enter Viewing from Editing or the compact File menu. Check page changes, zoom and recipient preview without editing or undoing content. Return to Editing and verify undo and redo still work. Check vertical alignment and color changes for envelope, backdrop and seal swatches on phone and desktop.

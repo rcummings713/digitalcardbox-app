@@ -163,6 +163,35 @@ const color = (value: unknown): value is string => typeof value === "string" && 
 const bounded = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
+export function validateElements(elements: unknown) {
+  const invalid = (): never => { throw new Error("Choose valid design elements."); };
+  if (!Array.isArray(elements) || elements.length > 40) return invalid();
+  const ids = new Set<string>();
+  for (const element of elements) {
+    if (!object(element) || !Object.keys(element).every(key => [
+      "id", "style", "x", "y", "width", "height", "rotation", "opacity", "color", "stroke", "locked", "order", "hidden", "motion",
+    ].includes(key)) ||
+        typeof element.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(element.id) || ids.has(element.id) ||
+        !elementStyles.includes(element.style as PanelElement["style"]) ||
+        !bounded(element.x, 0, 100) || !bounded(element.y, 0, 100) ||
+        !bounded(element.width, 1, 100 - element.x) || !bounded(element.height, 1, 100 - element.y) ||
+        !bounded(element.rotation, -180, 180) || !bounded(element.opacity, 0, 1) ||
+        !bounded(element.stroke, 0, 12) || !color(element.color) || typeof element.locked !== "boolean") return invalid();
+    validateLayerPlacement(element, false);
+    ids.add(element.id);
+  }
+  return elements as PanelElement[];
+}
+
+export function designPanel(value: DesignDocument, face: PanelName): CardPanel {
+  return value.pages?.[face] ?? { paper: "plain", text: "", elements: value.elements ?? [] };
+}
+
+export function withPanel(value: DesignDocument, face: PanelName, panel: CardPanel): DesignDocument {
+  return value.kind === "invitation" ? { ...value, elements: panel.elements } :
+    { ...value, pages: { ...foldCard(value).pages, [face]: panel } };
+}
+
 export function validatePanels(pages: unknown, envelope: unknown) {
   const invalid = () => { throw new Error("Choose a valid card panel and envelope."); };
   if (!object(pages) || Object.keys(pages).length !== panelNames.length || !object(envelope) ||
@@ -180,20 +209,7 @@ export function validatePanels(pages: unknown, envelope: unknown) {
         !pageTextures.includes(page.paper as CardPanel["paper"]) ||
         typeof page.text !== "string" || page.text.length > (name === "insideRight" ? 5000 : 1000) ||
         !Array.isArray(page.elements) || page.elements.length > 40) return invalid();
-    const ids = new Set<string>();
-    for (const element of page.elements) {
-      if (!object(element) || !Object.keys(element).every(key => [
-        "id", "style", "x", "y", "width", "height", "rotation", "opacity", "color", "stroke", "locked", "order", "hidden", "motion",
-      ].includes(key)) ||
-          typeof element.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(element.id) || ids.has(element.id) ||
-          !elementStyles.includes(element.style as PanelElement["style"]) ||
-          !bounded(element.x, 0, 100) || !bounded(element.y, 0, 100) ||
-          !bounded(element.width, 1, 100 - element.x) || !bounded(element.height, 1, 100 - element.y) ||
-          !bounded(element.rotation, -180, 180) || !bounded(element.opacity, 0, 1) ||
-          !bounded(element.stroke, 0, 12) || !color(element.color) || typeof element.locked !== "boolean") return invalid();
-      validateLayerPlacement(element, false);
-      ids.add(element.id);
-    }
+    validateElements(page.elements);
     return [name, page];
   })) as CardPanels;
   const clean = envelope as Envelope;

@@ -31,7 +31,7 @@ export function CardViewer({
   popup?: readonly PopUpLayer[];
   onOpen?: () => void;
   label?: string;
-  triggerText?: string;
+  triggerText?: ReactNode;
   toolbarTitle?: string;
   tile?: ReactNode;
   openFromTile?: boolean;

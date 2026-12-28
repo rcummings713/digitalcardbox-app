@@ -243,13 +243,21 @@ export function DesignStudio({
             onChange={next => { setValue(next); if (!event) composition.save(next); }}
             artUrl={designArtworkUrl(value, undefined, !!event)}
             allowGif={false}
-            nextAction={!event && kind === "card" && (
+            nextAction={!event && (kind === "card" ? (
               <Link className="primary" to="/send?from=studio" state={selectedDraft ? { draftId: selectedDraft } : undefined} onClick={transferDesign}>
-                Continue
+                <span className="studio-action-label">Continue</span>
               </Link>
-            )}
+            ) : (
+              <Link
+                className="primary"
+                onClick={transferDesign}
+                to={`${account ? "/workspace/new" : "/start"}?occasion=${encodeURIComponent(value.occasion)}&design=${selectedVariant || "invitation"}`}
+              >
+                <span className="studio-action-label">Create card box</span>
+              </Link>
+            ))}
           />
-          {event ? (
+          {event && (
             <div className="stationery-save">
               {privateDrafts && (
                 <label>
@@ -272,14 +280,6 @@ export function DesignStudio({
                 {saving ? "Saving…" : "Save design"}
               </button>
             </div>
-          ) : kind !== "card" && (
-            <Link
-              className="primary"
-              onClick={transferDesign}
-              to={`${account ? "/workspace/new" : "/start"}?occasion=${encodeURIComponent(value.occasion)}&design=${selectedVariant || "invitation"}`}
-            >
-              Create card box
-            </Link>
           )}
         </>
       )}

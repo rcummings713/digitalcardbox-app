@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { designPhotos, maxDesignImages, photoFrames } from "../modules/design/contracts";
+import { designPhotos, maxDesignImages, photoFrames, photoLibrary } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
 import { normalizePhoto, uploadPhoto } from "./photoUpload";
@@ -14,6 +14,11 @@ const imageLayer = (source: DesignImage["source"], background = false): DesignIm
   height: background ? 100 : 40,
   fit: "cover",
 });
+
+export function LibraryPhoto({ photo }: { photo: (typeof photoLibrary)[keyof typeof photoLibrary] }) {
+  return <img src={photo.url} alt="" loading="lazy"
+    style={"focusY" in photo ? { objectPosition: `50% ${photo.focusY}%` } : undefined} />;
+}
 
 export function DesignImages({
   value, page, allowUpload, selectedId, onSelect, onChange, search = "",
@@ -90,7 +95,7 @@ export function DesignImages({
       <fieldset disabled={busy}>
         <legend>Add an image</legend>
         <div className="studio-image-library">
-          {Object.entries(designPhotos).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
+          {Object.entries(photoLibrary).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
             <button key={key} type="button" className="secondary"
               disabled={(value.images?.length || 0) >= maxDesignImages}
               onClick={() => {
@@ -98,7 +103,7 @@ export function DesignImages({
                 onChange(current => ({ ...current, images: [...(current.images || []), layer] }));
                 onSelect(layer.id);
               }}>
-              <img src={photo.url} alt="" loading="lazy" />{photo.label}
+              <LibraryPhoto photo={photo} />{photo.label}
             </button>
           ))}
         </div>
@@ -113,11 +118,11 @@ export function DesignImages({
                 if (file) void upload(file, false);
               }} />
             <details>
-              <summary>Import from Canva</summary>
+              <summary>Import a background image</summary>
               <a href="/templates/four-panel-design-kit.svg" download>Download the four-panel design guide</a>
-              <p>Download one Canva page as PNG or JPG. Import it as a background, then add your own editable text and images.</p>
-              <label htmlFor={id + "-canva"}>Choose Canva export</label>
-              <input id={id + "-canva"} type="file" accept="image/png,image/jpeg"
+              <p>Choose a PNG or JPG for the background, then add editable text and images over it.</p>
+              <label htmlFor={id + "-background"}>Choose a background image</label>
+              <input id={id + "-background"} type="file" accept="image/png,image/jpeg"
                 disabled={!hasUpload && (value.images?.length || 0) >= maxDesignImages}
                 onChange={e => {
                   const file = e.currentTarget.files?.[0];
