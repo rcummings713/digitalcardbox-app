@@ -499,7 +499,7 @@
   .design-editor .editor-inspector { max-block-size: min(480px, calc(100dvh - 190px)); }
 }
 @media (min-width: 768px) and (max-width: 1023px) and (max-height: 650px) {
-  .design-editor .design-dock-options button { min-block-size: 42px; }
+  .design-editor .design-dock-options button { min-block-size: 44px; }
 }
 .studio-motion-picker > .motion-preview-controls { position: sticky; top: 0; z-index: 2; background: #fffdf9; padding-block: 3px; }
 
@@ -856,5 +856,65 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
   }
   .streamlined-guest:has(.audit-bottom-action) .design-editor[data-design-kind="card"][data-tools-open="true"] .editor-stage > .design-presentation {
     inline-size: min(100%, 420px, max(144px, calc((100dvh - 218px - var(--dock-h) - var(--tools-h) - var(--guest-action-h)) * 5 / 7)));
+  }
+}
+
+.design-editor[data-design-kind="invitation"] { scroll-margin-block-start: var(--space-2); }
+
+/* Single-sheet stationery has at most four tools. Keep them together above
+   the paper on phones, including across the 600px container breakpoint. */
+@media (width < 768px) {
+  .design-editor[data-design-kind="invitation"] {
+    --dock-h: 58px;
+    --toolbar-h: 104px;
+    /* Two 8px grid gaps and 8px clearance at each end. */
+    --paper-space: calc(100dvh - var(--toolbar-h) - var(--dock-h) - var(--workspace-bar-h, 0px) - 32px);
+    /* Keep at least 140×196 while editing. With tools closed, reserve space
+       for the credit and save row once the paper reaches 224×314. */
+    --tools-h: clamp(120px, var(--paper-space) - 196px, 240px);
+    --extra-space: clamp(0px, var(--paper-space) - 314px, 140px);
+  }
+  .design-editor[data-design-kind="invitation"][data-tools-open="true"] {
+    --extra-space: var(--tools-h);
+    padding-block-end: 0;
+  }
+  .design-editor[data-design-kind="invitation"] .editor-layout {
+    grid-template: "dock" auto "inspector" auto "stage" auto / minmax(0, 1fr);
+    gap: 8px;
+  }
+  .design-editor[data-design-kind="invitation"] :is(.design-bottom-tools, .editor-inspector) {
+    position: static;
+    inline-size: min(100%, 480px);
+    justify-self: center;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .design-editor[data-design-kind="invitation"] .design-dock-options { display: flex; }
+  .design-editor[data-design-kind="invitation"][data-tools-open] .editor-stage > .design-presentation {
+    inline-size: min(100%, 420px, max(140px, calc((var(--paper-space) - var(--extra-space)) * 5 / 7)));
+  }
+}
+@media (width < 1024px) {
+  .stationery-save { padding: 8px; margin-block-start: 8px; }
+  .stationery-save label { min-inline-size: 0; flex-basis: 120px; }
+}
+@media (540px <= width < 768px) {
+  .design-editor[data-design-kind="invitation"] { --toolbar-h: 52px; }
+  .design-editor[data-design-kind="invitation"] .editor-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (540px <= width < 768px) and (height <= 500px) {
+  .design-editor[data-design-kind="invitation"] .editor-layout {
+    grid-template: "stage dock" auto "stage inspector" 1fr / minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .design-editor[data-design-kind="invitation"] .editor-inspector {
+    max-block-size: calc(100dvh - var(--toolbar-h) - var(--dock-h) - 16px);
+  }
+}
+@media (width >= 540px) and (height <= 500px) {
+  .design-editor[data-design-kind="invitation"][data-tools-open] .editor-stage > .design-presentation {
+    inline-size: min(100%, max(140px, calc((100dvh - 68px) * 5 / 7)));
   }
 }
