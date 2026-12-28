@@ -233,6 +233,53 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test.describe("card box tools on a touch phone", () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [320, 382, 385, 430]) {
+    test(`tools and account controls fit at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 580 });
+      await page.goto("/workspace/events/alex-maya/share");
+
+      const account = page.getByRole("button", { name: "Account menu for Maya" });
+      await expect(account.locator(".profile-avatar")).toHaveText("M");
+      await expect(account.locator(".profile-avatar")).toBeVisible();
+      const trigger = (await account.boundingBox())!;
+      expect(trigger.width).toBeGreaterThanOrEqual(44);
+      expect(trigger.x + trigger.width).toBeLessThanOrEqual(width - (width === 320 ? 52 : 66));
+
+      await page.getByRole("button", { name: "Menu", exact: true }).focus();
+      await page.keyboard.press("Tab");
+      await expect(account).toBeFocused();
+      await page.keyboard.press("Enter");
+      const menu = page.getByRole("navigation", { name: "Your account" });
+      await expect(menu.getByRole("link", { name: "Account & settings" })).toBeInViewport();
+      const dropdown = (await menu.boundingBox())!;
+      expect(dropdown.x).toBeGreaterThanOrEqual(0);
+      expect(dropdown.x + dropdown.width).toBeLessThanOrEqual(width);
+      await page.keyboard.press("Escape");
+      await expect(account).toBeFocused();
+
+      await page.getByText("Card box tools", { exact: true }).click();
+      const tools = page.getByRole("navigation", { name: "More card box tools" });
+      const links = tools.getByRole("link");
+      await expect(links).toHaveCount(5);
+      const rows = await links.evaluateAll(elements => elements.map(element => {
+        const { top, bottom, height } = element.getBoundingClientRect();
+        return { top, bottom, height };
+      }));
+      for (const [index, row] of rows.entries()) {
+        expect(row.height).toBeGreaterThanOrEqual(44);
+        if (index > 0) expect(row.top - rows[index - 1].bottom).toBeLessThanOrEqual(8);
+      }
+      await expect(page.getByRole("heading", { name: "Invite & share", exact: true })).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await tools.getByRole("link", { name: "Event details", exact: true }).click();
+      await expect(page).toHaveURL(/\/edit$/);
+    });
+  }
+});
+
 test("the home envelope opens the shared viewer and focus returns to the sealed tile", async ({ page }) => {
   await page.goto("/");
   const envelope = page.getByRole("button", { name: "Open sample envelope for Maya & Alex" });
