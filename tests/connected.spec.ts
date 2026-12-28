@@ -521,6 +521,76 @@ test("the development server never serves database files, keys or backend source
   expect((await page.request.get("/api/health")).status()).toBe(200);
 });
 
+test("card box creation offers optional gift setup and guests see only saved services", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await page.goto("/workspace/new");
+  await page.getByLabel("Card box title").fill("Gift setup fixture");
+  await page.getByLabel("Host name or names").fill("Gift Setup Host");
+  await page.getByLabel("Event date").fill(new Date().toISOString().slice(0, 10));
+  await page.getByRole("checkbox", { name: /Set up optional gifts/ }).check();
+  await page.getByRole("button", { name: "Create card box", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Set up gift services" })).toBeVisible();
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Publish card box" }).click();
+
+  const workspace = await (await page.request.get("/api/host/workspace")).json();
+  const event = workspace.events.find((item: { title: string }) => item.title === "Gift setup fixture");
+  const guestContext = await browser.newContext({ baseURL: connectedBaseURL });
+  try {
+    const guest = await guestContext.newPage();
+    const invite = "/g/" + event.token;
+    await guest.goto(invite);
+    await expect(guest.getByRole("link", { name: "Write your card" })).toBeVisible();
+    await expect(guest.getByRole("link", { name: "Leave an optional gift" })).toHaveCount(0);
+
+    await page.goto(`/workspace/events/${event.id}/overview`);
+    await page.getByRole("link", { name: "Set up gift services" }).click();
+    const routes = [
+      ["Cash App", "Cash App $Cashtag", "$DcbGiftFixture"],
+      ["Venmo", "Venmo @username", "@dcb_gift_fixture"],
+      ["Zelle", "Zelle email or U.S. mobile number", "gift@example.test"],
+      ["PayPal", "PayPal.Me handle (letters and numbers only)", "DcbGiftFixture"],
+    ] as const;
+
+    for (const [service, label, identifier] of routes) {
+      await page.getByText(service + " settings", { exact: true }).click();
+      const form = page.locator(".destination-form").filter({
+        has: page.getByRole("heading", { name: service, exact: true }),
+      });
+      await form.getByLabel(label, { exact: true }).fill(identifier);
+      await form.getByLabel("Enter it again", { exact: true }).fill(identifier);
+      await form.getByLabel(/I checked this exact recipient/).check();
+      await form.getByRole("button", { name: "Save & confirm service" }).click();
+      await expect(form).toContainText("Host confirmed");
+      if (service === "Cash App") {
+        await guest.goto(invite + "/gift");
+        await expect(guest.getByRole("button", { name: "Cash App", exact: true })).toBeVisible();
+        await expect(guest.getByRole("button", { name: "Venmo", exact: true })).toHaveCount(0);
+      }
+    }
+
+    await guest.reload();
+    for (const [service, , identifier] of routes) {
+      await guest.getByRole("button", { name: service, exact: true }).click();
+      await expect(guest.getByText(identifier, { exact: true })).toBeVisible();
+    }
+
+    const cashApp = page.locator(".destination-form").filter({
+      has: page.getByRole("heading", { name: "Cash App", exact: true }),
+    });
+    await cashApp.getByRole("button", { name: "Pause service" }).click();
+    await expect(cashApp.getByText("Paused", { exact: true })).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByRole("button", { name: "Cash App", exact: true })).toHaveCount(0);
+    for (const [service] of routes.slice(1)) {
+      await expect(guest.getByRole("button", { name: service, exact: true })).toBeVisible();
+    }
+  } finally {
+    await guestContext.close();
+  }
+});
+
 test("all three seeded gift handoffs stay private previews and appear unconfirmed in the host inbox", async ({
   page,
   browser,
