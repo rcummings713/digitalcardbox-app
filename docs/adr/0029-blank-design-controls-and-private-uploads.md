@@ -82,3 +82,23 @@ Lettering cover blocks may use sizes up to 120 in the existing design
 coordinate system. Other layers retain their existing bounds. New cards
 start without the legacy inside-left line. The reader preserves earlier
 stored panel text and reconstructs the stock line for version 1.
+
+## Host card box covers · 28 December 2026
+
+Event setup uses the existing private photo service for one optional host
+cover. The browser shows a local preview and sends the normalized still image
+only when the host submits the form. The same upload switch, studio session,
+CSRF checks, conversion limits, quotas and encrypted production storage apply.
+A disabled upload switch leaves existing covers and library selection usable.
+
+The service marks cover uploads as a separate purpose within invitation media.
+A host can claim an approved, unclaimed cover from the current studio session
+in the same transaction as the owned event write. Covers cannot serve as
+stationery, guest or direct card artwork. Replacing a cover revokes reads and
+returns the detached photo to the expired-upload cleanup process.
+
+The guest image request checks the current link and guest session, event,
+current cover and guest landing visibility again. Open and wedding gift-only
+landings show the cover when no invitation design takes precedence. A
+scheduled save-the-date grants no cover access. The owner can still see the
+cover after closure. The library and legacy keys require no media service.

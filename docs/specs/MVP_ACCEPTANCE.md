@@ -280,8 +280,21 @@ Verify full-catalog and single-collection assignment, stale preview refusal, pre
 
 Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.
 
+## Card box covers
+
+Check three suggestions for each occasion, the full library, keyboard and
+touch selection, a changing preview, saved choices after reload and the
+original three covers. Test valid and invalid files, cancellation before
+upload, upload failure and retry, and a disabled upload switch. Verify the
+saved cover in All card boxes and on a separate guest browser. Check that
+a custom invitation takes precedence, a scheduled or inactive link cannot
+retrieve the photo, and a different host or event cannot claim or read it.
+Replace an upload with a library cover and verify access to the previous
+image ends immediately. Exercise private storage cleanup separately.
+
 ## 28 December 2026 · Customer canvas acceptance
 
+- Confirm the production wordmark, navigation, footer, fonts, blush workspace and green controls throughout the editor. Check a save-the-date on both phone and desktop. Keep the artwork, customer fonts, color swatches and recipient preview independent of the site theme.
 - On phone, tablet and desktop, start from a blank design, a template link and an existing draft. Test keyboard, touch, rotation, reduced motion, selection, resize, formatting, private photo replacement, template changes, undo and redo. Check visible Continue, save status, File, Layers and every labeled face including the envelope.
 - Save and reopen a styled draft. Switch to classic controls, edit and save, then return to the canvas. Verify effects, photos and invitation graphics survive. Compare recipient, Vault, book and export rendering. Check continuation pages for 600-character messages.
 - Exercise personal checkout, cancellation, retry, verification and explicit Send with test providers and delivery sinks. Verify guest windows, consent, destination versions and unconfirmed external gifts. Check host stationery, recipient selection and save-the-date variants.

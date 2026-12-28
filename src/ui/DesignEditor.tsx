@@ -4,7 +4,6 @@ import { LayerHandles } from "./LayerHandles";
 import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
 import type { TextStyle } from "./SelectionTools";
 import { StudioIcon } from "./StudioIcons";
-import { SiteBrand } from "./HomeArtwork";
 import { StudioFooter, StudioPages, TemplatePanel } from "./StudioNavigation";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { cardBlockLimit } from "../modules/limits";
@@ -798,13 +797,24 @@ export function DesignEditor({
   const inspectorId = useId();
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const focusNewNote = useRef(false);
+  // Reserve the actual site header height, including the compact guest header.
+  // Full screen and the on-screen keyboard use their own viewport instead.
   useLayoutEffect(() => {
-    if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches)
-      editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-  }, []);
-  useEffect(() => {
+    const root = editorRef.current;
+    const header = root?.closest(".shell")?.querySelector<HTMLElement>(":scope > .site-header");
+    if (!canvas || !root || !header) return;
+    const fit = () => root.style.setProperty("--site-header-height", header.offsetHeight + "px");
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--site-header-height");
+    };
+  }, [canvas]);
+  useLayoutEffect(() => {
     if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
-    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    editorRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [toolsOpen]);
   const template = templates.find(item => item.id === value.template);
   const edition = useEdition(value.edition);
@@ -1149,9 +1159,8 @@ export function DesignEditor({
       }}>
         <div className="editor-title">
           {onTemplates && <button type="button" className="editor-back" aria-label="All templates" title="All templates" onClick={onTemplates}>
-            <StudioIcon name="Down" />
+            <StudioIcon name="Down" /><span>All templates</span>
           </button>}
-          <span className="editor-brand"><SiteBrand /></span>
           <details className="studio-file">
             <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
             <div className="studio-file-list">

@@ -1,3 +1,4 @@
+import { coverPhotoUrl } from "../modules/events/covers";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
 import { findCardConcept } from "../modules/media/card-concepts";
@@ -775,8 +776,8 @@ function GuestJourney({
         ) : (
           <div className="invitation-image">
             <img
-              src={`/images/${event.cover}.jpg`}
-              alt="A setting for this occasion"
+              src={coverPhotoUrl(event.cover, event.token)}
+              alt=""
             />
           </div>
         )}
@@ -1028,10 +1029,8 @@ function GuestJourney({
   if (step === "review")
     return (
       <>
-        <Heading
-          title="Ready to send?"
-        />
-        <div className="guest-layout">
+        <Heading title="Ready to send?" />
+        <div className="guest-layout guest-card-review">
           <div className="live-card">
             <Card
               guestToken={event.token}

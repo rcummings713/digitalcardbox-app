@@ -43,7 +43,7 @@ DEV preview, including flattened Canva image imports.
 
 ## 28 December 2026 · Customer canvas acceptance candidate
 
-Port the DEV editor from e9b0652 onto the production application. Keep the gallery, template identifiers, recipient viewer, private uploads, pricing, promotions, checkout, delivery, event rules, Card Vault and Designer Studio permissions on the production path. Only the customer editing workspace uses the DEV layout. ADR 0038 continues to govern private artwork and publication.
+Port the DEV editor from e9b0652 onto the production application. Keep the gallery, template identifiers, recipient viewer, private uploads, pricing, promotions, checkout, delivery, event rules, Card Vault and Designer Studio permissions on the production path. Only the customer editing workspace uses the DEV layout. Use production navigation, footer, wordmark and theme tokens throughout. The canvas controls inherit the site typography while the artwork retains its own fonts and colors. ADR 0038 continues to govern private artwork and publication.
 
 The API exposes the server-selected `DCB_CANVAS_EDITOR` stage in public configuration. Hosted environments default to `classic`, including when the value is unrecognized. `personal` enables standalone cards, `cards` adds event guest cards and `all` also enables invitations, save-the-dates and host stationery. Local review uses the canvas. The isolated TEST branch preview enables all groups. Stable TEST and PROD require a separate release decision.
 

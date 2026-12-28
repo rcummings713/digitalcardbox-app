@@ -1,53 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide, photoFrames, photoLibrary } from "../modules/design/contracts";
+import { designPhotos, maxDesignImages, photoFrames, photoLibrary } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
-import { request } from "./api";
-
-export async function normalizePhoto(file: File) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
-    throw new Error("Choose a JPG, PNG or WebP image up to 15 MB.");
-  const image = await createImageBitmap(file).catch(() => {
-    throw new Error("This image could not be opened.");
-  });
-  try {
-    if (image.width > 8_000 || image.height > 8_000)
-      throw new Error("Choose an image no larger than 8,000 pixels on either side.");
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, maxStudioImageSide / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Image conversion is unavailable in this browser.");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.85, 0.68, 0.5, 0.34]) {
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
-      if (blob?.type !== "image/webp") throw new Error("This browser cannot prepare an image for upload.");
-      if (blob.size <= maxStudioImageBytes) {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        let binary = "";
-        for (let index = 0; index < bytes.length; index += 8192)
-          binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-        return { image: btoa(binary), lowResolution: Math.min(image.width, image.height) < 1500 };
-      }
-    }
-    throw new Error("This image is too detailed for the preview. Try a smaller image.");
-  } finally {
-    image.close();
-  }
-}
-
-async function uploadStudioPhoto(file: File, kind: DesignDocument["kind"], active: () => boolean) {
-  const { image, lowResolution } = await normalizePhoto(file);
-  if (!active()) return;
-  const session = await request<{ csrfToken: string }>("/api/studio/session");
-  if (!active()) return;
-  const { artId } = await request<{ artId: string }>("/api/studio/photos", {
-    method: "POST",
-    body: JSON.stringify({ kind, image, requestKey: crypto.randomUUID() }),
-  }, session.csrfToken);
-  if (active()) return { artId, lowResolution };
-}
+import { normalizePhoto, uploadPhoto } from "./photoUpload";
 
 const imageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
   id: "image-" + crypto.randomUUID().slice(0, 12),
@@ -104,9 +59,10 @@ export function DesignImages({
     setWarning("");
     setBusy(true);
     try {
-      const result = await uploadStudioPhoto(file, value.kind, () => active.current);
-      if (!result) return;
-      const { artId, lowResolution } = result;
+      const { image, lowResolution } = await normalizePhoto(file);
+      if (!active.current) return;
+      const artId = await uploadPhoto(value.kind, image, undefined, () => active.current);
+      if (!artId || !active.current) return;
       const layer = { ...imageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
       onChangeRef.current(current => {
         const other = (current.images || []).filter(image => image.source !== "upload");

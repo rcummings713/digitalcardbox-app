@@ -1,3 +1,4 @@
+import { coverPhotoId } from "../src/modules/events/covers.ts";
 import { requireEdition } from "./designer-studio.mjs";
 import { keepsakeActions } from "../src/modules/cards/keepsake.ts";
 import { textLimits } from "../src/modules/limits.ts";
@@ -12,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { consume } from "./media-service.mjs";
 import { hash, secret, publicHost } from "./domain/identity.mjs";
 import {
+  guestCover,
   checkTextLimit,
   fail,
   keys,
@@ -29,6 +31,7 @@ export class ReviewApplication {
     {
       paidCards = false,
       includeNewCards = false,
+      replaceCover = () => fail(422, "Choose a cover from the photo library."),
       claimArtwork = (design) => {
         if (design?.artId) fail(422, "Choose artwork from the design studio.");
       },
@@ -37,6 +40,7 @@ export class ReviewApplication {
     this.paidCards = paidCards;
     this.includeNewCards = includeNewCards;
     this.claimArtwork = claimArtwork;
+    this.replaceCover = replaceCover;
     this.repo = repository;
     this.identity = identity;
   }
@@ -162,6 +166,8 @@ export class ReviewApplication {
       fail(409, "GIF selection is paused. Remove the animation before saving.");
     return this.repo.transaction(() => {
       const event = this.repo.createEvent(host.id, value);
+      const photoId = coverPhotoId(value.cover);
+      if (photoId) this.replaceCover(event.id, undefined, photoId, studioToken);
       this.claimArtwork(value.invitation, { eventId: event.id }, studioToken);
       this.claimArtwork(value.saveTheDate, { eventId: event.id }, studioToken);
       this.repo.audit(host.id, "Card box created.", event.id);
@@ -209,6 +215,9 @@ export class ReviewApplication {
       );
     this.claimArtwork(value.invitation, { eventId: id }, studioToken);
     this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);
+    const previous = coverPhotoId(row.cover);
+    const next = coverPhotoId(value.cover);
+    if (previous !== next) this.replaceCover(id, previous, next, studioToken);
     this.repo.updateEvent(id, value);
     this.repo.audit(session.host.id, "Card box settings updated.", id);
     return this.repo.event(this.repo.ownedEvent(session.host.id, id));
@@ -254,6 +263,7 @@ export class ReviewApplication {
         csrfToken: "",
       };
     const presentation = this.repo.event(event, { guest: true });
+    presentation.cover = guestCover(event, window);
     if (this.includeNewCards) presentation.includesNewCards = true;
     // Scheduled save-the-dates keep their approved details; gift identifiers
     // are disclosed only while the event and gift feature allow a handoff.

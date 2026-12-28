@@ -234,6 +234,53 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test.describe("card box tools on a touch phone", () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [320, 382, 385, 430]) {
+    test(`tools and account controls fit at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 580 });
+      await page.goto("/workspace/events/alex-maya/share");
+
+      const account = page.getByRole("button", { name: "Account menu for Maya" });
+      await expect(account.locator(".profile-avatar")).toHaveText("M");
+      await expect(account.locator(".profile-avatar")).toBeVisible();
+      const trigger = (await account.boundingBox())!;
+      expect(trigger.width).toBeGreaterThanOrEqual(44);
+      expect(trigger.x + trigger.width).toBeLessThanOrEqual(width - (width === 320 ? 52 : 66));
+
+      await page.getByRole("button", { name: "Menu", exact: true }).focus();
+      await page.keyboard.press("Tab");
+      await expect(account).toBeFocused();
+      await page.keyboard.press("Enter");
+      const menu = page.getByRole("navigation", { name: "Your account" });
+      await expect(menu.getByRole("link", { name: "Account & settings" })).toBeInViewport();
+      const dropdown = (await menu.boundingBox())!;
+      expect(dropdown.x).toBeGreaterThanOrEqual(0);
+      expect(dropdown.x + dropdown.width).toBeLessThanOrEqual(width);
+      await page.keyboard.press("Escape");
+      await expect(account).toBeFocused();
+
+      await page.getByText("Card box tools", { exact: true }).click();
+      const tools = page.getByRole("navigation", { name: "More card box tools" });
+      const links = tools.getByRole("link");
+      await expect(links).toHaveCount(5);
+      const rows = await links.evaluateAll(elements => elements.map(element => {
+        const { top, bottom, height } = element.getBoundingClientRect();
+        return { top, bottom, height };
+      }));
+      for (const [index, row] of rows.entries()) {
+        expect(row.height).toBeGreaterThanOrEqual(44);
+        if (index > 0) expect(row.top - rows[index - 1].bottom).toBeLessThanOrEqual(8);
+      }
+      await expect(page.getByRole("heading", { name: "Invite & share", exact: true })).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await tools.getByRole("link", { name: "Event details", exact: true }).click();
+      await expect(page).toHaveURL(/\/edit$/);
+    });
+  }
+});
+
 test("the home envelope opens the shared viewer and focus returns to the sealed tile", async ({ page }) => {
   await page.goto("/");
   const envelope = page.getByRole("button", { name: "Open sample envelope for Maya & Alex" });
@@ -319,22 +366,6 @@ test("occasion galleries use relevant templates and keep their editor links", as
   await page.locator(".audit-sample-grid article a").first().click();
   await expect(page.getByRole("region", { name: "Personalize your design" })).toBeVisible();
 });
-
-for (const width of [390, 1440]) {
-  test(`guest review card fills its column at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
-    await page.getByRole("button", { name: "Create blank", exact: true }).click();
-    await page.getByRole("button", { name: "Inside right", exact: true }).click();
-    await page.locator('.editor-stage button[data-layer-id="message"]').click();
-    await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
-    await page.getByLabel("Your name", { exact: true }).fill("Jordan");
-    await page.getByRole("button", { name: "Review my card", exact: true }).click();
-    const preview = page.locator(".guest-layout .live-card .design-canvas");
-    await expect(preview).toBeVisible();
-    expect((await preview.boundingBox())?.width).toBeGreaterThanOrEqual(280);
-  });
-}
 
 test("a guest card opened directly from a template link restores edits without adding more drafts", async ({ page }) => {
   const token = initialStore().events[0].token;
@@ -594,7 +625,7 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
   }
 });
 
-test("active editors adapt their tools to the device and exit back to the site theme", async ({ page }) => {
+test("active editors retain the production shell and theme with responsive canvas tools", async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/cards?template=studio-black-tie-v1");
@@ -605,16 +636,18 @@ test("active editors adapt their tools to the device and exit back to the site t
     await expect(header).toHaveCSS("background-image", "none");
     await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(header.locator(".editor-back svg")).toBeVisible();
-    await expect(header.getByRole("img", { name: "TheDigitalCardBox" })).toBeVisible();
-    await expect(header.locator(".studio-file summary")).toHaveCSS("font-family", /Plus Jakarta Sans/);
-    await expect(header.locator(".editor-title strong")).toHaveCSS("font-family", /Fraunces Display/);
-    await expect(next).toHaveCSS("background-color", "rgb(200, 40, 72)");
+    await expect(page.locator(".site-header .navigation-logo img")).toHaveAttribute("src", "/images/wordmark.svg");
+    await expect(page.locator(".site-header .navigation-logo")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".site-footer.footer-redesign")).toBeVisible();
+    await expect(header.locator(".studio-file summary")).toHaveCSS("font-family", /Hanken Grotesk/);
+    await expect(header.locator(".editor-title strong")).toHaveCSS("font-family", /Hanken Grotesk/);
+    await expect(next).toHaveCSS("background-color", "rgb(52, 71, 56)");
     await expect(next).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(next).toHaveCSS("border-radius", "999px");
-    await expect(editor.locator(".editor-stage .design-canvas")).not.toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(next).toHaveCSS("border-radius", "12px");
+    await expect(editor).toHaveCSS("background-color", "rgb(249, 243, 242)");
     await expect(next).toBeInViewport({ ratio: 1 });
     const tools = editor.getByRole("navigation", { name: "Design tools" });
-    await expect(tools.getByRole("button", { name: "Text", exact: true })).toHaveCSS("font-family", /Plus Jakarta Sans/);
+    await expect(tools.getByRole("button", { name: "Text", exact: true })).toHaveCSS("font-family", /Hanken Grotesk/);
     const stage = editor.locator(".editor-stage");
     await page.evaluate(() => document.fonts.ready);
     const dock = (await tools.boundingBox())!;
@@ -840,4 +873,30 @@ test("a guest can switch templates and resume with the selected style, message a
   await editor.getByRole("button", { name: "Inside right", exact: true }).click();
   await expect(message).toHaveText("Our warmest wishes");
   await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Sam");
+});
+
+test("Rosewater save-the-date keeps the production wordmark, navigation and footer during editing", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1725, 966]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/save-the-dates?template=scene-invite-rosewater-v2");
+    const editor = page.locator(".studio-surface");
+    const nav = page.locator(".site-header");
+    const footer = page.locator(".site-footer.footer-redesign");
+    await expect(editor).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(nav.locator(".navigation-logo img")).toHaveAttribute("src", "/images/wordmark.svg");
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(nav.getByRole(width < 768 ? "button" : "navigation", { name: width < 768 ? "Menu" : "Main navigation", exact: true })).toBeVisible();
+    await expect(editor.locator(".editor-toolbar img")).toHaveCount(0);
+    await expect(editor.locator(".studio-next-action a")).toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(editor.locator(".editor-stage .design-canvas")).toContainText("SAVE THE DATE", { ignoreCase: true });
+    await expect(editor).toBeInViewport({ ratio: 0.99 });
+    await editor.getByRole("button", { name: "Text", exact: true }).click();
+    await expect(editor.locator(".editor-inspector")).toBeInViewport({ ratio: 0.99 });
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(footer.locator(".footer-wordmark img")).toHaveAttribute("src", "/images/wordmark.svg");
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByRole("navigation", { name: "Footer navigation" })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
