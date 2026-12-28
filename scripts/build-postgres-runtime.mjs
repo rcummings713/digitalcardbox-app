@@ -41,7 +41,7 @@ const asyncMethods = new Set([
   "ReviewRepository.readArtwork",
 ]);
 const asyncFunctions = new Set();
-const injected = new Set(["premiumStatus", "claimArtwork", "canDeliver", "revalidate", "rateLimit"]);
+const injected = new Set(["premiumStatus", "claimArtwork", "replaceCover", "canDeliver", "revalidate", "rateLimit"]);
 const getters = new Set();
 const units = files.map((name) => ({
   name,
