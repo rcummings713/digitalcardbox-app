@@ -5,7 +5,7 @@ import { letteringCover, letteringPresets, printedSentimentSize } from "./letter
 import { refreshedCardCopy, studioCardCopy } from "../media/studio-card-copy.ts";
 import { fontChoices } from "./fonts.ts";
 export { fontChoices } from "./fonts.ts";
-import { foldCard, validateLayerPlacement, validatePanels } from "./folded-card.ts";
+import { foldCard, validateLayerPlacement, validatePanels, validateElements } from "./folded-card.ts";
 import type { CardPanels, Envelope, PanelName } from "./folded-card.ts";
 import { studioCollection } from "../media/studio-collection.ts";
 import { studioCover, studioTextBlocks } from "./studio-presets.ts";
@@ -82,7 +82,7 @@ export const motionSpeeds = {
 } as const;
 export type MotionSpeed = keyof typeof motionSpeeds;
 export type DesignVariant = "save-the-date";
-export const designPhotos = {
+export const photoLibrary = {
   flowers: { label: "Pink flowers", url: "/images/flowers.jpg" },
   celebration: { label: "Candlelit celebration", url: "/images/celebration.jpg" },
   tea: { label: "A quiet moment", url: "/images/tea.jpg" },
@@ -91,6 +91,17 @@ export const designPhotos = {
   birthdayCake: { label: "Birthday scene", url: "/images/occasion-birthday.webp" },
   bridalFlowers: { label: "Bridal shower flowers", url: "/images/occasion-bridal-shower.webp" },
   babyDetails: { label: "Baby shower details", url: "/images/occasion-baby-shower.webp" },
+  summer2006V2: { label: "Summer 2006", url: "/images/studio/throwback-summer.webp", focusY: 20 },
+  gradePicnicV2: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.webp", focusY: 15 },
+  birthday1996V2: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.webp", focusY: 40 },
+} as const;
+
+// Saved designs reference photos by ID. Keep their original artwork out of the pickers.
+export const designPhotos = {
+  ...photoLibrary,
+  summer2006: { label: "Summer 2006", url: "/images/studio/throwback-summer.png" },
+  gradePicnic: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.png" },
+  birthday1996: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.png" },
 } as const;
 export const maxDesignImages = 4;
 export const maxStudioImageBytes = 1_500_000;
@@ -103,6 +114,7 @@ export type LayerPlacement = {
   locked?: boolean;
   motion?: DesignMotion;
 };
+export const photoFilters = ["Natural", "Warm", "Cool", "Vivid", "Soft", "Vintage", "Mono", "Color Pop"] as const;
 export type DesignImage = LayerPlacement & {
   id: string;
   source: "upload" | keyof typeof designPhotos;
@@ -116,6 +128,13 @@ export type DesignImage = LayerPlacement & {
   rotation?: number;
   focusX?: number;
   focusY?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  filter?: (typeof photoFilters)[number];
+  opacity?: number;
 };
 
 export interface DesignBlock extends LayerPlacement {
@@ -127,21 +146,26 @@ export interface DesignBlock extends LayerPlacement {
   width: number;
   height: number;
   size: number;
-  align: "left" | "center" | "right";
-  tracking?: number;
-  leading?: number;
-  rotation?: number;
+  align: "left" | "center" | "right" | "justify";
   font?: keyof typeof fontChoices;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  strike?: boolean;
+  uppercase?: boolean;
+  tracking?: number;
+  leading?: number;
+  rotation?: number;
+  opacity?: number;
+  effect?: "shadow" | "lift" | "outline" | "echo" | "neon";
   color?: string;
   motion?: DesignMotion;
 }
 export interface DesignDocument {
-  edition?: string;
   version: 1 | 2;
+  edition?: string;
   pages?: CardPanels;
+  elements?: CardPanels["front"]["elements"];
   envelope?: Envelope;
   kind: DesignKind;
   occasion: string;
@@ -166,6 +190,10 @@ const only = (v: Record<string, unknown>, keys: string[]) =>
 const hexColor = (value: unknown): value is string =>
   typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 
+function optionalNumber(value: unknown, min: number, max: number) {
+  return value === undefined || typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
 export function validateDesign(
   value: unknown,
   kind?: DesignKind,
@@ -178,8 +206,9 @@ export function validateDesign(
   if (
     !plain(value) ||
     !only(value, [
-      "version", "edition",
-      "pages",
+      "version",
+      "edition",
+      "pages", "elements",
       "envelope",
       "kind",
       "occasion",
@@ -202,6 +231,7 @@ export function validateDesign(
   if (
     (value.edition !== undefined && (typeof value.edition !== "string" || !/^[a-f0-9-]{36}$/.test(value.edition))) ||
     (value.version !== 1 && value.version !== 2) ||
+    (value.elements !== undefined && value.kind !== "invitation") ||
     (value.version === 2 && value.kind !== "card") ||
     (value.version === 1 && (value.pages !== undefined || value.envelope !== undefined)) ||
     !["card", "invitation"].includes(String(value.kind)) ||
@@ -233,7 +263,7 @@ export function validateDesign(
         "font",
         "bold",
         "italic",
-        "underline", "tracking", "leading", "rotation",
+        "underline", "strike", "uppercase", "tracking", "leading", "rotation", "opacity", "effect",
         "color",
         "motion", "panel", "order", "hidden", "locked",
       ]) ||
@@ -244,7 +274,7 @@ export function validateDesign(
       block.label.length > 40 ||
       typeof block.text !== "string" ||
       block.text.length > 5000 ||
-      !["left", "center", "right"].includes(String(block.align))
+      typeof block.align !== "string" || !["left", "center", "right", "justify"].includes(block.align)
     )
       return invalid();
     if (
@@ -255,7 +285,12 @@ export function validateDesign(
       (block.motion !== undefined &&
         (typeof block.motion !== "string" ||
           !Object.hasOwn(motionChoices, block.motion))) ||
-      ["bold", "italic", "underline"].some(
+      !optionalNumber(block.tracking, -0.1, 0.6) ||
+      !optionalNumber(block.leading, 0.5, 3) ||
+      !optionalNumber(block.rotation, -180, 180) ||
+      !optionalNumber(block.opacity, 0, 1) ||
+      (block.effect !== undefined && (typeof block.effect !== "string" || !["shadow", "lift", "outline", "echo", "neon"].includes(block.effect))) ||
+      ["bold", "italic", "underline", "strike", "uppercase"].some(
         (key) => block[key] !== undefined && typeof block[key] !== "boolean",
       )
     )
@@ -267,9 +302,6 @@ export function validateDesign(
         return invalid();
     const b = block as unknown as DesignBlock;
     if (
-      (b.tracking !== undefined && (!Number.isFinite(b.tracking) || b.tracking < -0.1 || b.tracking > 0.6)) ||
-      (b.leading !== undefined && (!Number.isFinite(b.leading) || b.leading < 0.8 || b.leading > 3)) ||
-      (b.rotation !== undefined && (!Number.isFinite(b.rotation) || Math.abs(b.rotation) > 180)) ||
       b.x < 3 ||
       b.y < 3 ||
       b.width < 30 ||
@@ -295,10 +327,14 @@ export function validateDesign(
       ...(b.font ? { font: b.font } : {}),
       ...(b.bold ? { bold: true } : {}),
       ...(b.italic ? { italic: true } : {}),
-      ...(b.leading !== undefined ? {leading: b.leading} : {}),
-      ...(b.tracking !== undefined ? {tracking: b.tracking} : {}),
-      ...(b.rotation !== undefined ? {rotation: b.rotation} : {}),
       ...(b.underline ? { underline: true } : {}),
+      ...(b.strike ? { strike: true } : {}),
+      ...(b.uppercase ? { uppercase: true } : {}),
+      ...(b.effect ? { effect: b.effect } : {}),
+      ...(b.tracking !== undefined ? { tracking: b.tracking } : {}),
+      ...(b.leading !== undefined ? { leading: b.leading } : {}),
+      ...(b.rotation !== undefined ? { rotation: b.rotation } : {}),
+      ...(b.opacity !== undefined ? { opacity: b.opacity } : {}),
       ...(b.color ? { color: b.color } : {}),
       ...(b.motion ? { motion: b.motion } : {}),
       ...validateLayerPlacement(block, value.version === 2),
@@ -330,7 +366,12 @@ export function validateDesign(
     return invalid();
   let hasUpload = false;
   const images = (value.images as unknown[] | undefined)?.map((image): DesignImage => {
-    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "panel", "order", "hidden", "locked", "motion"]) ||
+    if (!plain(image) || !only(image, ["id", "source", "alt", "x", "y", "width", "height", "fit", "frame", "focusX", "focusY", "rotation", "opacity", "flipX", "flipY", "filter", "brightness", "contrast", "saturation", "panel", "order", "hidden", "locked", "motion"]) ||
+      !optionalNumber(image.opacity, 0, 1) ||
+      !optionalNumber(image.brightness, -100, 100) || !optionalNumber(image.contrast, -100, 100) ||
+      !optionalNumber(image.saturation, -100, 100) ||
+      (image.filter !== undefined && !photoFilters.includes(image.filter as NonNullable<DesignImage["filter"]>)) ||
+      ["flipX", "flipY"].some(key => image[key] !== undefined && typeof image[key] !== "boolean") ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
       (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
@@ -352,12 +393,20 @@ export function validateDesign(
     return { id, source: source as DesignImage["source"], alt, x, y, width, height, fit,
       ...(frame !== undefined ? { frame: frame as DesignImage["frame"] } : {}),
       ...(typeof rotation === "number" ? { rotation } : {}),
+      ...(typeof image.opacity === "number" ? { opacity: image.opacity } : {}),
+      ...(typeof image.brightness === "number" ? { brightness: image.brightness } : {}),
+      ...(typeof image.contrast === "number" ? { contrast: image.contrast } : {}),
+      ...(typeof image.saturation === "number" ? { saturation: image.saturation } : {}),
+      ...(image.filter ? { filter: image.filter as DesignImage["filter"] } : {}),
+      ...(image.flipX ? { flipX: true } : {}),
+      ...(image.flipY ? { flipY: true } : {}),
       ...(typeof focusX === "number" ? { focusX } : {}), ...(typeof focusY === "number" ? { focusY } : {}),
       ...validateLayerPlacement(image, value.version === 2) };
   });
   const design: DesignDocument = {
     version: value.version,
     ...(value.edition ? { edition: String(value.edition) } : {}),
+    ...(value.elements !== undefined ? { elements: validateElements(value.elements) } : {}),
     ...(value.version === 2 ? validatePanels(value.pages, value.envelope) : {}),
     kind: value.kind as DesignKind,
     occasion: String(value.occasion),

@@ -44,7 +44,7 @@ test("editing controls retain their spacing as tools change", async ({ page }) =
   await page.goto("/cards");
   await page.getByRole("button", { name: "Create blank", exact: true }).click();
   const editor = page.getByRole("region", { name: "Personalize your design" });
-  for (const tool of ["Text", "Styles", "Add", "Animate", "Decor", "Layers", "Envelope"]) {
+  for (const tool of ["Text", "Styles", "Uploads", "Animate", "Elements", "Layers", "Envelope"]) {
     const navigation = tool === "Envelope" ? "Card panels" : "Design tools";
     await editor.getByRole("navigation", { name: navigation }).getByRole("button", { name: tool, exact: true }).click();
     const spacing = await spacingReport(page, ".design-editor");

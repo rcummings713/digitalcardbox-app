@@ -1158,7 +1158,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                           onClick={() => {
                             setStep("details");
                             window.scrollTo({ top: 0, behavior: "instant" });
-                          }}>Continue</button>}
+                          }}><span className="studio-action-label">Continue</span></button>}
                       />
                     </>
                   )}

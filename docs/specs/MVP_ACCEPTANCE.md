@@ -279,3 +279,10 @@ Rotate the sole owner subject in a fixture. Verify the previous authenticated ow
 Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh.
 
 Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.
+
+## 28 December 2026 · Customer canvas acceptance
+
+- On phone, tablet and desktop, start from a blank design, a template link and an existing draft. Test keyboard, touch, rotation, reduced motion, selection, resize, formatting, private photo replacement, template changes, undo and redo. Check visible Continue, save status, File, Layers and every labeled face including the envelope.
+- Save and reopen a styled draft. Switch to classic controls, edit and save, then return to the canvas. Verify effects, photos and invitation graphics survive. Compare recipient, Vault, book and export rendering. Check continuation pages for 600-character messages.
+- Exercise personal checkout, cancellation, retry, verification and explicit Send with test providers and delivery sinks. Verify guest windows, consent, destination versions and unconfirmed external gifts. Check host stationery, recipient selection and save-the-date variants.
+- Verify customer denial, assigned artist access, owner publication, published credits and retired links. Stop rollout for any lost content, preview mismatch, permission, checkout or delivery regression. Require owner review on the isolated TEST preview before production.

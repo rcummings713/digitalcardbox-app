@@ -1,5 +1,11 @@
 import { EditionArt, useEdition } from "./EditionArt";
 import type { Artwork } from "../modules/design/artist";
+import { LayerHandles } from "./LayerHandles";
+import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
+import type { TextStyle } from "./SelectionTools";
+import { StudioIcon } from "./StudioIcons";
+import { SiteBrand } from "./HomeArtwork";
+import { StudioFooter, StudioPages, TemplatePanel } from "./StudioNavigation";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { cardBlockLimit } from "../modules/limits";
 import { TemplateFavorite } from "./TemplateFavorite";
@@ -9,9 +15,9 @@ import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
 import { CardColophon } from "./CardSuite";
-import { DesignLayers, designLayers } from "./DesignLayers";
+import { DesignLayers, designLayers, layerArrangement } from "./DesignLayers";
 import { DesignElements } from "./DesignElements";
-import { foldCard, pageTextures, panelLabels, panelNames, paperFinish, textPanel } from "../modules/design/folded-card";
+import { designPanel, withPanel, foldCard, pageTextures, panelLabels, panelNames, paperFinish, textPanel } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
 import { EnvelopeOptions } from "./EnvelopeOptions";
@@ -22,10 +28,10 @@ import { DesignImages } from "./DesignImages";
 import { useStore } from "./state";
 import { TemplateCredit } from "./TemplateCredit";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import {
   createDesign,
-  designPhotos,
+  designPhotos, maxDesignImages,
   palettes,
   motionChoices,
   motionSpeeds,
@@ -90,6 +96,7 @@ function fitsCardMessage(layer: HTMLElement, block: DesignBlock, text: string) {
 
 export function DesignCanvas({
   proof,
+  selectBeforeTyping = false,
   value,
   selected,
   onSelect,
@@ -108,6 +115,7 @@ export function DesignCanvas({
 }: {
   value: DesignDocument;
   proof?: Artwork[];
+  selectBeforeTyping?: boolean;
   selected?: string;
   onSelect?: (id: string) => void;
   onMove?: (block: DesignBlock) => void;
@@ -139,7 +147,7 @@ export function DesignCanvas({
   const [needsInside, setNeedsInside] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const [messageFull, setMessageFull] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; text: string; original: string; height: number } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; original: string; height: number } | null>(null);
   const editingLayer = editing?.id;
   const longNote = note.length > 180;
   const inside = !face && value.kind === "card" && fitMessage && (longNote || needsInside);
@@ -155,7 +163,13 @@ export function DesignCanvas({
         element.style.removeProperty("--tuned-size");
         let size = Number.parseFloat(getComputedStyle(element).fontSize);
         const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
-        const min = Math.min(size, !face && fitMessage && element.dataset.layerId === "message" ? 14 : Math.max(4, size * .52));
+        // Event names and addresses can fill several lines even in a small gallery tile.
+        // Keep all the lettering inside its block without changing editable type sizes.
+        const stationeryPreview = thumbnail && value.kind === "invitation" &&
+          (element.dataset.layerId === "title" || element.dataset.layerId === "details");
+        const minimumSize = stationeryPreview ? 1
+          : !face && fitMessage && element.dataset.layerId === "message" ? 14 : Math.max(4, size * .52);
+        const min = Math.min(size, minimumSize);
         while (size > min && overflows()) {
           size = Math.max(min, size - .5);
           element.style.setProperty("--tuned-size", `${size}px`);
@@ -176,16 +190,16 @@ export function DesignCanvas({
     observer.observe(canvas);
     void document.fonts.ready.then(resize);
     return () => { active = false; observer.disconnect(); };
-  }, [value, noteOverride, sender, face, fitMessage, motionPreview, editingLayer]);
+  }, [value, noteOverride, sender, face, fitMessage, motionPreview, editingLayer, thumbnail]);
   const drag = useRef<{
     block: DesignBlock;
     x: number;
     y: number;
-    resize: boolean;
     next?: DesignBlock;
     moved?: boolean;
   } | null>(null);
   const suppressClick = useRef(false);
+  const selectOnly = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const typing = useRef(false);
   const placement = useRef<[number, number] | null>(null);
@@ -220,6 +234,7 @@ export function DesignCanvas({
     (value.artworkMotion && value.artworkMotion !== "none") ||
     value.blocks.some((b) => b.motion && b.motion !== "none") ||
     faceImages.some(item => item.motion && item.motion !== "none") ||
+    value.elements?.some(item => item.motion && item.motion !== "none") ||
     (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
   useEffect(() => {
@@ -254,12 +269,12 @@ export function DesignCanvas({
   function start(
     event: PointerEvent<HTMLElement>,
     block: DesignBlock,
-    resize = false,
   ) {
     if (!onMove || event.button !== 0) return;
+    selectOnly.current = selectBeforeTyping && event.pointerType === "touch" && selected !== block.id;
     onSelect?.(block.id);
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { block, x: event.clientX, y: event.clientY, resize };
+    drag.current = { block, x: event.clientX, y: event.clientY };
   }
   function move(event: PointerEvent<HTMLElement>) {
     const current = drag.current,
@@ -270,28 +285,11 @@ export function DesignCanvas({
     current.moved = Math.hypot(dx, dy) > 3;
     const round = (v: number) => Math.round(v * 10) / 10;
     const b = current.block;
-    const next = current.resize
-      ? {
-          ...b,
-          width: round(
-            Math.max(30, Math.min(97 - b.x, b.width + (dx / box.width) * 100)),
-          ),
-          height: round(
-            Math.max(
-              8,
-              Math.min(70, 97 - b.y, b.height + (dy / box.height) * 100),
-            ),
-          ),
-        }
-      : {
-          ...b,
-          x: round(
-            Math.max(3, Math.min(97 - b.width, b.x + (dx / box.width) * 100)),
-          ),
-          y: round(
-            Math.max(3, Math.min(97 - b.height, b.y + (dy / box.height) * 100)),
-          ),
-        };
+    const next = {
+      ...b,
+      x: round(Math.max(3, Math.min(97 - b.width, b.x + (dx / box.width) * 100))),
+      y: round(Math.max(3, Math.min(97 - b.height, b.y + (dy / box.height) * 100))),
+    };
     current.next = next;
     setMoving(next);
   }
@@ -370,7 +368,7 @@ export function DesignCanvas({
     if (firstDefault) touchedDefaults.current.add(block.id);
     placement.current = firstDefault ? [0, block.text.length] : [start, start];
     onSelect?.(block.id);
-    setEditing({ id: block.id, text: block.text, original: block.text, height: block.height });
+    setEditing({ id: block.id, original: block.text, height: block.height });
   }
   useLayoutEffect(() => {
     const field = input.current;
@@ -392,7 +390,7 @@ export function DesignCanvas({
       y >= block.y - 3 && y <= block.y + block.height + 3));
   const coverMask = useId();
   const lettering = !!concept && value.blocks.some(block => block.id === "lettering-hook");
-  const panel = card && face ? card.pages[face] : value.pages?.front;
+  const panel = card && face ? card.pages[face] : value.elements ? designPanel(value, "front") : value.pages?.front;
   const selectedFinish = paperFinish(panel?.paper);
   const paper = selectedFinish?.color || value.background || palette.paper;
   const ink = selectedFinish && contrastRatio(palette.ink, paper) < 6 ? "#21170f" : palette.ink;
@@ -490,7 +488,7 @@ export function DesignCanvas({
             ...motionStyle(image.motion, index, image.id),
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
-            style={{ objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
+            style={{ opacity: image.opacity, filter: photoAppearance(image), transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
           return onImageSelect && onImageMove ? <DesignLayer key={image.id} className="studio-image-layer" minimum={10}
             label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style} locked={image.locked}
             onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
@@ -512,9 +510,6 @@ export function DesignCanvas({
             fontSize: `var(--tuned-size, ${block.size / 4}cqw)`,
             zIndex: block.order ?? 50 + index,
             textAlign: block.align,
-            ...(block.tracking !== undefined ? {letterSpacing:block.tracking+"em"} : {}),
-            ...(block.leading ? {lineHeight:block.leading} : {}),
-            ...(block.rotation ? {rotate:block.rotation+"deg"} : {}),
             color: selectedFinish && contrastRatio(block.color || ink, paper) < 6 ? ink : block.color,
             fontFamily: fontFamily(value.font),
             ...(block.font
@@ -530,7 +525,7 @@ export function DesignCanvas({
               : {}),
             fontWeight: block.bold ? 700 : 400,
             fontStyle: block.italic ? "italic" : "normal",
-            textDecoration: block.underline ? "underline" : "none",
+            ...textAppearance(block),
             ...motionStyle(block.motion, index, block.id),
           } as CSSProperties;
           return editing?.id === block.id ? (
@@ -544,17 +539,16 @@ export function DesignCanvas({
               ref={input}
               rows={1}
               maxLength={card ? cardBlockLimit(block.id, textPanel(block) === "front") : 200}
-              value={editing.text}
+              value={block.text}
               onChange={event => {
                 const text = event.target.value;
                 const field = event.currentTarget;
-                if (card && block.id === "message" && text.length >= editing.text.length && !fitsCardMessage(field, block, text)) {
+                if (card && block.id === "message" && text.length >= block.text.length && !fitsCardMessage(field, block, text)) {
                   setMessageFull(true);
                   return;
                 }
                 setMessageFull(false);
                 setTypingHint(undefined);
-                setEditing({ ...editing, text });
                 const canvasHeight = frame.current?.clientHeight || 0;
                 const overflow = field.scrollHeight > field.clientHeight + 1;
                 const height = (!card || block.id !== "message") && overflow && canvasHeight
@@ -587,7 +581,8 @@ export function DesignCanvas({
               aria-label={`Edit ${block.label}`}
               aria-pressed={selected === block.id}
               onClick={event => {
-                if (suppressClick.current) {
+                if (event.detail && (suppressClick.current || selectOnly.current)) {
+                  selectOnly.current = false;
                   suppressClick.current = false;
                   return;
                 }
@@ -604,7 +599,7 @@ export function DesignCanvas({
               }}
               onKeyDown={(event) => {
                 if (event.metaKey || event.ctrlKey || event.altKey) return;
-                if (event.key === "Enter" || event.key === "F2") {
+                if (!block.locked && (event.key === "Enter" || event.key === "F2")) {
                   event.preventDefault();
                   beginEdit(block);
                   return;
@@ -668,55 +663,11 @@ export function DesignCanvas({
             height="120"
           />
         )}
-        {onMove && selectedBlock && !selectedBlock.locked && !selectedBlock.hidden && !editing && (
-          <button
-            type="button"
-            className="design-resize-handle"
-            aria-label={`Resize ${selectedBlock.label}`}
-            style={{
-              left: `clamp(0px, calc(${selectedBlock.x + selectedBlock.width}% - 13px), calc(100% - 26px))`,
-              top: `clamp(0px, calc(${selectedBlock.y + selectedBlock.height}% - 13px), calc(100% - 26px))`,
-            }}
-            onPointerDown={(e) => start(e, selectedBlock, true)}
-            onPointerMove={move}
-            onPointerUp={finish}
-            onKeyDown={(e) => {
-              if (e.metaKey || e.ctrlKey || e.altKey) return;
-              const delta =
-                e.key === "ArrowRight" || e.key === "ArrowDown"
-                  ? 1
-                  : e.key === "ArrowLeft" || e.key === "ArrowUp"
-                    ? -1
-                    : 0;
-              if (!delta) return;
-              e.preventDefault();
-              onMove({
-                ...selectedBlock,
-                ...(e.key === "ArrowLeft" || e.key === "ArrowRight"
-                  ? {
-                      width: Math.max(
-                        30,
-                        Math.min(
-                          97 - selectedBlock.x,
-                          selectedBlock.width + delta,
-                        ),
-                      ),
-                    }
-                  : {
-                      height: Math.max(
-                        8,
-                        Math.min(
-                          70,
-                          97 - selectedBlock.y,
-                          selectedBlock.height + delta,
-                        ),
-                      ),
-                    }),
-              });
-            }}
-          >
-            <span aria-hidden="true">↘</span>
-          </button>
+        {onMove && selectedBlock && !selectedBlock.locked && !selectedBlock.hidden && (
+          <div className="text-grips" style={{ left: selectedBlock.x + "%", top: selectedBlock.y + "%",
+            width: selectedBlock.width + "%", height: selectedBlock.height + "%", rotate: (selectedBlock.rotation || 0) + "deg" }}>
+            <LayerHandles label={selectedBlock.label} position={selectedBlock} text preview={setMoving} commit={onMove} />
+          </div>
         )}
         {editing && typingHint && <p ref={hint} className="canvas-typing-hint" role="status">
           {typingHint === "touch" ? "Tap outside the text to finish."
@@ -798,7 +749,10 @@ export function DesignEditor({
   nextAction?: ReactNode;
   dismissToolsOnBlur?: boolean;
 }) {
-  const { configuration } = useStore();
+  const { configuration, mode } = useStore();
+  const rollout = mode === "review" ? "all" : configuration.canvasEditor;
+  const canvas = rollout === "all" || (source.kind === "card" &&
+    (rollout === "cards" || (rollout === "personal" && !dismissToolsOnBlur)));
   const savedTime = draftStatus?.startsWith("Saved · ") ? draftStatus.slice("Saved · ".length) : undefined;
   const folded = useMemo(() => source.kind === "card" ? foldCard(source) : null, [source]);
   const value = folded || source;
@@ -809,8 +763,8 @@ export function DesignEditor({
   const [elementSelection, setElementSelection] = useState("");
   const [page, setPage] = useState<PanelName>("front");
   const [showEnvelope, setShowEnvelope] = useState(false);
-  const panel = folded?.pages[page];
-  const layerCount = folded ? designLayers(folded, page).length : 0;
+  const panel = designPanel(value, page);
+  const sheet = useRef<HTMLDivElement>(null);
   const enhanced = value.template === "blank" || !!value.images?.length;
   const studioArtUrl = designArtworkUrl(value);
   const canvasArtUrl = artUrl || studioArtUrl;
@@ -824,14 +778,14 @@ export function DesignEditor({
   }, [recipientPreview]);
   const preview = false;
   const [tool, setTool] = useState("Text");
+  const [pageTools, setPageTools] = useState(false);
+  const layerCount = designLayers(value, page).length;
   const tools = showEnvelope
-    ? [{ name: "To", symbol: "Aa" }, { name: "Colors", symbol: "◒" }, { name: "Liner", symbol: "▧" }, { name: "Seal", symbol: "✿" }, { name: "Stamp", symbol: "▤" }]
-    : [
-      { name: "Text", symbol: "Aa" }, { name: "Styles", symbol: "◒" },
-      ...(folded || enhanced ? [{ name: "Images", symbol: "▧" }] : []),
-      { name: "Animate", symbol: "✦" },
-      ...(folded ? [{ name: "Elements", symbol: "◇" }, { name: "Layers", symbol: "▱" }] : []),
-    ];
+    ? ["To", "Colors", "Liner", "Seal", "Stamp"]
+    : !canvas ? ["Text", "Styles", "Images", "Animate", "Elements", "Layers"]
+    : [...(onTemplates ? ["Templates"] : []), "Elements", "Text",
+        "Images", "Styles", ...(pageTools ? ["Color"] : []), "Animate", "Layers"];
+  const label = (name: string) => name === "Images" ? (canvas ? "Uploads" : "Add") : !canvas && name === "Elements" ? "Decor" : name;
   const seen = useRef(value);
   const [history, setHistory] = useState<DesignDocument[]>([]);
   const [future, setFuture] = useState<DesignDocument[]>([]);
@@ -895,14 +849,13 @@ export function DesignEditor({
     setFuture([]);
     emit(next);
   }
-  const decorations: DecorationEditing | undefined = folded && panel ? {
+  const decorations: DecorationEditing = {
     selection: elementSelection,
     select: selectDecor,
-    change: element => commit({
-      ...folded, pages: { ...folded.pages, [page]: { ...panel,
-        elements: panel.elements.map(item => item.id === element.id ? element : item) } },
-    }),
-  } : undefined;
+    change: element => commit(withPanel(value, page, {
+      ...panel, elements: panel.elements.map(item => item.id === element.id ? element : item),
+    })),
+  };
   useLayoutEffect(() => {
     if (focusNewNote.current && noteInput.current) {
       focusNewNote.current = false;
@@ -910,14 +863,14 @@ export function DesignEditor({
     }
   }, [selected, toolsOpen]);
 
-  function addText(text: string, label: string) {
+  function addText(text: string, label: string, size = 18) {
     const id = "text-" + crypto.randomUUID().slice(0, 8);
     commit({
       ...value,
       blocks: [...value.blocks, { id, label, ...pageAttributes, text, x: 15, y: 42,
-        width: 70, height: 12, size: 18, align: "center" }],
+        width: 70, height: 12, size, bold: size >= 24, align: "center" }],
     });
-    setSelected(id);
+    selectText(id);
   }
 
   function clearSelection() {
@@ -929,9 +882,12 @@ export function DesignEditor({
   useEffect(() => {
     const deselect = (event: globalThis.PointerEvent) => {
       if (!(event.target instanceof Element)) return;
-      if (event.target.closest(".design-text-layer,.studio-image-layer,.canvas-panel-artwork,.design-resize-handle,.editor-inspector,.design-bottom-tools,.studio-page-strip,dialog"))
+      if (!event.target.closest(".editor-toolbar"))
+        editorRef.current?.querySelectorAll(".editor-toolbar details[open]").forEach(menu => menu.removeAttribute("open"));
+      if (event.target.closest(".design-text-layer,.studio-image-layer,.canvas-panel-artwork,.layer-handles,.editor-inspector,.design-bottom-tools,.studio-page-strip,.selection-tools,.selection-actions,.editor-toolbar,.studio-footer,dialog"))
         return;
       clearSelection();
+      setPageTools(!!event.target.closest(".design-canvas"));
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.querySelector("dialog[open]")) clearSelection();
@@ -960,16 +916,16 @@ export function DesignEditor({
   }
   function setItemMotion(effect: DesignMotion) {
     if (!animatedItem || animatedItem.locked) return;
-    if (elementSelection && folded && panel) {
-      commit({ ...folded, pages: { ...folded.pages, [page]: {
+    if (elementSelection) {
+      commit(withPanel(value, page, {
         ...panel, elements: panel.elements.map(item => item.id === elementSelection ? { ...item, motion: effect } : item),
-      } } });
+      }));
     } else if (imageSelection) {
       commit({ ...value, images: value.images?.map(item => item.id === imageSelection ? { ...item, motion: effect } : item) });
     } else changeBlock({ motion: effect });
   }
   function changeBlock(patch: Partial<DesignBlock>) {
-    if (!block || block.locked) return;
+    if (!block || block.locked || (patch.text && patch.text.length > blockTextLimit)) return;
     commit({
       ...value,
       blocks: value.blocks.map((b) =>
@@ -986,9 +942,191 @@ export function DesignEditor({
     [blocks[index], blocks[next]] = [blocks[next], blocks[index]];
     commit({ ...value, blocks });
   }
+  const [templateWarning, setTemplateWarning] = useState("");
+  const [zoom, setZoom] = useState(100);
+  const [tray, setTray] = useState(true);
+  const [grid, setGrid] = useState(false);
+  const [copy, setCopy] = useState<TextStyle>();
+  const [full, setFull] = useState(false);
+  const [typingOnCanvas, setTypingOnCanvas] = useState(false);
+  const photo = value.images?.find(item => item.id === imageSelection);
+  const element = panel?.elements.find(item => item.id === elementSelection);
+  const canDelete = !animatedItem?.locked && (!block || (block.id !== "message" && value.blocks.length > 1));
+  const canDuplicate = !animatedItem?.locked && (block ? value.blocks.length < blockLimit &&
+      (!folded || block.text.length <= cardBlockLimit("text-copy", page === "front"))
+    : photo ? photo.source !== "upload" && (value.images?.length ?? 0) < maxDesignImages
+    : !!panel && panel.elements.length < 40);
+  function updateImage(patch: Partial<DesignImage>) {
+    if (photo) commit({ ...value,
+      ...(patch.source && patch.source !== "upload" && photo.source === "upload" ? { artId: undefined } : {}),
+      images: value.images?.map(item => item.id === photo.id ? { ...item, ...patch } : item) });
+  }
+  function changeSelection(action: "lock" | "delete" | "duplicate") {
+    if (!animatedItem || (action === "delete" && !canDelete) || (action === "duplicate" && !canDuplicate)) return;
+    const locked = !animatedItem.locked;
+    if (block) {
+      const id = "text-" + crypto.randomUUID().slice(0, 8);
+      const blocks = action === "lock" ? value.blocks.map(item => item.id === block.id ? { ...item, locked } : item)
+        : action === "delete" ? value.blocks.flatMap(item => item.id !== block.id ? [item]
+          : item.id === "inside-sentiment" ? [{ ...item, hidden: true, text: "" }] : [])
+        : [...value.blocks, { ...block, ...pageAttributes, id, label: "Copied text", size: Math.min(block.size, 40),
+          x: Math.min(97 - block.width, block.x + 2), y: Math.min(97 - block.height, block.y + 2) }];
+      commit({ ...value, blocks });
+      if (action === "duplicate") selectText(id);
+    } else if (photo) {
+      const id = "image-" + crypto.randomUUID().slice(0, 12);
+      const images = value.images || [];
+      commit({ ...value, images: action === "lock" ? images.map(item => item.id === photo.id ? { ...item, locked } : item)
+        : action === "delete" ? images.filter(item => item.id !== photo.id)
+        : [...images, { ...photo, id, x: Math.min(100 - photo.width, photo.x + 2), y: Math.min(100 - photo.height, photo.y + 2) }],
+        ...(action === "delete" && photo.source === "upload" ? { artId: undefined } : {}) });
+      if (action === "duplicate") selectPhoto(id);
+    } else if (element) {
+      const id = crypto.randomUUID();
+      const elements = action === "lock" ? panel.elements.map(item => item.id === element.id ? { ...item, locked } : item)
+        : action === "delete" ? panel.elements.filter(item => item.id !== element.id)
+        : [...panel.elements, { ...element, id, x: Math.min(100 - element.width, element.x + 2), y: Math.min(100 - element.height, element.y + 2) }];
+      commit(withPanel(value, page, { ...panel, elements }));
+      if (action === "duplicate") selectDecor(id);
+    }
+    if (action === "delete") clearSelection();
+  }
+  function travel(redo = false) {
+    const next = redo ? future[0] : history.at(-1);
+    if (!next) return;
+    setHistory(h => redo ? [...h, value] : h.slice(0,-1));
+    setFuture(f => redo ? f.slice(1) : [value, ...f]);
+    emit(next);
+  }
+  function openPanel(name: string) {
+    setTool(name);
+    setToolsOpen(true);
+    setGrid(false);
+    setPageTools(false);
+    if (name === "Animate") setMotionTarget(animatedItem ? "item" : "page");
+    if (name === "Text" && block) focusNewNote.current = true;
+    editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
+  }
+  function choosePage(name: PanelName | "envelope") {
+    if (name !== "envelope") setPage(name);
+    if (showEnvelope !== (name === "envelope")) {
+      setTool(name === "envelope" ? "To" : "Text");
+      setToolsOpen(false);
+    }
+    setPageTools(name !== "envelope" && !toolsOpen);
+    setShowEnvelope(name === "envelope");
+    setGrid(false);
+    clearSelection();
+  }
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const root = editorRef.current;
+    if (!root || !viewport) return;
+    const fit = () => {
+      const keyboard = viewport.scale === 1 && viewport.height < innerHeight - 110 && root.contains(document.activeElement);
+      if (keyboard) root.style.setProperty("--keyboard-h", viewport.height + "px");
+      else root.style.removeProperty("--keyboard-h");
+    };
+    viewport.addEventListener("resize", fit);
+    return () => viewport.removeEventListener("resize", fit);
+  }, []);
+  useEffect(() => {
+    const root = editorRef.current;
+    if (!root) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable],dialog")) return;
+      if (document.querySelector("dialog[open]")) return;
+      const mod = event.metaKey || event.ctrlKey;
+      if (event.key === "Escape") {
+        setGrid(false);
+        setPageTools(false);
+        setFull(false);
+        root.querySelectorAll("details[open]").forEach(node => node.removeAttribute("open"));
+        return;
+      }
+      if (mod && event.key.toLowerCase() === "z") travel(event.shiftKey);
+      else if (mod && event.key.toLowerCase() === "y") travel(true);
+      else if (mod && event.key.toLowerCase() === "d" && animatedItem) changeSelection("duplicate");
+      else if ((event.key === "Delete" || event.key === "Backspace") && animatedItem) changeSelection("delete");
+      else return;
+      event.preventDefault();
+    };
+    root.addEventListener("keydown", key);
+    return () => root.removeEventListener("keydown", key);
+  });
+  function resetLayout(event: MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+    if (!window.confirm("Reset layout and typography? Your words and artwork stay. You can undo the reset.")) return;
+    const base = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
+    const reset = { ...value, palette: base.palette, background: edition?.design.background, font: base.font,
+      blocks: value.blocks.map(b => {
+        const seed = base.blocks.find(item => item.id === b.id);
+        return seed ? { ...seed, panel: b.panel, text: b.text } : b;
+      }) };
+    commit(value.gif ? withDesignGif({ ...reset, gif: undefined }, value.gif) : reset);
+  }
+  const sheetContent = folded && showEnvelope ? (
+    <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
+      role="img" aria-label="Envelope and liner preview"
+      style={{
+        "--viewer-envelope": folded.envelope.color || selectedPalette.paper,
+        "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
+        "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
+        "--viewer-address-font": fontFamily(value.font),
+      } as CSSProperties}>
+      <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} recipient={folded.envelope.to ?? recipient} preview /></div>
+    </div>
+  ) : <DesignCanvas
+    key={page}
+    selectBeforeTyping={canvas}
+    value={value}
+    face={folded ? page : undefined}
+    sender={sender}
+    selected={selected}
+    onSelect={
+      preview
+        ? undefined
+        : (id) => {
+            selectText(id);
+          }
+    }
+    onText={(id, text, height, edit) => {
+      const next = {
+        ...latest.current,
+        blocks: latest.current.blocks.map(b => b.id === id ? { ...b, text, height: height ?? b.height } : b),
+      };
+      if (edit === "cancel") {
+        setHistory(items => items.slice(0, -1));
+        emit(next);
+      } else if (edit === "continue") emit(next);
+      else commit(next);
+    }}
+    onMove={
+      preview
+        ? undefined
+        : (b) =>
+            commit({
+              ...value,
+              blocks: value.blocks.map((item) =>
+                item.id === b.id ? b : item,
+              ),
+            })
+    }
+    artUrl={canvasArtUrl}
+    fallbackArtUrl={fallbackArtUrl}
+    selectedImage={imageSelection}
+    onImageSelect={selectPhoto}
+    onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
+    decorationEditing={decorations}
+    animate={playing}
+    motionPreview={tool === "Animate" && toolsOpen ? motionPreview : undefined}
+  />;
   return (
-    <section ref={editorRef} className="design-editor" data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction}
+    <section ref={editorRef} className={canvas ? "design-editor studio-surface" : "design-editor classic-editor"} data-grid={grid} data-expanded={full}
+      data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction && (canvas || !dismissToolsOnBlur)}
+      onFocusCapture={e => setTypingOnCanvas(e.target.matches(".design-inline-input"))}
       onBlur={event => {
+        if (event.target.matches(".design-inline-input")) setTypingOnCanvas(false);
         if (dismissToolsOnBlur && toolsOpen && event.relatedTarget instanceof Node &&
             !event.currentTarget.contains(event.relatedTarget) && matchMedia("(width < 768px) and (height > 500px)").matches) {
           setToolsOpen(false);
@@ -1002,6 +1140,65 @@ export function DesignEditor({
           <DesignCanvas value={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate />
         </dialog>
       )}
+      {canvas ? <div className="editor-toolbar" onBlur={e => {
+        if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.querySelectorAll("details[open]").forEach(menu => menu.removeAttribute("open"));
+      }} onClick={e => {
+        const target = e.target as Element;
+        e.currentTarget.querySelectorAll("details[open]").forEach(menu => { if (!menu.contains(target)) menu.removeAttribute("open"); });
+      }}>
+        <div className="editor-title">
+          {onTemplates && <button type="button" className="editor-back" aria-label="All templates" title="All templates" onClick={onTemplates}>
+            <StudioIcon name="Down" />
+          </button>}
+          <span className="editor-brand"><SiteBrand /></span>
+          <details className="studio-file">
+            <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
+            <div className="studio-file-list">
+              <b>{edition?.name || template?.name || "Blank"}</b>
+              {savedTime && <span>Last saved · {savedTime}</span>}
+              {edition ? <TemplateFavorite id={edition.id} name={edition.name} showLabel /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} showLabel />}
+              {onTemplates && <button type="button" onClick={onTemplates}>Browse templates</button>}
+              <button type="button" onClick={resetLayout}>Reset layout</button>
+              <button type="button" onClick={e => {
+                e.currentTarget.closest("details")?.removeAttribute("open");
+                setGrid(true); setTray(true); clearSelection();
+              }}>Grid view</button>
+              <button type="button" onClick={e => {
+                e.currentTarget.closest("details")?.removeAttribute("open");
+                setZoom(100);
+              }}>Fit to page</button>
+            </div>
+          </details>
+          <details className="studio-mode">
+            <summary><StudioIcon name="Edit" /> Editing <StudioIcon name="Down" /></summary>
+            <div className="studio-file-list">
+              <button type="button" onClick={e => e.currentTarget.closest("details")?.removeAttribute("open")}>✓ Editing</button>
+              <button type="button" onClick={e => {
+                e.currentTarget.closest("details")?.removeAttribute("open");
+                editorRef.current?.querySelector<HTMLButtonElement>('[aria-label="Preview as recipient"]')?.click();
+              }}>Viewing</button>
+            </div>
+          </details>
+          <button type="button" aria-label="Undo" title="Undo" disabled={!history.length} onClick={() => travel()}><StudioIcon name="Undo" /></button>
+          <button type="button" aria-label="Redo" title="Redo" disabled={!future.length} onClick={() => travel(true)}><StudioIcon name="Redo" /></button>
+          {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? "Saved at " + savedTime : draftStatus}>
+            {savedTime ? <><StudioIcon name="Saved" /><span className="editor-save-announcement">Saved at {savedTime}</span></> : <span className="editor-status-notice">{draftStatus}</span>}
+          </small>}
+          <strong>{edition?.name || template?.name || "Blank"}</strong>
+          {edition ? <TemplateFavorite id={edition.id} name={edition.name} /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
+        </div>
+        <div className="editor-toolbar-actions">
+          <div className="studio-preview-action">
+            <StudioIcon name="Preview" />
+            {value.kind === "card"
+              ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText={<span className="studio-action-label">Preview</span>} sender={sender} recipient={folded?.envelope.to ?? recipient} sealed toolbarTitle="Preview" />
+              : <button type="button" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}><span className="studio-action-label">Preview</span></button>}
+          </div>
+          {nextAction && <div className="studio-next-action"><StudioIcon name="Continue" />{nextAction}</div>}
+        </div>
+      </div>
+      : (
       <div className="editor-toolbar">
         <div className="editor-title">
           {onTemplates && <button type="button" className="secondary editor-back" aria-label="All templates" onClick={onTemplates}>
@@ -1017,141 +1214,34 @@ export function DesignEditor({
           </small>}
         </div>
         <div className="editor-toolbar-actions">
-          <button
-            type="button"
-            className="secondary"
-            aria-label="Undo"
-            title="Undo"
-            disabled={!history.length}
-            onClick={() => {
-              const previous = history[history.length - 1];
-              setFuture((f) => [value, ...f]);
-              setHistory((h) => h.slice(0, -1));
-              emit(previous);
-            }}
-          >
+          <button type="button" className="secondary" aria-label="Undo" title="Undo" disabled={!history.length} onClick={() => travel()}>
             <span aria-hidden="true">↶</span>
           </button>
-          <button
-            type="button"
-            className="secondary"
-            aria-label="Redo"
-            title="Redo"
-            disabled={!future.length}
-            onClick={() => {
-              setHistory((h) => [...h, value]);
-              emit(future[0]);
-              setFuture((f) => f.slice(1));
-            }}
-          >
+          <button type="button" className="secondary" aria-label="Redo" title="Redo" disabled={!future.length} onClick={() => travel(true)}>
             <span aria-hidden="true">↷</span>
           </button>
-        <details className="editor-more">
-          <summary className="secondary" aria-label="More design actions">More</summary>
-          <button
-          type="button"
-          className="secondary"
-          onClick={event => {
-            event.currentTarget.closest("details")?.removeAttribute("open");
-            if (
-              window.confirm(
-                "Reset layout and typography? Your words and artwork stay. You can undo the reset.",
-              )
-            ) {
-              const base = edition?.design || createDesign(
-                value.kind,
-                value.occasion,
-                value.template,
-                value.variant,
-              );
-              const reset = {
-                ...value,
-                palette: base.palette,
-                background: edition?.design.background,
-                font: base.font,
-                blocks: value.blocks.map((block) => {
-                  const seed = base.blocks.find((b) => b.id === block.id);
-                  return seed ? { ...seed, panel: block.panel, text: block.text } : block;
-                }),
-              };
-              commit(
-                value.gif
-                  ? withDesignGif({ ...reset, gif: undefined }, value.gif)
-                  : reset,
-              );
-            }
-          }}
-        >
-          Reset layout
-          </button>
-        </details>
+          <details className="editor-more">
+            <summary className="secondary" aria-label="More design actions">More</summary>
+            <button type="button" className="secondary" onClick={resetLayout}>Reset layout</button>
+          </details>
         {value.kind === "card"
           ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} sealed toolbarTitle="Preview" />
           : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
           Preview
         </button>}
-        {nextAction && <div className="studio-next-action">{nextAction}</div>}
+        {nextAction && !dismissToolsOnBlur && <div className="studio-next-action">{nextAction}</div>}
         </div>
       </div>
+      )}
       <div className="editor-layout">
         <div className="editor-stage" data-envelope-preview={!!(folded && showEnvelope)}
           style={folded && showEnvelope ? { "--viewer-backdrop": folded.envelope.backdrop } as CSSProperties : undefined}>
-          {folded && showEnvelope ? (
-            <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
-              role="img" aria-label="Envelope and liner preview"
-              style={{
-                "--viewer-envelope": folded.envelope.color || selectedPalette.paper,
-                "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
-                "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
-                "--viewer-address-font": fontFamily(value.font),
-              } as CSSProperties}>
-              <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} recipient={folded.envelope.to ?? recipient} preview /></div>
+          {canvas ? (
+            <div className="sheet-viewport" style={{ "--zoom": zoom / 100 } as CSSProperties}>
+              <div className="editing-sheet" ref={sheet}>{sheetContent}</div>
             </div>
-          ) : <DesignCanvas
-            key={page}
-            value={value}
-            face={folded ? page : undefined}
-            sender={sender}
-            selected={selected}
-            onSelect={
-              preview
-                ? undefined
-                : (id) => {
-                    selectText(id);
-                  }
-            }
-            onText={(id, text, height, edit) => {
-              const next = {
-                ...latest.current,
-                blocks: latest.current.blocks.map(b => b.id === id ? { ...b, text, height: height ?? b.height } : b),
-              };
-              if (edit === "cancel") {
-                setHistory(items => items.slice(0, -1));
-                emit(next);
-              } else if (edit === "continue") emit(next);
-              else commit(next);
-            }}
-            onMove={
-              preview
-                ? undefined
-                : (b) =>
-                    commit({
-                      ...value,
-                      blocks: value.blocks.map((item) =>
-                        item.id === b.id ? b : item,
-                      ),
-                    })
-            }
-            artUrl={canvasArtUrl}
-            fallbackArtUrl={fallbackArtUrl}
-            selectedImage={imageSelection}
-            onImageSelect={folded || enhanced ? selectPhoto : undefined}
-            onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
-            decorationEditing={decorations}
-            animate={playing}
-            motionPreview={tool === "Animate" && toolsOpen ? motionPreview : undefined}
-          />}
-          {folded && <nav className="studio-page-strip" aria-label="Card panels">
+          ) : sheetContent}
+          {!canvas && folded && <nav className="studio-page-strip" aria-label="Card panels">
             {panelNames.map(name => <button key={name} type="button" className="secondary"
               aria-label={panelLabels[name]} aria-pressed={page === name && !showEnvelope} onClick={() => {
                 setPage(name);
@@ -1171,6 +1261,17 @@ export function DesignEditor({
               <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope
             </button>
           </nav>}
+          {canvas && animatedItem && !showEnvelope && <SelectionTools
+            key={animatedItem.id} anchor={sheet.current} textLimit={blockTextLimit}
+            typing={typingOnCanvas} edit={() => sheet.current?.querySelector<HTMLButtonElement>("button.design-text-layer.is-selected")?.click()}
+            arrangement={layerArrangement(value, page, animatedItem.id, commit)}
+            block={block} image={photo} uploadUrl={canvasArtUrl || fallbackArtUrl} element={element} font={value.font} ink={selectedPalette.ink}
+            changeText={changeBlock} changeImage={updateImage}
+            changeElement={patch => element && decorations?.change({ ...element, ...patch })}
+            canDuplicate={canDuplicate} canDelete={canDelete}
+            duplicate={() => changeSelection("duplicate")} remove={() => changeSelection("delete")} lock={() => changeSelection("lock")}
+            copy={copy} setCopy={setCopy} close={() => { clearSelection(); setPageTools(false); }} openPanel={openPanel}
+          />}
           {!toolsOpen && !showEnvelope && (leftNoteAvailable || leftPhotoAvailable) && <div className="studio-left-actions">
               {leftNoteAvailable && <button type="button" className="secondary" onClick={event => {
                 activeTool.current = event.currentTarget;
@@ -1186,7 +1287,12 @@ export function DesignEditor({
                   setToolsOpen(true);
                 }}>Add a photo on this page</button>}
             </div>}
-          {layerCount >= 8 && <p className="small">Lost something? Open Layers.</p>}
+
+          {layerCount >= 8 && !showEnvelope && !toolsOpen && !animatedItem && !grid && (
+            <button className="text-link layer-help" type="button" onClick={() => openPanel("Layers")}>
+              Lost something? Open Layers.
+            </button>
+          )}
           {value.gif && (
             <button
               type="button"
@@ -1197,19 +1303,34 @@ export function DesignEditor({
             </button>
           )}
         </div>
+        {canvas && <>
+        {tray ? <StudioPages value={value} face={showEnvelope ? "envelope" : page} art={canvasArtUrl}
+          choose={choosePage} grid={grid} hide={() => { setGrid(false); setTray(false); }} />
+          : <button type="button" className="tray-show" aria-label="Show page thumbnails" onClick={() => setTray(true)}><StudioIcon name="Pages" /></button>}
+        <StudioFooter zoom={zoom} onZoom={setZoom} tray={tray} toggleTray={() => { setGrid(false); setTray(!tray); }}
+          grid={grid} toggleGrid={() => { clearSelection(); setGrid(!grid); setTray(true); }}
+          number={showEnvelope ? 5 : panelNames.indexOf(page)+1} total={folded ? 5 : 1} full={() => {
+            if (document.fullscreenElement) void document.exitFullscreen();
+            else if (editorRef.current?.requestFullscreen) void editorRef.current.requestFullscreen().catch(() => setFull(true));
+            else setFull(!full);
+          }} />
+        </>}
       <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options">
-          {tools.map(({name,symbol}) => (
+          {tools.map(name => (
             <button
               type="button"
               key={name}
-              aria-label={name === "Elements" ? "Decor" : name === "Images" ? "Add" : name}
+              aria-label={label(name)}
               aria-pressed={toolsOpen && tool === name}
               aria-controls={inspectorId}
               onClick={event => {
                 activeTool.current = event.currentTarget;
+                setPageTools(name === "Color");
+                setGrid(false);
                 setTool(name);
+                editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
                 if (!showEnvelope && toolsOpen && tool === name) {
                   clearSelection();
                   setToolsOpen(false);
@@ -1218,40 +1339,65 @@ export function DesignEditor({
                 }
               }}
             >
-              <span className="design-tool-symbol" aria-hidden="true">{symbol}</span>
-              <span>{name === "Images" ? "Add" : name === "Elements" ? "Decor" : name === "Layers" ? `Layers (${layerCount})` : name}</span>
+              <span className="studio-tool-icon">
+                {name === "Color" ? <span className="paper-tint" style={{ background: value.background || selectedPalette.paper }} />
+                  : <StudioIcon name={name} />}
+              </span>
+              <span>{label(name)}{name === "Layers" && " (" + layerCount + ")"}</span>
             </button>
           ))}
         </div>
+        {canvas && pageTools && !showEnvelope && <button type="button" className="page-done" aria-label="Deselect page" onClick={() => setPageTools(false)}>✓</button>}
       </nav>
         <div
           className={"editor-inspector tool-" + tool}
           id={inspectorId}
           hidden={!toolsOpen || preview}
-          aria-label={(tool === "Elements" ? "Decor" : tool === "Images" ? "Add" : tool) + " tools"}
+          aria-label={label(tool) + " tools"}
           role="region"
         >
           <div className="editor-inspector-dismiss">
-            <strong>{tool === "Images" ? "Add" : tool === "Elements" ? "Decor" : tool} {folded && !showEnvelope &&
+            <strong>{label(tool)} {folded && !showEnvelope &&
               <span className="inspector-panel-name">· {panelLabels[page]}</span>}</strong>
             <button type="button" className="secondary" aria-label="Done" title="Close tools" onClick={() => {
               setToolsOpen(false);
               clearSelection();
               const target = activeTool.current?.isConnected ? activeTool.current
-                : editorRef.current?.querySelector<HTMLButtonElement>(`.design-dock-options button[aria-label="${tool === "Images" ? "Add" : tool}"]`);
+                : editorRef.current?.querySelector<HTMLButtonElement>(`.design-dock-options button[aria-label="${label(tool)}"]`);
               target?.focus({ preventScroll: true });
             }}>×</button>
           </div>
-          {folded && tool === "Layers" && <DesignLayers value={folded} page={page} onChange={commit} onSelect={layer => {
+          {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={dismissToolsOnBlur} choose={sample => {
+            if ((sample.edition || sample.template) === (value.edition || value.template)) return;
+            const original = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
+            const changed = value.blocks.filter(b => b.text !== original.blocks.find(seed => seed.id === b.id)?.text);
+            const blocks = sample.blocks.map(seed => {
+              const match = changed.find(b => b.id === seed.id);
+              return match ? { ...seed, text: match.text } : seed;
+            });
+            const extra = changed.filter(b => !blocks.some(seed => seed.id === b.id));
+            if (extra.length + blocks.length > blockLimit) {
+              setTemplateWarning("This template has too many layers to keep all your words. Remove a text box first.");
+              return;
+            }
+            setTemplateWarning("");
+            commit({ ...value, template: sample.template, edition: sample.edition, palette: sample.palette, font: sample.font,
+              background: sample.background, blocks: [...blocks, ...extra] });
+            clearSelection();
+            setPage("front");
+            setToolsOpen(false);
+          }} />}
+          {tool === "Templates" && templateWarning && <p role="alert">{templateWarning}</p>}
+          {tool === "Layers" && layerCount >= 8 && <p className="small">Select a layer below to find it on the page.</p>}
+          {tool === "Layers" && <DesignLayers value={value} page={page} onChange={commit} onSelect={layer => {
             if (layer.kind === "Text") { selectText(layer.id); setTool("Text"); }
             else if (layer.kind === "Photos") { selectPhoto(layer.id); setTool("Images"); }
             else { selectDecor(layer.id); setTool("Elements"); }
           }} />}
-          {folded && tool === "Elements" && <DesignElements value={folded} page={page} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
+          {tool === "Elements" && <DesignElements value={value} page={page} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
           {folded && showEnvelope && <EnvelopeOptions tool={tool} value={folded.envelope} recipient={recipient} colors={selectedPalette}
             onChange={patch => commit({ ...folded, envelope: { ...folded.envelope, ...patch } })} />}
-          {(folded || enhanced) && (
-            <div hidden={tool !== "Images"}>
+          <div hidden={tool !== "Images"}>
               <label>Search the asset library
                 <input type="search" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} />
               </label>
@@ -1266,10 +1412,9 @@ export function DesignEditor({
               />
             {folded && tool === "Images" && <DesignElements value={folded} page={page}
                 librarySearch={assetSearch} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
-            </div>
-          )}
-          <div hidden={tool !== "Styles"}>
-            {folded && <fieldset className="design-paper-options">
+          </div>
+          <div hidden={tool !== "Styles" && tool !== "Color"}>
+            {folded && tool !== "Color" && <fieldset className="design-paper-options">
               <legend>Paper</legend>
               {pageTextures.map(texture => {
                 const finish = paperFinish(texture);
@@ -1284,12 +1429,10 @@ export function DesignEditor({
                 </button>;
               })}
             </fieldset>}
-            {enhanced && (
-              <label className="studio-color">Background color
-                <input type="color" value={value.background || palettes[value.palette].paper}
-                  onChange={e => commit({ ...value, background: e.target.value })} />
-              </label>
-            )}
+            <label className="studio-color">Background color
+              <input type="color" value={value.background || palettes[value.palette].paper}
+                onChange={e => commit({ ...value, background: e.target.value })} />
+            </label>
             <div className="editor-field-row">
               <div>
                 <fieldset className="design-colorways">
@@ -1303,7 +1446,7 @@ export function DesignEditor({
                 </fieldset>
                 {messageContrast < 4.5 && <p className="field-error" role="status">Message color against the paper is below 4.5:1. Choose a stronger contrast.</p>}
               </div>
-              <div>
+              <div hidden={tool === "Color"}>
                 <label htmlFor={`font-${value.kind}`}>Typography</label>
                 <select
                   id={`font-${value.kind}`}
@@ -1376,8 +1519,14 @@ export function DesignEditor({
               disabled={value.blocks.length >= blockLimit}
               onClick={() => addText("Your words here", "Extra text")}
             >
-              + Add text
+              Add a text box
             </button>
+            {!block && <div className="studio-type-presets">
+              <strong>Default text styles</strong>
+              {["Add a heading", "Add a subheading", "Add a little bit of body text"].map((name, i) =>
+                <button type="button" key={name} className="secondary" disabled={value.blocks.length >= blockLimit}
+                  onClick={() => addText(name, ["Heading", "Subheading", "Body text"][i], [36,24,16][i])}>{name}</button>)}
+            </div>}
             {currentBlocks.length > 0 && <label htmlFor={`layer-${value.kind}`}>Text layer</label>}
             {currentBlocks.length > 0 && <select
               id={`layer-${value.kind}`}
@@ -1463,24 +1612,7 @@ export function DesignEditor({
                 type="button"
                 className="secondary"
                 disabled={value.blocks.length >= blockLimit}
-                onClick={() => {
-                  const id = "text-" + crypto.randomUUID().slice(0, 8);
-                  commit({
-                    ...value,
-                    blocks: [
-                      ...value.blocks,
-                      {
-                        ...block,
-                        ...pageAttributes,
-                        id,
-                        label: "Copied text",
-                        x: Math.min(97 - block.width, block.x + 2),
-                        y: Math.min(97 - block.height, block.y + 2),
-                      },
-                    ],
-                  });
-                  setSelected(id);
-                }}
+                onClick={() => changeSelection("duplicate")}
               >
                 Duplicate
               </button>
@@ -1560,6 +1692,7 @@ export function DesignEditor({
                   <option value="left">Left</option>
                   <option value="center">Center</option>
                   <option value="right">Right</option>
+                  <option value="justify">Justify</option>
                 </select>
               </div>
             </div>

@@ -18,6 +18,7 @@ import "./ui/stationery-workspace.css";
 
 import "./website-audit.css";
 import "./ui/card-finishes.css";
+import "./ui/template-editor.css";
 
 function renderApp() {
   createRoot(document.getElementById("root")!).render(

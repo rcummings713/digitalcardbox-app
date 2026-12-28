@@ -91,6 +91,7 @@ export async function postgresRuntime(
     hosted,
     production,
     ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
+    canvasEditor: env.DCB_CANVAS_EDITOR,
     studioUploads: !!artworkStore && env.DCB_STUDIO_UPLOADS === "true",
     compositionDrafts: !production || env.DCB_COMPOSITION_DRAFTS === "true",
     reviewSessions: hosted && !production,

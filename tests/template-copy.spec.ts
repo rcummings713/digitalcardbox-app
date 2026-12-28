@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { cardConcepts } from "../src/modules/media/card-concepts";
 import { cardTemplates } from "../src/modules/media/catalog";
-import { createDesign, validateDesign } from "../src/modules/design/contracts";
+import { createDesign, designPhotos, photoLibrary, validateDesign } from "../src/modules/design/contracts";
 import { cardCategory } from "../src/modules/media/card-occasions";
 import { contrastRatio } from "../src/modules/design/contrast";
 import { letteringPresets, readableFoil } from "../src/modules/design/lettering";
@@ -105,4 +105,41 @@ test("paper finishes round-trip through the shared validator without altering ot
     const updated = { ...card, pages: { ...card.pages, front: { ...card.pages.front, paper } } };
     expect(validateDesign(updated, "card")?.pages).toEqual(updated.pages);
   }
+});
+
+test("saved throwback photos keep their original artwork outside the current library", () => {
+  const card = createDesign("card", "Wedding", "blank");
+  for (const [source, file] of [
+    ["summer2006", "summer"], ["gradePicnic", "picnic"], ["birthday1996", "birthday"],
+  ] as const) {
+    const image = { id: "image-studio", source, alt: "", x: 6, y: 9, width: 88, height: 49, fit: "cover" };
+    expect(validateDesign({ ...card, images: [image] }, "card").images?.[0].source).toBe(source);
+    expect(designPhotos[source].url).toBe(`/images/studio/throwback-${file}.png`);
+    expect(Object.values(photoLibrary).filter(photo => photo.label === designPhotos[source].label))
+      .toMatchObject([{ url: `/images/studio/throwback-${file}.webp` }]);
+  }
+});
+
+test("template controls round trip only bounded formatting and native graphics", () => {
+  const design = createDesign("invitation", "Wedding", "blank");
+  const style = { align: "justify", tracking: .05, leading: 1.3, rotation: -10, effect: "lift" as const, opacity: .75, strike: true, uppercase: true };
+  Object.assign(design.blocks[0], style);
+  design.elements = [{ id: "foil-1", style: "circle", x: 4, y: 10, width: 30, height: 20,
+    stroke: 1, color: "#afbdda", rotation: 5, opacity: .9, locked: false }];
+  design.images = [{ id: "image-photo", alt: "", x: 0, y: 0, width: 40, height: 50, source: "bridalFlowers",
+    fit: "cover", flipX: true, flipY: true, opacity: .5, saturation: -100, brightness: 10, contrast: 12, filter: "Mono" }];
+  const saved = validateDesign(JSON.parse(JSON.stringify(design)), "invitation");
+  expect(saved.blocks[0]).toMatchObject(style);
+  expect(saved.elements).toEqual(design.elements);
+  expect(saved.images).toEqual(design.images);
+  for (const patch of [{ opacity: -1 }, { leading: NaN }, { tracking: 1 }, { rotation: 181 }, { strike: 1 },
+    { uppercase: "true" }, { effect: "url(other)" }]) {
+    expect(() => validateDesign({ ...design, blocks: [{ ...design.blocks[0], ...patch }] })).toThrow();
+  }
+  for (const patch of [{ filter: "url(external)" }, { brightness: 101 }, { contrast: "1" }, { saturation: -101 }, { flipY: 1 }, { opacity: 1.1 }, { flipX: "no" }]) {
+    expect(() => validateDesign({ ...design, images: [{ ...design.images![0], ...patch }] })).toThrow();
+  }
+  expect(() => validateDesign({ ...design, elements: Array(41).fill(design.elements[0]) })).toThrow();
+  expect(() => validateDesign({ ...design, elements: [{ ...design.elements[0], style: "unknown" }] })).toThrow();
+  expect(() => validateDesign({ ...createDesign("card"), elements: design.elements })).toThrow();
 });

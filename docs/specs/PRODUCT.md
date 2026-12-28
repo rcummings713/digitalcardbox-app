@@ -225,3 +225,7 @@ A host can read the Card Vault for free. After cards close, a single $14.99 purc
 The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md).
 
 A listing is one editable collection entry. Count shared original artwork once across formats and keep every page and layer together. Authorized contributors can inspect project history. Customers see the approved artist credit. The owner can separately delegate hiding and moving assigned templates to owner-only Trash. Both options default off. Existing cards, invitations and save-the-dates keep working.
+
+## 28 December 2026 · Customer editor acceptance scope
+
+The isolated TEST candidate applies the DEV canvas to personal and guest cards, invitations, save-the-dates and host stationery. Keep the production galleries, recipient journey, account and anonymous drafts, private uploads, $2.99 cards, flat $14.99 keepsakes, promotions, checkout and delivery options. Keep the Card Vault viewer and authorized PDF, ZIP and CSV downloads. No customer editing route grants Designer Studio access. See ADR 0025 and STATIONERY_EDITOR.md for controls, scope and rollback. The owner reviews the candidate before any production rollout.

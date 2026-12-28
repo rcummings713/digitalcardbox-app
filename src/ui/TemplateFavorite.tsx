@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toggleTemplateFavorite, useTemplateFavorites } from "../modules/design/template-favorites";
 
-export function TemplateFavorite({ id, name }: { id: string; name: string }) {
+export function TemplateFavorite({ id, name, showLabel }: { id: string; name: string; showLabel?: boolean }) {
   const favorite = useTemplateFavorites().includes(id);
   const [notice, setNotice] = useState("");
   const [pop, setPop] = useState(false);
@@ -35,6 +35,7 @@ export function TemplateFavorite({ id, name }: { id: string; name: string }) {
           />
         </svg>
       </span>
+      {showLabel && (favorite ? "Remove from favorites" : "Save to favorites")}
     </button>
     <span className="sr-only" role="status">{notice}</span>
   </>;
