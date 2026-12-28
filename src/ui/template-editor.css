@@ -589,9 +589,14 @@
     & .studio-mode summary svg:first-child { display:none; }
   }
 }
+@media (max-width:380px) {
+  #main-content .studio-surface[data-viewing=true] .editor-toolbar {
+    &, & .editor-title, & .editor-toolbar-actions { gap:4px; }
+  }
+}
 @media (max-width:359px) {
   #main-content .studio-surface[data-viewing=true] .editor-toolbar {
-    &, & .editor-title, & .editor-toolbar-actions { gap:0; }
+    &, & .editor-title, & .editor-toolbar-actions { gap:2px; }
     & .studio-next-action > :is(button,a) { width:70px; }
   }
 }

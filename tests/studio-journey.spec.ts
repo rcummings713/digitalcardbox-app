@@ -492,6 +492,13 @@ test("Viewing keeps the current canvas read-only and Preview opens the sealed ca
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Meta+z");
   await expect(sheet).toContainText("A weekend together");
+  await expect(editor.locator(".editor-save-status")).toHaveAttribute("title", /^Saved at /);
+  for (const width of [320, 360, 361, 390, 768, 1724]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(mode).toBeInViewport({ ratio: 1 });
+    await expect(button("Continue")).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   await editor.getByLabel("File", { exact: true }).click();
   await expect(button("Reset layout")).toHaveCount(0);
   await editor.locator(".studio-file").getByRole("button", { name: "Grid view" }).click();
