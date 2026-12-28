@@ -294,7 +294,7 @@
   #main-content .studio-surface {
     --header:49px; --foot:0px; --tray:72px; --thumb:48px;
     --dock:76px; --panel:0px;
-    &[data-tools-open=true] { --panel:clamp(112px,calc(var(--available-height) - 445px),38dvh); }
+    &[data-tools-open=true] { --panel:clamp(112px,calc(var(--available-height) - 480px),34dvh); }
     &[style*="--keyboard-h"] { --tray:0px; --panel:0px; }
     &[style*="--keyboard-h"] .sheet-tray { display:none; }
     & .editor-layout { grid-template:"stage" minmax(0,1fr) "tray" var(--tray) "inspector" var(--panel) "dock" var(--dock) / minmax(0,1fr); }
