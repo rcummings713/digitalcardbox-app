@@ -245,27 +245,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 @media (max-width: 767px) {
   .shell:has(.audit-home) .audit-header-actions,
   .shell:has(.audit-pricing) .audit-header-actions { display: none; }
-  .shell .audit-workspace-tabs {
-    position: fixed;
-    z-index: 18;
-    inset: auto 0 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0;
-    background: var(--canvas);
-    border-top: 1px solid var(--line);
-    padding: .25rem .5rem max(.25rem, env(safe-area-inset-bottom));
-  }
-  .audit-workspace-tabs a {
-    justify-content: center;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    font-size: .75rem;
-    letter-spacing: 0;
-  }
-  .audit-workspace-tabs a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
-  .shell:has(.audit-workspace-tabs) .site-footer { padding-bottom: 62px; }
 }
 .design-canvas .studio-image-layer {
   position: absolute;
@@ -742,8 +721,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 @media (max-height: 500px) {
   .shell .audit-bottom-action { position: static; }
   .shell:has(.audit-bottom-action) .site-footer { padding-bottom: 10px; }
-  .shell .audit-workspace-tabs { position: static; }
-  .shell:has(.audit-workspace-tabs) .site-footer { padding-bottom: 10px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .guest-shell .invitation { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
@@ -1239,14 +1216,23 @@ label.gallery-check {
 .workspace-content p:not(.design-text-layer), .event-fields p { max-inline-size: 65ch; }
 .stationery-selection { display: grid; justify-items: start; gap: var(--space-3); }
 .stationery-selection .saved-stationery-row { display: grid; gap: var(--space-3); align-items: end; }
-.saved-stationery-row label { min-inline-size: 0; }
-.saved-stationery-row :is(select, button) { height: var(--control-h); min-height: var(--control-h); margin: 0; }
+.saved-stationery-row label, .stationery-recipient { min-inline-size: 0; }
+.saved-stationery-row :is(select, button) { block-size: var(--control-h); min-block-size: var(--control-h); margin: 0; }
+.stationery-delivery :is(select, .stationery-recipient input:not([type="checkbox"])) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: var(--radius-input);
+}
 .stationery-selection > p { margin: 0; font-size: 14px; }
+.stationery-selection .stationery-selection-status { overflow-wrap: anywhere; }
 @media (min-width: 1024px) {
   .stationery-selection .saved-stationery-row { grid-template-columns: minmax(0, 220px) minmax(0, 260px) max-content; }
 }
 @media (width < 1024px) {
-  .stationery-selection .saved-stationery-row { inline-size: 100%; }
+  .stationery-selection .saved-stationery-row {
+    inline-size: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .workspace-sidebar nav a, .workspace-sidebar .back-link {
   font-size: 14px; text-transform: none; letter-spacing: normal;
@@ -1256,7 +1242,38 @@ label.gallery-check {
   .workspace-layout { grid-template-columns: minmax(0, 1fr); }
   .workspace-sidebar nav { grid-template-columns: minmax(0, 1fr); }
 }
-@media (width < 1024px) and (height > 500px) {
+.audit-workspace-tabs a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+
+@media (width < 768px) {
+  .workspace-content .stationery-delivery :is(select, .stationery-recipient input:not([type="checkbox"])) {
+    font-size: 16px;
+  }
+}
+
+/* Keep the tabs in the page flow when a fixed bar would take up much of a short phone viewport. */
+@media (width < 768px) and (height <= 650px) {
+  .shell .audit-workspace-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-block-end: var(--space-3);
+    border-block-end: 1px solid var(--line);
+  }
+  .audit-workspace-tabs a {
+    display: grid;
+    place-content: center;
+    min-block-size: var(--control-h);
+    padding-inline: var(--space-1);
+    text-align: center;
+    font-size: 13px;
+  }
+  .audit-workspace-tabs a span { display: none; }
+  .audit-host-share {
+    padding-left: max(var(--space-2), env(safe-area-inset-left));
+    padding-right: max(var(--space-2), env(safe-area-inset-right));
+  }
+}
+
+@media (width < 768px) and (height > 650px), (768px <= width < 1024px) and (height > 500px) {
   .shell:has(.audit-workspace-tabs) { --workspace-bar-h: calc(62px + env(safe-area-inset-bottom)); }
   .shell:has(.audit-workspace-tabs) > main { padding-block-end: calc(var(--workspace-bar-h) + var(--space-4)); }
   .shell:has(.audit-workspace-tabs) .site-footer { padding-block-end: calc(var(--workspace-bar-h) + var(--space-4)); }
@@ -1264,10 +1281,13 @@ label.gallery-check {
     position: fixed; inset: auto 0 0; z-index: 18; display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     background: var(--canvas); border-top: 1px solid var(--line);
-    padding: var(--space-1) var(--space-2) max(var(--space-1), env(safe-area-inset-bottom));
+    padding: var(--space-1) max(var(--space-2), env(safe-area-inset-right))
+      calc(var(--space-1) + env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
   }
   .shell .audit-workspace-tabs a { display: grid; place-content: center; text-align: center; text-transform: none; letter-spacing: normal; font-size: 13px; min-block-size: 44px; }
   .audit-workspace-tabs a span { font-size: 20px; line-height: 1; margin-bottom: var(--space-1); }
+}
+@media (width < 1024px) and (height > 500px) {
   .shell:has(.audit-bottom-action) { padding-bottom: calc(59px + var(--space-4) + env(safe-area-inset-bottom)); }
 }
 
@@ -1333,7 +1353,8 @@ label.gallery-check {
 .vault-private, .vault-selection { background: var(--surface); color: var(--ink); padding: var(--space-1); border-radius: 8px; font-size: 14px; }
 .vault-selection { inline-size: 24px; block-size: 24px; border: 1px solid var(--line); display: grid; place-content: center; }
 .vault-selection-bar {
-  position: sticky; inset-block-end: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center;
+  position: sticky; inset-block-end: var(--workspace-bar-h, 0px); z-index: 6;
+  display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--space-2); padding: var(--space-2); background: var(--surface); border: 1px solid var(--line);
 }
 .vault-selection-bar button { min-block-size: var(--control-h); font-size: 14px; }
@@ -1347,9 +1368,6 @@ label.gallery-check {
   .vault-toolbar > a { grid-column: 1 / -1; }
   .vault-download summary span:first-child { display: none; }
   .vault-download summary span + span { display: inline; }
-}
-@media (width < 1024px) and (height > 500px) {
-  .vault-selection-bar { inset-block-end: calc(70px + env(safe-area-inset-bottom)); }
 }
 @page vault-cards { size: letter landscape; margin: 0.4in; }
 @media print {

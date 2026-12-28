@@ -311,14 +311,14 @@ export function EventStationery({ event }: { event: Occasion }) {
         </button>
           </div>
         </>}
-      </div>
-      {selected ? (
-        <p>
-          <strong>Selected:</strong> {selected.name}
+        <p className="stationery-selection-status">
+          {selected ? (
+            <><strong>Selected:</strong> {selected.name}</>
+          ) : (
+            "Choose one design to send for this card box."
+          )}
         </p>
-      ) : (
-        <p>Choose one design to send for this card box.</p>
-      )}
+      </div>
       {event.status !== "published" ? (
         <p>Publish the card box to send invitations.</p>
       ) : (
