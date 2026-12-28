@@ -1,4 +1,5 @@
 import { relationships } from "../../src/modules/cards/keepsake.ts";
+import { isStockCover, coverPhotoId } from "../../src/modules/events/covers.ts";
 import { eventTypes } from "../../src/modules/events/occasions.ts";
 import { validateDesign } from "../../src/modules/design/contracts.ts";
 import { templates, gifStore } from "../../src/modules/media/catalog.ts";
@@ -89,6 +90,12 @@ export function windowFor(event, now = new Date()) {
     return "gift-only";
   return "closed";
 }
+// Only the standard guest landing displays a cover. Private photos follow the
+// same window for both the invitation response and each image request.
+export function guestCover(event, window) {
+  if (event.invitation_json || !["open", "gift-only"].includes(window)) return "celebration";
+  return event.cover;
+}
 const eventFields = [
   "title",
   "hosts",
@@ -157,7 +164,7 @@ export function validateEvent(input, current, now) {
   }
   if (
     !["draft", "published", "paused"].includes(result.status) ||
-    !["celebration", "flowers", "tea"].includes(result.cover) ||
+    (!isStockCover(result.cover) && !coverPhotoId(result.cover)) ||
     !["editorial", "collage"].includes(result.bookLayout)
   )
     fail(422, "Choose valid event settings.");
