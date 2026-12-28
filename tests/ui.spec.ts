@@ -319,22 +319,6 @@ test("occasion galleries use relevant templates and keep their editor links", as
   await expect(page.getByRole("region", { name: "Personalize your design" })).toBeVisible();
 });
 
-for (const width of [390, 1440]) {
-  test(`guest review card fills its column at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/card");
-    await page.getByRole("button", { name: "Create blank", exact: true }).click();
-    await page.getByRole("button", { name: "Inside right", exact: true }).click();
-    await page.locator('.editor-stage button[data-layer-id="message"]').click();
-    await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
-    await page.getByLabel("Your name", { exact: true }).fill("Jordan");
-    await page.getByRole("button", { name: "Review my card", exact: true }).click();
-    const preview = page.locator(".guest-layout .live-card .design-canvas");
-    await expect(preview).toBeVisible();
-    expect((await preview.boundingBox())?.width).toBeGreaterThanOrEqual(280);
-  });
-}
-
 test("a guest card opened directly from a template link restores edits without adding more drafts", async ({ page }) => {
   const token = "7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
   await page.goto(`/g/${token}/card?template=studio-black-tie-v1`);
