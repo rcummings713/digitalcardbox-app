@@ -19,7 +19,8 @@ test("native TEST enables private studio uploads for acceptance", { timeout: 600
   const worker = spawn(process.execPath, [
     "node_modules/wrangler/bin/wrangler.js", "dev", "--env", "test",
     "--ip", "127.0.0.1", "--port", String(port), "--persist-to", directory,
-    "--var", "DCB_LOCAL_TEST:true", "--var", "AI_CARDS_ENABLED:false",
+    "--var", "DCB_CARD_PRICE_MINOR:299", "--var", "DCB_PAY_TO_KEEP:true",
+    "--var", "DCB_CANVAS_EDITOR:all", "--var", "DCB_LOCAL_TEST:true", "--var", "AI_CARDS_ENABLED:false",
   ], { env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: ["ignore", "pipe", "pipe"] });
   let logs = "";
   for (const stream of [worker.stdout, worker.stderr])
@@ -41,6 +42,13 @@ test("native TEST enables private studio uploads for acceptance", { timeout: 600
   const config = await owner.call("/api/config");
   assert.equal(config.status, 200);
   assert.equal(config.data.studioUploads, true);
+  assert.equal(config.data.canvasEditor, "all");
+  assert.equal(config.data.billing.prices["premium-card"], 299);
+  assert.equal(config.data.billing.prices["event-book"], 1499);
+  assert.equal(config.data.billing.payToKeep, true);
+  const session = (await owner.call("/api/direct/session")).data;
+  assert.equal(session.configuration.paidCollection, true);
+  assert.equal(session.configuration.testMode, true);
   for (const visitor of [owner, other])
     assert.equal((await visitor.call("/api/studio/session")).status, 200);
   const image = await readFile(new URL("../../public/images/wedding-welcome-small.webp", import.meta.url));

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { initialStore } from "../src/ui/model";
 import { cardTemplates } from "../src/modules/media/catalog";
 import { cardCategory } from "../src/modules/media/card-occasions";
 
@@ -367,7 +368,7 @@ test("occasion galleries use relevant templates and keep their editor links", as
 });
 
 test("a guest card opened directly from a template link restores edits without adding more drafts", async ({ page }) => {
-  const token = "7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  const token = initialStore().events[0].token;
   await page.goto(`/g/${token}/card?template=studio-black-tie-v1`);
   const editor = page.getByRole("region", { name: "Personalize your design" });
   const canvas = editor.locator(".editor-stage .design-canvas");
@@ -412,6 +413,7 @@ test("the card gallery restores filters and the selected tile and shares local f
   await expect(second.getByRole("button", { name: "Fire Department on Standby", exact: true })).toBeVisible();
   await tile.click();
   const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByLabel("File", { exact: true }).click();
   await expect(editor.getByRole("button", { name: "Remove Fire Department on Standby from favorites" })).toHaveAttribute("aria-pressed", "true");
   await editor.getByRole("button", { name: "All templates", exact: true }).click();
   await expect(tile).toBeFocused();
@@ -620,5 +622,286 @@ test("detail filters work in the phone sheet, invitation gallery and save-the-da
     await page.getByRole("button", { name: "Clear filters", exact: true }).click();
     await expect(detail).toHaveValue("");
     await expect(page.locator(".gallery-results")).toContainText("320 designs");
+  }
+});
+
+test("active editors retain the production shell and theme with responsive canvas tools", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto("/cards?template=studio-black-tie-v1");
+    const editor = page.getByRole("region", { name: "Personalize your design" });
+    const next = editor.getByRole("link", { name: "Continue", exact: true });
+    await expect(next).toHaveAttribute("href", "/send?from=studio");
+    const header = editor.locator(".editor-toolbar");
+    await expect(header).toHaveCSS("background-image", "none");
+    await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(header.locator(".editor-back svg")).toBeVisible();
+    await expect(page.locator(".site-header .navigation-logo img")).toHaveAttribute("src", "/images/wordmark.svg");
+    await expect(page.locator(".site-header .navigation-logo")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".site-footer.footer-redesign")).toBeVisible();
+    await expect(header.locator(".studio-file summary")).toHaveCSS("font-family", /Hanken Grotesk/);
+    await expect(header.locator(".editor-title strong")).toHaveCSS("font-family", /Hanken Grotesk/);
+    await expect(next).toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(next).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(next).toHaveCSS("border-radius", "12px");
+    await expect(editor).toHaveCSS("background-color", "rgb(249, 243, 242)");
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const tools = editor.getByRole("navigation", { name: "Design tools" });
+    await expect(tools.getByRole("button", { name: "Text", exact: true })).toHaveCSS("font-family", /Hanken Grotesk/);
+    const stage = editor.locator(".editor-stage");
+    await page.evaluate(() => document.fonts.ready);
+    const dock = (await tools.boundingBox())!;
+    const art = (await stage.boundingBox())!;
+    const advance = (await next.boundingBox())!;
+    if (width === 390) {
+      expect(advance.width).toBeGreaterThanOrEqual(44);
+      expect(advance.y + advance.height).toBeLessThanOrEqual(art.y);
+      expect(dock.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
+    } else {
+      expect(dock.x + dock.width).toBeLessThanOrEqual(art.x);
+      expect(advance.y + advance.height).toBeLessThanOrEqual(art.y);
+    }
+    await editor.getByRole("button", { name: "All templates", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Choose a template" })).toBeVisible();
+    await expect(page.locator(".site-header")).toBeVisible();
+  }
+});
+
+for (const [width, height] of [[390,844], [721,883], [768,1024], [1440,900]]) {
+  test(`template selection tools and page controls adapt at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/invitations?template=scene-invite-rosewater-v2");
+    const root = page.locator(".studio-surface");
+    const canvas = root.locator(".editor-stage .design-canvas");
+    const title = canvas.locator("button[data-layer-id=title]");
+    const strip = root.getByRole("toolbar", { name: "Selected element" });
+    const button = (name: string) => strip.getByRole("button", { name, exact: true });
+    await title.click();
+    await root.locator(".design-inline-input").fill("Jamie & Morgan");
+    await root.locator(".design-inline-input").press("Control+Enter");
+    const bar = (await strip.boundingBox())!, sheet = (await canvas.boundingBox())!;
+    if (width < 768) {
+      expect(bar.y).toBeGreaterThanOrEqual(sheet.y + sheet.height);
+      await expect(button("Deselect")).toBeInViewport({ ratio: 1 });
+    } else expect(bar.y + bar.height).toBeLessThanOrEqual(sheet.y);
+    if (width < 768) {
+      await button("Font size").click();
+      await root.getByRole("button", { name: "Decrease font size" }).click();
+      await root.getByRole("button", { name: "Close options" }).click();
+      await button("Format").click();
+    }
+    const format = width < 768 ? root.getByRole("group", { name: "Format" }) : strip;
+    await format.getByRole("button", { name: "Bold", exact: true }).click();
+    await format.getByRole("button", { name: "Strikethrough" }).click();
+    if (width < 768) await format.getByRole("button", { name: "Close options" }).click();
+    await expect(title).toHaveCSS("text-decoration-line", "line-through");
+    await button("Effects").click();
+    await root.getByRole("button", { name: "Lift", exact: true }).click();
+    await root.getByRole("button", { name: "Close options" }).click();
+    await expect(title).not.toHaveCSS("text-shadow", "none");
+    if (width < 768) await button("More").click();
+    await root.getByRole("button", { name: "Lock", exact: true }).click();
+    await button("Unlock").click();
+    await root.getByRole("button", { name: "Duplicate selection" }).click();
+    await expect(canvas.getByText("Jamie & Morgan", { exact: true })).toHaveCount(2);
+    await root.getByRole("button", { name: "Delete selection" }).click();
+    await expect(canvas.getByText("Jamie & Morgan", { exact: true })).toHaveCount(1);
+    await page.reload();
+    await expect(title).toHaveText("Jamie & Morgan");
+    await expect(title).toHaveCSS("text-decoration-line", "line-through");
+    await expect(title).toHaveCSS("font-weight", "700");
+    await expect(title).not.toHaveCSS("text-shadow", "none");
+    await root.getByRole("button", { name: "Elements", exact: true }).click();
+    await root.getByLabel("Search elements").fill("circle");
+    await root.getByRole("button", { name: "Circle", exact: true }).click();
+    await root.getByRole("button", { name: "Done", exact: true }).click();
+    await page.reload();
+    await expect(canvas.locator('[data-decoration="circle"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test("change templates in place and undo without losing the card message", async ({ page }) => {
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const root = page.locator(".studio-surface");
+  const canvas = root.locator(".editor-stage .design-canvas");
+  await root.getByRole("button", { name: "Inside right", exact: true }).click();
+  await canvas.locator('[data-layer-id="message"]').click();
+  await canvas.locator("textarea").fill("Our best wishes to you");
+  await canvas.locator("textarea").press("Control+Enter");
+  await root.getByRole("button", { name: "Templates", exact: true }).click();
+  await root.getByRole("searchbox", { name: "Search templates" }).fill("Little Meadow");
+  await root.getByRole("button", { name: "Little Meadow", exact: true }).click();
+  await expect(root.locator(".editor-title strong")).toHaveText("Little Meadow");
+  await expect(page).toHaveURL(/template=scene-card-meadow-v2/);
+  await root.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(canvas).toContainText("Our best wishes to you");
+  await root.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(root.locator(".editor-title strong")).toHaveText("The Black Tie");
+  await expect(page).toHaveURL(/template=studio-black-tie-v1/);
+  await expect(canvas).toContainText("Our best wishes to you");
+});
+
+test("text grips resize, rotate and move a selected block and respect undo", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cards?template=studio-black-tie-v1");
+  const canvas = page.locator(".editor-stage .design-canvas");
+  await canvas.locator("button.design-text-layer").first().click();
+  const handles = canvas.locator(".text-grips");
+  const start = (await handles.boundingBox())!;
+  const side = (await handles.locator('[data-grip="w"]').boundingBox())!;
+  await page.mouse.move(side.x + side.width / 2, side.y + side.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(side.x + 26, side.y + side.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const after = (await handles.boundingBox())!;
+  expect(after.width).toBeLessThan(start.width - 10);
+  expect(Math.abs(after.x + after.width - start.x - start.width)).toBeLessThan(1);
+  await handles.locator('[data-grip="rotate"]').press("ArrowLeft");
+  await expect(handles).toHaveCSS("rotate", "-5deg");
+  const before = await handles.evaluate(e => (e as HTMLElement).style.top);
+  await handles.locator('[data-grip="move"]').press("ArrowUp");
+  expect(await handles.evaluate(e => (e as HTMLElement).style.top)).not.toBe(before);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  expect(await handles.evaluate(e => (e as HTMLElement).style.top)).toBe(before);
+});
+
+test("touch editor switches between selection, typing, format sheets and landscape without losing edits", async ({ browser }, info) => {
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto("/invitations?template=scene-invite-rosewater-v2");
+    const root = page.locator(".studio-surface");
+    const canvas = root.locator(".editor-stage .design-canvas");
+    const title = canvas.locator("button[data-layer-id=title]");
+    const strip = root.getByRole("toolbar", { name: "Selected element" });
+    const tool = (name: string) => strip.getByRole("button", { name, exact: true });
+    const sheet = root.locator(".selection-menu");
+    const done = () => sheet.getByRole("button", { name: "Close options" }).tap();
+    await root.getByRole("button", { name: "Page 1", exact: true }).tap();
+    await root.getByRole("navigation", { name: "Design tools" }).getByRole("button", { name: "Color", exact: true }).tap();
+    await expect(root.getByLabel("Background color", { exact: true })).toBeVisible();
+    await root.getByRole("button", { name: "Done", exact: true }).tap();
+    await root.getByRole("button", { name: "Deselect page" }).tap();
+    await title.tap();
+    await expect(canvas.locator("textarea")).toHaveCount(0);
+    await expect(strip.locator(".touch-label")).toHaveText(["Edit", "Font", "Text styles", "Font size", "Color",
+      "Format", "Advanced", "Effects", "Animate", "Transparency", "Layers", "Position", "Nudge", "More"]);
+    await title.tap();
+    const input = canvas.locator(".design-inline-input");
+    await expect(input).toBeFocused();
+    await input.fill("Morgan");
+    await tool("Underline").tap();
+    await expect(input).toBeFocused();
+    await input.press("Control+Enter");
+    await expect(title).toHaveCSS("text-decoration-line", "underline");
+    await tool("Font").tap();
+    await sheet.getByRole("searchbox").fill("inter");
+    await expect(sheet.getByRole("button", { name: "Inter", exact: true })).toBeVisible();
+    await done();
+    await tool("Text styles").tap();
+    await sheet.getByRole("button", { name: "Subtitle", exact: true }).tap();
+    await done();
+    await tool("Format").tap();
+    const formatBox = (await sheet.boundingBox())!;
+    const designBox = (await canvas.boundingBox())!;
+    expect(formatBox.y).toBeGreaterThanOrEqual(designBox.y + designBox.height);
+    expect(formatBox.width).toBe(390);
+    await sheet.getByRole("button", { name: "Align justify" }).tap();
+    await sheet.getByRole("button", { name: "Numbered list" }).tap();
+    await done();
+    await expect(title).toHaveText("1. Morgan");
+    await tool("Advanced").tap();
+    await sheet.getByRole("slider", { name: /Line spacing/ }).fill("1.5");
+    await done();
+    await tool("Position").tap();
+    await sheet.getByRole("button", { name: "Align", exact: true }).tap();
+    await sheet.getByRole("button", { name: "Left", exact: true }).tap();
+    await done();
+    await tool("Nudge").tap();
+    const previous = (await title.boundingBox())!.x;
+    await sheet.getByRole("button", { name: "Move selection right" }).tap();
+    expect((await title.boundingBox())!.x - previous).toBeCloseTo(1, 1);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(sheet).toBeHidden();
+    await expect(root.locator(".studio-footer")).toBeInViewport();
+    await expect(strip.getByRole("combobox", { name: "Font", exact: true })).toBeVisible();
+    await expect(title).toHaveCSS("text-align", "justify");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tool("Deselect").tap();
+    await root.getByRole("button", { name: "Uploads", exact: true }).tap();
+    await root.getByRole("button", { name: "Pink flowers", exact: true }).tap();
+    await root.getByRole("button", { name: "Done", exact: true }).tap();
+    const photo = canvas.locator(".studio-image-layer");
+    await photo.tap({ position: { x: 22, y: (await photo.boundingBox())!.height - 22 } });
+    await tool("Adjust").tap();
+    await sheet.getByRole("slider", { name: "Brightness" }).fill("20");
+    await done();
+    await tool("Filters").tap();
+    await sheet.getByRole("button", { name: "Mono" }).tap();
+    await done();
+    await expect(photo.locator("img")).toHaveCSS("filter", "grayscale(1) brightness(1.2)");
+    await page.reload();
+    await expect(title).toHaveText("1. Morgan");
+    await expect(title).toHaveCSS("text-align", "justify");
+    await expect(photo.locator("img")).toHaveCSS("filter", "grayscale(1) brightness(1.2)");
+  } finally {
+    await context.close();
+  }
+});
+
+test("a guest can switch templates and resume with the selected style, message and signature", async ({ page }) => {
+  const token = initialStore().events[0].token;
+  await page.goto("/g/" + token + "/card?template=studio-black-tie-v1");
+  const editor = page.locator(".studio-surface");
+  const message = editor.locator('.editor-stage button[data-layer-id="message"]');
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await message.click();
+  await editor.locator(".design-inline-input").fill("Our warmest wishes");
+  await editor.locator(".design-inline-input").press("Control+Enter");
+  await editor.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByLabel("Your name", { exact: true })).toBeFocused();
+  await page.getByLabel("Your name", { exact: true }).fill("Sam");
+  await editor.getByRole("button", { name: "Templates", exact: true }).click();
+  await editor.getByRole("searchbox", { name: "Search templates" }).fill("Little Meadow");
+  await editor.getByRole("button", { name: "Little Meadow", exact: true }).click();
+  await expect(page).toHaveURL(/template=scene-card-meadow-v2/);
+  await expect.poll(() => page.evaluate(key =>
+    JSON.parse(sessionStorage.getItem("dcb-draft-" + key) || "{}").style, token)).toBe("scene-card-meadow-v2");
+  await page.reload();
+  await expect(editor.locator(".editor-title strong")).toHaveText("Little Meadow");
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(message).toHaveText("Our warmest wishes");
+  await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Sam");
+});
+
+test("Rosewater save-the-date keeps the production wordmark, navigation and footer during editing", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1725, 966]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/save-the-dates?template=scene-invite-rosewater-v2");
+    const editor = page.locator(".studio-surface");
+    const nav = page.locator(".site-header");
+    const footer = page.locator(".site-footer.footer-redesign");
+    await expect(editor).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(nav.locator(".navigation-logo img")).toHaveAttribute("src", "/images/wordmark.svg");
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(nav.getByRole(width < 768 ? "button" : "navigation", { name: width < 768 ? "Menu" : "Main navigation", exact: true })).toBeVisible();
+    await expect(editor.locator(".editor-toolbar img")).toHaveCount(0);
+    await expect(editor.locator(".studio-next-action a")).toHaveCSS("background-color", "rgb(52, 71, 56)");
+    await expect(editor.locator(".editor-stage .design-canvas")).toContainText("SAVE THE DATE", { ignoreCase: true });
+    await expect(editor).toBeInViewport({ ratio: 0.99 });
+    await editor.getByRole("button", { name: "Text", exact: true }).click();
+    await expect(editor.locator(".editor-inspector")).toBeInViewport({ ratio: 0.99 });
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(footer.locator(".footer-wordmark img")).toHaveAttribute("src", "/images/wordmark.svg");
+    // Single-sheet designs have no fixed bottom action to clear on phones.
+    if (width === 390) {
+      await expect(footer).toHaveCSS("padding-top", "4px");
+      await expect(footer).toHaveCSS("padding-bottom", "4px");
+    }
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByRole("navigation", { name: "Footer navigation" })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });

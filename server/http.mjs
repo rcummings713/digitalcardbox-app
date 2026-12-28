@@ -63,6 +63,7 @@ export function createApiHandler(
     ownerSubject = "",
     studioUploads = false,
     compositionDrafts = !production,
+    canvasEditor = production || hosted ? "classic" : "all",
     includeNewCards = false,
     publicSiteUrl = "",
   } = {},
@@ -235,6 +236,7 @@ export function createApiHandler(
         reviewSessions,
         studioUploads: allowStudioUploads,
         compositionDrafts,
+        canvasEditor: ["personal", "cards", "all"].includes(canvasEditor) ? canvasEditor : "classic",
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,

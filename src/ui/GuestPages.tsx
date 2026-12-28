@@ -1140,13 +1140,19 @@ function GuestJourney({
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
             <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur sender={draft.name} recipient={event.hosts || event.title}
+            <DesignEditor value={draft.design} allowGif={false} guest
+              nextAction={<button type="button" className="primary" onClick={() => {
+                const signature = document.getElementById("guest-name");
+                signature?.focus({ preventScroll: true });
+                signature?.scrollIntoView({ block: "center" });
+              }}><span className="studio-action-label">Continue</span></button>}
+              sender={draft.name} recipient={event.hosts || event.title}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}
               onChange={design => {
                 compositions.save(design);
-                update({ design, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
+                update({ design, style: design.template, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
               }} />
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={textLimits.sender} autoComplete="name" value={draft.name}
@@ -1471,6 +1477,7 @@ function GuestJourney({
                 <details>
                   <summary>Make the layout yours</summary>
                   <DesignEditor
+                    guest
                     value={draft.design}
                     allowGif={false}
                     artUrl={

@@ -2,7 +2,7 @@ import { ElementArtwork } from "./ElementArtwork";
 import { useId, useState } from "react";
 import { designPhotos, palettes } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
-import { foldCard, pageTextures, paperFinish } from "../modules/design/folded-card";
+import { designPanel, withPanel, foldCard, pageTextures, paperFinish } from "../modules/design/folded-card";
 import type { CardPanel, PanelElement, PanelName } from "../modules/design/folded-card";
 
 const layouts = ["Photo on top", "Arch photo", "Full-bleed photo", "Centered type", "Border", "Photo collage"] as const;
@@ -25,11 +25,11 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect, li
   const [search, setSearch] = useState("");
   const query = librarySearch ?? search;
   const selectId = useId();
-  const card = foldCard(value);
-  const panel = card.pages[page];
+  const card = value;
+  const panel = designPanel(value, page);
   const selected = panel.elements.find(element => element.id === selectedId) || panel.elements.at(-1);
   function update(patch: Partial<CardPanel>) {
-    onChange({ ...card, pages: { ...card.pages, [page]: { ...panel, ...patch } } });
+    onChange(withPanel(card, page, { ...panel, ...patch }));
   }
   function layer(style: PanelElement["style"], patch: Partial<PanelElement> = {}): PanelElement {
     return { id: crypto.randomUUID(), style, x: 26, y: 22, width: 48, height: 32,
@@ -78,10 +78,10 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect, li
       id:"heading", label:"Headline", text: typed?.text || headline, x: 12,
       y: index === 5 ? 72 : index < 3 ? 61 : 24,
       width: 76, height: 16, size: 28, align: "center", font: "script", color: index === 2 ? "#fffaf3" : undefined,
-    }], pages: { ...card.pages, front: { ...panel, paper, elements } } });
+    }], pages: { ...foldCard(card).pages, front: { ...panel, paper, elements } } });
   }
   return <div className="studio-elements">
-    {page === "front" && librarySearch === undefined && <fieldset><legend>Starter layouts</legend>
+    {card.kind === "card" && page === "front" && librarySearch === undefined && <fieldset><legend>Starter layouts</legend>
       <div className="studio-elements-grid">{layouts.map((label, index) =>
         <button key={label} type="button" className="secondary" onClick={() => starter(index)}>{label}</button>)}</div>
     </fieldset>}
@@ -98,7 +98,7 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect, li
         </button>)}</div>
       </details> : null;
     })}
-    {librarySearch === undefined && <label>Paper texture
+    {card.kind === "card" && librarySearch === undefined && <label>Paper texture
       <select value={panel.paper} onChange={event => update({ paper: event.target.value as CardPanel["paper"] })}>
         {pageTextures.map(paper => <option key={paper} value={paper}>{paperFinish(paper)?.label ?? paper[0].toUpperCase() + paper.slice(1)}</option>)}
       </select>
