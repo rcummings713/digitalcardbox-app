@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import jsQR from "jsqr";
 import { readFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
+import { seedHostSession } from "./helpers/host-session";
 import { controlRowReport } from "./helpers/layout-checks";
 async function login(page: Page, email = "host@digitalcardbox.test") {
   await page.goto("/workspace");
@@ -646,13 +647,17 @@ test("public feedback is saved and appears in the private operator inbox", async
     .fill(
       "The wedding designs are lovely. A larger preview would help me choose.",
     );
+  // The session enables the button and starts a background-color transition.
+  const submit = page.getByRole("button", { name: "Send feedback", exact: true });
+  await expect(submit).toBeEnabled();
+  await submit.evaluate(async button => {
+    await Promise.all(button.getAnimations().map(animation => animation.finished));
+  });
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(audit.violations).toEqual([]);
-  await page
-    .getByRole("button", { name: "Send feedback", exact: true })
-    .click();
+  await submit.click();
   await expect(
     page.getByRole("heading", { name: "Thank you for helping us grow." }),
   ).toBeVisible();
@@ -679,7 +684,7 @@ test("public feedback is saved and appears in the private operator inbox", async
 });
 
 test("host previews suggested covers and saves a private upload for guests", async ({ page, browser }, info) => {
-  await login(page);
+  await seedHostSession(page.context());
   await page.goto("/workspace/new");
   const picker = page.getByRole("group", { name: "Choose a cover photo" });
   const preview = picker.getByAltText("Selected cover preview");
