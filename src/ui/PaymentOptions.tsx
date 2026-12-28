@@ -104,12 +104,12 @@ export function PaymentOptions({
         </label>
       </div>
       {providers.stripe && (
-        <div className="payment-logos" role="group" aria-label="Cards and wallets through Stripe">
+        <div className="payment-logos" role="group" aria-label="Cards and wallets">
           <CardLogos />
           {hasWallets && <WalletLogos methods={methods} />}
         </div>
       )}
-      {hasWallets && <p className="small">Stripe shows eligible wallets at checkout.</p>}
+      {hasWallets && <p className="small">Eligible wallets appear at checkout.</p>}
     </fieldset>
   );
 }
