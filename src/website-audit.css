@@ -1218,6 +1218,12 @@ label.gallery-check {
 
 .template-browser > h2 { margin-block-end: var(--space-2); font-size: clamp(24px, 3vw, 32px); line-height: 1.05; }
 .template-browser > input[type="search"] { box-sizing: border-box; block-size: 44px; padding: 0 var(--space-3); }
+/* Small fields can leave the next screen zoomed in after focus on iOS. */
+@media (width < 1024px) {
+  .studio-page :is(.template-browser, .editor-inspector, .stationery-save) :is(input, select, textarea) {
+    font-size: max(16px, 1rem);
+  }
+}
 .template-browser > .template-gallery { margin-block-start: var(--space-2); }
 .gallery-filter-controls .secondary { padding: 0 var(--space-3); }
 
@@ -1271,6 +1277,7 @@ label.gallery-check {
 .workspace-sidebar nav a { min-block-size: 40px; align-content: center; }
 @media (768px <= width < 1024px) {
   .workspace-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-sidebar { position: static; }
   .workspace-sidebar nav { grid-template-columns: minmax(0, 1fr); }
 }
 .audit-workspace-tabs a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
