@@ -660,3 +660,13 @@
     padding:0; white-space:nowrap;
   }
 }
+
+#main-content .studio-surface .selection-tip { display:none; }
+@media (pointer:coarse) and (min-height:501px) {
+  @container (width >= 264px) {
+    #main-content .studio-surface .selection-actions:has(.selection-tip) {
+      left:clamp(122px,var(--target-x),100% - 122px);
+      & .selection-tip { display:block; padding:0 6px; font:600 12px var(--ui); white-space:nowrap; }
+    }
+  }
+}

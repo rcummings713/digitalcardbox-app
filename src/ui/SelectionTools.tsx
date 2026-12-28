@@ -87,6 +87,13 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   }, []);
   const item = block ?? image ?? element;
   if (!item) return null;
+  const [showTouchHint, setShowTouchHint] = useState(() => {
+    try { return sessionStorage.getItem("dcb:typing-hint-seen") !== "yes"; }
+    catch { return true; }
+  });
+  useEffect(() => {
+    if (typing) setShowTouchHint(false);
+  }, [typing]);
   const max = block?.id.startsWith("lettering-") ? 120 : 40;
   const actions = image ? "Images" : element ? "Elements" : "Text";
   const toggle = (name: string) => setPopover(popover === name ? "" : name);
@@ -95,7 +102,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
     block ? changeText(patch) : image ? changeImage(patch) : changeElement(patch);
   const button = (name: string, icon: string, action: () => void, disabled = false, active?: boolean) =>
     <button type="button" aria-label={name} title={name} aria-pressed={active} onClick={action} disabled={disabled}>
-      <StudioIcon name={icon} /><span className="touch-label">{icon === "Keyboard" ? "Tap to edit" : name}</span>
+      <StudioIcon name={icon} /><span className="touch-label">{name}</span>
     </button>;
   const size = (n: number) => changeText({ size: Math.min(max, Math.max(12, n)) });
   const sizeControl = block && <span className="selection-size">
@@ -342,6 +349,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
     </div>}
     {anchor && !item.locked && !popover && createPortal(<div className="selection-actions" data-below={item.y < 19 && item.y + item.height < 78} role="toolbar" aria-label="Object actions"
       style={{ "--target-x": (item.x + item.width / 2) + "%", "--target-y": item.y + "%", "--target-bottom": (item.y + item.height) + "%" } as CSSProperties}>
+      {mobile && block && showTouchHint && !typing && <span className="selection-tip">Tap again to type</span>}
       {!mobile && button("Lock", "Lock", lock)}
       {button("Duplicate selection", "Duplicate", duplicate, !canDuplicate)}
       {button("Delete selection", "Delete", remove, !canDelete)}

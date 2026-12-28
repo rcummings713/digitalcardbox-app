@@ -736,7 +736,7 @@ export function DesignEditor({
   recipient,
   draftStatus,
   nextAction,
-  dismissToolsOnBlur = false,
+  guest = false,
 }: {
   value: DesignDocument;
   onChange: (next: DesignDocument) => void;
@@ -747,12 +747,12 @@ export function DesignEditor({
   sender?: string;
   recipient?: string;
   nextAction?: ReactNode;
-  dismissToolsOnBlur?: boolean;
+  guest?: boolean;
 }) {
   const { configuration, mode } = useStore();
   const rollout = mode === "review" ? "all" : configuration.canvasEditor;
   const canvas = rollout === "all" || (source.kind === "card" &&
-    (rollout === "cards" || (rollout === "personal" && !dismissToolsOnBlur)));
+    (rollout === "cards" || (rollout === "personal" && !guest)));
   const savedTime = draftStatus?.startsWith("Saved · ") ? draftStatus.slice("Saved · ".length) : undefined;
   const folded = useMemo(() => source.kind === "card" ? foldCard(source) : null, [source]);
   const value = folded || source;
@@ -1123,11 +1123,11 @@ export function DesignEditor({
   />;
   return (
     <section ref={editorRef} className={canvas ? "design-editor studio-surface" : "design-editor classic-editor"} data-grid={grid} data-expanded={full}
-      data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction && (canvas || !dismissToolsOnBlur)}
+      data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction && (canvas || !guest)}
       onFocusCapture={e => setTypingOnCanvas(e.target.matches(".design-inline-input"))}
       onBlur={event => {
         if (event.target.matches(".design-inline-input")) setTypingOnCanvas(false);
-        if (dismissToolsOnBlur && toolsOpen && event.relatedTarget instanceof Node &&
+        if (guest && toolsOpen && event.relatedTarget instanceof Node &&
             !event.currentTarget.contains(event.relatedTarget) && matchMedia("(width < 768px) and (height > 500px)").matches) {
           setToolsOpen(false);
           clearSelection();
@@ -1229,7 +1229,7 @@ export function DesignEditor({
           : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
           Preview
         </button>}
-        {nextAction && !dismissToolsOnBlur && <div className="studio-next-action">{nextAction}</div>}
+        {nextAction && !guest && <div className="studio-next-action">{nextAction}</div>}
         </div>
       </div>
       )}
@@ -1367,7 +1367,7 @@ export function DesignEditor({
               target?.focus({ preventScroll: true });
             }}>×</button>
           </div>
-          {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={dismissToolsOnBlur} choose={sample => {
+          {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={guest} choose={sample => {
             if ((sample.edition || sample.template) === (value.edition || value.template)) return;
             const original = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
             const changed = value.blocks.filter(b => b.text !== original.blocks.find(seed => seed.id === b.id)?.text);

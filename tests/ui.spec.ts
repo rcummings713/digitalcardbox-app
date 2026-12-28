@@ -699,10 +699,12 @@ test("change templates in place and undo without losing the card message", async
   await root.getByRole("searchbox", { name: "Search templates" }).fill("Little Meadow");
   await root.getByRole("button", { name: "Little Meadow", exact: true }).click();
   await expect(root.locator(".editor-title strong")).toHaveText("Little Meadow");
+  await expect(page).toHaveURL(/template=scene-card-meadow-v2/);
   await root.getByRole("button", { name: "Inside right", exact: true }).click();
   await expect(canvas).toContainText("Our best wishes to you");
   await root.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(root.locator(".editor-title strong")).toHaveText("The Black Tie");
+  await expect(page).toHaveURL(/template=studio-black-tie-v1/);
   await expect(canvas).toContainText("Our best wishes to you");
 });
 
@@ -812,4 +814,29 @@ test("touch editor switches between selection, typing, format sheets and landsca
   } finally {
     await context.close();
   }
+});
+
+test("a guest can switch templates and resume with the selected style, message and signature", async ({ page }) => {
+  const token = "7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  await page.goto("/g/" + token + "/card?template=studio-black-tie-v1");
+  const editor = page.locator(".studio-surface");
+  const message = editor.locator('.editor-stage button[data-layer-id="message"]');
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await message.click();
+  await editor.locator(".design-inline-input").fill("Our warmest wishes");
+  await editor.locator(".design-inline-input").press("Control+Enter");
+  await editor.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByLabel("Your name", { exact: true })).toBeFocused();
+  await page.getByLabel("Your name", { exact: true }).fill("Sam");
+  await editor.getByRole("button", { name: "Templates", exact: true }).click();
+  await editor.getByRole("searchbox", { name: "Search templates" }).fill("Little Meadow");
+  await editor.getByRole("button", { name: "Little Meadow", exact: true }).click();
+  await expect(page).toHaveURL(/template=scene-card-meadow-v2/);
+  await expect.poll(() => page.evaluate(key =>
+    JSON.parse(sessionStorage.getItem("dcb-draft-" + key) || "{}").style, token)).toBe("scene-card-meadow-v2");
+  await page.reload();
+  await expect(editor.locator(".editor-title strong")).toHaveText("Little Meadow");
+  await editor.getByRole("button", { name: "Inside right", exact: true }).click();
+  await expect(message).toHaveText("Our warmest wishes");
+  await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Sam");
 });
