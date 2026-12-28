@@ -1,6 +1,40 @@
 import { test, expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
+test("guest review shows the whole card cover before scrolling", async ({ page }) => {
+  const invitationPath = "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  const note = "Wishing you every happiness.";
+  await page.goto(`${invitationPath}/card?template=press-card-arbour-v1`);
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await page.locator('.editor-stage button[data-layer-id="message"]').click();
+  await page.getByLabel("Your message", { exact: true }).fill(note);
+  await page.getByLabel("Your name", { exact: true }).fill("Jordan");
+  await page.getByRole("button", { name: "Review my card", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Ready to send?" })).toBeInViewport({ ratio: 1 });
+  const cover = page.locator('.guest-card-review .design-canvas[data-card-face="front"]');
+  await expect(cover).toContainText(/Under the flowers/);
+  await expect(cover).toBeInViewport({ ratio: 1 });
+  const { width, height } = (await cover.boundingBox())!;
+  expect(width).toBeGreaterThanOrEqual(140);
+  expect(Math.abs(height - width * 7 / 5)).toBeLessThan(1);
+
+  await expect(page.getByLabel("Inside the card")).toContainText(note);
+  for (const action of [page.getByRole("button", { name: "Send my card" }), page.getByRole("link", { name: "Keep editing" })]) {
+    await action.scrollIntoViewIfNeeded();
+    await expect(action).toBeInViewport({ ratio: 1 });
+  }
+
+  await page.evaluate(path => {
+    const key = "dcb-draft-" + path.split("/").at(-1);
+    const draft = JSON.parse(sessionStorage.getItem(key)!);
+    sessionStorage.setItem(key, JSON.stringify({ ...draft, premiumEdition: "classic" }));
+  }, invitationPath);
+  await page.goto(`${invitationPath}/review`);
+  await expect(page.locator(".guest-card-review .premium-edition-classic")).toContainText("Signature Edition");
+  await expect(cover).toBeInViewport({ ratio: 1 });
+});
+
 test("sample card tiles open a body-level viewer whose artwork fills the face", async ({ page }) => {
   await page.goto("/sample-card-box");
   await page.getByRole("button", { name: "Card Vault", exact: true }).click();
