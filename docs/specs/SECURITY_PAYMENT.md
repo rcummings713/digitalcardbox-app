@@ -172,3 +172,8 @@ Allow only validated still images and bounded drawing and text data. Visible ima
 Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, recover, return listings or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment.
 
 Hide and Delete require independent, explicit permissions for assigned work. Both default off. Reject forged capabilities, expired grants, stale revisions and pending reviews. Project history requires current MFA and visibility. Only the owner sees contributor emails and trashed projects. Exclude hidden listings from new design selection and creation, while preserving previously saved records and historical editions.
+
+Host cover photos use the private upload controls in [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+Check session ownership and purpose when claiming a photo and current event
+visibility on each guest read. Serve private bytes with `no-store`. A cover
+change must revoke the previous photo without affecting invitation artwork.
