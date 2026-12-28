@@ -740,7 +740,7 @@
 .design-editor .envelope-swatches > button, .envelope-swatches input[type="color"] {
   flex: 0 0 44px; inline-size: 44px; min-inline-size: 44px; block-size: 44px; border-radius: 50%;
 }
-.envelope-swatches input[type="color"] {
+.design-editor .envelope-swatches input[type="color"] {
   padding: var(--space-1); border: 0; margin: 0;
   background: conic-gradient(var(--pink-medium), var(--brand), var(--pink-light), var(--pink-medium));
 }

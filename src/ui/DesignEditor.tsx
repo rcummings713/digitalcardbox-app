@@ -775,7 +775,8 @@ export function DesignEditor({
   useEffect(() => {
     if (recipientPreview && recipientDialog.current) recipientDialog.current.showModal();
   }, [recipientPreview]);
-  const preview = false;
+  const [readOnly, setReadOnly] = useState(false);
+  const viewing = canvas && readOnly;
   const [tool, setTool] = useState("Text");
   const [pageTools, setPageTools] = useState(false);
   const layerCount = designLayers(value, page).length;
@@ -876,6 +877,7 @@ export function DesignEditor({
     onChange(updated);
   }
   function commit(next: DesignDocument) {
+    if (viewing) return;
     const previous = latest.current;
     if (JSON.stringify(next) === JSON.stringify(previous)) return;
     setHistory((h) => [...h.slice(-29), previous]);
@@ -912,6 +914,22 @@ export function DesignEditor({
     setElementSelection("");
     setMotionTarget("page");
   }
+  function switchMode(event: MouseEvent<HTMLButtonElement>, next: boolean) {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+    // The compact layout moves the mode switch back into File after editing resumes.
+    requestAnimationFrame(() => {
+      const root = editorRef.current;
+      const mode = root?.querySelector<HTMLElement>(".studio-mode summary");
+      const trigger = mode?.offsetWidth ? mode : root?.querySelector<HTMLElement>(".studio-file summary");
+      trigger?.focus({ preventScroll: true });
+    });
+    if (viewing === next) return;
+    clearSelection();
+    setToolsOpen(false);
+    setPageTools(false);
+    setMotionPreview(undefined);
+    setReadOnly(next);
+  }
   useEffect(() => {
     const deselect = (event: globalThis.PointerEvent) => {
       if (!(event.target instanceof Element)) return;
@@ -920,7 +938,7 @@ export function DesignEditor({
       if (event.target.closest(".design-text-layer,.studio-image-layer,.canvas-panel-artwork,.layer-handles,.editor-inspector,.design-bottom-tools,.studio-page-strip,.selection-tools,.selection-actions,.editor-toolbar,.studio-footer,dialog"))
         return;
       clearSelection();
-      setPageTools(!!event.target.closest(".design-canvas"));
+      setPageTools(!viewing && !!event.target.closest(".design-canvas"));
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.querySelector("dialog[open]")) clearSelection();
@@ -931,7 +949,7 @@ export function DesignEditor({
       document.removeEventListener("pointerdown", deselect);
       document.removeEventListener("keydown", escape);
     };
-  }, []);
+  }, [viewing]);
   function selectDecor(id: string) {
     setElementSelection(id);
     setImageSelection("");
@@ -1046,7 +1064,7 @@ export function DesignEditor({
       setTool(name === "envelope" ? "To" : "Text");
       setToolsOpen(false);
     }
-    setPageTools(name !== "envelope" && !toolsOpen);
+    setPageTools(!viewing && name !== "envelope" && !toolsOpen);
     setShowEnvelope(name === "envelope");
     setGrid(false);
     clearSelection();
@@ -1077,6 +1095,7 @@ export function DesignEditor({
         root.querySelectorAll("details[open]").forEach(node => node.removeAttribute("open"));
         return;
       }
+      if (viewing) return;
       if (mod && event.key.toLowerCase() === "z") travel(event.shiftKey);
       else if (mod && event.key.toLowerCase() === "y") travel(true);
       else if (mod && event.key.toLowerCase() === "d" && animatedItem) changeSelection("duplicate");
@@ -1109,6 +1128,9 @@ export function DesignEditor({
       } as CSSProperties}>
       <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} recipient={folded.envelope.to ?? recipient} preview /></div>
     </div>
+  ) : viewing ? (
+    <DesignCanvas value={value} face={folded ? page : undefined} sender={sender}
+      artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate={playing} />
   ) : <DesignCanvas
     key={page}
     selectBeforeTyping={canvas}
@@ -1116,13 +1138,7 @@ export function DesignEditor({
     face={folded ? page : undefined}
     sender={sender}
     selected={selected}
-    onSelect={
-      preview
-        ? undefined
-        : (id) => {
-            selectText(id);
-          }
-    }
+    onSelect={selectText}
     onText={(id, text, height, edit) => {
       const next = {
         ...latest.current,
@@ -1134,17 +1150,10 @@ export function DesignEditor({
       } else if (edit === "continue") emit(next);
       else commit(next);
     }}
-    onMove={
-      preview
-        ? undefined
-        : (b) =>
-            commit({
-              ...value,
-              blocks: value.blocks.map((item) =>
-                item.id === b.id ? b : item,
-              ),
-            })
-    }
+    onMove={block => commit({
+      ...value,
+      blocks: value.blocks.map(item => item.id === block.id ? block : item),
+    })}
     artUrl={canvasArtUrl}
     fallbackArtUrl={fallbackArtUrl}
     selectedImage={imageSelection}
@@ -1156,7 +1165,7 @@ export function DesignEditor({
   />;
   return (
     <section ref={editorRef} className={canvas ? "design-editor studio-surface" : "design-editor classic-editor"} data-grid={grid} data-expanded={full}
-      data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction && (canvas || !guest)}
+      data-viewing={viewing} data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction && (canvas || !guest)}
       onFocusCapture={e => setTypingOnCanvas(e.target.matches(".design-inline-input"))}
       onBlur={event => {
         if (event.target.matches(".design-inline-input")) setTypingOnCanvas(false);
@@ -1191,7 +1200,10 @@ export function DesignEditor({
               {savedTime && <span>Last saved · {savedTime}</span>}
               {edition ? <TemplateFavorite id={edition.id} name={edition.name} showLabel /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} showLabel />}
               {onTemplates && <button type="button" onClick={onTemplates}>Browse templates</button>}
-              <button type="button" onClick={resetLayout}>Reset layout</button>
+              {!viewing && <button className="compact-viewing" type="button" onClick={e => switchMode(e, true)}>
+                <StudioIcon name="Preview" /> Viewing
+              </button>}
+              {!viewing && <button type="button" onClick={resetLayout}>Reset layout</button>}
               <button type="button" onClick={e => {
                 e.currentTarget.closest("details")?.removeAttribute("open");
                 setGrid(true); setTray(true); clearSelection();
@@ -1203,17 +1215,20 @@ export function DesignEditor({
             </div>
           </details>
           <details className="studio-mode">
-            <summary><StudioIcon name="Edit" /> Editing <StudioIcon name="Down" /></summary>
+            <summary><StudioIcon name={viewing ? "Preview" : "Edit"} />{viewing ? "Viewing" : "Editing"}<StudioIcon name="Down" /></summary>
             <div className="studio-file-list">
-              <button type="button" onClick={e => e.currentTarget.closest("details")?.removeAttribute("open")}>✓ Editing</button>
-              <button type="button" onClick={e => {
-                e.currentTarget.closest("details")?.removeAttribute("open");
-                editorRef.current?.querySelector<HTMLButtonElement>('[aria-label="Preview as recipient"]')?.click();
-              }}>Viewing</button>
+              {(["Editing", "Viewing"] as const).map(mode => {
+                const active = viewing === (mode === "Viewing");
+                return <button key={mode} type="button" aria-pressed={active} onClick={e => switchMode(e, mode === "Viewing")}>
+                  <span aria-hidden="true">{active ? "✓" : ""}</span>{mode}
+                </button>;
+              })}
             </div>
           </details>
-          <button type="button" aria-label="Undo" title="Undo" disabled={!history.length} onClick={() => travel()}><StudioIcon name="Undo" /></button>
-          <button type="button" aria-label="Redo" title="Redo" disabled={!future.length} onClick={() => travel(true)}><StudioIcon name="Redo" /></button>
+          {!viewing && <>
+            <button type="button" aria-label="Undo" title="Undo" disabled={!history.length} onClick={() => travel()}><StudioIcon name="Undo" /></button>
+            <button type="button" aria-label="Redo" title="Redo" disabled={!future.length} onClick={() => travel(true)}><StudioIcon name="Redo" /></button>
+          </>}
           {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? "Saved at " + savedTime : draftStatus}>
             {savedTime ? <><StudioIcon name="Saved" /><span className="editor-save-announcement">Saved at {savedTime}</span></> : <span className="editor-status-notice">{draftStatus}</span>}
           </small>}
@@ -1293,7 +1308,7 @@ export function DesignEditor({
               <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope
             </button>
           </nav>}
-          {canvas && animatedItem && !showEnvelope && <SelectionTools
+          {canvas && !viewing && animatedItem && !showEnvelope && <SelectionTools
             key={animatedItem.id} anchor={sheet.current} textLimit={blockTextLimit}
             typing={typingOnCanvas} edit={() => sheet.current?.querySelector<HTMLButtonElement>("button.design-text-layer.is-selected")?.click()}
             arrangement={layerArrangement(value, page, animatedItem.id, commit)}
@@ -1304,7 +1319,7 @@ export function DesignEditor({
             duplicate={() => changeSelection("duplicate")} remove={() => changeSelection("delete")} lock={() => changeSelection("lock")}
             copy={copy} setCopy={setCopy} close={() => { clearSelection(); setPageTools(false); }} openPanel={openPanel}
           />}
-          {!toolsOpen && !showEnvelope && (leftNoteAvailable || leftPhotoAvailable) && <div className="studio-left-actions">
+          {!viewing && !toolsOpen && !showEnvelope && (leftNoteAvailable || leftPhotoAvailable) && <div className="studio-left-actions">
               {leftNoteAvailable && <button type="button" className="secondary" onClick={event => {
                 activeTool.current = event.currentTarget;
                 focusNewNote.current = true;
@@ -1320,7 +1335,7 @@ export function DesignEditor({
                 }}>Add a photo on this page</button>}
             </div>}
 
-          {layerCount >= 8 && !showEnvelope && !toolsOpen && !animatedItem && !grid && (
+          {!viewing && layerCount >= 8 && !showEnvelope && !toolsOpen && !animatedItem && !grid && (
             <button className="text-link layer-help" type="button" onClick={() => openPanel("Layers")}>
               Lost something? Open Layers.
             </button>
@@ -1347,7 +1362,7 @@ export function DesignEditor({
             else setFull(!full);
           }} />
         </>}
-      <nav className="design-bottom-tools" aria-label="Design tools">
+      {!viewing && <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options">
           {tools.map(name => (
@@ -1380,11 +1395,11 @@ export function DesignEditor({
           ))}
         </div>
         {canvas && pageTools && !showEnvelope && <button type="button" className="page-done" aria-label="Deselect page" onClick={() => setPageTools(false)}>✓</button>}
-      </nav>
+      </nav>}
         <div
           className={"editor-inspector tool-" + tool}
           id={inspectorId}
-          hidden={!toolsOpen || preview}
+          hidden={!toolsOpen || viewing}
           aria-label={label(tool) + " tools"}
           role="region"
         >

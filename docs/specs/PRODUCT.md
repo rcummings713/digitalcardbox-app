@@ -241,3 +241,5 @@ the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-
 ## 28 December 2026 · Customer editor acceptance scope
 
 The isolated TEST candidate applies the DEV canvas to personal and guest cards, invitations, save-the-dates and host stationery. Use the production header, footer, wordmark, palette and typography around the canvas. Keep the production galleries, recipient journey, account and anonymous drafts, private uploads, $2.99 cards, flat $14.99 keepsakes, promotions, checkout and delivery options. Keep the Card Vault viewer and authorized PDF, ZIP and CSV downloads. No customer editing route grants Designer Studio access. See ADR 0025 and STATIONERY_EDITOR.md for controls, scope and rollback. The owner reviews the candidate before any production rollout.
+
+Customers can switch between Editing and Viewing on the same canvas. Viewing lets them inspect each page without accidental edits. Preview shows the design as the recipient will see it. Closing Preview returns to the previous mode.

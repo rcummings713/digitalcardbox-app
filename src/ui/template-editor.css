@@ -54,6 +54,9 @@
     & details { position:relative; border:0; margin:0; padding:0; }
     & details summary { padding:0 10px; }
     & .studio-mode svg:last-child { width:16px; }
+    & .studio-mode button span { width:16px; }
+    & .studio-mode button[aria-pressed=true] { color:var(--brand); background:var(--surface-tint); }
+    & .studio-file-list .compact-viewing { display:var(--view-action, none); }
     & .studio-file summary svg { display:none; }
     & .editor-back svg { display:block; transform:rotate(90deg); }
     & .studio-file-list {
@@ -112,7 +115,7 @@
     & .studio-envelope-preview { max-height:100%; }
   }
   & .editor-stage .canvas-typing-hint { color:var(--ink); }
-  & .editor-stage .design-text-layer:is(:hover,.is-selected,.design-inline-input) {
+  & .editor-stage .is-editable .design-text-layer:is(:hover,.is-selected,.design-inline-input) {
     outline:2px solid var(--brand); outline-offset:0; border-radius:0; }
 }
 #main-content .design-editor {
@@ -283,6 +286,7 @@
 }
 @media (min-width:768px) and (max-width:1000px) {
   #main-content .studio-surface {
+    --view-action:inline-flex;
     & .studio-mode, & .editor-back span { display:none; }
     & .studio-footer { gap:4px; }
     &[data-tools-open=true] .studio-footer button:first-child { display:none; }
@@ -445,6 +449,7 @@
 }
 @media (max-width:560px) {
   #main-content .studio-surface .editor-toolbar {
+    --view-action:inline-flex;
     & .studio-mode, & .studio-file summary span { display:none; }
     & .studio-file summary svg { display:block; }
     & .studio-file { order:2; margin-left:auto; position:static; }
@@ -473,6 +478,7 @@
     --header:49px; --foot:40px; --rail:72px; --tray:clamp(52px,calc(100dvh - 306px),84px);
     --thumb:calc(var(--tray) - 20px);
     & .studio-footer { display:flex; }
+    --view-action:none;
     & .studio-mode { display:block; }
     & .sheet-viewport { margin:8px 12px; }
     &[data-selection=true] .sheet-viewport { margin:56px 12px 20px; }
@@ -565,5 +571,27 @@
       left:clamp(122px,var(--target-x),100% - 122px);
       & .selection-tip { display:block; padding:0 6px; font:600 12px var(--font-body); white-space:nowrap; }
     }
+  }
+}
+
+
+/* Viewing keeps page navigation and zoom, with no empty tool rail or dock. */
+#main-content .studio-surface[data-viewing=true] {
+  --rail:0px;
+  --dock:0px;
+  & .editor-toolbar .studio-mode { display:block; }
+  & .studio-mode summary { color:var(--brand); background:var(--surface-tint); }
+}
+@media (max-width:560px) {
+  #main-content .studio-surface[data-viewing=true] .editor-toolbar {
+    & .studio-mode { position:static; }
+    & .studio-mode summary { gap:3px; padding:0 4px; }
+    & .studio-mode summary svg:first-child { display:none; }
+  }
+}
+@media (max-width:359px) {
+  #main-content .studio-surface[data-viewing=true] .editor-toolbar {
+    &, & .editor-title, & .editor-toolbar-actions { gap:0; }
+    & .studio-next-action > :is(button,a) { width:70px; }
   }
 }

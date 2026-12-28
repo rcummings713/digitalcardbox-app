@@ -460,3 +460,109 @@ test("blank cards use plain paper behind the title and illustrated covers retain
     await expect(canvas.locator(".design-text-layer").first()).toHaveCSS("background-image", /radial-gradient/);
   }
 });
+
+test("Viewing keeps the current canvas read-only and Preview opens the sealed card", async ({ page }) => {
+  await page.setViewportSize({ width: 1724, height: 965 });
+  await page.goto("/send?template=scene-card-canoe-v2");
+  const editor = page.locator(".studio-surface");
+  const button = (name: string) => editor.getByRole("button", { name, exact: true });
+  const mode = editor.locator(".studio-mode summary");
+  const sheet = editor.locator(".editor-stage .design-canvas");
+  const title = sheet.locator("button.design-text-layer").first();
+  const original = await title.innerText();
+  await title.click();
+  await sheet.locator(".design-inline-input").fill("A weekend together");
+  await sheet.locator(".design-inline-input").press("Control+Enter");
+  await button("Text").click();
+  await mode.click();
+  await button("Viewing").click();
+  await expect(mode).toHaveText("Viewing");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(editor.getByRole("navigation", { name: "Design tools" })).toHaveCount(0);
+  await expect(editor.locator(".editor-inspector")).toBeHidden();
+  await expect(editor.locator(".selection-tools, .layer-handles")).toHaveCount(0);
+  await expect(button("Undo")).toHaveCount(0);
+  await expect(sheet.locator("button, textarea")).toHaveCount(0);
+  await sheet.getByText("A weekend together").dblclick();
+  await expect(sheet.locator(".design-inline-input")).toHaveCount(0);
+  const zoom = editor.getByRole("slider", { name: "Zoom" });
+  await zoom.press("ArrowRight");
+  await expect(zoom).toHaveValue("101");
+  await mode.focus();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Meta+z");
+  await expect(sheet).toContainText("A weekend together");
+  await editor.getByLabel("File", { exact: true }).click();
+  await expect(button("Reset layout")).toHaveCount(0);
+  await editor.locator(".studio-file").getByRole("button", { name: "Grid view" }).click();
+  await button("Inside left").click();
+  await expect(button("Add a note on this page")).toHaveCount(0);
+  await button("Envelope").click();
+  await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toBeVisible();
+  await button("Preview as recipient").click();
+  const dialog = page.getByRole("dialog", { name: "Preview as recipient" });
+  await expect(dialog.locator(".card-viewer-layout")).toHaveAttribute("data-phase", "sealed");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(button("Envelope")).toHaveAttribute("aria-pressed", "true");
+  await button("Front").click();
+  await mode.click();
+  await expect(button("Viewing")).toHaveAttribute("aria-pressed", "true");
+  await button("Editing").click();
+  await expect(title).toHaveText("A weekend together");
+  await button("Undo").click();
+  await expect(title).toHaveText(original);
+  await button("Redo").click();
+  await expect(title).toHaveText("A weekend together");
+});
+
+test("Viewing remains reversible in compact menus and after rotation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/save-the-dates?template=scene-invite-rosewater-v2");
+  const editor = page.locator(".studio-surface");
+  const mode = editor.locator(".studio-mode summary");
+  const file = editor.getByLabel("File", { exact: true });
+  for (const width of [390, 768, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await file.click();
+    await editor.getByRole("button", { name: "Viewing", exact: true }).click();
+    await expect(mode).toHaveText("Viewing");
+    await expect(mode).toBeInViewport({ ratio: 1 });
+    await expect(editor.locator(".editor-stage button.design-text-layer")).toHaveCount(0);
+    await expect(editor.locator(".editor-stage")).toContainText("Iris & June");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 390) await page.setViewportSize({ width: 844, height: 390 });
+    await editor.getByRole("button", { name: "Preview as recipient" }).click();
+    await page.getByRole("button", { name: "Close preview" }).click();
+    await mode.click();
+    await editor.getByRole("button", { name: "Editing", exact: true }).click();
+    await expect(editor.locator(".editor-stage button.design-text-layer").first()).toBeVisible();
+  }
+});
+
+test("personal card custom colors align with presets and still update the envelope", async ({ page }) => {
+  for (const width of [1724, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 965 });
+    await page.goto("/send?template=scene-card-canoe-v2");
+    const editor = page.locator(".studio-surface");
+    const button = (name: string) => editor.getByRole("button", { name, exact: true });
+    await button("Envelope").click();
+    for (const tool of ["Colors", "Seal"]) {
+      await button(tool).click();
+      for (const name of tool === "Colors" ? ["Envelope color", "Backdrop color"] : ["Seal color"]) {
+        const group = editor.getByRole("group", { name, exact: true });
+        const custom = group.getByLabel("Custom " + name.toLowerCase());
+        await expect(custom).toBeVisible();
+        const centers = await group.locator(".envelope-swatches > *").evaluateAll(items => items.map(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.top + rect.height / 2;
+        }));
+        expect(centers).toHaveLength(5);
+        expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+        await custom.fill("#347163");
+        const target = editor.locator(name === "Backdrop color" ? ".editor-stage" : ".studio-envelope-preview");
+        const property = name === "Backdrop color" ? "--viewer-backdrop" : name === "Seal color" ? "--viewer-seal" : "--viewer-envelope";
+        await expect(target).toHaveCSS(property, "#347163");
+      }
+    }
+  }
+});
