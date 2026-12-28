@@ -10,3 +10,7 @@ de4277253bd01eaf916bf516456217b5820d609b:src/ui/model.ts:generic-api-key:271
 646172e22517bf602f91b7106d056c2531101cb2:tests/billing.spec.ts:generic-api-key:280
 646172e22517bf602f91b7106d056c2531101cb2:tests/billing.spec.ts:generic-api-key:334
 646172e22517bf602f91b7106d056c2531101cb2:tests/billing.spec.ts:generic-api-key:335
+
+# Historical guest browser test copied the sample-only invitation ID from src/ui/model.ts.
+# fb2fa88 replaced the literal with initialStore().events[0].token.
+2485fe1f29a03ff8cc76696213e92ed3d0b72004:tests/ui.spec.ts:generic-api-key:820
