@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -63,8 +63,71 @@ for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
   );
 }
 
+async function checkInvitationReflow(page: Page) {
+  await page.goto("/workspace/events/test-baby-shower/invitation");
+  const search = page.getByRole("searchbox", { name: "Search templates" });
+  await expect(search).toHaveCSS("font-size", "16px");
+  await search.fill("Home in Bloom");
+  await page.getByRole("button", { name: "Home in Bloom", exact: true }).tap();
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  const tools = editor.getByRole("navigation", { name: "Design tools" });
+  const canvas = editor.locator(".editor-stage .design-canvas");
+  await expect(canvas).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  // Check before tapping. Playwright can otherwise scroll an off-screen button into view.
+  const checkFit = async () => {
+    await expect.poll(() => editor.evaluate(root => {
+      const issues: string[] = [];
+      const viewport = window.visualViewport!;
+      if (document.documentElement.scrollWidth > innerWidth || scrollX) issues.push("horizontal scroll");
+      const controls = root.querySelectorAll<HTMLElement>(
+        ".editor-title button, .editor-toolbar-actions > button, .editor-more summary, .design-bottom-tools button, .editor-inspector:not([hidden]), .editor-stage .design-canvas",
+      );
+      for (const el of controls) {
+        const rect = el.getBoundingClientRect();
+        const label = el.getAttribute("aria-label") || el.className;
+        if (rect.left < 0 || rect.right > viewport.width + 1 || rect.top < 0 || rect.bottom > viewport.height + 1 ||
+            rect.width < 44 || rect.height < 44 || el.scrollWidth > el.clientWidth + 1) issues.push(label);
+        for (const y of [rect.top + 3, rect.bottom - 3]) {
+          if (!el.contains(document.elementFromPoint(rect.left + rect.width / 2, y))) issues.push(label + " covered");
+        }
+      }
+      return issues;
+    }), { message: JSON.stringify(page.viewportSize()) }).toEqual([]);
+  };
+
+  await expect(tools.getByRole("button")).toHaveCount(3);
+  await expect(page.getByLabel("Design name", { exact: true })).toHaveCSS("font-size", "16px");
+  await expect(page.getByRole("button", { name: "Save design", exact: true })).toBeInViewport({ ratio: 1 });
+  await checkFit();
+  const paper = (await canvas.boundingBox())!;
+  const dock = (await tools.boundingBox())!;
+  expect(dock.y + dock.height).toBeLessThanOrEqual(paper.y);
+  await tools.getByRole("button", { name: "Text", exact: true }).tap();
+  await editor.getByLabel("Text layer", { exact: true }).selectOption("heading");
+  await checkFit();
+
+  for (const [width, height] of [[382, 580], [320, 568], [390, 844], [594, 368], [585, 716], [624, 820],
+    [768, 1024], [844, 390], [951, 585], [1024, 768], [1440, 900], [669, 867]]) {
+    await page.setViewportSize({ width, height });
+    await checkFit();
+    expect((await canvas.boundingBox())!.width).toBeGreaterThanOrEqual(140);
+  }
+  await expect(editor.getByLabel("Text layer", { exact: true })).toHaveValue("heading");
+  for (const name of ["Styles", "Animate"]) {
+    await tools.getByRole("button", { name, exact: true }).tap();
+    await expect(editor.getByRole("region", { name: name + " tools" })).toBeVisible();
+    await checkFit();
+  }
+  await editor.getByRole("button", { name: "Done", exact: true }).tap();
+  await checkFit();
+  await editor.getByRole("button", { name: "Preview as recipient" }).tap();
+  await expect(page.getByRole("dialog", { name: "Recipient preview" })).toBeVisible();
+}
+
 test("invitation category filter stays inside the host event", async ({
-  page,
+  page, browser, baseURL,
 }) => {
   await page.goto("/workspace");
   await page
@@ -75,6 +138,26 @@ test("invitation category filter stays inside the host event", async ({
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "A little hello",
   );
+  await test.step("Home in Bloom keeps editing controls in view through folding and rotation", async () => {
+    // Use the same signed-in host without consuming another sign-in in the shared test server.
+    const phone = await browser.newPage({
+      baseURL, storageState: await page.context().storageState(),
+      hasTouch: true, isMobile: true, viewport: { width: 669, height: 867 },
+    });
+    try {
+      // Keep the production fallback's three-tool, single-sheet layout covered
+      // even when the isolated TEST environment enables the full canvas.
+      await phone.route("**/api/session", async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.configuration.canvasEditor = "classic";
+        await route.fulfill({ response, json });
+      });
+      await checkInvitationReflow(phone);
+    } finally {
+      await phone.close();
+    }
+  });
   await page.goto("/workspace/events/test-baby-shower/invitation");
   await expect(page.getByLabel("Design category")).toBeVisible();
   await page.getByLabel("Design category").selectOption("save-the-date");

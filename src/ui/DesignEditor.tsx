@@ -781,7 +781,11 @@ export function DesignEditor({
   const layerCount = designLayers(value, page).length;
   const tools = showEnvelope
     ? ["To", "Colors", "Liner", "Seal", "Stamp"]
-    : !canvas ? ["Text", "Styles", "Images", "Animate", "Elements", "Layers"]
+    : !canvas ? [
+        "Text", "Styles", ...(folded || enhanced ? ["Images"] : []), "Animate",
+        // Keep the compact classic layout and expose existing canvas decorations on rollback.
+        ...(folded || value.elements?.length ? ["Elements", "Layers"] : []),
+      ]
     : [...(onTemplates ? ["Templates"] : []), "Elements", "Text",
         "Images", "Styles", ...(pageTools ? ["Color"] : []), "Animate", "Layers"];
   const label = (name: string) => name === "Images" ? (canvas ? "Uploads" : "Add") : !canvas && name === "Elements" ? "Decor" : name;
@@ -813,9 +817,28 @@ export function DesignEditor({
     };
   }, [canvas]);
   useLayoutEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const align = () => editor.scrollIntoView({ block: canvas ? "nearest" : "start", behavior: "instant" });
+    if (source.kind !== "invitation") {
+      if (!canvas && window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches) align();
+      return;
+    }
+    // Opening a template replaces a scrolled gallery. Folding or rotating a
+    // phone can also move the event navigation above or beside the editor.
+    let width = 0;
+    const observer = new ResizeObserver(() => {
+      if (editor.clientWidth === width) return;
+      width = editor.clientWidth;
+      if (window.innerWidth < 1024 || editor.getBoundingClientRect().top < 0) align();
+    });
+    observer.observe(editor);
+    return () => observer.disconnect();
+  }, [source.kind, canvas]);
+  useLayoutEffect(() => {
     if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
-    editorRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  }, [toolsOpen]);
+    editorRef.current?.scrollIntoView({ block: canvas ? "nearest" : "start", behavior: "instant" });
+  }, [toolsOpen, canvas]);
   const template = templates.find(item => item.id === value.template);
   const edition = useEdition(value.edition);
   const selectedPalette = palettes[value.palette];

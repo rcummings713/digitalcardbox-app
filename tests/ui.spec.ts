@@ -895,6 +895,11 @@ test("Rosewater save-the-date keeps the production wordmark, navigation and foot
     await expect(editor.locator(".editor-inspector")).toBeInViewport({ ratio: 0.99 });
     await expect(nav).toBeInViewport({ ratio: 1 });
     await expect(footer.locator(".footer-wordmark img")).toHaveAttribute("src", "/images/wordmark.svg");
+    // Single-sheet designs have no fixed bottom action to clear on phones.
+    if (width === 390) {
+      await expect(footer).toHaveCSS("padding-top", "4px");
+      await expect(footer).toHaveCSS("padding-bottom", "4px");
+    }
     await footer.scrollIntoViewIfNeeded();
     await expect(footer.getByRole("navigation", { name: "Footer navigation" })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
