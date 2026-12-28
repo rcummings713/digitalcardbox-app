@@ -1028,10 +1028,8 @@ function GuestJourney({
   if (step === "review")
     return (
       <>
-        <Heading
-          title="Ready to send?"
-        />
-        <div className="guest-layout">
+        <Heading title="Ready to send?" />
+        <div className="guest-layout guest-card-review">
           <div className="live-card">
             <Card
               guestToken={event.token}
