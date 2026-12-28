@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { initialStore } from "../src/ui/model";
 import { cardTemplates } from "../src/modules/media/catalog";
 import { cardCategory } from "../src/modules/media/card-occasions";
 
@@ -336,7 +337,7 @@ for (const width of [390, 1440]) {
 }
 
 test("a guest card opened directly from a template link restores edits without adding more drafts", async ({ page }) => {
-  const token = "7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  const token = initialStore().events[0].token;
   await page.goto(`/g/${token}/card?template=studio-black-tie-v1`);
   const editor = page.getByRole("region", { name: "Personalize your design" });
   const canvas = editor.locator(".editor-stage .design-canvas");
@@ -817,7 +818,7 @@ test("touch editor switches between selection, typing, format sheets and landsca
 });
 
 test("a guest can switch templates and resume with the selected style, message and signature", async ({ page }) => {
-  const token = "7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
+  const token = initialStore().events[0].token;
   await page.goto("/g/" + token + "/card?template=studio-black-tie-v1");
   const editor = page.locator(".studio-surface");
   const message = editor.locator('.editor-stage button[data-layer-id="message"]');

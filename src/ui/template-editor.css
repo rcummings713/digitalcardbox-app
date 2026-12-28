@@ -564,7 +564,8 @@
     & .design-dock-options button { height:55px; }
     & .studio-footer { display:none; }
     & .studio-page-strip { gap:9px; }
-    & .studio-page-strip > button { width:clamp(44px,10vw,72px); }
+    & .studio-page-strip > button { width:clamp(48px,10vw,72px); }
+    & .studio-page-strip > button:has(.proof-envelope) { min-width:76px; }
     & .editor-inspector { margin:6px 0; padding:0 8px 8px; }
     & .editor-stage:has(.studio-left-actions) .sheet-viewport { margin-top:50px; }
   }
