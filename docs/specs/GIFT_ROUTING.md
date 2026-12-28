@@ -4,6 +4,10 @@
 while fictional recipients stay inside the website. No payment execution, payment
 SDK, bank credentials, transaction feed or automatic receipt verification exists.
 
+During card box creation, select **Set up optional gifts** to open gift setup
+after saving the draft. Hosts can continue without adding a service or return
+through **Set up gift services** on the overview or through Event settings.
+
 1. A host enters their exact Cash App `$Cashtag`, Venmo `@username`, or Zelle email /
    U.S. mobile number twice, verifies the recipient in that service, and explicitly
    clears **Preview only** for a real recipient. Known seeded handles and reserved
