@@ -1,0 +1,116 @@
+.cover-picker {
+  min-inline-size: 0;
+  container-type: inline-size;
+  margin: 1.5rem 0;
+}
+.cover-picker legend {
+  font: 600 1.125rem/1.35 var(--font-body);
+  margin: 0;
+}
+.cover-picker .cover-help {
+  color: var(--muted);
+  font-size: .9375rem;
+  line-height: 1.45;
+  margin: .35rem 0 1rem;
+}
+.cover-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cover-preview {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+}
+.cover-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem .625rem;
+}
+.cover-options label {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.25;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.cover-options img {
+  width: 100%;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+  border-radius: var(--radius-input);
+  margin-bottom: .5rem;
+}
+.cover-picker :is(.cover-options, .cover-upload) input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cover-options label input[type="radio"] {
+  height: auto;
+  aspect-ratio: 1.4;
+  bottom: auto;
+}
+.cover-options input:checked + img {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.cover-options input:checked ~ span::before {
+  content: "";
+  position: absolute;
+  top: .3rem;
+  right: .3rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid white;
+  background: var(--brand) center / .875rem no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8l4 4 8-9' fill='none' stroke='white' stroke-width='2.3'/%3E%3C/svg%3E");
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cover-picker label:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 5px;
+  border-radius: var(--radius-input);
+}
+.cover-actions {
+  display: flex;
+  gap: .25rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: .875rem;
+}
+.cover-picker .cover-upload {
+  position: relative;
+  overflow: hidden;
+  gap: .45rem;
+  padding: .5rem .75rem;
+  cursor: pointer;
+  margin: 0;
+}
+.cover-picker #cover-types {
+  margin: .35rem 0 0;
+  font-size: .8125rem;
+  color: var(--muted);
+}
+@container (min-width: 35rem) {
+  .cover-layout {
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .cover-preview { aspect-ratio: 1.4; }
+}
+@media (min-width: 768px) {
+  .audit-create-layout .cover-preview { display: none; }
+  .audit-create-layout .cover-layout { grid-template-columns: minmax(0, 1fr); }
+  .audit-create-preview { position: sticky; top: 1rem; }
+}

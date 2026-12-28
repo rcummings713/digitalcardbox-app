@@ -1,3 +1,4 @@
+import { coverPhotoUrl } from "../modules/events/covers";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
 import { findCardConcept } from "../modules/media/card-concepts";
@@ -775,8 +776,8 @@ function GuestJourney({
         ) : (
           <div className="invitation-image">
             <img
-              src={`/images/${event.cover}.jpg`}
-              alt="A setting for this occasion"
+              src={coverPhotoUrl(event.cover, event.token)}
+              alt=""
             />
           </div>
         )}

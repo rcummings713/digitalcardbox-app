@@ -677,3 +677,114 @@ test("public feedback is saved and appears in the private operator inbox", async
     await context.close();
   }
 });
+
+test("host previews suggested covers and saves a private upload for guests", async ({ page, browser }, info) => {
+  await login(page);
+  await page.goto("/workspace/new");
+  const picker = page.getByRole("group", { name: "Choose a cover photo" });
+  const preview = picker.getByAltText("Selected cover preview");
+  const occasion = page.getByLabel("Occasion", { exact: true });
+  const uploads: string[] = [];
+  page.on("request", req => { if (req.url().endsWith("/api/studio/photos")) uploads.push(req.method()); });
+  await expect(picker.getByRole("radio", { name: "Wedding table" })).toBeChecked();
+  await occasion.selectOption("Housewarming");
+  await expect(picker.getByRole("radio")).toHaveCount(3);
+  await expect(preview).toHaveAttribute("src", "/images/occasion-housewarming.webp");
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await picker.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await picker.screenshot({ path: info.outputPath("cover-" + width + ".png") });
+  }
+  const report = await new AxeBuilder({ page }).include(".cover-picker").analyze();
+  expect(report.violations).toEqual([]);
+  await picker.getByRole("radio", { name: "New keys" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(picker.getByRole("radio", { name: "Garden gift" })).toBeChecked();
+  await expect(preview).toHaveAttribute("src", "/images/occasion-retirement.webp");
+  await occasion.selectOption("Graduation");
+  await expect(picker.getByRole("radio", { name: "Cap & diploma" })).toBeVisible();
+  await expect(picker.getByRole("radio", { name: "Garden gift" })).toBeChecked();
+  await picker.getByRole("button", { name: "All photos" }).click();
+  await picker.getByText("Soft blooms").click();
+  await picker.getByRole("button", { name: "Show fewer" }).click();
+  await expect(preview).toHaveAttribute("src", "/images/flowers.jpg");
+
+  const file = picker.locator('input[type="file"]');
+  await file.setInputFiles({ name: "wrong.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>") });
+  await expect(picker.getByRole("alert")).toContainText("JPG, PNG or WebP");
+  await expect(preview).toHaveAttribute("src", "/images/flowers.jpg");
+  await file.setInputFiles("public/images/occasion-housewarming.webp");
+  await expect(picker.getByRole("radio", { name: "Your photo" })).toBeChecked();
+  await expect(preview).toHaveAttribute("src", /^data:image\/webp;base64,/);
+  await occasion.selectOption("Housewarming");
+  await page.getByLabel("Card box title").fill("New home vibes");
+  await page.getByLabel("Host name or names").fill("Test host");
+  await page.getByLabel("Event date", { exact: true }).fill(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+  expect(uploads).toHaveLength(0);
+  await page.route("**/api/studio/photos", route => route.fulfill({
+    status: 503, json: { error: { message: "Upload interrupted. Try again." } },
+  }), { times: 1 });
+  await page.getByRole("button", { name: "Create card box", exact: true }).click();
+  await expect(picker.getByRole("alert")).toContainText("Upload interrupted");
+  await expect(picker.getByRole("radio", { name: "Your photo" })).toBeChecked();
+  await expect(page.getByLabel("Card box title")).toHaveValue("New home vibes");
+  await page.getByRole("button", { name: "Create card box", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("New home vibes");
+  expect(uploads).toEqual(["POST", "POST"]);
+  const base = page.url().replace(/\/overview$/, "");
+  await page.goto(base + "/share");
+  await page.getByRole("button", { name: "Publish guest link" }).click();
+  const url = await page.getByLabel("Guest invitation link").inputValue();
+  const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await guest.goto(url);
+    const image = guest.locator(".invitation-image img");
+    await expect(image).toHaveAttribute("src", /\/studio-art\//);
+    await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await page.goto("/workspace");
+    const tile = page.locator(".event-tile", { hasText: "New home vibes" }).locator("img");
+    await expect(tile).toHaveAttribute("src", /^\/api\/host\/studio-art\//);
+    await page.goto(base + "/edit");
+    await expect(picker.getByRole("radio", { name: "Saved photo" })).toBeChecked();
+    await picker.getByText("New keys").click();
+    await page.getByRole("button", { name: "Save event details" }).click();
+    await expect(page).toHaveURL(base + "/overview");
+    await guest.reload();
+    await expect(image).toHaveAttribute("src", "/images/occasion-housewarming.webp");
+  } finally {
+    await guest.close();
+  }
+});
+
+test("account-free setup previews a cover without uploading and the library works when uploads are paused", async ({ page }) => {
+  let enabled = true;
+  let sent = false;
+  page.on("request", req => { if (req.url().endsWith("/api/studio/photos")) sent = true; });
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.configuration.reviewSessions = true;
+    json.configuration.billing.payToKeep = true;
+    json.configuration.studioUploads = enabled;
+    await route.fulfill({ response, json });
+  });
+  async function start() {
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Birthday", exact: true }).click();
+    await page.getByLabel("Host name or names").fill("Guest preview");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await start();
+  const preview = page.getByLabel("Guest landing preview").locator("img");
+  await expect(preview).toHaveAttribute("src", "/images/occasion-birthday.webp");
+  const picker = page.getByRole("group", { name: "Choose a cover photo" });
+  await picker.locator('input[type="file"]').setInputFiles("public/images/flowers.jpg");
+  await expect(preview).toHaveAttribute("src", /^data:image\/webp;base64,/);
+  await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  expect(sent).toBe(false);
+  enabled = false;
+  await start();
+  await expect(picker.locator('input[type="file"]')).toHaveCount(0);
+  await picker.getByRole("radio", { name: "Balloons" }).check();
+  await expect(preview).toHaveAttribute("src", "/images/occasion-party.webp");
+});

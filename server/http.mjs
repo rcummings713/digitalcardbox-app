@@ -111,6 +111,8 @@ export function createApiHandler(
     {
       paidCards: billing.baseCardPriceMinor <= 299,
       includeNewCards,
+      replaceCover: (eventId, previous, next, token) =>
+        studio.replaceCover(eventId, previous, next, token, allowStudioUploads),
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },
