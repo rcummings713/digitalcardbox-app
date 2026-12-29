@@ -25,7 +25,9 @@ export function artistAccess(repo, host, issuer, subject) {
     issuer,
     subject,
   );
-  return permissions(active(repo, grant) ? JSON.parse(grant.scopes) : []);
+  return active(repo, grant)
+    ? { ...permissions(JSON.parse(grant.scopes)), expiresAt: grant.expires_at }
+    : permissions([]);
 }
 function recordChange(repo, actor, project, action, revision) {
   repo.run(

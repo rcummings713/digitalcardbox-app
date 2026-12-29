@@ -507,6 +507,24 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .account-card { display: grid; gap: 10px; }
 .account-card > h2, .account-screen .account-billing h2 { margin-top: 0; }
 .account-card .account-save { margin-top: 1rem; justify-self: end; }
+.account-access {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+}
+.account-card .account-access h3 { margin: 0; font: var(--type-action); }
+.account-card .account-access p { margin: 0; font: var(--type-copy); }
+.account-access-level { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 6px; }
+.account-access-level strong {
+  padding: 4px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--pastel-blush);
+  color: var(--brand-hover);
+  font: var(--type-nav);
+}
 .account-back { display: none; }
 @media (max-width: 1023px) {
   .account-screen-grid { display: block; }

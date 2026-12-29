@@ -83,6 +83,8 @@ test("Studio tester uses independent MFA and can replace DEV originals without a
   const status = (await host.call(mfa)).data;
   assert.equal(status.role,"studio-admin");
   assert.equal(status.verified,false);
+  assert.deepEqual((await host.call("/api/session")).data.account.access,
+    [{ role: "studio-admin", expiresAt: status.studioExpiresAt }]);
   assert.equal(Date.parse(status.studioExpiresAt),clock().getTime()+30000);
   assert.equal((await host.call(studio)).status,403);
   await post(host,"preview-dev-gallery",{},403);
@@ -134,6 +136,7 @@ test("Studio tester uses independent MFA and can replace DEV originals without a
   await post(host,"publish",another);
   repo.clock = () => new Date(clock().getTime()+30000);
   assert.equal((await host.call(mfa)).status,403);
+  assert.equal((await host.call("/api/session")).data.account.access, undefined);
   await post(host,"archive",{...item,revision:5},403);
   assert.equal((await owner.call(studio)).status,200);
 });

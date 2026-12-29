@@ -61,7 +61,7 @@ export function PromotionAdmin() {
   }
   useEffect(() => { void act(load); }, [account?.id]);
   return <div className="admin-content promotion-admin">
-    <Heading title="Administration" eyebrow="TheDigitalCardBox" />
+    <Heading title="Admin tools" eyebrow="TheDigitalCardBox" />
     {error && <p className="notice" role="alert">{error}</p>}
     {!access && !busy && <Link to="/workspace/account">Return to your account</Link>}
     {access?.role === "studio-admin" && access.studioExpiresAt && <p className="notice">

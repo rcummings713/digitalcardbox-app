@@ -29,6 +29,7 @@ import type {
 } from "./api";
 interface Actions {
   syncSession: () => Promise<void>;
+  refreshAccess: () => Promise<void>;
   startReview: () => Promise<boolean>;
   guestCsrf: (token: string) => string | undefined;
   reviewFeedback: (
@@ -260,7 +261,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ? "reduce"
       : "system";
   }, [data.profile.reducedMotion]);
+  // Access can change while a managed account stays signed in. Never apply a
+  // late response to a new session or overwrite a more recent profile save.
+  const refreshAccess = useCallback(async () => {
+    const generation = sessionGeneration.current;
+    const { account: latest } = await request<SessionResponse>("/api/session");
+    if (!latest || !mounted.current || generation !== sessionGeneration.current) return;
+    setAccount(current => {
+      if (!current || current.id !== latest.id || current !== account) return current;
+      if (current.adminRole === latest.adminRole &&
+          JSON.stringify(current.access) === JSON.stringify(latest.access)) return current;
+      return { ...current, adminRole: latest.adminRole, access: latest.access };
+    });
+  }, [account]);
   const actions: Actions = {
+    refreshAccess,
     guestCsrf: (token) => guestCsrf.current[token],
     async startReview() {
       return Boolean(

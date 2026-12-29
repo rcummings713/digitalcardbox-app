@@ -267,7 +267,7 @@ function ConnectedAdmin({ tab }: { tab: string }) {
   return (
     <>
       <Heading
-        eyebrow="Site administration"
+        eyebrow="Admin tools"
         title="The whole picture, thoughtfully."
       />
       <Notice>

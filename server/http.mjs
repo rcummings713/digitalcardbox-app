@@ -222,9 +222,12 @@ export function createApiHandler(
       const studioGrant = hosted && environment === "dev" && !production && developerStudio &&
         auth.origin && auth.origin === (secureCookies ? "https://" : "http://") + request.headers.host
         ? devStudioAdmin : "";
-      const session = path === "/api/session" || path.startsWith("/api/admin/")
+      const session = path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
         ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant)
         : resolvedSession;
+      const accountAccess = () => session.adminRole
+        ? { adminRole: session.adminRole, access: session.access }
+        : { adminRole: null };
       const requireCsrf = () => {
         app.requireHost(session);
         if (
@@ -557,7 +560,7 @@ export function createApiHandler(
         });
       if (path === "/api/session" && read)
         return send(200, {
-          account: session ? { ...publicHost(session.host), adminRole: session.adminRole || null } : null,
+          account: session ? { ...publicHost(session.host), ...accountAccess() } : null,
           csrfToken: session?.csrf_token ?? null,
           flags: repository.flags(),
           configuration: await configuration(),
@@ -604,7 +607,7 @@ export function createApiHandler(
       if (path === "/api/host/profile" && method === "PATCH") {
         requireCsrf();
         return send(200, {
-          account: app.saveProfile(session, await body(request)),
+          account: { ...app.saveProfile(session, await body(request)), ...accountAccess() },
         });
       }
       if (path === "/api/host/events" && method === "POST") {

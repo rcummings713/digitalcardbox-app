@@ -72,13 +72,22 @@ for (const developerStudio of [false, true]) {
     await operator.login("operator@digitalcardbox.test");
     assert.equal((await operator.call(path)).status, 403);
     await login(host, auth.initial);
+    const profile = async agent => (await agent.call("/api/session")).data.account;
+    assert.deepEqual((await profile(host)).access, [{ role: "owner", devGallery: developerStudio }]);
     await verify(host);
     const user = auth.add("dev-designer@example.invalid");
     const accountId = await login(other, user);
     assert.equal((await other.call(path)).status, 403);
     const grant = {action:"grant", accountId, expectedEmail:user.email,
       expiresAt: new Date(repo.clock().getTime() + 86400000).toISOString()};
+    assert.equal((await profile(other)).access, undefined);
     assert.equal((await host.call(access, "POST", grant)).status, 200);
+    const developer = { role: "developer", studio: developerStudio, expiresAt: grant.expiresAt };
+    assert.deepEqual((await profile(other)).access, [developer]);
+    const saved = await other.call("/api/host/profile", "PATCH", { name: "Developer" });
+    assert.equal(saved.data.account.adminRole, "developer");
+    assert.deepEqual(saved.data.account.access, [developer]);
+    assert.equal((await other.call("/api/host/profile", "PATCH", { access: [{role: "owner"}] })).status, 422);
     assert.equal((await other.call(path)).status, 403);
     await verify(other);
     const result = await other.call(path);
@@ -99,7 +108,13 @@ for (const developerStudio of [false, true]) {
     assert.equal((await other.call(path, "POST", {...edit, action:"submit"})).status, 200);
     assert.equal((await other.call(path, "POST", {...edit, revision:2, action:"publish"})).status, 403);
     assert.equal((await other.call(path, "POST", {action:"preview-assignment", assignee:accountId, scopes:["card"]})).status, 403);
+    const artist = { role: "designer", scopes: ["card"], expiresAt: grant.expiresAt, canHide: true, canDelete: false };
+    assert.equal((await host.call(path, "POST", { ...grant, scopes: artist.scopes, canHide: true })).status, 200);
+    assert.deepEqual((await profile(other)).access, [developer, artist]);
     assert.equal((await host.call(access, "POST", {action:"revoke", accountId})).status, 200);
+    assert.deepEqual((await profile(other)).access, [artist]);
+    assert.equal((await host.call(path, "POST", {action:"revoke", accountId})).status, 200);
+    assert.equal((await profile(other)).access, undefined);
     assert.equal((await other.call(path)).status, 403);
   });
 }

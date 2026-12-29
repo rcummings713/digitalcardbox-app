@@ -4,12 +4,16 @@ The business owner decides which designs appear in the gallery. A commissioned a
 
 [Decision record](../adr/0038-designer-studio.md)
 
+## Check your access
+
+Open **Account & settings → Profile**. If you have elevated access, **Access & permissions** lists your roles, allowed actions and any expiration dates in your local time. Artist permissions apply to the collections shown. To use these permissions, open **Admin tools** beside the shield icon and verify your authenticator. Customers without elevated access see neither the summary nor the link.
+
 ## Give an artist a first assignment
 
 1. Have the artist register, verify their email and sign in on the correct site. Get the application Account ID from their profile and confirm the email directly with them. Each person keeps their own credentials and authenticator.
-2. In **Administration → Open Designer Studio → Artists**, enter the account ID and verified email. Choose greeting cards, invitations or save-the-dates, and set an expiry within one year. Grant only the collections needed for the commission. Replacing access resets the scopes and expiry.
+2. In **Admin tools → Open Designer Studio → Artists**, enter the account ID and verified email. Choose greeting cards, invitations or save-the-dates, and set an expiry within one year. Grant only the collections needed for the commission. Replacing access resets the scopes and expiry.
 3. For a revision to an existing original, select **Originals → Manage original**. Return to **Library → Manage** and choose the assigned artist. The original stays live until the owner publishes a revision or someone with permission hides or deletes the listing. Use **Copy** for another listing.
-4. The artist signs in, opens **Administration**, verifies an authenticator and enters **Designer Studio**. The library shows assigned projects. **New design** starts an independent project assigned to its creator.
+4. The artist signs in, opens **Admin tools**, verifies an authenticator and enters **Designer Studio**. The library shows assigned projects. **New design** starts an independent project assigned to its creator.
 5. Use **Artists → Revoke access** at the end of the contract. Reassign any ongoing work. Revocation prevents new protected requests. The owner retains the saved work. Check **Activity** for the last 150 changes.
 
 ## Assign a collection in one step
@@ -74,7 +78,7 @@ Use the production site for commissioned artwork. During promotion retain produc
 
 For an independent test, use a separate verified account on shared DEV. Sign in once to create its managed account link. The deployer checks the **Account ID** in **Profile**. The stable DEV Worker accepts one private `DCB_DEV_STUDIO_ADMIN` binding containing the issue time in Unix milliseconds, a period, then the lowercase SHA-256 digest of the managed issuer URL, a slash and the exact account ID. Use the issuer origin without a trailing slash. Install the value through protected input on the stable DEV Worker only. Leave the owner setting unchanged. Remove this binding to revoke access early. Replacing it revokes the previous grant. Redeploying the same value preserves the original 30-day expiry.
 
-Sign in at **Administration** with the tester account. Choose **Set up an authenticator**, scan the locally generated QR code or use the manual key, then enter the six-digit code. Never share the setup information. Open **Designer Studio**. The tester can publish their own submissions, hide and return those listings, and replace the original DEV gallery with their own reviewed imports. The owner controls assignments, grants, Trash, recovery and other contributors’ projects. No testing rights carry over to UAT, production or previews.
+Sign in at **Admin tools** with the tester account. Choose **Set up an authenticator**, scan the locally generated QR code or use the manual key, then enter the six-digit code. Never share the setup information. Open **Designer Studio**. The tester can publish their own submissions, hide and return those listings, and replace the original DEV gallery with their own reviewed imports. The owner controls assignments, grants, Trash, recovery and other contributors’ projects. No testing rights carry over to UAT, production or previews.
 
 ## Turn a finished design into a template
 

@@ -61,3 +61,7 @@ A greeting animation may declare its own envelope reveal. Play the source openin
 The business owner remains the sole account administrator. Permit one separately verified Studio administrator on stable DEV for 30 days per deployment grant. A private binding matches the managed issuer and server-issued account ID after subject verification. No email matching, shared credentials or new persistence is needed. The ordinary authenticator, CSRF, rights, revision, history and upload controls apply. Missing, expired and malformed settings confer no privileges.
 
 This narrow exception to owner publication covers the tester’s own self-assigned designs and a reviewed replacement of the built-in gallery. Keep other contributors’ private assets, assignments, access management and recovery under owner control. Ordinary artist and developer rights remain unchanged. Previews, UAT and production ignore the test binding. See issue #72.
+
+## 29 December 2026 — Account access summary
+
+Show the signed-in account’s current roles and permissions in Profile and link to Admin tools from Account settings. The server derives the read-only summary from the same active grants it checks for Studio. List overlapping grants separately so DEV creation rights never imply permission to manage assigned work. Include collection scope, optional removal permissions and expiration. Omit the summary for customers. Existing authenticator and server checks still govern every protected action. See #72.

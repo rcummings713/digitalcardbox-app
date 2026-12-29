@@ -366,3 +366,69 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
     page.getByRole("button", { name: "Manage payment methods ↗", exact: true }),
   ).toBeVisible();
 });
+
+test("Account shows only the signed-in user's elevated roles and permissions", async ({ page, context }) => {
+  await seedHostSession(context);
+  const expiresAt = "2030-04-05T16:00:00Z";
+  let grants: import("../src/ui/api").AccountAccess[] = [];
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ json: { ...data, account: {
+      ...data.account, registered: true, adminRole: grants[0]?.role ?? null, access: grants.length ? grants : undefined,
+    } } });
+  });
+  const url = "/workspace/account";
+  const tools = page.getByRole("link", { name: "Admin tools", exact: true });
+  const access = page.getByRole("region", { name: "Access & permissions" });
+  await page.goto(url);
+  await expect(page.getByLabel("Account ID")).toBeVisible();
+  await expect(tools).toHaveCount(0);
+  await expect(access).toHaveCount(0);
+
+  grants = [{ role: "studio-admin", expiresAt }];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(tools.locator('svg[aria-hidden="true"]').first()).toBeVisible();
+  await expect(access).toContainText("DEV Studio administrator");
+  await expect(access).toContainText("your own designs");
+  await expect(access.locator("time")).toHaveAttribute("datetime", expiresAt);
+  await expect(access).not.toContainText("Manage artist");
+  await page.screenshot({ path: test.info().outputPath("studio-access.png"), fullPage: true });
+  await page.route("**/api/admin/mfa", route => route.fulfill({
+    json: { role: "studio-admin", studioExpiresAt: expiresAt, verified: false, factors: [] },
+  }));
+  await tools.click();
+  await expect(page.getByRole("heading", { name: "Admin tools" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify your authenticator" })).toBeVisible();
+
+  grants = [{ role: "owner", devGallery: true }];
+  await page.goto(url);
+  await expect(access).toContainText("Business owner");
+  await expect(access).toContainText("Manage artist and developer access");
+  await expect(access.locator("time")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 660 });
+  grants = [{ role: "developer", studio: true, expiresAt },
+    { role: "designer", scopes: ["invitation", "save-the-date"], canHide: false, canDelete: true, expiresAt }];
+  await page.goto(url);
+  await expect(tools).toBeVisible();
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(access).toContainText("Developer");
+  await expect(access).toContainText("Artist");
+  await expect(access).toContainText("Invitations, Save the dates");
+  await expect(access).toContainText("Trash");
+  await expect(access).not.toContainText("hide assigned");
+  await expect(access).not.toContainText("publish");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("artist-access.png"), fullPage: true });
+  expect((await new AxeBuilder({ page }).include(".account-screen").analyze()).violations).toEqual([]);
+  grants = [{ role: "designer", scopes: ["card"], canHide: true, canDelete: false, expiresAt }];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(access).toContainText("hide assigned");
+  await expect(access).not.toContainText("Trash");
+  await expect(access).not.toContainText("Developer");
+  grants = [];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(access).toHaveCount(0);
+  await expect(tools).toHaveCount(0);
+});

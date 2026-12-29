@@ -35,14 +35,25 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
   const grant = repo.one("SELECT * FROM admin_access_grants WHERE host_id=? AND issuer=? AND subject=?", link.host_id, issuer, bridge.subject);
   const owner = uuid.test(ownerSubject || "") && bridge.subject === ownerSubject;
   const developer = grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
-  const removal = artistAccess(repo, link.host_id, issuer, bridge.subject);
+  const { expiresAt: artistExpiresAt, ...removal } = artistAccess(repo, link.host_id, issuer, bridge.subject);
   const { scopes } = removal;
   const studioExpiresAt = developerStudio && !owner
     ? studioAdminExpiry(studioGrant, issuer, link.host_id, repo.clock().getTime()) : null;
   const role = owner ? "owner" : studioExpiresAt ? "studio-admin" : developer ? "developer" : scopes.length ? "designer" : null;
+  // Profile display only. Keep independent grants separate even when one role takes precedence.
+  const access = [];
+  if (owner) access.push({ role: "owner", devGallery: developerStudio });
+  else {
+    if (studioExpiresAt) access.push({ role: "studio-admin", expiresAt: studioExpiresAt });
+    if (developer) access.push({ role: "developer", studio: developerStudio, expiresAt: grant.expires_at });
+    if (scopes.length) access.push({
+      role: "designer", expiresAt: artistExpiresAt, scopes,
+      canHide: removal.canHide, canDelete: removal.canDelete,
+    });
+  }
   const tokens = JSON.parse(repo.decrypt(bridge.tokens_ciphertext));
   const jwt = claims(tokens.access_token);
-  return { ...session, removal, studioExpiresAt,
+  return { ...session, removal, studioExpiresAt, access,
     artistScopes: (studioExpiresAt || (developer && developerStudio)) ? collectionKeys : scopes,
     assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
     adminMfa: !!role && jwt.sub === bridge.subject && jwt.iss === issuer + "/auth/v1" &&
