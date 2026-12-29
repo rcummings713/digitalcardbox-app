@@ -36,7 +36,7 @@ test("public layout respects card preview and field limits", async ({ page }) =>
   }
 });
 
-test("Card boxes use the available width and keeps the selected card through reflow", async ({ page }) => {
+test("Card boxes use the available width and keep the selected card through reflow", async ({ page }) => {
   const { width, height } = page.viewportSize()!;
   await page.goto("/card-vault");
   const cards = page.locator(".organizer-card");
@@ -61,8 +61,11 @@ test("Card boxes use the available width and keeps the selected card through ref
   await expect(navigation).toBeInViewport({ ratio: 1 });
   const nav = (await navigation.boundingBox())!;
   const body = (await content.boundingBox())!;
-  if (width < 800) expect(nav.y).toBeGreaterThanOrEqual(body.y + body.height);
-  else {
+  if (width < 800) {
+    expect(nav.y).toBeGreaterThanOrEqual(body.y + body.height);
+    const tab = navigation.getByRole("button", { name: "Card Boxes" });
+    expect((await tab.boundingBox())!.height).toBeLessThanOrEqual(48);
+  } else {
     expect(nav.y + nav.height).toBeLessThanOrEqual(body.y);
     expect(nav.height).toBe(44);
   }
