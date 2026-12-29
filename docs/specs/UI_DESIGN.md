@@ -2,6 +2,14 @@
 
 **Updated:** 18 October 2026. **Stage:** local design review with a persistent test backend (ADR 0008); production integration remains open.
 
+## Homepage link previews
+
+On DEV and UAT, homepage links use a 1200 × 630 JPEG capture of the
+redesigned hero and its sample cards. The Worker serves the Open Graph
+image and page URL from the requested environment. When the design
+changes, publish the updated image under a new filename to let clients
+fetch it independently of the previous image.
+
 ## Responsive site, 28 December 2026
 
 Use the 28 December Jeta phone homepage as the visual reference for
