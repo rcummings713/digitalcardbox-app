@@ -42,7 +42,7 @@ export function TableQr() {
                   {events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
                 </select>
               </label>}
-              <small><Icon name="check_circle" />No app required for guests</small>
+              <small><Icon name="check_circle" />No account required for guests</small>
             </div>
           </div>
           <a className="qr-jump" href="#sign-preview">View live sign ↓</a>
