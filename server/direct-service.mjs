@@ -332,7 +332,7 @@ export class DirectService {
     if ((this.billing?.cardPriceMinor || 499) <= 299) design.premiumEdition = "gilded";
     if (design.kind !== "card") fail(422, "Choose a greeting card.");
     if (design.gif && !this.repo.flags().gifs)
-      fail(409, "GIFs are temporarily paused.");
+      fail(409, "This animation is temporarily unavailable.");
     const note = design.blocks.find((b) => b.id === "message")?.text;
     if (!note?.trim()) fail(422, "Write a personal message before continuing.");
     let gift = null;

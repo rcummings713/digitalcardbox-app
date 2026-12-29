@@ -36,9 +36,10 @@ for pinch zoom on phones. Load the two lower photos lazily.
 
 Group the studio tools, comparison and three gift and privacy notes
 in rows on wide screens and stack them on small screens. Finish with
-the yellow creation banner and the shared site footer. The photo, GIF, music
-and gift previews on Home are local examples. They do not save a card or
-send a gift. Preview music from a file on the device only on request.
+the yellow creation banner and the shared site footer. The homepage example
+keeps the friends’ photo in a square frame with room above both heads. Visitors
+can preview a second photo and an optional gift amount on their device.
+The example never saves a card or sends a gift.
 Use the app’s existing access and fee terms. Both creation buttons open
 the QR generator. Templates opens the library in Card Studio.
 
@@ -102,8 +103,10 @@ phone widths and support Escape, outside taps and keyboard navigation.
   the original artwork for previously saved and sent cards.
   Select the photo to edit.
   Templates jumps to the library below. The example phone and $100 gift
-  stay out of delivery. Only an explicit amount adds a gift note. GIFs
-  and local music previews stay in the starter.
+  stay out of delivery. Only an explicit amount adds a gift note.
+  Keep song and GIF options out of the site, including previews, help text,
+  default template wording, accessibility labels and homepage link images.
+  Preserve earlier designs, animation playback and credits.
   The template library uses the live catalog, milestone counts, favorites
   and existing filters. Keep phone numbers out of URLs and design drafts.
   Send a Digital Card opens the recipient view as a preview of the current
@@ -274,13 +277,13 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/workspace/events/:id/settings` | Pause/revoke invitation, per-service double entry and confirmation |
 | `/workspace/account` | Device profile/preferences, motion setting, reset and admin review entry |
 | `/g/:opaqueToken` | Invitation-only guest landing; no public event directory |
-| `/g/:opaqueToken/card` | Template, note, optional photo/GIF, explicit book consent |
+| `/g/:opaqueToken/card` | Template, note, optional photo, book visibility notice |
 | `/g/:opaqueToken/review` | Full card and text review, local send action |
 | `/g/:opaqueToken/gift` | Independent optional gift, exact recipient, matching reference |
 | `/g/:opaqueToken/handoff` | Recipient/service instructions, exact HTTPS route, copy helpers, safe preview or explicit service navigation, return without receipt claims |
 | `/g/:opaqueToken/thanks` | Card/gift outcome with honest unconfirmed status |
 | `/admin/overview` | Aggregate fictional workspace metrics, no private card text |
-| `/admin/features` | Device-only switches for creation, gifts, GIFs, prompts and books |
+| `/admin/features` | Device-only switches for creation, gifts, legacy card media, prompts and books |
 | `/admin/events`, `/admin/activity` | Minimal event metadata and change history |
 
 Unknown or draft invitation tokens reveal no event. Scheduled, paused, expired

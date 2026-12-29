@@ -27,7 +27,6 @@ import {
 } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { AiCardComposer } from "./AiCardComposer";
-import { GifPicker } from "./GifPicker";
 import { ProviderHandoff } from "./ProviderHandoff";
 import { reviewDestination } from "../modules/gifts/routing";
 import type { GiftHandoff } from "../modules/gifts/routing";
@@ -268,7 +267,6 @@ function GuestJourney({
       active = false;
     };
   }, [draft.premiumDraftId, draft.receiptId, mode, event.token]);
-  const [gifOpen, setGifOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [invitationPlaying, setInvitationPlaying] = useState(false);
   const guestDesign =
@@ -294,7 +292,6 @@ function GuestJourney({
   const [giftSaved, setGiftSaved] = useState(false);
   const [draftStorageError, setDraftStorageError] = useState(false);
   const previousVersion = useRef("");
-  const gifToggle = useRef<HTMLButtonElement>(null);
   const reduced =
     data.profile.reducedMotion ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -673,8 +670,8 @@ function GuestJourney({
             onClick={() => setInvitationPlaying(!invitationPlaying)}
           >
             {invitationPlaying
-              ? "Pause save-the-date GIF"
-              : "Play save-the-date GIF"}
+              ? "Pause save-the-date animation"
+              : "Play save-the-date animation"}
           </button>
         )}
         <p>
@@ -767,8 +764,8 @@ function GuestJourney({
                 onClick={() => setInvitationPlaying(!invitationPlaying)}
               >
                 {invitationPlaying
-                  ? "Pause invitation GIF"
-                  : "Play invitation GIF"}
+                  ? "Pause invitation animation"
+                  : "Play invitation animation"}
               </button>
             )}
           </div>
@@ -1510,7 +1507,7 @@ function GuestJourney({
               />
               <p id="photo-help" className="small">
                 {mode === "server"
-                  ? "Private photo uploads are not connected yet. Your note and selected GIF can be sent without a photo."
+                  ? "Private photo uploads are not connected yet. You can still send your note."
                   : "One JPG, PNG or WebP, up to 2 MB. Use an image you have permission to share."}
               </p>
               {draft.photo && (
@@ -1522,41 +1519,10 @@ function GuestJourney({
                   Remove photo
                 </button>
               )}
-              {data.flags.gifs && (
-                <>
-                  <div className="buttons">
-                    <button
-                      type="button"
-                      className="secondary"
-                      ref={gifToggle}
-                      onClick={() => setGifOpen(!gifOpen)}
-                      aria-expanded={gifOpen}
-                      aria-controls="gif-library"
-                    >
-                      {draft.gif ? "Change GIF" : "Add a GIF"} +
-                    </button>
-                    {draft.gif && (
-                      <button
-                        className="text-link"
-                        type="button"
-                        onClick={() => update({ gif: undefined })}
-                      >
-                        Remove GIF
-                      </button>
-                    )}
-                  </div>
-                  {gifOpen && (
-                    <GifPicker
-                      selected={draft.gif}
-                      onChoose={(id) => {
-                        update({ gif: id });
-                        setPlaying(true);
-                        setGifOpen(false);
-                        requestAnimationFrame(() => gifToggle.current?.focus());
-                      }}
-                    />
-                  )}
-                </>
+              {draft.gif && (
+                <button className="text-link" type="button" onClick={() => update({ gif: undefined })}>
+                  Remove animation
+                </button>
               )}
               {relationshipField}
             {event.includesNewCards ? (
@@ -1610,7 +1576,7 @@ function GuestJourney({
                   type="button"
                   onClick={() => setPlaying(!playing)}
                 >
-                  {playing ? "Pause GIF" : "Play GIF"}
+                  {playing ? "Pause animation" : "Play animation"}
                 </button>
               )}
               <p className="small">

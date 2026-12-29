@@ -286,16 +286,16 @@ test("host and operator access are distinct; gift controls never enable money mo
       operator.getByRole("switch", { name: "External gift choices" }),
     ).toBeEnabled();
     await operator
-      .getByRole("switch", { name: "GIF library", exact: true })
+      .getByRole("switch", { name: "Legacy card media", exact: true })
       .click();
     await expect(
-      operator.getByRole("switch", { name: "GIF library", exact: true }),
+      operator.getByRole("switch", { name: "Legacy card media", exact: true }),
     ).toHaveAttribute("aria-checked", "false");
     await operator
-      .getByRole("switch", { name: "GIF library", exact: true })
+      .getByRole("switch", { name: "Legacy card media", exact: true })
       .click();
     await expect(
-      operator.getByRole("switch", { name: "GIF library", exact: true }),
+      operator.getByRole("switch", { name: "Legacy card media", exact: true }),
     ).toHaveAttribute("aria-checked", "true");
     await operator.goto(connectedBaseURL + "/admin/overview");
     await expect(operator.locator("body")).not.toContainText(

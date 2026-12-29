@@ -1280,7 +1280,7 @@ export function DesignEditor({
               className="text-link"
               onClick={() => setPlaying(!playing)}
             >
-              {playing ? "Pause GIF" : "Play GIF"}
+              {playing ? "Pause animation" : "Play animation"}
             </button>
           )}
         </div>

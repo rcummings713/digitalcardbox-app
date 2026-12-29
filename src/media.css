@@ -259,54 +259,6 @@
 .design-swatch {
   border: 1px solid;
 }
-.gif-library-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-}
-.gif-search-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 8px 0;
-}
-.gif-search-shortcuts button {
-  min-height: 28px;
-  border: 1px solid var(--pink-medium);
-  color: var(--ink);
-  background: var(--blush);
-  padding: 4px 8px;
-  font-size: 11px;
-}
-.gif-grid {
-  max-height: 310px;
-  overflow-y: auto;
-  padding: 5px;
-}
-.gif-grid button {
-  min-width: 0;
-  padding: 7px;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-}
-.gif-grid button img {
-  width: 60px;
-  height: 60px;
-  object-fit: contain;
-}
-.gif-grid button span {
-  font-size: 10px;
-  line-height: 1.3;
-}
-.gif-grid button[aria-pressed="true"] {
-  border-color: #805f52;
-  background: #f0e3db;
-}
-.gif-attribution {
-  margin: 8px 0 0;
-}
 .ai-card-composer {
   border-top: 1px solid var(--pink-medium);
   padding-top: 14px;
@@ -473,10 +425,6 @@
   }
   .design-choices {
     max-height: 245px;
-  }
-  .gif-grid {
-    max-height: 255px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ai-choice-grid {
     gap: 6px;
@@ -655,25 +603,6 @@
     line-height: 1.2;
     margin-bottom: 7px;
   }
-}
-.gif-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 10px;
-}
-.gif-pagination .secondary {
-  min-height: 32px;
-  padding: 6px 10px;
-  font-size: 11px;
-}
-.gif-pagination span {
-  font-size: 12px;
-  white-space: nowrap;
-}
-.gif-results-count {
-  margin: 6px 0;
 }
 .gif-credit {
   font-size: 11px;

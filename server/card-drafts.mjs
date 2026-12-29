@@ -57,7 +57,7 @@ export class CardDraftService {
       if (card.gif && !this.repo.flags().gifs)
         fail(
           409,
-          "GIFs are paused. Return to your card and remove the GIF first.",
+          "Return to your card and remove the unavailable animation first.",
         );
       this.repo.run(
         "UPDATE cards SET delivery_state='delivered',created_at=?,consent=? WHERE id=? AND delivery_state='draft'",

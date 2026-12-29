@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { previewStudioPhoto } from "./photoUpload";
 import { SymbolIcon as Icon } from "./HomeArtwork";
-import { useReducedMotion } from "./KeepsakeCard";
 import { Link } from "./shared";
 import { useStore } from "./state";
-import { StudioMusic } from "./StudioMedia";
 
 function PhotoSlot() {
   const { configuration, mode, notify } = useStore();
@@ -43,70 +41,39 @@ function PhotoSlot() {
   </>;
 }
 
-const stickers = [
-  ["confetti", "celebration", "Confetti"], ["cake", "cake", "Cake"], ["cheers", "favorite", "Cheers"],
-] as const;
-
 // The homepage sample lives only in this component. It never creates a draft or a gift.
 export function StudioExample() {
-  const music = useRef<HTMLInputElement>(null);
   const [gift, setGift] = useState(75);
-  const [sticker, setSticker] = useState("");
-  const [animated, setAnimated] = useState(false);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    if (!animated) return;
-    const timer = setTimeout(() => setAnimated(false), 4000);
-    return () => clearTimeout(timer);
-  }, [animated, sticker]);
 
   return <section className="studio-example" aria-labelledby="studio-example-title">
     <div className="example-copy">
       <h2 id="studio-example-title">Make every card feel unmistakably yours.</h2>
-      <p>In Card Studio, drag in throwback photos, cue up a favorite song, add GIF stickers, and preview a cash gift.</p>
+      <p>In Card Studio, drag in throwback photos and write a note about the day you took them.</p>
       <ul>
-        <li><Icon name="photo_library" />Drag-and-drop photo slots with instant cropping</li>
-        <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#266d92">
-          <path d="M11 3h7v5h-4v9a4.5 4.5 0 1 1-3-4.24Z" />
-        </svg>24-second song previews from your device</li>
-        <li><Icon name="celebration" />Animated GIF stickers &amp; custom cash gift slider</li>
+        <li><Icon name="photo_library" />Try a second photo in the preview</li>
+        <li><Icon name="payments" />Move the slider to preview an optional cash gift</li>
       </ul>
     </div>
     <div className="studio-mini" role="group" aria-label="Try Card Studio on this device">
       <div className="between">
         <Link to="/cards"><Icon name="palette" />Card Studio</Link>
-        <div><small><Icon name="add_photo_alternate" />Photos</small>
-          <small><Icon name="cake" />GIF Stickers</small><small>♫ &nbsp; Soundtrack</small></div>
+        <small><Icon name="add_photo_alternate" />Photos</small>
       </div>
       <div className="sample-tools">
-        <div className="sample-paper">
-          <div className="sample-photos">
-            <div>
-              <img src="/images/home-friends.webp" srcSet="/images/home-friends@2x.webp 2x"
-                width="147" height="134" loading="lazy" alt="Two friends celebrating outdoors" />
-              <small>Photo 1</small>
-              {sticker && <img className="sample-sticker" alt="" src={"/gifs/" + sticker + (animated && !reduced ? ".gif" : ".svg")} />}
-            </div>
-            <PhotoSlot />
+        <div className="sample-photos">
+          <div>
+            <img src="/images/home-friends.webp" srcSet="/images/home-friends@2x.webp 2x"
+              width="336" height="336" loading="lazy" alt="Two friends celebrating outdoors" />
+            <small>Photo 1</small>
           </div>
-          <StudioMusic input={music} showMusic={() => music.current?.click()} homePreview />
+          <PhotoSlot />
         </div>
-        <div className="sample-tray">
-          <div className="sample-stickers">
-            <small>Tap to add GIF stickers</small>
-            <div>{stickers.map(([id, icon, label]) =>
-              <button type="button" key={id} aria-pressed={sticker === id} onClick={() => {
-                setSticker(sticker === id ? "" : id);
-                setAnimated(sticker !== id && !reduced);
-              }}><Icon name={icon} /><small>{label}</small></button>)}</div>
-          </div>
-          <div className="sample-gift">
-            <label className="between" htmlFor="gift-preview">Cash Gift<output htmlFor="gift-preview">${gift}</output></label>
-            <input id="gift-preview" type="range" aria-label="Cash gift preview" min="10" max="250" step="5"
-              value={gift} aria-valuetext={"$" + gift} onChange={e => setGift(e.target.valueAsNumber)}
-              style={{ backgroundSize: (gift - 10) / 240 * 100 + "% 4px, 100% 4px" }} />
-            <div className="between" aria-hidden="true"><b>$10</b><b>$100</b><b>$250</b></div>
-          </div>
+        <div className="sample-gift">
+          <label className="between" htmlFor="gift-preview">Cash Gift<output htmlFor="gift-preview">${gift}</output></label>
+          <input id="gift-preview" type="range" aria-label="Cash gift preview" min="10" max="250" step="5"
+            value={gift} aria-valuetext={"$" + gift} onChange={e => setGift(e.target.valueAsNumber)}
+            style={{ backgroundSize: (gift - 10) / 240 * 100 + "% 4px, 100% 4px" }} />
+          <div className="between" aria-hidden="true"><b>$10</b><b>$100</b><b>$250</b></div>
         </div>
       </div>
     </div>

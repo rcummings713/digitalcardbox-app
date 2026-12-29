@@ -137,7 +137,6 @@ export function FeedbackPage() {
           {[
             "Overall experience",
             "Card designs",
-            "GIFs and AI",
             "Invitations and QR",
             "Something went wrong",
             "Suggestion",

@@ -63,9 +63,8 @@ function Artwork() {
             width="220" height="168" alt="" />
           <strong>“Still the life of every<br /> party since 1996!”</strong>
         </div>
-        <button className="audio-row audit-video-toggle" type="button" aria-label={playing ? "Pause walkthrough" : "Play walkthrough"} title="Wedding sign walkthrough" onClick={toggle}>
-          {show ? <><Icon name={playing ? "pause" : "play_arrow"} /><span>{playing ? "Pause" : "Play"} walkthrough</span></>
-            : <><span className="note-icon" aria-hidden="true">♪</span><span aria-hidden="true">Birthday Anthem · 0:18</span></>}<Icon name="graphic_eq" />
+        <button className="audit-video-toggle" type="button" title="Wedding sign walkthrough" onClick={toggle}>
+          <Icon name={playing ? "pause" : "play_arrow"} /><span>{playing ? "Pause" : "Play"} walkthrough</span>
         </button>
       </div>
     </div>

@@ -203,7 +203,7 @@ export function TemplateImport({
       {!plan && (
         <section>
           <h2>Choose a finished design</h2>
-          <p>PNG, JPEG or WebP up to 15 MB · MP4 or GIF up to 50 MB and 30 seconds</p>
+          <p>PNG, JPEG or WebP up to 15 MB · MP4 or animated images up to 50 MB and 30 seconds</p>
           <p>
             We’ll look for text and photos on this device. Studio uses the file name, recognized words and
             frame changes to suggest a collection. Motion is sampled without sound.

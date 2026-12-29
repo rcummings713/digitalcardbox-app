@@ -1393,38 +1393,6 @@ nav a[aria-current="page"]::after {
   text-align: left;
   justify-content: flex-start;
 }
-.gif-library {
-  background: #f6f0ec;
-  padding: 20px;
-  margin: 20px -12px;
-}
-.gif-library label {
-  margin-top: 0;
-}
-.gif-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.gif-grid > button {
-  background: #fff;
-  border: 1px solid #c7b6ac;
-  padding: 8px 6px;
-  min-width: 0;
-}
-.gif-grid > button[aria-pressed="true"] {
-  border: 2px solid #6c574c;
-}
-.gif-grid span {
-  font-size: 11px;
-  line-height: 1.4;
-  display: block;
-}
-.gif-grid .motion-sticker {
-  width: 85px;
-  height: 85px;
-  margin-bottom: 8px;
-}
 .review-panel {
   padding: 40px;
 }
@@ -2392,9 +2360,6 @@ nav a[aria-current="page"]::after {
   }
   .flag-row {
     flex-wrap: wrap;
-  }
-  .gif-grid {
-    grid-template-columns: 1fr 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

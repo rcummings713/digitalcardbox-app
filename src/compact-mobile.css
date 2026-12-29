@@ -850,18 +850,6 @@
     font-size: 18px;
     padding: 14px;
   }
-  .gif-library {
-    padding: 14px;
-    margin: 14px -4px;
-  }
-  .gif-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .gif-grid .motion-sticker {
-    width: 65px;
-    height: 65px;
-  }
   .review-panel {
     padding: 20px;
   }

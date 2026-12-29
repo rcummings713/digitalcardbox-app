@@ -146,7 +146,7 @@ export async function readMedia(file: File, progress: Progress): Promise<Source>
           !d.width || !d.height || d.width + d.left > width || d.height + d.top > height,
       )
     )
-      throw new Error("Choose a smaller GIF with valid frame dimensions.");
+      throw new Error("Choose a smaller animation with valid frame dimensions.");
     const delays = images.map((f) => (f.gce?.delay || 10) * 10);
     const base = surface(width, height),
       patch = surface(1, 1);

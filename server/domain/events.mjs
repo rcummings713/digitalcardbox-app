@@ -204,7 +204,7 @@ export function validateCard(input, flags, includeNewCards = false) {
     if (card.design.blocks.find((b) => b.id === "message")?.text !== card.note)
       fail(422, "Keep the message in your layout and note together.");
     if (card.design.gif !== (card.gif || undefined))
-      fail(422, "Use the same GIF in the card and its layout.");
+      fail(422, "Use the same animation in the card and its layout.");
   }
   if (!/^[a-zA-Z0-9_-]{8,80}$/.test(card.requestKey))
     fail(422, "The submission reference is invalid.");
@@ -218,7 +218,7 @@ export function validateCard(input, flags, includeNewCards = false) {
   )
     fail(422, "Choose approved artwork or a collection design.");
   if (card.gif !== null && (!gifIds.includes(card.gif) || !flags.gifs))
-    fail(422, "Choose an available GIF from the library.");
+    fail(422, "This animation is unavailable.");
   if (typeof card.consent !== "boolean")
     fail(422, "Choose whether this card may appear in the event book.");
   return card;

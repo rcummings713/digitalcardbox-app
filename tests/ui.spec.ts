@@ -855,7 +855,18 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
     const home = page.locator(".audit-home");
     const media = home.locator(".audit-hero-media");
     const walkthrough = media.getByRole("button", { name: "Play walkthrough" });
-    await expect(walkthrough).toBeVisible();
+    await expect(walkthrough).toHaveText("Play walkthrough");
+    const friends = home.getByRole("img", { name: "Two friends celebrating outdoors" });
+    await friends.scrollIntoViewIfNeeded();
+    await expect(friends).toHaveAttribute("src", "/images/home-friends.webp");
+    const crop = await friends.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const { width, height } = img.getBoundingClientRect();
+      return { width, height, originalRatio: img.naturalWidth / img.naturalHeight };
+    });
+    expect(crop.width).toBeGreaterThan(100);
+    expect(crop.width / crop.height).toBeCloseTo(crop.originalRatio, 2);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => document.fonts.ready);
     await expect(home.locator(".step-panels article")).toHaveCount(3);
     await expect(page.locator(".home-board")).not.toContainText(/CardVault|256-bit|Apple Pay|autoplay on open/i);
@@ -970,17 +981,10 @@ test("homepage Studio previews stay local and footer links open the existing too
   await expect(example.locator("output")).toHaveText("$250");
   await range.press("Home");
   await expect(example.locator("output")).toHaveText("$10");
-  await example.getByRole("button", { name: "Cake" }).click();
-  await expect(example.locator(".sample-sticker")).toHaveAttribute("src", "/gifs/cake.svg");
-  await example.getByRole("button", { name: "Cake" }).click();
-  await expect(example.locator(".sample-sticker")).toHaveCount(0);
   await example.getByLabel("Local preview photo").setInputFiles("public/images/home-wedding.webp");
   await expect(example.locator(".sample-slot img")).toBeVisible();
   await example.getByRole("button", { name: "Remove preview photo" }).click();
   await expect(example.locator(".sample-slot img")).toHaveCount(0);
-  const chooser = page.waitForEvent("filechooser");
-  await example.locator(".audio-row").click();
-  await (await chooser).setFiles([]);
   expect(writes).toEqual([]);
   await expect(page.locator(".vault-example")).toHaveAttribute("href", "/card-boxes");
   const footer = page.getByRole("contentinfo");
@@ -1430,17 +1434,22 @@ test("Studio throwbacks keep faces in frame with enough resolution for full-size
   }
 });
 
-test("Studio media previews stay local and edits carry into the full editor", async ({ page }) => {
+test("the site omits unavailable media from previews, controls and help", async ({ page }) => {
+  const unavailable = /\b(?:songs?|music|soundtrack|audio|gifs?|anthem)\b|[♫♪]/i;
+  for (const path of ["/", "/cards", "/privacy", "/accessibility", "/feedback"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main).not.toContainText(unavailable);
+    expect(await main.ariaSnapshot(), path).not.toMatch(unavailable);
+    await expect(main.locator('audio, input[accept*="audio"], .sample-stickers, .gif-badge')).toHaveCount(0);
+  }
+});
+
+test("Studio photo and note edits carry into the full editor", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/cards");
-  await page.getByRole("button", { name: "GIFs", exact: true }).click();
-  await page.getByRole("button", { name: "Cheers", exact: true }).click();
-  await expect(page.locator(".gif-preview img")).toHaveAttribute("src", "/gifs/cheers.svg");
-  await page.getByRole("button", { name: "Play GIF" }).click();
-  await expect(page.locator(".gif-preview img")).toHaveAttribute("src", "/gifs/cheers.gif");
-  await page.locator(".audio-row").click();
-  await expect(page.getByRole("button", { name: "Choose audio file" })).toBeVisible();
   await page.getByLabel("Personal Note").fill("Happy anniversary!");
   await page.locator(".studio-title button").click();
   const options = page.getByRole("dialog", { name: "Card Studio options" });

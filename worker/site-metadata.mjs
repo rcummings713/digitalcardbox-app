@@ -40,7 +40,7 @@ export function renderPageMetadata(response, url, production) {
   const indexable = production && !!page;
   const redesignedHome = !production && path === "/";
   const socialImage = origin + (redesignedHome
-    ? "/images/home-link-preview-v1.jpg"
+    ? "/images/home-link-preview-v2.jpg"
     : "/images/card-box-sharing.webp");
   if (!indexable) response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   if (guest) response.headers.set("Cache-Control", "private, no-store");

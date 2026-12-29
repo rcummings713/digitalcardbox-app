@@ -163,7 +163,7 @@ export class ReviewApplication {
       (value.invitation?.gif || value.saveTheDate?.gif) &&
       !this.repo.flags().gifs
     )
-      fail(409, "GIF selection is paused. Remove the animation before saving.");
+      fail(409, "Remove the unavailable animation before saving.");
     return this.repo.transaction(() => {
       const event = this.repo.createEvent(host.id, value);
       const photoId = coverPhotoId(value.cover);
@@ -202,7 +202,7 @@ export class ReviewApplication {
     )
       fail(
         409,
-        "GIF selection is paused. Remove the animation before saving.",
+        "Remove the unavailable animation before saving.",
       );
     if (
       value.saveTheDate?.gif &&
@@ -211,7 +211,7 @@ export class ReviewApplication {
     )
       fail(
         409,
-        "GIF selection is paused. Remove the animation before saving.",
+        "Remove the unavailable animation before saving.",
       );
     this.claimArtwork(value.invitation, { eventId: id }, studioToken);
     this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);

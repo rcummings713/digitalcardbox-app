@@ -133,7 +133,7 @@ const announcementNotes: Record<string, string> = {
   ring: "Come celebrate our engagement.",
   mask: "A masked ball for the newlyweds.",
   tablescape: "Join us for our rehearsal dinner.",
-  jutti: "A night of music before our wedding.",
+  jutti: "A night of dancing before our wedding.",
   macarons: "We’re planning a bridal tea.",
   lamb: "Please join us for the baptism.",
   calf: "A little party to meet the baby.",

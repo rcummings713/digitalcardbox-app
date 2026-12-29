@@ -137,8 +137,7 @@ photo its sender chose.
 
 Keep sample gift and phone details separate from sender choices. A gift
 note requires an explicit amount. Describe it as a note in the SMS example.
-The starter can preview GIFs and audio from the device. Neither preview
-changes card delivery or the design file.
+The starter uses the same photo, paper and text choices as the card preview.
 
 ### Pricing and How It Works on stable DEV, 26 December 2026
 
@@ -166,7 +165,7 @@ The owner supplied two more views of Home (#85). These supersede the
 scale and let the document scroll through the rest of the page. The
 overlapping reference views share one comparison section. Use the existing
 Card Studio previews and payment rules. The homepage sample does not
-upload photos, store audio or carry gift amounts into delivery. The
+upload photos or carry gift amounts into delivery. The
 final creation banner uses the same QR destination as the first one.
 
 ### Shared footer on DEV, 27 December 2026
@@ -254,3 +253,13 @@ Use the redesigned hero in Messages and other homepage link previews
 (#85). Give the DEV and UAT homepages their own canonical and Open Graph
 URLs so a preview resolves within the environment being shared. Serve
 the metadata in the initial HTML, including on requests without JavaScript.
+
+### Card previews on DEV, 29 December 2026
+
+The owner withdrew the local song and GIF previews from Home and Card
+Studio (#85, #110). Those choices never reached the recipient. Remove
+the controls and references across the site and label the birthday example’s
+video action “Play walkthrough”. Keep the original square photograph in full
+so the frame includes both heads. The second photo and gift slider remain
+local examples. Existing cards, media credits, artist imports, accessibility
+controls and exports keep working.

@@ -294,9 +294,6 @@
 .studio-extras p {
   margin: 0;
 }
-.studio-extras .gif-library {
-  flex-basis: 100%;
-}
 .studio-finish {
   display: grid;
   grid-template-columns: 1fr 1fr;

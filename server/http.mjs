@@ -422,10 +422,10 @@ export function createApiHandler(
       if (path === "/api/gifs" && read) {
         const query = new URL(request.url, "http://local.invalid").searchParams;
         if ([...query.keys()].some((k) => k !== "q"))
-          fail(422, "Use the GIF search field.");
+          fail(422, "Use the animation search field.");
         return send(200, {
           gifs: media.gifs(query.get("q") || ""),
-          source: "TheDigitalCardBox curated GIF store",
+          source: "TheDigitalCardBox animation collection",
         });
       }
       if (path === "/api/review/session" && method === "POST") {

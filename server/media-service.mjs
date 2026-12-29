@@ -83,7 +83,7 @@ export class MediaService {
   }
   gifs(query = "") {
     if (query.length > 50)
-      fail(422, "Search for a GIF using up to 50 characters.");
+      fail(422, "Search for an animation using up to 50 characters.");
     return searchGifs(query);
   }
 
@@ -496,7 +496,11 @@ export class MediaService {
       .all(
         "SELECT id,rating,category,message,email,contact_consent AS contactConsent,state,created_at AS createdAt FROM feedback ORDER BY created_at DESC LIMIT 200",
       )
-      .map((item) => ({ ...item, contactConsent: !!item.contactConsent }));
+      .map((item) => ({
+        ...item,
+        category: item.category === "GIFs and AI" ? "Creative tools" : item.category,
+        contactConsent: !!item.contactConsent,
+      }));
   }
   reviewFeedback(app, session, id, input) {
     app.requireOperator(session);

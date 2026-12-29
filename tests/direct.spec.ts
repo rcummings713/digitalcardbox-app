@@ -343,6 +343,7 @@ test("Card Studio carries the photo card and optional delivery choices into the 
   const sample = page.getByRole("dialog", { name: "Recipient preview" });
   await expect(sample).toContainText("Nothing sent");
   await expect(sample).not.toContainText("$100");
+  await expect(sample).not.toContainText(/\b(?:music|songs?|gifs?|soundtrack)\b/i);
   await sample.getByRole("button", { name: "Back" }).click();
   await page.getByLabel("Card Headline").fill("All our best, Sam!");
   await expect(page.locator(".card-example .green-badge")).toHaveCount(0);

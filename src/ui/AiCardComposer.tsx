@@ -120,7 +120,7 @@ export function AiCardComposer({
           />
           <div>
             <p className="small">
-              Your new artwork is ready. Add your words and an optional GIF.
+              Your new artwork is ready. Add your message.
             </p>
             <button
               type="button"

@@ -7,11 +7,10 @@ import { RecipientCard } from "./RecipientCard";
 import { CardViewer } from "./CardViewer";
 import { designArtworkUrl } from "./DesignEditor";
 import { uploadStudioPhoto } from "./DesignImages";
-import { StudioIcon, StudioMusic, StudioGifs, gifNames } from "./StudioMedia";
+import { StudioIcon } from "./StudioIcons";
 import { useStore } from "./state";
 
 export type DeliveryPreview = { phone: string; amount: number; service: PaymentService };
-const tools = ["Photos", "GIFs", "Music"] as const;
 const papers = { Blush: "#fce9ee", Butter: "#faf1c8", Mint: "#e6f4ec", Sky: "#e6f1fc" };
 const photos = [
   { id: "summer2006V2", detail: "20-year throwback", badge: "2006 Throwback" },
@@ -43,11 +42,7 @@ export function StudioStart({ onEdit }: {
   onEdit: (design: DesignDocument, delivery?: DeliveryPreview) => void;
 }) {
   const { configuration } = useStore();
-  const shortcuts = useRef<HTMLElement>(null);
   const options = useRef<HTMLDialogElement>(null);
-  const [tool, setTool] = useState<typeof tools[number]>("Photos");
-  const songInput = useRef<HTMLInputElement>(null);
-  const [gif, setGif] = useState<keyof typeof gifNames>("confetti");
   const [inside, setInside] = useState(false);
   const [heading, setHeading] = useState("Happy Wedding Day, Maya!");
   const [message, setMessage] = useState("Found this 20-year-old photo from 2006! Wishing you both a lifetime of adventures together.");
@@ -88,11 +83,6 @@ export function StudioStart({ onEdit }: {
       if (active.current) setLoading(false);
     }
   }
-  function showTool(name: typeof tools[number]) {
-    setTool(name);
-    if (window.matchMedia("(max-width: 719px)").matches)
-      shortcuts.current?.querySelectorAll("button")[tools.indexOf(name)].focus();
-  }
   function chooseAmount(value: number) {
     setSample(false);
     setDelivery({ ...delivery, amount: delivery.amount === value ? 0 : value });
@@ -130,13 +120,8 @@ export function StudioStart({ onEdit }: {
         </div>
         <div className="studio-columns">
           <aside className="studio-toolbox" aria-label="Card elements">
-            <nav ref={shortcuts} aria-label="Card Studio shortcuts">
-              {tools.map(name => <button key={name} type="button" aria-pressed={tool === name}
-                onClick={() => setTool(name)}><StudioIcon name={name} />{name}</button>)}
-              <a href="#studio-templates"><StudioIcon name="Templates" />Templates</a>
-            </nav>
             <div className="studio-fields">
-              {tool === "Photos" && <div className="studio-group">
+              <div className="studio-group">
                 <div className="between">
                   <h2>Throwback Photos</h2>
                   {configuration.studioUploads ? <label className="photo-upload" title="Upload Your Own Photo">
@@ -164,13 +149,8 @@ export function StudioStart({ onEdit }: {
                     <span>{label}<span>{item.detail}</span></span>
                   </button>;
                 })}
-              </div>}
-              {tool === "GIFs" && <StudioGifs gif={gif} onSelect={setGif} />}
-              {tool === "Music" && <div className="studio-group">
-                <h2>Music preview</h2>
-                <p>Choose a song on this device to preview up to 24 seconds. Music stays on your device and isn’t sent with your card.</p>
-                <button className="choice-pill" type="button" onClick={() => songInput.current?.click()}>Choose audio file</button>
-              </div>}
+                <a className="studio-template-link" href="#studio-templates"><StudioIcon name="Templates" />Templates</a>
+              </div>
               <div className="studio-group">
                 <label>Card Headline<input value={heading} maxLength={textLimits.headline} onChange={e => setHeading(e.target.value)} /></label>
                 <label>Personal Note<textarea rows={3} value={message} maxLength={textLimits.message} onChange={e => setMessage(e.target.value)} /></label>
@@ -185,12 +165,7 @@ export function StudioStart({ onEdit }: {
                   style={{ backgroundColor: color }} onClick={() => { setPaper(color); setSample(false); }} />)}</div>
             </div>
             <article className="card-example" style={{ backgroundColor: paper }}>
-              <div className="between">
-                <button className="gif-badge" type="button" onClick={() => showTool("GIFs")} title="Preview GIFs">
-                  <StudioIcon name="Confetti" />GIF: {gifNames[gif]}
-                </button>
-                {!!amount && <small className="green-badge" title={sample ? "Example gift" : "Gift note"}>+${amount} via {service}</small>}
-              </div>
+              {!!amount && <small className="green-badge" title={sample ? "Example gift" : "Gift note"}>+${amount} via {service}</small>}
               {inside ? <div className="studio-note">{message}</div> : <>
                 <button type="button" className="studio-photo-frame" title="Open full editor" aria-label="Open full editor" disabled={loading} onClick={() => edit(design)}>
                   <img src={selectedPhoto?.url ?? designArtworkUrl(design)} alt={selectedPhoto?.label ?? "Your photo"}
@@ -199,7 +174,6 @@ export function StudioStart({ onEdit }: {
                 </button>
                 <div><h2>{heading}</h2><p>{message}</p></div>
               </>}
-              <StudioMusic input={songInput} showMusic={() => showTool("Music")} />
             </article>
           </section>
           <aside className="studio-delivery" aria-label="Gift and delivery">
@@ -256,7 +230,7 @@ export function StudioStart({ onEdit }: {
       {previewing && <div className="received-body">
         <RecipientCard mode="preview" design={design} artUrl={designArtworkUrl(design)}
           gift={delivery.amount ? { amountMinor: delivery.amount * 100, service: delivery.service } : null} />
-        <p>Review your $2.99 card and confirm delivery after editing. Music and GIF previews stay in the studio.</p>
+        <p>Review your $2.99 card and confirm delivery after editing.</p>
       </div>}
     </dialog>
   </div>;
