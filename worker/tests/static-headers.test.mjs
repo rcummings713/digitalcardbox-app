@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -59,9 +59,17 @@ test("the static production configuration applies browser security headers to ro
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
     assert.match(response.headers.get("content-security-policy"), /script-src 'self'/);
+    assert.doesNotMatch(response.headers.get("content-security-policy"), /wasm-unsafe-eval/);
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000");
     assert.match(response.headers.get("permissions-policy"), /camera=\(\)/);
   }
+  const encoder = (await readdir("dist/assets")).find(file => /^photo-webp\.worker-[\w-]+\.js$/.test(file));
+  assert(encoder, "the build emits the photo encoder worker");
+  const encoderResponse = await fetch(`${base}/assets/${encoder}`);
+  assert.equal(encoderResponse.status, 200);
+  assert.match(encoderResponse.headers.get("content-type"), /javascript/);
+  assert.equal(encoderResponse.headers.get("content-security-policy"),
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'");
 });

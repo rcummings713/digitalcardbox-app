@@ -3,6 +3,10 @@ import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide,
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
 import { request } from "./api";
+import type { PhotoWebpRequest, PhotoWebpResult } from "./photo-webp.worker";
+
+const photoQualities = [85, 68, 50, 34];
+const conversionError = "The image couldn’t be prepared for upload. Try again or select another image.";
 
 async function photoCanvas(file: File, maxSide: number) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
@@ -20,32 +24,55 @@ async function photoCanvas(file: File, maxSide: number) {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Image conversion is unavailable in this browser.");
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { canvas, lowResolution: Math.min(image.width, image.height) < 1500 };
+    return { context, lowResolution: Math.min(image.width, image.height) < 1500 };
   } finally {
     image.close();
   }
 }
 
-// A local thumbnail doesn't need the WebP encoder required for an upload.
 export async function previewStudioPhoto(file: File) {
-  const { canvas } = await photoCanvas(file, 480);
-  return canvas.toDataURL();
+  const { context } = await photoCanvas(file, 480);
+  return context.canvas.toDataURL();
+}
+
+async function encodePhotoInWorker(context: CanvasRenderingContext2D) {
+  const { width, height } = context.canvas;
+  const pixels = context.getImageData(0, 0, width, height);
+  const worker = new Worker(new URL("./photo-webp.worker.ts", import.meta.url), { type: "module" });
+  try {
+    return await new Promise<ArrayBuffer | null>((resolve, reject) => {
+      const failed = () => reject(new Error(conversionError));
+      worker.onerror = failed;
+      worker.onmessageerror = failed;
+      worker.onmessage = ({ data }: MessageEvent<PhotoWebpResult>) => {
+        if (data.error) failed();
+        else resolve(data.image);
+      };
+      worker.postMessage({ pixels, qualities: photoQualities, maxBytes: maxStudioImageBytes } satisfies PhotoWebpRequest, [pixels.data.buffer]);
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
+async function encodePhoto(context: CanvasRenderingContext2D) {
+  for (const quality of photoQualities) {
+    const blob = await new Promise<Blob | null>(resolve => context.canvas.toBlob(resolve, "image/webp", quality / 100));
+    if (blob?.type !== "image/webp") return encodePhotoInWorker(context);
+    if (blob.size <= maxStudioImageBytes) return blob.arrayBuffer();
+  }
+  return null;
 }
 
 export async function normalizePhoto(file: File) {
-  const { canvas, lowResolution } = await photoCanvas(file, maxStudioImageSide);
-  for (const quality of [0.85, 0.68, 0.5, 0.34]) {
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
-    if (blob?.type !== "image/webp") throw new Error("This browser cannot prepare an image for upload.");
-    if (blob.size <= maxStudioImageBytes) {
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      let binary = "";
-      for (let index = 0; index < bytes.length; index += 8192)
-        binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-      return { image: btoa(binary), lowResolution };
-    }
-  }
-  throw new Error("This image is too detailed for the preview. Try a smaller image.");
+  const { context, lowResolution } = await photoCanvas(file, maxStudioImageSide);
+  const encoded = await encodePhoto(context);
+  if (!encoded) throw new Error("This image is too detailed for the preview. Try a smaller image.");
+  const bytes = new Uint8Array(encoded);
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 8192)
+    binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
+  return { image: btoa(binary), lowResolution };
 }
 
 export async function uploadStudioPhoto(file: File, kind: DesignDocument["kind"], active: () => boolean) {
@@ -149,6 +176,7 @@ export function DesignImages({
       {allowUpload ? (
         <fieldset disabled={busy}>
           <legend>Add an image</legend>
+          <p>Your upload appears on {page ? "the selected panel" : "the design"}. Select the image to move or resize it. Each design holds one uploaded picture.</p>
           <div className="studio-upload-fields">
             <label htmlFor={id + "-photo"}>{hasUpload ? "Replace uploaded picture" : "Upload a picture"}</label>
             <input id={id + "-photo"} type="file" accept="image/jpeg,image/png,image/webp"

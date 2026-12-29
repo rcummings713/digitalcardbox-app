@@ -86,3 +86,7 @@ Elements is the single tab for adding built-in artwork, including stock
 photos. Its search covers the decorative elements and the stock photo
 library. Uploads accepts personal photos and imported backgrounds when
 enabled. Existing image layers retain their placement and editing controls.
+When canvas cannot encode WebP, a same-origin browser worker converts the
+resized pixels to the same bounded still WebP. The worker loads on demand and
+has its own WebAssembly permission. Uploaded photos use the existing private
+asset endpoint and the active design references the image by ID.
