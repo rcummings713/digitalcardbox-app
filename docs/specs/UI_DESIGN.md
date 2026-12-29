@@ -6,6 +6,14 @@
 
 The home page leads with an event card box, a table QR entry and an individual text card. Examples and the original comparison artwork are available under How it works. The site navigation links home through the original envelope-and-card-box logo, using the same artwork on desktop and mobile. The received-card link opens the sender’s design directly in a full-viewport browser page. The direct composer shares the studio’s versioned design-file controls and shows the local delivery mode before verification. The host’s Invite & share screen retains working link and QR actions. See the [rollout plan](../../planning/WEBSITE_REDESIGN.md) for follow-on work and acceptance.
 
+## Homepage link previews
+
+On DEV and UAT, homepage links use a 1200 × 630 JPEG capture of the
+redesigned hero and its sample cards. The Worker serves the Open Graph
+image and page URL from the requested environment. When the design
+changes, publish the updated image under a new filename to let clients
+fetch it independently of the previous image.
+
 ## Earlier visual direction
 
 12 December 2026 customer workspace correction: registered managed accounts

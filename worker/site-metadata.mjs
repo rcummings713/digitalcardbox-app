@@ -39,7 +39,10 @@ export function renderPageMetadata(response, url, production) {
   const description = page?.[1] || (guest ? "Open your host’s private invitation to write a card." : "Create a card box or send a Personal Card.");
   const origin = production ? canonicalOrigin : url.origin;
   const indexable = production && !!page;
-  const socialImage = origin + "/images/card-box-sharing.webp";
+  const redesignedHome = !production && path === "/";
+  const socialImage = origin + (redesignedHome
+    ? "/images/home-link-preview-v1.jpg"
+    : "/images/card-box-sharing.webp");
   if (!indexable) response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   if (guest) response.headers.set("Cache-Control", "private, no-store");
   if (typeof HTMLRewriter === "undefined") return response;
@@ -47,11 +50,16 @@ export function renderPageMetadata(response, url, production) {
     .on('meta[name="description"]', { element(element) { element.setAttribute("content", description); } })
     .on('meta[name="robots"]', { element(element) { if (indexable) element.remove(); } })
     .on("head", { element(element) {
-      const canonical = page ? `<link rel="canonical" href="${canonicalOrigin}${path}">` : "";
+      const pageUrl = (redesignedHome ? origin : canonicalOrigin) + path;
+      const canonical = page ? `<link rel="canonical" href="${pageUrl}">` : "";
       const tags = {
         "og:site_name": brand, "og:title": shareTitle, "og:description": description,
         "og:type": "website", "og:image": socialImage, "og:image:width": "1200", "og:image:height": "630",
       };
+      if (redesignedHome) {
+        tags["og:url"] = pageUrl;
+        tags["og:image:alt"] = "TheDigitalCardBox homepage with a sample wedding QR sign, card box and birthday card.";
+      }
       const markup = Object.entries(tags).map(([property, content]) => `<meta property="${property}" content="${content.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">`).join("");
       element.append(canonical + markup + '<meta name="twitter:card" content="summary_large_image">', { html: true });
     } }).transform(response);

@@ -48,3 +48,10 @@ This supersedes the separate Studio start menu and Home-only footer links.
 Invitation pages keep their reduced navigation. The organizer, private
 cards and full-screen editor keep their task controls and shared brand.
 Printed signs and saved artwork remain independent of site navigation.
+
+### Homepage links on DEV and UAT, 29 December 2026
+
+Use the redesigned hero in Messages and other homepage link previews
+(#85). Give the DEV and UAT homepages their own canonical and Open Graph
+URLs so a preview resolves within the environment being shared. Serve
+the metadata in the initial HTML, including on requests without JavaScript.
