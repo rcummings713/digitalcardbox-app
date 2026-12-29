@@ -871,6 +871,13 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
       await expect(home.locator(".step-panels article:visible")).toContainText("Guests scan");
       await home.getByRole("button", {name:"3. Card Box"}).click();
       await expect(home.locator(".step-panels article:visible")).toContainText("Keep your cards");
+      const generator = home.getByRole("img", { name: /Event QR Code Generator/ });
+      await expect(generator).toBeVisible();
+      const ratios = await generator.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        return { displayed: img.height / img.width, original: img.naturalHeight / img.naturalWidth };
+      });
+      expect(ratios.displayed).toBeCloseTo(ratios.original, 2);
       await home.getByRole("button", {name:"‹ Prev"}).click();
       await expect(home.getByRole("button", {name:"2. Scan"})).toHaveAttribute("aria-pressed","true");
     } else {

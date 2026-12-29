@@ -21,6 +21,9 @@ at every width. Card previews retain their own zoom controls.
 On Home, put the introduction above the wedding and birthday samples
 on narrow screens. Keep both creation paths. Let phone visitors step
 through Two Ways to Celebrate and show the steps together when they fit.
+On phones, show the Event QR Code Generator’s sample wedding details and
+QR sign in the third hosting step, Card Box. Keep the whole sign visible
+and use only the public sample card box for the QR destination.
 Show the shoebox comparison once.
 
 Use high-resolution photos for the wedding sign, birthday card, friends
