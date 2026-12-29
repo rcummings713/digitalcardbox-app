@@ -237,13 +237,16 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
     }
     const footer = page.locator(".footer-redesign");
     expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-    const wrapped = await footer.locator("nav a, nav button").evaluateAll(links =>
+    const overflowingLabels = await footer.locator("nav a, nav button").evaluateAll(links =>
       links.filter(link => {
         const label = document.createRange();
         // Measure the label alone, excluding any leading icon and the page's zoom.
         label.selectNodeContents(link.querySelector("span") ?? link.lastChild!);
-        return label.getClientRects().length > 1;
+        // The full About label can use two lines in narrower columns.
+        const maxLines = link.matches('a[href="/about"]') && innerWidth < 1200 ? 2 : 1;
+        return label.getClientRects().length > maxLines ||
+          link.scrollWidth > link.clientWidth + 1 || link.scrollHeight > link.clientHeight + 1;
       }).map(link => link.textContent));
-    expect(wrapped, path).toEqual([]);
+    expect(overflowingLabels, path).toEqual([]);
   }
 });
