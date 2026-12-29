@@ -132,7 +132,7 @@
   .audit-header-actions > a.primary { padding-block: var(--space-2); }
   .shell .site-footer.footer-redesign { background: var(--surface); color: var(--ink); border-color: var(--line); }
   .shell:is(.home-site, .qr-site) > .site-footer { margin-top: auto; }
-  .shell:has(:is(.qr-zoom, .studio-zoom)[aria-pressed=true], .print-help[open]) > .site-footer {
+  .shell:has(.print-help[open]) > .site-footer {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .site-footer .footer-share {
@@ -544,10 +544,10 @@
   .shell .audit-pricing .audit-price-rows dd { text-align: end; }
   .shell .audit-pricing .audit-price-rows dt { min-width: 0; }
   .shell .audit-invitation-form button { flex: none; white-space: nowrap; }
-  .shell .info-native .audit-bottom-action {
+  .shell.info-page .audit-bottom-action {
     position: static; margin-top: 16px; padding: 0; background: none; border: 0;
   }
-  .shell .info-native .site-footer.footer-redesign { padding-bottom: 12px; }
+  .shell.info-page .site-footer.footer-redesign { padding-bottom: 12px; }
   .shell :is(.event-tile, .invitation) { border-radius: 16px; overflow: clip; }
   .shell .event-tile { border: 1px solid var(--line); box-shadow: var(--shadow-card); }
   .shell .event-tile:focus-within { outline: 2px solid var(--focus); }
@@ -563,7 +563,7 @@
   }
 }
 @media screen and (width < 768px) and (height > 500px) {
-  .shell:not(:has(.info-frame)) .site-header:has(.navigation-bar) {
+  .shell .site-header:has(.navigation-bar) {
     position: sticky; top: 0; z-index: 21;
   }
   html:has(.navigation-bar) { scroll-padding-top: 68px; }

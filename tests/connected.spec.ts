@@ -343,7 +343,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
       }));
       expect(size.pageWidth, route).toBeLessThanOrEqual(size.width);
       if (route === "/") expect(size.pageHeight).toBeGreaterThan(size.height);
-      for (const content of await page.locator(".home-board,.studio-board,.info-board").all())
+      for (const content of await page.locator(".home-board,.studio-board").all())
         await expect(content).toHaveCSS("transform", "none");
       const footer = page.getByRole("contentinfo");
       await expect(footer.locator('a[href="https://www.instagram.com/thedigitalcardbox/"]')).toBeVisible();

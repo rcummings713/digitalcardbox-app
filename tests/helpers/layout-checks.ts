@@ -106,7 +106,7 @@ export function sizeReport(page: Page) {
       if (!visible(text) || text.closest(".design-canvas") || (text.textContent?.trim().length ?? 0) < 100) continue;
       // Compare layout width to layout font size. A transformed bounding box
       // includes the homepage scale, while getComputedStyle().fontSize does not.
-      const width = text.closest(".home-board, .studio-board, .info-frame .info-board") ? text.clientWidth : text.getBoundingClientRect().width;
+      const width = text.closest(".home-board, .studio-board") ? text.clientWidth : text.getBoundingClientRect().width;
       const charactersPerLine = width / (parseFloat(getComputedStyle(text).fontSize) * 0.5);
       if (charactersPerLine > 75.5) issues.push(`About ${Math.round(charactersPerLine)} characters per line: ${label(text)}`);
     }
@@ -150,7 +150,7 @@ export function spacingReport(page: Page, scope: string) {
     const name = (e: HTMLElement) => e.getAttribute("aria-label") || e.innerText.trim().slice(0, 45) || e.id || e.tagName;
     // Measure fitted pages in their desktop layout units.
     // QR pills extend their hit areas into the whitespace above and below.
-    const board = document.querySelector<HTMLElement>(".home-board, .studio-board, .info-frame .info-board");
+    const board = document.querySelector<HTMLElement>(".home-board, .studio-board");
     const scale = board ? board.getBoundingClientRect().width / board.offsetWidth : 1;
     const rects = controls.map(e => ({ e, r: e.getBoundingClientRect() }));
     const gaps = rects.flatMap(({e, r}, index) => rects.slice(index + 1).flatMap(({e: b, r: s}) => {

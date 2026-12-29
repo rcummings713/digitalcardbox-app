@@ -6,23 +6,7 @@
   min-height: 100svh;
   background: linear-gradient(white calc(var(--studio-width) * 61 / 1280), var(--canvas) 0);
 
-  & .studio-frame {
-    width: var(--studio-width); max-width: 100%; margin-inline: auto; overflow: clip;
-  }
-  & .studio-zoom {
-    position: fixed; right: 16px; bottom: 16px; z-index: 5;
-    min-height: 44px; background: white; box-shadow: var(--shadow-card);
-  }
-  & .studio-zoom[aria-pressed=true]:not(:focus-visible) {
-    clip-path: inset(50%); width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden;
-  }
-  & .studio-frame[data-fit=false] {
-    width: min(100%,1280px); overflow: visible;
-    & .studio-board {
-      width: auto; min-height: auto;
-      -webkit-text-size-adjust: auto; text-size-adjust: auto;
-    }
-  }
+  & .studio-frame { width: min(100%,1280px); margin-inline: auto; }
   & .studio-options {
     width: min(420px, 94vw); max-height: 90dvh; padding: 20px; background: white;
     border: 1px solid var(--line); border-radius: 24px; color: var(--ink);
@@ -33,8 +17,7 @@
 }
 
 .shell .studio-start .studio-board {
-  width: 1280px; min-height: 1024px; transform-origin: top left;
-  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: none; text-size-adjust: none;
+  -webkit-font-smoothing: antialiased;
   --studio-label: var(--type-label);
   --studio-copy: 400 13px/19px var(--font-body);
   --studio-title: 700 15px/22px var(--font-body);
@@ -160,7 +143,7 @@
 }
 
 /* The same controls remain mounted as the canvas moves between columns. */
-.shell .studio-start .studio-frame[data-fit=false] .studio-board {
+.shell .studio-start .studio-frame .studio-board {
   --studio-copy: var(--type-copy);
   --studio-label: var(--type-nav);
   --studio-title: var(--type-panel);
@@ -255,7 +238,7 @@
 }
 @media (width < 1024px) {
   .shell:has(.studio-start) > .site-header { display: block; }
-  .shell .studio-frame[data-fit=false] .studio-board :is(.studio-title a,.studio-actions .audit-design-nav) { display: none; }
+  .shell .studio-frame .studio-board :is(.studio-title a,.studio-actions .audit-design-nav) { display: none; }
   .shell .studio-start .studio-options { padding: 16px; }
   .shell .studio-options :is(input,select) { font-size: 16px; }
   .shell .studio-start { background: var(--canvas); }

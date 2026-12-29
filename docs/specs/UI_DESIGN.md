@@ -7,8 +7,8 @@
 Use the 28 December Jeta phone homepage as the visual reference for
 small screens. Let the layout respond to the available width and scroll
 vertically. Preserve browser zoom. Start every page with readable controls.
-Keep **Fit to screen** as an optional overview on Pricing, How It Works,
-Event QR and Card Studio. Return to full size without losing edits.
+Pricing, How It Works, Event QR and Card Studio use their responsive layout
+at every width. Card previews retain their own zoom controls.
 
 On Home, put the introduction above the wedding and birthday samples
 on narrow screens. Keep both creation paths. Let phone visitors step
