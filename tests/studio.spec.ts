@@ -293,3 +293,27 @@ test("a picture added on desktop is available only to the originating editor ses
     await other.close();
   }
 });
+
+test("a browser without bitmap decoding or canvas WebP encoding can upload to an inside panel", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "createImageBitmap", { value: undefined, configurable: true });
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      return toBlob.call(this, callback, type === "image/webp" ? "image/png" : type, quality);
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards?template=card-bd-08-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByRole("button", { name: "Inside left", exact: true }).click();
+  await editor.getByRole("button", { name: "Uploads", exact: true }).click();
+  await editor.getByLabel("Upload a picture", { exact: true }).setInputFiles("public/images/flowers.jpg");
+  const picture = editor.locator('.editor-stage .studio-image-layer img[src^="/api/studio/art/"]');
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await editor.getByRole("button", { name: "Front", exact: true }).click();
+  await expect(picture).toHaveCount(0);
+  await editor.getByRole("button", { name: "Inside left", exact: true }).click();
+  await expect(picture).toBeVisible();
+});

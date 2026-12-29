@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  worker: { format: "es" },
+  // Keep the encoder's WebAssembly URLs relative to its own modules in dev.
+  optimizeDeps: { exclude: ["@jsquash/webp"] },
   server: {
     host: "127.0.0.1",
     // The dev server exposes the project root: private API files must never be assets.

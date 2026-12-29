@@ -141,6 +141,8 @@ review their name and consent before sending. The fixed card faces, envelope
 and single-sheet invitation formats still apply. Elements is the single tab
 for adding built-in shapes, lines, illustrations, stickers and stock photos.
 Uploads accepts personal photos and flattened image exports when enabled.
+An upload is placed on the selected panel immediately. It can be moved or
+resized on the canvas. Each design accepts one personal upload.
 Closing the editor restores the site theme. Designer approval and publishing
 remain separate.
 
