@@ -231,7 +231,6 @@
     & .stationery-layer { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:8px; margin:8px 0; }
     & .stationery-layer button { overflow-wrap:anywhere; }
     & .studio-image-tools > fieldset:first-child { display:flex; flex-direction:column; gap:12px; }
-    & .studio-upload-fields { order:-1; }
     & .studio-image-library { width:100%; }
     & .studio-motion-tile { background:#f1e7ff; color:#7b2be3; }
   }

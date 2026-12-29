@@ -60,7 +60,7 @@ export async function uploadStudioPhoto(file: File, kind: DesignDocument["kind"]
   if (active()) return { artId, lowResolution };
 }
 
-const imageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
+export const createImageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
   id: "image-" + crypto.randomUUID().slice(0, 12),
   source,
   alt: source === "upload" ? "" : designPhotos[source].label,
@@ -77,11 +77,10 @@ export function LibraryPhoto({ photo }: { photo: (typeof photoLibrary)[keyof typ
 }
 
 export function DesignImages({
-  value, page, allowUpload, selectedId, onSelect, onChange, search = "",
+  value, page, allowUpload, selectedId, onSelect, onChange,
 }: {
   value: DesignDocument;
   page?: PanelName;
-  search?: string;
   allowUpload: boolean;
   selectedId: string;
   onSelect: (id: string) => void;
@@ -118,7 +117,7 @@ export function DesignImages({
       const result = await uploadStudioPhoto(file, value.kind, () => active.current);
       if (!result) return;
       const { artId, lowResolution } = result;
-      const layer = { ...imageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
+      const layer = { ...createImageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
       onChangeRef.current(current => {
         const other = (current.images || []).filter(image => image.source !== "upload");
         if (other.length >= maxDesignImages) return current;
@@ -147,22 +146,9 @@ export function DesignImages({
 
   return (
     <div className="studio-image-tools">
-      <fieldset disabled={busy}>
-        <legend>Add an image</legend>
-        <div className="studio-image-library">
-          {Object.entries(photoLibrary).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
-            <button key={key} type="button" className="secondary"
-              disabled={(value.images?.length || 0) >= maxDesignImages}
-              onClick={() => {
-                const layer = { ...imageLayer(key as keyof typeof designPhotos), ...(page ? { panel: page } : {}) };
-                onChange(current => ({ ...current, images: [...(current.images || []), layer] }));
-                onSelect(layer.id);
-              }}>
-              <LibraryPhoto photo={photo} />{photo.label}
-            </button>
-          ))}
-        </div>
-        {allowUpload && (
+      {allowUpload ? (
+        <fieldset disabled={busy}>
+          <legend>Add an image</legend>
           <div className="studio-upload-fields">
             <label htmlFor={id + "-photo"}>{hasUpload ? "Replace uploaded picture" : "Upload a picture"}</label>
             <input id={id + "-photo"} type="file" accept="image/jpeg,image/png,image/webp"
@@ -186,8 +172,8 @@ export function DesignImages({
                 }} />
             </details>
           </div>
-        )}
-      </fieldset>
+        </fieldset>
+      ) : <p>Photo uploads are unavailable here.</p>}
       {busy && <p role="status">Preparing your image…</p>}
       {error && <p role="alert" className="field-error">{error}</p>}
       {warning && <p role="status">{warning}</p>}

@@ -138,9 +138,11 @@ Keep these header styles out of the canvas, thumbnails and recipient views.
 
 Continue and Create card box occupy the top-right action position. Guests
 review their name and consent before sending. The fixed card faces, envelope
-and single-sheet invitation formats still apply. Uploads includes private
-photos and flattened Canva exports when enabled. Closing the editor restores
-the site theme. Designer approval and publishing remain separate.
+and single-sheet invitation formats still apply. Elements is the single tab
+for adding built-in shapes, lines, illustrations, stickers and stock photos.
+Uploads accepts personal photos and flattened image exports when enabled.
+Closing the editor restores the site theme. Designer approval and publishing
+remain separate.
 
 Use at least 8px between adjacent actions and 44px touch targets. Leave 12px
 between saved design controls. Stack them below 1024px. Separate Overview

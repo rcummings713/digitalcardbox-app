@@ -1281,7 +1281,8 @@ test("touch editor switches between selection, typing, format sheets and landsca
     await expect(title).toHaveCSS("text-align", "justify");
     await page.setViewportSize({ width: 390, height: 844 });
     await tool("Deselect").tap();
-    await root.getByRole("button", { name: "Uploads", exact: true }).tap();
+    await root.getByRole("button", { name: "Elements", exact: true }).tap();
+    await root.getByRole("searchbox", { name: "Search elements" }).fill("pink flowers");
     await root.getByRole("button", { name: "Pink flowers", exact: true }).tap();
     await root.getByRole("button", { name: "Done", exact: true }).tap();
     const photo = canvas.locator(".studio-image-layer");
@@ -1365,7 +1366,7 @@ test("short phone screens keep the card and tool choices usable together", async
     await button("Back").tap();
     for (const [name, selector] of [
       ["Templates", ".studio-templates button"],
-      ["Uploads", "input[type=file], .studio-image-library button"],
+      ["Uploads", ".studio-image-tools p"],
       ["Elements", ".studio-elements-grid button"],
     ]) {
       await tools.getByRole("button", { name, exact: true }).tap();
