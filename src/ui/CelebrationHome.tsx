@@ -82,8 +82,8 @@ function TwoWays() {
   const photos = [
     { src: "/images/home-wedding.webp", srcSet: "/images/home-wedding@2x.webp 2x", alt: "" },
     {
-      src: "/images/home-scan.webp", srcSet: "/images/home-scan@2x.webp 2x",
-      alt: "A guest scans the QR code on Paul and Sasha’s wedding sign with her phone",
+      className: "scan-preview", src: "/images/home-scan-branded.webp", width: 1440, height: 793,
+      alt: "Paul and Sasha’s wedding sign and a guest’s phone show the same TheDigitalCardBox logo and QR code",
     },
     {
       className: "generator-preview", src: "/images/home-event-qr.webp", width: 2040, height: 1068,
