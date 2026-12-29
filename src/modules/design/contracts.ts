@@ -75,10 +75,10 @@ export const motionChoices = {
 } as const;
 export type DesignMotion = keyof typeof motionChoices;
 export const motionSpeeds = {
-  quick: { label: "Quick", duration: 800, stagger: 90 },
-  standard: { label: "Standard", duration: 1200, stagger: 140 },
-  slow: { label: "Slow", duration: 2000, stagger: 230 },
-  relaxed: { label: "Very slow", duration: 5200, stagger: 700 },
+  quick: { label: "Quick", duration: 1600, stagger: 180 },
+  standard: { label: "Standard", duration: 2600, stagger: 300 },
+  slow: { label: "Slow", duration: 4400, stagger: 500 },
+  relaxed: { label: "Very slow", duration: 7200, stagger: 970 },
 } as const;
 export type MotionSpeed = keyof typeof motionSpeeds;
 export type DesignVariant = "save-the-date";

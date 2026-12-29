@@ -694,6 +694,42 @@ test("new scenes open once, retain editable words and respect reduced motion", a
   await expect(art.locator("img")).toBeVisible();
 });
 
+test("Wisteria Walk plays scene and layer effects at the slower animation speeds", async ({ page }) => {
+  await page.goto("/cards?template=press-card-arbour-v1");
+  const editor = page.locator(".design-editor");
+  const artwork = editor.locator(".editor-stage .design-artwork-layer");
+  await editor.getByRole("button", { name: "Animate", exact: true }).click();
+  const speeds = editor.getByRole("group", { name: "Animation speed" });
+  const play = editor.getByRole("button", { name: "Play page animation" });
+  const fade = editor.getByRole("button", { name: "Soft fade", exact: true });
+  const stagger = editor.getByRole("button", { name: "One after another", exact: true });
+
+  for (const { name, duration, hinge } of [
+    { name: "Quick", duration: "1.6s", hinge: "1.088s" },
+    { name: "Standard", duration: "2.6s", hinge: "1.768s" },
+    { name: "Slow", duration: "4.4s", hinge: "2.992s" },
+  ]) {
+    await speeds.getByRole("button", { name, exact: true }).click();
+    await stagger.click();
+    await play.click();
+    await expect(artwork.locator(".scene-wing").first()).toHaveCSS("animation-duration", hinge);
+    await expect(artwork.locator(".scene-print img")).toHaveCSS("animation-duration", duration);
+
+    await fade.click();
+    await expect(artwork).toHaveCSS("animation-name", "dcb-motion-fade");
+    await expect(artwork).toHaveCSS("animation-duration", duration);
+    await expect(fade.locator(".studio-motion-tile")).toHaveCSS("animation-duration", duration);
+    await expect(fade.locator(".studio-motion-tile")).toHaveCSS("animation-iteration-count", "1");
+  }
+
+  await stagger.click();
+  await editor.getByRole("button", { name: "Preview as recipient" }).click();
+  const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
+  const scene = viewer.locator('[data-card-face="front"] .design-artwork-layer');
+  await expect(scene.locator(".scene-print img")).toHaveCSS("animation-duration", "4.4s");
+});
+
 test("detail choices mix the first row, combine with occasions and survive Back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/cards?occasion=Retirement");

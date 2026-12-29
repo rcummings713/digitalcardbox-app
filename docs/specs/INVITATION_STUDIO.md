@@ -171,6 +171,8 @@ Official implementation references checked 30 October 2026:
 
 11 November owner update: the gallery shows whole portrait templates with no nested template/grid scrolling, one column on phones, twelve initial results and load-more/search across the complete collection. Selecting a template focuses the editor. Standard (1.8s), Slow (3.2s default) and Very slow (5.2s) entrance speeds include proportionate stagger, persist in the design and can be overridden in previews. Effects remain finite/stoppable; reduced motion and print remain still.
 
+28 December DEV animation timing: Quick, Standard and Slow now run for 1.6, 2.6 and 4.4 seconds per layer, with a 7.2-second Very slow preset supported in previews. See [STATIONERY_EDITOR.md](STATIONERY_EDITOR.md#finite-animation) for the current defaults and scene timing.
+
 
 15 November owner screenshot follow-up: 21 additional original Celebration
 designs join the Studio collection (45 current designs). New arrivals filters

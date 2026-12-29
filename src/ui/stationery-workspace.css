@@ -365,7 +365,7 @@
 .studio-motion-tile { display: grid; place-items: center; inline-size: 80%; min-height: 34px; background: #f5ece7; border-radius: 5px; }
 .studio-motion-picker [role="group"]:not(.studio-motion-grid) { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
 @media (prefers-reduced-motion: no-preference) {
-  .studio-motion-tile:not([data-motion="none"]) { animation: 1.2s ease-in-out infinite alternate; }
+  .studio-motion-tile:not([data-motion="none"]) { animation: var(--motion-tile-duration) ease-in-out; }
   .studio-motion-tile[data-motion="fade"] { animation-name: dcb-motion-fade; }
   .studio-motion-tile:is([data-motion="rise"], [data-motion="stagger"]) { animation-name: dcb-motion-rise; }
   .studio-motion-tile[data-motion="zoom"] { animation-name: dcb-motion-zoom; }

@@ -642,7 +642,7 @@ Release: UI design review. Prospective hosts can design invitations before creat
   - Allowlisted finite fade/rise/zoom/stagger/float effects can be selected at page, text and artwork levels, previewed and persisted with cards/invitations/save-the-dates.
   - Native editable text stays readable and independent of decorative art. Pause shows the complete still design; reduced motion and print show static content. No flashing or infinite automatic motion.
   - Verify direct text editing, movement/resize, mixed typography, formatting, layers and undo/redo remain usable on touch and keyboard.
-  - Persist Standard/Slow/Very slow preview speed, default Slow (3.2-second effects); use finite timing proportional to the selected speed and preserve Stop/reduced-motion/print behavior.
+  - Persist the selected Quick (1.6 seconds), Standard (2.6 seconds), Slow (4.4 seconds) or Very slow (7.2 seconds) speed. Use proportional stagger, keep effects finite, and preserve Stop, reduced motion and print behavior.
 
 ### DCB-E21 Standalone cards and text delivery
 
