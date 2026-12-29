@@ -270,7 +270,7 @@ Rotate the sole owner subject in a fixture. Verify the previous authenticated ow
 ## Post-MVP acceptance for Designer Studio · ADR 0038
 
 - Verify separate owner, artist, other artist and customer accounts. Reject missing MFA, incorrect subject, excess scope, unassigned edits, expired or revoked access and attempts to use privileged business actions.
-- Start blank and copied designs for all three collections. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
+- Start blank and copied designs for all three collections. Switch between Canvas, Layers and Inspector on phones and tablets without losing edits. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
 - Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive blocks new use, and restoring an older version requires review.
 - Reopen a saved card, invitation and save-the-date after replacement and archive. Verify art, credit, mobile presentation and exports. Complete the [hosted acceptance and recovery checks](DESIGNER_STUDIO.md#release-checklist) before launch.
 
@@ -286,7 +286,7 @@ Check three suggestions for each occasion, the full library, keyboard and
 touch selection, a changing preview, saved choices after reload and the
 original three covers. Test valid and invalid files, cancellation before
 upload, upload failure and retry, and a disabled upload switch. Verify the
-saved cover in All card boxes and on a separate guest browser. Check that
+saved cover in All card boxes, in the organizer and on a separate guest browser. Check that
 a custom invitation takes precedence, a scheduled or inactive link cannot
 retrieve the photo, and a different host or event cannot claim or read it.
 Replace an upload with a library cover and verify access to the previous

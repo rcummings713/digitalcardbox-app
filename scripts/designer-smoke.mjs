@@ -88,7 +88,40 @@ try {
     assert.equal(await page.getByLabel("New template collection").locator("option").count(), 1);
     await page.getByLabel("Search templates").fill("rosewater");
     await page.locator(".ds-grid article").first().getByRole("button", { name: "Copy" }).click();
-    await fill("Design name", "Bluebell Proof");
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1023, 768]]) {
+      await page.setViewportSize({ width, height });
+      await fill("Design name", "Bluebell Proof");
+      const panels = page.getByRole("navigation", { name: "Studio panels" });
+      for (const panel of ["Layers", "Inspector", "Canvas"]) {
+        await panels.getByRole("button", { name: panel }).click();
+        assert.equal(await panels.getByRole("button", { name: panel, pressed: true }).count(), 1);
+        assert.equal(await page.getByLabel("Design name").inputValue(), "Bluebell Proof");
+        const view = { Layers: ".ds-stack", Inspector: ".ds-inspector", Canvas: ".ds-surface" }[panel];
+        await page.locator(view).waitFor();
+        assert.ok(await page.locator(".ds-app").evaluate((el) => el.scrollWidth <= el.clientWidth), panel + " at " + width);
+      }
+      assert.ok(await page.locator(".ds-surface").evaluate((el) => el.clientWidth >= 200));
+      await click("Zoom in");
+      await click("120%");
+      await click("Proof");
+      await page.locator(".ds-surface").waitFor();
+      await click("Exit proof");
+      if (width === 390) {
+        await click("Save draft");
+        await page.getByText("Saved · r2", { exact: true }).waitFor();
+        await click("← Library");
+        await click("Open Bluebell Proof");
+        await panels.waitFor();
+        assert.equal(await page.getByLabel("Design name").inputValue(), "Bluebell Proof");
+      }
+    }
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.getByRole("navigation", { name: "Studio panels" }).waitFor({ state: "hidden" });
+    for (const pane of [".ds-stack", ".ds-inspector", ".ds-surface"]) {
+      await page.locator(pane).waitFor();
+    }
+    await page.setViewportSize({ width: 1440, height: 920 });
+    assert.equal(await page.getByLabel("Design name").inputValue(), "Bluebell Proof");
     await click("Add sparkle");
     await click("Duplicate");
     await click("Undo");
@@ -153,7 +186,7 @@ try {
     await fill("License, territory and restrictions", "Test artwork for local validation");
     await page.locator(".ds-inspector input[type=checkbox]").check();
     await click("Save draft");
-    await page.getByText("Saved · r2").waitFor();
+    await page.getByText("Saved · r3", { exact: true }).waitFor();
     await click("Submit for review");
     await page.getByText("In review", { exact: true }).waitFor();
     await page
@@ -258,13 +291,14 @@ try {
     await page.reload();
     await page.locator(".design-canvas [data-art-layer]").first().waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".design-canvas [data-art-layer]").first().waitFor();
     await click("Templates");
     await page.getByRole("button", { name: "Bluebell Proof", exact: true, pressed: true }).waitFor();
     await page.keyboard.press("Escape");
     await page.screenshot({ path: output + "/customer.png" });
     assert.equal(await page.locator(".ds-app").count(), 0);
     assert.deepEqual(errors, []);
-    console.log("Desktop approval, artwork, gallery and mobile customer reload passed.");
+    console.log("Mobile designer panels, desktop approval, artwork, gallery and mobile customer reload passed.");
   } catch (e) {
     await page.screenshot({ path: output + "/failure.png" });
     console.error((await page.locator("body").innerText()).slice(-900));

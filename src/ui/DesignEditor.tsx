@@ -142,6 +142,8 @@ export function DesignCanvas({
   const faceBlocks = card && face ? card.blocks.filter(block => textPanel(block) === face) : value.blocks;
   const isCover = !face || face === "front";
   const faceImages = (value.images || []).filter(image => !face || (image.panel ?? "front") === face);
+  const panel = card && face ? card.pages[face] : value.elements ? designPanel(value, "front") : value.pages?.front;
+  const layerCount = Math.max(faceBlocks.length, faceImages.length, panel?.elements.length ?? 0);
   const note = value.kind === "card" ? value.blocks.find(block => block.id === "message")?.text || "" : "";
   const [needsInside, setNeedsInside] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
@@ -244,10 +246,10 @@ export function DesignCanvas({
     setMotionPlaying(true);
     const timer = setTimeout(
       () => setMotionPlaying(false),
-      timing.duration + value.blocks.length * timing.stagger + 150,
+      timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150,
     );
     return () => clearTimeout(timer);
-  }, [hasMotion, isEditable, reduced, replay, speed, still]);
+  }, [hasMotion, isEditable, reduced, replay, timing, layerCount, still]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
@@ -259,7 +261,7 @@ export function DesignCanvas({
       ? {
           animationName: `dcb-motion-${choice === "stagger" ? "rise" : choice}`,
           animationDuration: `${timing.duration}ms`,
-          animationTimingFunction: "cubic-bezier(.2,.7,.2,1)",
+          animationTimingFunction: "ease-in-out",
           animationFillMode: "both",
           animationDelay: `${value.motion === "stagger" || choice === "stagger" ? index * timing.stagger : 0}ms`,
         }
@@ -389,7 +391,6 @@ export function DesignCanvas({
       y >= block.y - 3 && y <= block.y + block.height + 3));
   const coverMask = useId();
   const lettering = !!concept && value.blocks.some(block => block.id === "lettering-hook");
-  const panel = card && face ? card.pages[face] : value.elements ? designPanel(value, "front") : value.pages?.front;
   const selectedFinish = paperFinish(panel?.paper);
   const paper = selectedFinish?.color || value.background || palette.paper;
   const ink = selectedFinish && contrastRatio(palette.ink, paper) < 6 ? "#21170f" : palette.ink;

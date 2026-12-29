@@ -836,6 +836,16 @@ test("host previews suggested covers and saves a private upload for guests", asy
     await page.goto("/workspace");
     const tile = page.locator(".event-tile", { hasText: "New home vibes" }).locator("img");
     await expect(tile).toHaveAttribute("src", /^\/api\/host\/studio-art\//);
+    const privateCover = (await tile.getAttribute("src"))!;
+    const verifyOrganizerCover = async (expected: string) => {
+      await page.goto("/workspace/card-boxes");
+      const featured = page.locator(".organizer-feature");
+      await expect(featured).toContainText("New home vibes");
+      const cover = featured.locator("img");
+      await expect(cover).toHaveAttribute("src", expected);
+      await expect.poll(() => cover.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    };
+    await verifyOrganizerCover(privateCover);
     await page.goto(base + "/edit");
     await expect(picker.getByRole("radio", { name: "Saved photo" })).toBeChecked();
     await picker.getByText("New keys").click();
@@ -843,6 +853,7 @@ test("host previews suggested covers and saves a private upload for guests", asy
     await expect(page).toHaveURL(base + "/overview");
     await guest.reload();
     await expect(image).toHaveAttribute("src", "/images/occasion-housewarming.webp");
+    await verifyOrganizerCover("/images/occasion-housewarming.webp");
   } finally {
     await guest.close();
   }

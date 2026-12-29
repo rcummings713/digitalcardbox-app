@@ -14,7 +14,9 @@ Creators can change design/default and individual-layer typography, bold/italic/
 
 ## Finite animation
 
-Page, artwork and individual text layers support Still, Soft fade, Gentle rise, Slow zoom, One after another and Paper float. **Preview design** plays the received-design presentation; **Show still design** immediately reveals the complete still version. Replay is explicit. Automatic presentation stops within 4.4 seconds; effects never flash or loop indefinitely. Reduced-motion preferences and print use still content. Editable canvases and template-search thumbnails remain static. Motion choices are stored with the design and rendered in invitations, save-the-dates, delivered cards and book/card previews. GIFs retain their existing poster, pause and license behavior.
+Page, artwork and individual layers support Still, Soft fade, Gentle rise, Slow zoom, One after another and Paper float. **Play page animation** previews the selected effect in the editor. Quick runs for 1.6 seconds per layer, Standard for 2.6 seconds and Slow for 4.4 seconds. Previews can also use the saved Very slow preset at 7.2 seconds. Standard is the fallback when a design has no saved speed. Illustrated scenes use Slow by default where motion is enabled. Wisteria Walk and other hinged scenes ease in and out, with the panels taking about 3 seconds to open on Slow.
+
+Staggered layers finish after their individual delays. Effect samples play once when the Animate tool opens. Choose an effect to preview it on the canvas. Replay is explicit. Stop reveals the complete still design where playback controls are shown. Reduced-motion preferences and print use still content. Template-search thumbnails remain static. Motion choices are stored with the design and rendered in invitations, save-the-dates, delivered cards and book/card previews. GIFs retain their existing poster, pause and license behavior.
 
 ## Save-the-dates
 

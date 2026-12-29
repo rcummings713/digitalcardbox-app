@@ -467,6 +467,7 @@ dialog.ds-app {
   overscroll-behavior: contain;
 }
 .ds-app .ds-artboard {
+  --artboard-width: min(100vw - 640px, (100dvh - 222px) * .71428);
   margin: auto;
   position: relative;
   flex: none;
@@ -589,6 +590,7 @@ dialog.ds-app {
   grid-template-columns: minmax(0, 1fr);
 }
 .ds-app .is-proof .ds-artboard {
+  --artboard-width: min(84vw, (100dvh - 222px) * .71428);
   padding: 28px;
 }
 .ds-app .ds-small {
@@ -600,15 +602,47 @@ dialog.ds-app {
   }
 }
 @media (max-width: 1023px) {
-  .ds-app .ds-work > .ds-top,
-  .ds-app .ds-work > .ds-tools,
-  .ds-app .ds-work > .ds-body {
-    display: none;
+  .ds-app .ds-work {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
   }
+  .ds-app .ds-work .ds-top { flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .ds-app .ds-work .ds-title { flex: 1 1 160px; }
+  .ds-app .ds-work .ds-save { flex: 1 1 104px; }
+  .ds-app .ds-work .ds-top button { padding-inline: 10px; min-width: 44px; }
   .ds-app .ds-small {
-    display: block;
-    padding: 12vw 7vw;
+    display: flex;
+    padding: 8px;
+    background: white;
+    border-bottom: 1px solid var(--ds-line);
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
+  .ds-app .ds-small button:not(.design-text-layer) { flex: 1; }
+  .ds-app .ds-small button[aria-pressed=true] { background: var(--ds-purple); color: white; }
+  .ds-app .ds-work:not(.is-proof) .ds-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: start;
+    scrollbar-width: thin;
+  }
+  .ds-app .ds-tools > * { flex: none; }
+  .ds-app .ds-work .ds-tools button { min-width: 44px; }
+  .ds-app .ds-work .ds-body { grid-template-columns: minmax(0, 1fr); flex: 1; }
+  .ds-app .ds-work:not([data-panel=Canvas]) :is(.ds-tools, .ds-center),
+  .ds-app .ds-work:not([data-panel=Layers]) .ds-rail:not(.ds-inspector),
+  .ds-app .ds-work:not([data-panel=Inspector]) .ds-inspector { display: none; }
+  .ds-app .ds-rail { overflow: visible; border: none; }
+  .ds-app .ds-inspector nav { position: static; }
+  .ds-app .ds-center { min-height: max(480px, 66dvh); }
+  .ds-app .ds-stage { container-type: size; overscroll-behavior: auto; }
+  .ds-app .ds-work .ds-artboard { --artboard-width: min(100cqw - 92px, (100cqh - 88px) * .71428); }
+  .ds-app .ds-work.is-proof .ds-artboard { --artboard-width: min(100cqw - 56px, (100cqh - 56px) * .71428); }
+  .ds-app .ds-footer .ds-inline { justify-content: center; }
+  .ds-app .ds-footer button:not(.design-text-layer) { min-width: 44px; }
   .ds-app .ds-library {
     padding: 16px;
   }
@@ -616,9 +650,20 @@ dialog.ds-app {
     gap: 10px;
     padding: 14px;
   }
-  .ds-app .ds-library input[type="search"] {
+  .ds-app :is(.ds-library, .ds-top, .ds-small, .ds-tools, .ds-footer, .ds-rail) button:not(.design-text-layer) {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ds-app :is(.ds-library, .ds-top, .ds-rail) :is(input:not([type=checkbox], [type=radio], [type=color]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
     max-width: 100%;
   }
+  .ds-app .ds-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr)); gap: 16px; }
+  .ds-app .ds-review { flex-wrap: wrap; }
+  .ds-app .ds-review aside { min-width: 0; max-width: 100%; }
   .ds-app .ds-review article {
     max-width: 100%;
   }

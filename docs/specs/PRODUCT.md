@@ -218,7 +218,7 @@ A host can read the Card Vault for free. After cards close, a single $14.99 purc
 
 ## Artist workflow · 21 December 2026
 
-[Designer Studio](DESIGNER_STUDIO.md) gives commissioned artists a desktop workspace for greeting cards, invitations and save-the-dates. The owner grants temporary collection access and assigns individual projects. A designer can create, duplicate, rename, edit and submit work. The owner can request changes, publish the reviewed revision, restore a published version as a draft or retire a listing. Customers retain the simpler personal editor, including on phones. Saved designs keep their edition. See [ADR 0038](../adr/0038-designer-studio.md).
+[Designer Studio](DESIGNER_STUDIO.md) gives commissioned artists a responsive workspace for greeting cards, invitations and save-the-dates. The owner grants temporary collection access and assigns individual projects. A designer can create, duplicate, rename, edit and submit work. The owner can request changes, publish the reviewed revision, restore a published version as a draft or retire a listing. Customers retain the simpler personal editor, including on phones. Saved designs keep their edition. See [ADR 0038](../adr/0038-designer-studio.md).
 
 ## Designer Studio assignments · 27 December 2026
 
@@ -234,7 +234,7 @@ preview. An explicit choice survives an occasion change. When private uploads
 are enabled, hosts can preview a JPG, PNG or WebP on their device and upload it
 on save. Selecting a library photo and saving replaces an uploaded cover.
 
-The cover appears in All card boxes. Guests see the cover on the standard
+The cover appears in All card boxes and in the organizer’s featured card box. Guests see the cover on the standard
 landing page. A custom invitation takes its place there. The selection leaves
 the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
 

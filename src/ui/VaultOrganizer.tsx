@@ -1,3 +1,4 @@
+import { coverPhotoUrl } from "../modules/events/covers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cardDesignWithNote, createDesign, reconstructStoredCard, type DesignDocument } from "../modules/design/contracts";
 import { CardViewer } from "./CardViewer";
@@ -185,7 +186,7 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
       </div>
 
       {featured && <section className="organizer-feature" aria-label="Featured event card box">
-        <img src={event ? `/images/${event.cover}.jpg` : "/images/occasion-wedding.webp"} alt="" />
+        <img src={event ? coverPhotoUrl(event.cover) : "/images/occasion-wedding.webp"} alt="" />
         <div>
           <small>Event Card Box · {event ? open ? "QR Active" : eventWindow(event) : "Sample QR"}</small>
           <h2>{featured}</h2>

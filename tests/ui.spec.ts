@@ -1601,6 +1601,7 @@ test("Wisteria Walk plays scene and layer effects at the slower animation speeds
 
     await fade.click();
     await expect(artwork).toHaveCSS("animation-name", "dcb-motion-fade");
+    await expect(artwork).toHaveCSS("animation-timing-function", "ease-in-out");
     await expect(artwork).toHaveCSS("animation-duration", duration);
     await expect(fade.locator(".studio-motion-tile")).toHaveCSS("animation-duration", duration);
     await expect(fade.locator(".studio-motion-tile")).toHaveCSS("animation-iteration-count", "1");

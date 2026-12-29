@@ -1,4 +1,4 @@
-# ADR 0038 — Owner-reviewed templates and desktop Designer Studio
+# ADR 0038 — Owner-reviewed templates and Designer Studio
 
 21 December 2026 · Implemented locally on feature/designer-studio. Hosted acceptance is pending.
 
@@ -14,7 +14,7 @@ An artist can start a blank design, copy an original or work on an assigned proj
 
 The identity module owns the separate designer grant. Cards owns templates, editions, assets and activity. Events, invitations, guest cards and standalone cards validate an edition against its kind and base through a public function. A customer document contains the immutable edition key, editable text and bounded style data. A subsequent publication creates a new key. An archive hides a listing and leaves prior public editions and artwork addressable. Delete retains the project in owner-only Trash, including unpublished drafts. No changes to gift handling, checkout or membership are required.
 
-An artist edits bounded data through a desktop interface. The gallery and proof use the same canvas. Images pass through the still-image pipeline into private storage. Approved visible layers release their images. Source notes, licensing notes, hidden layers and private layer filenames stay out of the public response. The public edition supplies a credit and a drawing recipe. Offline JSON and ZIP exports include the recipe and source images. The reading layout of the offline book uses the retained images and credit.
+An artist edits bounded data through the shared workbench. The gallery and proof use the same canvas. Images pass through the still-image pipeline into private storage. Approved visible layers release their images. Source notes, licensing notes, hidden layers and private layer filenames stay out of the public response. The public edition supplies a credit and a drawing recipe. Offline JSON and ZIP exports include the recipe and source images. The reading layout of the offline book uses the retained images and credit.
 
 ## Consequences
 
@@ -33,3 +33,11 @@ An owner can preview and confirm a snapshot of selected collections within a ver
 The owner can grant Hide and Delete separately within an expiring artist grant. Neither is implied by an assignment or developer role. The server checks identity, MFA, scope, assignment and revision at write time. Hide archives the listing. Delete also clears assignment and records a trash event for the new revision. Only the owner can access Trash and recover the project. Recovery advances the revision and keeps previously visible work hidden. This supersedes draft destruction and owner-exclusive archiving.
 
 Preserve published media and historical reads while excluding removed listings from new use. Only a matching design already stored on the authorized record may continue to use that hidden listing. Project history and uploader identity stay inside Studio. The customer credit remains unchanged.
+
+## 28 December 2026 — Small screens
+
+The site-wide mobile update extends editing to narrow screens. Below
+1,024 px, switch between Canvas, Layers and Inspector while keeping the
+same draft open. Larger screens show all three together. This changes
+layout only. Collection access, owner review and publication rules remain
+the same.
