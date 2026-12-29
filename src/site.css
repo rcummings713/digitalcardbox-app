@@ -257,7 +257,7 @@ dialog.sign-in-panel[open] {
   & :is(.stat-grid strong, .destination strong) { font: var(--type-section); }
   & .sidebar-note p { font: var(--type-copy); }
   & :is(.sign-in-panel, .account-panel, .contact-form, .feedback-form, .account-card, .form-panel,
-        .audit-invitation-form, .workspace-content, .guest-layout, .admin-tabs ~ .panel, .direct-panel) {
+        .audit-invitation-form, .workspace-content, .guest-layout, .admin-tabs ~ .panel, .promotion-admin, .direct-panel) {
     & :is(label:not(.check), legend) { font: var(--type-nav); letter-spacing: normal; }
     & :is(input, textarea, select):not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], .design-inline-input) {
       font: 400 16px/22px var(--site-sans);
@@ -410,6 +410,18 @@ dialog.sign-in-panel[open] {
   .shell .admin-tabs a { padding: 10px 12px; border-radius: var(--radius-input); }
   .shell .admin-tabs a[aria-current=page] { background: var(--pastel-blush); color: var(--brand-hover); }
   .shell .admin-tabs a[aria-current=page]::after { display: none; }
+  .shell :is(.promotion-admin, .book-transcript, .draft-rename, .purchase-panel .buttons) label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .shell .promotion-admin > .panel {
+    & > label { margin-block-end: var(--space-3); }
+    & > form { display: grid; row-gap: var(--space-3); align-items: end; }
+    & > form > label { margin-block: 0; }
+    & > form > button { justify-self: start; }
+  }
   .shell .workspace-sidebar nav a { display: flex; align-items: center; padding: 10px 12px; }
   .shell .workspace-content { min-inline-size: 0; }
   .shell .audit-host-tools { margin-block: var(--space-2) var(--space-4); }

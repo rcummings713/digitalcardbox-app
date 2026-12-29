@@ -432,3 +432,36 @@ test("Account shows only the signed-in user's elevated roles and permissions", a
   await expect(access).toHaveCount(0);
   await expect(tools).toHaveCount(0);
 });
+
+test("Admin authenticator labels stay above their controls on desktop and mobile", async ({ page, context }) => {
+  await seedHostSession(context);
+  await page.route("**/api/session", async route => {
+    const session = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...session, account: { ...session.account, adminRole: "studio-admin" } } });
+  });
+  await page.route("**/api/admin/mfa", route => route.fulfill({ json: {
+    role: "studio-admin", verified: false,
+    factors: [{ id: "first", name: "Phone" }, { id: "second", name: "Tablet" }],
+  } }));
+  await page.goto("/admin");
+  const code = page.getByLabel("Six-digit code");
+  const verify = page.getByRole("button", { name: "Verify", exact: true });
+  await expect(code).toBeVisible();
+  for (const width of [1414, 768, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.evaluate(() => document.fonts.ready);
+    for (const field of [code, page.getByRole("combobox", { name: "Authenticator" })]) {
+      const gaps = await field.evaluate(control => {
+        const label = (control as HTMLInputElement | HTMLSelectElement).labels![0];
+        const box = label.getBoundingClientRect();
+        const input = control.getBoundingClientRect();
+        return { left: input.left - box.left, top: input.top - box.top - parseFloat(getComputedStyle(label).lineHeight) };
+      });
+      expect(gaps.left).toBeCloseTo(0);
+      expect(gaps.top).toBeGreaterThanOrEqual(8);
+    }
+    const input = (await code.boundingBox())!;
+    expect((await verify.boundingBox())!.y - input.y - input.height).toBeGreaterThanOrEqual(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
