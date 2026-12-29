@@ -251,3 +251,7 @@ a custom invitation takes precedence, a scheduled or inactive link cannot
 retrieve the photo, and a different host or event cannot claim or read it.
 Replace an upload with a library cover and verify access to the previous
 image ends immediately. Exercise private storage cleanup separately.
+
+## Artist import acceptance · 28 December 2026
+
+Verify an artist can correct text, mark and erase a photo, inspect the repaired area and create a private draft. Check publication as the owner, then change the greeting and remove the picture as a customer. Confirm the fixed background remains intact. Reject unauthorized collections, private frame references and forged customer photo IDs. Check still, GIF and two-scene MP4 imports, single playback, the reduced-motion poster, archived edits and media exports. Use synthetic artwork for automated publication tests.

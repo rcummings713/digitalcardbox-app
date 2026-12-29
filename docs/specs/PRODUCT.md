@@ -202,3 +202,7 @@ on save. Selecting a library photo and saving replaces an uploaded cover.
 The cover appears in All card boxes. Guests see the cover on the standard
 landing page. A custom invitation takes its place there. The selection leaves
 the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+
+## Artist imports · 28 December 2026
+
+Artists can turn finished stills and silent renditions of MP4 or GIF designs into private drafts. They check detected text, mark photos, choose fixed artwork and confirm the collection. Customers can edit native text and remove approved photos from their own copies. The owner reviews the complete artwork and rights before publication. See [Designer Studio](DESIGNER_STUDIO.md).

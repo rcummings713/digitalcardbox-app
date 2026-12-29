@@ -1275,3 +1275,19 @@ html[data-motion="reduce"] .little-star-cover {
 
 .studio-left-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
 .studio-left-actions > button { min-height: 44px; font-size: 14px; }
+
+@media screen {
+  .design-canvas[data-cover-playing] > .design-text-layer,
+  .design-canvas [data-covered], .design-canvas [data-art-layer]:has(.edition-frame) > img {
+    visibility: hidden;
+  }
+}
+@media print {
+  .edition-frame { display:none; }
+}
+
+.edition-cover-label {
+  position:absolute; z-index:100; display:grid; place-items:center; pointer-events:none;
+  text-align:center; line-height:1.1; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+@media print { .edition-cover-label {display:none;} }

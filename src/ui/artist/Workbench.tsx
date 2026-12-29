@@ -187,9 +187,9 @@ export function Workbench({
   function add(newLayers: Layer[]) {
     if (
       newLayers.filter(isArt).length + draft.layers.length > 64 ||
-      newLayers.filter((l) => !isArt(l)).length + draft.design.blocks.length > (card ? 20 : 6)
+      newLayers.filter((l) => !isArt(l)).length + draft.design.blocks.length > (card ? 20 : draft.importDigest ? 16 : 6)
     ) {
-      setError("This design has room for 64 artwork layers and " + (card ? 20 : 6) + " text layers.");
+      setError("This design has room for 64 artwork layers and " + (card ? 20 : draft.importDigest ? 16 : 6) + " text layers.");
       return;
     }
     const next = {
@@ -280,7 +280,7 @@ export function Workbench({
       const { image } = await normalizePhoto(f);
       const { id } = await studioPost<{ id: string }>({ action: "upload", image, id: project.id, revision: project.revision });
       if (replace) {
-        patch({ asset: id }, [replace], false);
+        patch({ asset: id, sequence: undefined }, [replace], false);
         return;
       }
       add([
@@ -959,6 +959,11 @@ export function Workbench({
                           e.target.value = "";
                         }}
                       />
+                      {!single.sequence && <label className="ds-check">
+                        <input type="checkbox" checked={!!single.customerPhoto}
+                          onChange={e => patch({customerPhoto:e.target.checked})} />
+                        Customers can edit or delete this photo
+                      </label>}
                       <button onClick={() => replacement.current?.click()}>Replace photo</button>
                     </>
                   )}

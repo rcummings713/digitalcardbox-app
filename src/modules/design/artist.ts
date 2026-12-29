@@ -1,4 +1,4 @@
-import { createDesign, validateDesign, type DesignDocument } from "./contracts.ts";
+import { maxDesignImages, createDesign, validateDesign, type DesignDocument } from "./contracts.ts";
 import { panelNames, type PanelName } from "./folded-card.ts";
 import { templateDetail, detailLevels, type TemplateDetail } from "../media/template-detail.ts";
 import { cardCategory, cardOccasions } from "../media/card-occasions.ts";
@@ -35,7 +35,27 @@ export const blends = [
   "soft-light",
   "difference",
 ] as const;
+export const sheetColumns = 5;
+export const sheetRows = 4;
+export const sheetSize = sheetColumns * sheetRows;
+export type CoverLabel = {
+  block: string;
+  color: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+export type Sequence = {
+  labels?: CoverLabel[];
+  sheets: string[];
+  frames: number;
+  duration: number;
+  reveal: number;
+};
 export type Artwork = {
+  customerPhoto?: boolean;
+  sequence?: Sequence;
   id: string;
   label: string;
   shape: (typeof shapes)[number];
@@ -88,6 +108,7 @@ export const galleryRecipients = [
   "New parents",
 ] as const;
 export type Blueprint = {
+  importDigest?: string;
   tone?: (typeof galleryTones)[number];
   recipient?: (typeof galleryRecipients)[number];
   name: string;
@@ -103,7 +124,7 @@ export type Blueprint = {
   design: DesignDocument;
   layers: Artwork[];
 };
-export type Edition = Omit<Blueprint, "rights" | "source" | "cleared"> & {
+export type Edition = Omit<Blueprint, "rights" | "source" | "cleared" | "importDigest"> & {
   id: string;
   project: string;
   edition_no: number;
@@ -136,9 +157,44 @@ const number = (value: number, min: number, max: number) =>
   Number.isFinite(value) && value >= min && value <= max;
 const color = (value: string) => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value);
 const fields =
-  "id label shape panel x y width height rotation order fill stroke weight opacity radius gradient angle outline flip flipY blend shadow blur saturation contrast brightness mask asset fit focusX focusY points locked hidden group".split(
+  "id label shape panel x y width height rotation order fill stroke weight opacity radius gradient angle outline flip flipY blend shadow blur saturation contrast brightness mask asset fit focusX focusY points locked hidden group customerPhoto sequence".split(
     " ",
   );
+function validSequence(s: Sequence) {
+  return (
+    s &&
+    Object.keys(s).every((k) => ["frames", "duration", "reveal", "sheets", "labels"].includes(k)) &&
+    (s.labels === undefined ||
+      (s.reveal > 0 &&
+        Array.isArray(s.labels) &&
+        s.labels.length <= 20 &&
+        s.labels.every(
+          (l) =>
+            l &&
+            Object.keys(l).every((key) => ["block", "x", "y", "width", "height", "color"].includes(key)) &&
+            typeof l.block === "string" &&
+            /^[a-z0-9-]{1,40}$/.test(l.block) &&
+            color(l.color) &&
+            number(l.x, 0, 100) &&
+            number(l.y, 0, 100) &&
+            number(l.width, 0.1, 100 - l.x) &&
+            number(l.height, 0.1, 100 - l.y),
+        ))) &&
+    Number.isInteger(s.frames) &&
+    number(s.frames, 1, 200) &&
+    Number.isInteger(s.duration) &&
+    number(s.duration, 1, 30000) &&
+    s.frames <= Math.ceil(s.duration / 125) &&
+    Number.isInteger(s.reveal) &&
+    number(s.reveal, 0, s.duration - 1) &&
+    Array.isArray(s.sheets) &&
+    s.sheets.length === Math.ceil(s.frames / sheetSize) &&
+    s.sheets.every((id) => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id))
+  );
+}
+export function artworkAssets(l: Artwork) {
+  return l.asset ? [l.asset, ...(l.sequence?.sheets ?? [])] : [];
+}
 function validLayer(l: Artwork) {
   return (
     l &&
@@ -148,6 +204,8 @@ function validLayer(l: Artwork) {
     typeof l.label === "string" &&
     l.label.length <= 50 &&
     shapes.includes(l.shape) &&
+    (l.customerPhoto === undefined || (l.shape === "image" && typeof l.customerPhoto === "boolean")) &&
+    (l.sequence === undefined || (l.shape === "image" && !l.customerPhoto && validSequence(l.sequence))) &&
     panelNames.includes(l.panel) &&
     number(l.x, -100, 100) &&
     number(l.y, -100, 100) &&
@@ -202,11 +260,38 @@ export function validateBlueprint(b: Blueprint, submit = false): Blueprint {
     !Array.isArray(b.layers) ||
     b.layers.length > 64 ||
     !b.layers.every(validLayer) ||
+    (b.importDigest !== undefined &&
+      (typeof b.importDigest !== "string" || !/^[a-f0-9]{64}$/.test(b.importDigest))) ||
+    b.layers.filter((l) => l.sequence).length > 1 ||
     new Set(b.layers.map((l) => l.id)).size !== b.layers.length ||
     JSON.stringify(b).length > 90000
   )
     throw new Error("Check the template name, category and artwork bounds (up to 64 art layers).");
-  const design = validateDesign(b.design, b.kind === "card" ? "card" : "invitation");
+  const photos = b.layers.filter((l) => l.customerPhoto && !l.hidden);
+  if (
+    photos.length > maxDesignImages ||
+    photos.some(
+      (l) =>
+        l.width < 10 || l.height < 10 || l.x < 0 || l.y < 0 || l.x + l.width > 100 || l.y + l.height > 100,
+    )
+  )
+    throw new Error(
+      "Use up to four customer photos. Keep each inside the page and at least 10% wide and tall.",
+    );
+  if (
+    photos.some(
+      (l) =>
+        (l.mask && !["rectangle", "arch", "oval"].includes(l.mask)) ||
+        l.radius ||
+        l.shadow ||
+        l.blur ||
+        (l.blend && l.blend !== "normal"),
+    )
+  )
+    throw new Error(
+      "Use a rectangle, arch or oval and remove corner, shadow, blur and blend effects for customer photos.",
+    );
+  const design = validateDesign(b.design, b.kind === "card" ? "card" : "invitation", !!b.importDigest);
   if (
     design.edition ||
     design.envelope?.to ||
@@ -221,6 +306,18 @@ export function validateBlueprint(b: Blueprint, submit = false): Blueprint {
     (design.template !== "blank" && !originals(b.kind).some((item) => item.id === design.template))
   )
     throw new Error("Use the matching gallery and dedicated artwork uploads.");
+  if (
+    submit &&
+    b.layers.some(
+      (l) =>
+        !l.hidden &&
+        l.sequence?.labels?.some(
+          (label) =>
+            !design.blocks.some((block) => block.id === label.block && !block.hidden && !block.locked),
+        ),
+    )
+  )
+    throw new Error("Keep the text linked to the opening cover visible and editable.");
   if (submit && (!b.cleared || !b.credit.trim() || !b.source.trim() || !b.rights.trim()))
     throw new Error("Record the creator, source and usage rights before submitting.");
   if (
@@ -231,6 +328,7 @@ export function validateBlueprint(b: Blueprint, submit = false): Blueprint {
   )
     throw new Error("Keep the message and event fields visible and editable.");
   return {
+    ...(b.importDigest ? { importDigest: b.importDigest } : {}),
     name: b.name.trim(),
     category: b.category,
     ...(b.kind === "card" ? { tone: b.tone ?? "Heartfelt", recipient: b.recipient ?? "Anyone" } : {}),

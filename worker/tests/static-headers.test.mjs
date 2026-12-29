@@ -65,6 +65,11 @@ test("the static production configuration applies browser security headers to ro
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000");
     assert.match(response.headers.get("permissions-policy"), /camera=\(\)/);
   }
+  const recognition = await fetch(base + "/assets/ocr/worker.min.js");
+  assert.equal(recognition.status,200);
+  assert.match(recognition.headers.get("content-security-policy"), /wasm-unsafe-eval/);
+  assert.match((await fetch(base + "/assets/ocr/core.js")).headers.get("content-type"), /javascript/);
+  assert.equal((await fetch(base + "/assets/ocr/eng.traineddata.gz")).status,200);
   const encoder = (await readdir("dist/assets")).find(file => /^photo-webp\.worker-[\w-]+\.js$/.test(file));
   assert(encoder, "the build emits the photo encoder worker");
   const encoderResponse = await fetch(`${base}/assets/${encoder}`);

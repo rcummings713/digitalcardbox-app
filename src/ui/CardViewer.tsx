@@ -10,6 +10,7 @@ import type { PanelName } from "../modules/design/folded-card";
 import { FoldedCard3D } from "./FoldedCard3D";
 import { EnvelopeFace } from "./EnvelopeFace";
 import { fontFamily } from "../modules/design/fonts";
+import { useEdition } from "./EditionArt";
 import { DesignCanvas } from "./DesignEditor";
 import { useReducedMotion } from "./KeepsakeCard";
 
@@ -52,6 +53,8 @@ export function CardViewer({
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [poster, setPoster] = useState(false);
+  const edition = useEdition(design.edition);
   const [ready, setReady] = useState(false);
   const [settledPage, setSettledPage] = useState(-1);
   const [showEffect, setShowEffect] = useState(false);
@@ -308,7 +311,7 @@ export function CardViewer({
                 className: index === 0 ? "card-viewer-front" : "card-viewer-face",
                 content: <>
                   <DesignCanvas value={card} face={panel.face}
-                    still={phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
+                    still={poster || phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
                     animate={phase === "pages" && visibleAtRest(index)} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
                     noteOverride={panel.content} sender={senderName} sentAt={sentAt} label={panel.label} />
                   {index === 2 && popup && <PopUpLayers layers={popup}
@@ -327,6 +330,10 @@ export function CardViewer({
           </nav>
           <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[page]!.label}, page ${currentNumber(page)} of ${currentNumber(last)}`}</p>
           <div inert={phase !== "pages"} className="card-viewer-actions">
+            {!reduced && edition?.layers.some(l => l.sequence && l.panel === panels[page]?.face) &&
+              <button type="button" className="text-link" aria-pressed={poster} onClick={() => setPoster(!poster)}>
+                {poster ? "Replay animation" : "Show still design"}
+              </button>}
             <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>
             {sealed && page === panels.length - 1 && <>
               <button type="button" className="text-link" onClick={() => { interrupt(); showPage(0); setPhase("sealed"); }}>Replay</button>

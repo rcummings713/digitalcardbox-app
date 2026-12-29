@@ -1,7 +1,9 @@
+import { TemplateImport } from "./TemplateImport";
 import { ProjectHistory } from "./ProjectHistory";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  artworkAssets,
   collections,
   collectionKeys,
   originals,
@@ -64,7 +66,9 @@ const status = { draft: "Draft", review: "In review", changes: "Changes requeste
 export function Proof({
   draft,
   face = "front",
+  play = false,
 }: {
+  play?: boolean;
   draft: Blueprint;
   face?: import("../../modules/design/folded-card").PanelName | "envelope";
 }) {
@@ -79,7 +83,7 @@ export function Proof({
   return (
     <div className="ds-proof" inert>
       <DesignCanvas
-        still
+        still={!play}
         value={draft.design}
         proof={draft.layers}
         face={draft.kind === "card" ? face : undefined}
@@ -109,6 +113,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   );
   const [compare, setCompare] = useState("");
   const [reviewId, setReviewId] = useState("");
+  const [play, setPlay] = useState(false);
   const project = data?.projects.find((p) => p.id === selected);
   const review = data?.projects.find((p) => p.id === reviewId);
   const navigate = (tab: string) => {
@@ -144,6 +149,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   }, []);
   useEffect(() => {
     setFeedback("");
+    setPlay(false);
     setCompare("");
     setFace("front");
     setVersions([]);
@@ -220,7 +226,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
       className="ds-app"
       onCancel={(event) => {
         event.preventDefault();
-        if (!project && !busy) close();
+        if (!project && !busy && page !== "Import") close();
       }}
     >
       {error && (
@@ -229,7 +235,10 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      {project ? (
+      {data && page === "Import" && !project ? (
+        <TemplateImport scopes={data.scopes} initial={kind} cancel={() => navigate("Library")}
+          create={draft => action({action:"create", draft}, true)} />
+      ) : project ? (
         <Workbench
           key={project.id}
           project={project}
@@ -284,7 +293,11 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                   )}
                   <article>
                     <h3>Revision {review.revision}</h3>
-                    <Proof draft={review.draft} face={face} />
+                    <Proof draft={review.draft} face={face} play={play} />
+                    {review.draft.layers.some(l => l.panel===face && l.sequence && !l.hidden) &&
+                      <button onClick={() => setPlay(!play)}>{play ? "Show poster" : "Preview animation"}</button>}
+                    {review.draft.layers.some(l => l.customerPhoto && !l.hidden) &&
+                      <p>Inspect each customer-editable photo in full before approval.</p>}
                   </article>
                   <aside>
                     <h2>Publishing details</h2>
@@ -312,7 +325,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                           ...new Set(
                             review.draft.layers
                               .filter((layer) => !layer.hidden && layer.asset)
-                              .map((layer) => layer.asset),
+                              .flatMap(artworkAssets),
                           ),
                         ].map((asset) => (
                           <img
@@ -602,6 +615,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                         <button className="ds-primary" disabled={busy} onClick={() => create(starter(kind))}>
                           ＋ New design
                         </button>
+                        <button disabled={busy} onClick={() => navigate("Import")}>Import template</button>
                       </>
                     )}
                   </div>

@@ -328,3 +328,7 @@ prefix on its fingerprint. Claiming binds the upload to exactly one event.
 Replacement blocks and detaches the old photo for normal expiry. No migration,
 image bytes in event records, new media store or guest submission is required.
 See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+
+## Imported templates · 28 December 2026
+
+Cards reuses the existing project, edition and artwork tables. The draft JSON may retain an exact file fingerprint for scoped duplicate warnings. The public response excludes it. Image layers may reference a bounded sequence of validated sheet IDs with frame count, duration, reveal time and optional cover placements referencing editable text block IDs. Public editions convert customer-editable photo layers to photo sources keyed by the approved asset ID. Retain every released poster, photo and sheet. No table or migration changes are required.

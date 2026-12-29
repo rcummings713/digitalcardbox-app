@@ -1,8 +1,10 @@
+import { analyzeImport } from "./template-import.mjs";
+import { templatePhoto } from "../src/modules/design/contracts.ts";
 import { assignTemplates } from "./template-assignment.mjs";
 import { randomUUID } from "node:crypto";
 import { fail, keys, checkCardText } from "./domain/events.mjs";
 import { studioImageBytes } from "./studio-upload.mjs";
-import { collectionKeys, originals, validateBlueprint } from "../src/modules/design/artist.ts";
+import { artworkAssets, collectionKeys, originals, validateBlueprint } from "../src/modules/design/artist.ts";
 
 const uuid = /^[a-f0-9-]{36}$/;
 const active = (repo, grant) =>
@@ -133,7 +135,7 @@ function blueprint(value, submit = false) {
   }
 }
 function usedAssets(draft) {
-  return [...new Set(draft.layers.filter((l) => l.shape === "image").map((l) => l.asset))];
+  return [...new Set(draft.layers.flatMap(artworkAssets))];
 }
 function assignedArtwork(repo, session, id) {
   return repo
@@ -294,8 +296,10 @@ export function requireEdition(repo, design, previous) {
   // The previous document must come from the authorized saved record.
   const continuing = previous && (previous.variant || previous.kind) === kind &&
     previous.template === design.template && previous.edition === design.edition;
-  if (continuing) return;
+  const selected = design.images?.filter(image => templatePhoto(image.source)) ?? [];
+  if (continuing && !selected.length) return;
   if (!design.edition) {
+    if (selected.length) fail(422, "Choose a photo from this template.");
     const hidden = repo.one(
       "SELECT id FROM template_projects WHERE kind=? AND original=? AND archived=1", kind, design.template,
     );
@@ -307,20 +311,32 @@ export function requireEdition(repo, design, previous) {
     design.edition,
   );
   const source = row && JSON.parse(row.content);
-  if (!source || row.archived || source.kind !== kind || source.design.template !== design.template)
+  if (!source || (row.archived && !continuing) || source.kind !== kind || source.design.template !== design.template)
     fail(422, "Choose an available version from the matching collection.");
+  if (selected.some(image => !source.layers.some(l =>
+    !l.hidden && l.customerPhoto && image.source === "template-" + l.asset)))
+    fail(422, "Choose a photo from this template.");
 }
 function released(row) {
-  const { rights, source, cleared, ...info } = JSON.parse(row.content);
+  const { rights, source, cleared, importDigest, ...info } = JSON.parse(row.content);
+  const images = info.layers.filter(l => !l.hidden && l.customerPhoto).map((l, i) => ({
+    id: "image-template-" + i, source: "template-" + l.asset, alt: "Template photo " + (i + 1),
+    x: l.x, y: l.y, width: l.width, height: l.height, fit: l.fit || "cover",
+    order: l.order, rotation: l.rotation, opacity: l.opacity / 100,
+    focusX: l.focusX, focusY: l.focusY, flipX: l.flip, flipY: l.flipY, frame: l.mask,
+    brightness: (l.brightness ?? 100) - 100, contrast: (l.contrast ?? 100) - 100,
+    saturation: (l.saturation ?? 100) - 100,
+    ...(info.kind === "card" ? { panel: l.panel } : {}),
+  }));
   return {
     ...info,
     id: row.id,
     project: row.project,
     edition_no: row.edition_no,
     layers: info.layers
-      .filter((l) => !l.hidden)
+      .filter((l) => !l.hidden && !l.customerPhoto)
       .map(({ label, group, locked, ...layer }) => ({ ...layer, label: layer.shape })),
-    design: { ...info.design, blocks: info.design.blocks.filter((b) => !b.hidden), edition: row.id },
+    design: { ...info.design, ...(images.length ? { images } : {}), blocks: info.design.blocks.filter((b) => !b.hidden), edition: row.id },
   };
 }
 export function publicTemplates(repo, path, send, image) {
@@ -443,9 +459,15 @@ export async function designerHttp({
     "assignee",
     "original",
     "feedback",
+    "evidence",
     "preview",
     "edition",
   ]);
+  if (input.action === "analyze-import") {
+    const { projects } = workspace(repo, currentArtist());
+    send(200, analyzeImport(input.evidence, projects));
+    return true;
+  }
   if (["preview-assignment", "assign-templates"].includes(input.action)) {
     const summary = repo.transaction(() => assignTemplates(repo, currentArtist(), issuer, input));
     send(200, summary);

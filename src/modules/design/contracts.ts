@@ -103,6 +103,14 @@ export const designPhotos = {
   gradePicnic: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.png" },
   birthday1996: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.png" },
 } as const;
+export function templatePhoto(source: string): source is `template-${string}` {
+  return /^template-[a-f0-9-]{36}$/.test(source);
+}
+export function photoAsset(source: Exclude<DesignImage["source"], "upload">) {
+  return templatePhoto(source)
+    ? { label: "Template photo", url: "/api/templates/art/" + source.slice(9) }
+    : designPhotos[source];
+}
 export const maxDesignImages = 4;
 export const maxStudioImageBytes = 1_500_000;
 export const maxStudioImageSide = 2400;
@@ -117,7 +125,7 @@ export type LayerPlacement = {
 export const photoFilters = ["Natural", "Warm", "Cool", "Vivid", "Soft", "Vintage", "Mono", "Color Pop"] as const;
 export type DesignImage = LayerPlacement & {
   id: string;
-  source: "upload" | keyof typeof designPhotos;
+  source: "upload" | keyof typeof designPhotos | `template-${string}`;
   alt: string;
   x: number;
   y: number;
@@ -197,6 +205,7 @@ function optionalNumber(value: unknown, min: number, max: number) {
 export function validateDesign(
   value: unknown,
   kind?: DesignKind,
+  studioImport = false,
 ): DesignDocument {
   const invalid = () => {
     throw new Error(
@@ -242,7 +251,7 @@ export function validateDesign(
     !Object.hasOwn(fontChoices, String(value.font)) ||
     !Array.isArray(value.blocks) ||
     value.blocks.length < 1 ||
-    value.blocks.length > (value.version === 2 ? 20 : 6)
+    value.blocks.length > (value.version === 2 ? 20 : value.edition || studioImport ? 16 : 6)
   )
     return invalid();
   const ids = new Set();
@@ -374,7 +383,7 @@ export function validateDesign(
       ["flipX", "flipY"].some(key => image[key] !== undefined && typeof image[key] !== "boolean") ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
-      (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
+      (image.source !== "upload" && (typeof image.source !== "string" || !(value.edition && templatePhoto(image.source)) && !Object.hasOwn(designPhotos, image.source))) ||
       (image.fit !== "cover" && image.fit !== "contain"))
       return invalid();
     const { id, source, alt, x, y, width, height, fit, frame, focusX, focusY, rotation } = image;
@@ -805,7 +814,7 @@ export function applyTemplate(
             : {};
   const next = {
     ...value,
-    ...(value.edition ? {edition: undefined} : {}),
+    ...(value.edition ? {edition: undefined, images: value.images?.filter(i => !templatePhoto(i.source))} : {}),
     template,
     palette: templatePalette(template),
     artId: value.images?.some(image => image.source === "upload") ? value.artId : undefined,

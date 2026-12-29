@@ -1,4 +1,4 @@
-import { EditionArt, useEdition } from "./EditionArt";
+import { EditionArt, useEdition, useSequence } from "./EditionArt";
 import type { Artwork } from "../modules/design/artist";
 import { LayerHandles } from "./LayerHandles";
 import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
@@ -31,7 +31,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import {
   createDesign,
-  designPhotos, maxDesignImages,
+  photoAsset, templatePhoto, maxDesignImages,
   palettes,
   motionChoices,
   motionSpeeds,
@@ -229,7 +229,13 @@ export function DesignCanvas({
         : palettes[value.palette],
     gif = findGif(value.gif),
     isEditable = !!onSelect;
-  const hasMotion = !!(
+  const editionForPlayback = useEdition(value.edition);
+  const sequence = (proof || editionForPlayback?.layers)?.find(l =>
+    l.panel === (face || "front") && !l.hidden && l.sequence)?.sequence;
+  const indexInSequence = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying);
+  const covered = sequence && indexInSequence !== undefined &&
+    indexInSequence * sequence.duration / sequence.frames < sequence.reveal;
+  const hasMotion = !!(sequence ||
     (value.motion && value.motion !== "none") ||
     (value.artworkMotion && value.artworkMotion !== "none") ||
     value.blocks.some((b) => b.motion && b.motion !== "none") ||
@@ -245,10 +251,10 @@ export function DesignCanvas({
     setMotionPlaying(true);
     const timer = setTimeout(
       () => setMotionPlaying(false),
-      timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150,
+      Math.max(sequence ? sequence.duration + 5000 : 0, timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150),
     );
     return () => clearTimeout(timer);
-  }, [hasMotion, isEditable, reduced, replay, timing, layerCount, still]);
+  }, [hasMotion, isEditable, reduced, replay, timing, layerCount, still, sequence]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
@@ -411,6 +417,7 @@ export function DesignCanvas({
         data-foil={foil}
         data-relief={relief}
         data-finish={selectedFinish ? panel?.paper : undefined}
+        data-cover-playing={covered || undefined}
         data-motion-enabled={!still && !reduced && !isEditable || undefined}
         onPointerMove={foil && face === "front" && !isEditable && (!still || animate) && !reduced ? event => {
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -479,7 +486,7 @@ export function DesignCanvas({
 
         {face === "back" && <div className="canvas-colophon"><CardColophon design={value} sentAt={sentAt} linkHome={!isEditable} /></div>}
         {faceImages.filter(image => !image.hidden).map((image, index) => {
-          const src = image.source === "upload" ? privateArtUrl : designPhotos[image.source].url;
+          const src = image.source === "upload" ? privateArtUrl : photoAsset(image.source).url;
           if (!src || failedArtwork.includes(src)) return null;
           const style = {
             left: `${image.x}%`, top: `${image.y}%`,
@@ -492,9 +499,19 @@ export function DesignCanvas({
             label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style} locked={image.locked}
             onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
-            : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
+            : <div key={image.id} className="studio-image-layer" data-covered={covered || undefined} data-frame={image.frame} style={style}>{photo}</div>;
         })}
-        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} />}
+        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} index={indexInSequence} covered={covered} />}
+        {covered && sequence.labels?.map((label,i) => {
+          const block = faceBlocks.find(b => b.id === label.block && !b.hidden);
+          if (!block) return null;
+          return <span className="edition-cover-label" key={i} style={{
+            left:label.x+"%",top:label.y+"%",width:label.width+"%",height:label.height+"%",
+            fontFamily:fontFamily(block.font || value.font),color:label.color,
+            fontSize:Math.min(label.height, label.width*1.7/Math.max(1,block.text.length))+"cqw",
+            fontWeight:block.bold ? 700 : 400, fontStyle:block.italic ? "italic":"normal",
+          }}>{block.text}</span>;
+        })}
         <PanelDecor panel={panel} editing={decorationEditing} motion={motionStyle} />
         {faceBlocks.filter(item => !item.hidden).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
@@ -678,7 +695,7 @@ export function DesignCanvas({
       </p>}
       {hasMotion && !still && !isEditable && !face && (
         <div className="design-motion-controls">
-          <label>
+          {!sequence && <label>
             Preview speed
             <select
               aria-label="Preview animation speed"
@@ -692,7 +709,7 @@ export function DesignCanvas({
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <button
             type="button"
             className="text-link"
@@ -828,7 +845,7 @@ export function DesignEditor({
   const animatedItem = panel?.elements.find(item => item.id === elementSelection) ||
     value.images?.find(item => item.id === imageSelection) ||
     (selected ? currentBlocks.find(item => item.id === selected) : undefined);
-  const blockLimit = folded ? 20 : 6;
+  const blockLimit = folded ? 20 : value.edition ? 16 : 6;
   const pageAttributes = folded ? { panel: page } : {};
   const leftNoteAvailable = folded && page === "insideLeft" && currentBlocks.length === 0 && value.blocks.length < blockLimit;
   const leftPhotoAvailable = folded && page === "insideLeft" && template && "style" in template && template.style === "Photographic" &&
@@ -1359,13 +1376,18 @@ export function DesignEditor({
               return match ? { ...seed, text: match.text } : seed;
             });
             const extra = changed.filter(b => !blocks.some(seed => seed.id === b.id));
-            if (extra.length + blocks.length > blockLimit) {
+            const images = [...(sample.images ?? []), ...(value.images ?? []).filter(i => !templatePhoto(i.source))];
+            if (images.length > maxDesignImages) {
+              setTemplateWarning("Remove a photo first to make room for this template’s photos.");
+              return;
+            }
+            if (extra.length + blocks.length > (folded ? 20 : sample.edition ? 16 : 6)) {
               setTemplateWarning("This template has too many layers to keep all your words. Remove a text box first.");
               return;
             }
             setTemplateWarning("");
             commit({ ...value, template: sample.template, edition: sample.edition, palette: sample.palette, font: sample.font,
-              background: sample.background, blocks: [...blocks, ...extra] });
+              background: sample.background, images, blocks: [...blocks, ...extra] });
             clearSelection();
             setPage("front");
             setToolsOpen(false);

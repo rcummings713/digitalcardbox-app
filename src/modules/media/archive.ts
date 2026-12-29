@@ -1,5 +1,5 @@
-import type { Edition } from "../design/artist.ts";
-import { designPhotos } from "../design/contracts.ts";
+import { artworkAssets, type Edition } from "../design/artist.ts";
+import { designPhotos, photoAsset } from "../design/contracts.ts";
 import type { DesignDocument } from "../design/contracts.ts";
 import { findGif, gifCreditText, templates } from "./catalog.ts";
 interface CardRecord {
@@ -104,8 +104,8 @@ export async function cardArchive<T extends CardRecord>(
     total+=new TextEncoder().encode(JSON.stringify(edition)).length;
     if(total>40000000) throw new Error("Export fewer cards at a time.");
     editions.set(edition.id,edition);
-    for(const layer of edition.layers) if(layer.asset && !imageLayers.has(layer.asset))
-      imageLayers.set(layer.asset,await embed("/api/templates/art/"+layer.asset));
+    for (const asset of edition.layers.flatMap(artworkAssets))
+      if (!imageLayers.has(asset)) imageLayers.set(asset,await embed("/api/templates/art/"+asset));
   }
   for (const { design } of cards) {
     for (const layer of design?.images || []) {
@@ -113,7 +113,7 @@ export async function cardArchive<T extends CardRecord>(
       if (!key || imageLayers.has(key)) continue;
       const path = layer.source === "upload"
         ? "/api/host/studio-art/" + key
-        : designPhotos[layer.source].url;
+        : photoAsset(layer.source).url;
       imageLayers.set(key, await embed(path));
     }
   }

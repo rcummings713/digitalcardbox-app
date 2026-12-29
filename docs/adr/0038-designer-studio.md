@@ -41,3 +41,11 @@ The site-wide mobile update extends editing to narrow screens. Below
 same draft open. Larger screens show all three together. This changes
 layout only. Collection access, owner review and publication rules remain
 the same.
+
+## 28 December 2026 — Reviewed imports
+
+Extend the still artwork pipeline to import finished designs. The browser decodes MP4 and GIF sources locally, extracts a poster and runs same-origin OCR. A Studio-only endpoint classifies bounded evidence and checks exact repeats within the caller’s workspace. The artist chooses the collection, confirms regions, corrects words and selects a reveal time. No generative service or server media executable is required.
+
+Rebuild selected text as native blocks. Crop selected photos and repair the underlying pixels before upload. Use immutable artwork by default. On release, promote approved editable photos to ordinary customer photo layers with edition-scoped asset IDs. Saved documents can omit them. Validate the source against the issued edition on every write, including continued edits to an archived design. Fixed artwork remains in the edition. Preserve prior edition and gallery behavior for designs without these additions.
+
+Store one poster and up to ten 5 by 4 WebP frame sheets per sequence. Validate and authorize every sheet, release visible assets only and retain them with the edition. Playback runs once with a single reveal point. A bounded cover placement can reference a native detail block so a single edit updates both scenes. Editing, printing and reduced motion use the poster. Portable JSON and ZIP retain frame sheets. Audio and original video containers stay off the server. This deliberately trades frame rate for bounded storage, reviewed visual content and compatibility with current DEV and production media stores.

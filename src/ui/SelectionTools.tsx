@@ -1,4 +1,4 @@
-import { designPhotos, photoFilters, photoLibrary } from "../modules/design/contracts";
+import { photoAsset, photoFilters, photoLibrary } from "../modules/design/contracts";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -311,7 +311,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
       {popover === "Filters" && image && <div className="filter-options">
         {photoFilters.map(filter => <button type="button" key={filter} aria-pressed={(image.filter || "Natural") === filter}
           onClick={() => changeImage({ filter: filter === "Natural" ? undefined : filter })}>
-          <img alt="" src={image.source === "upload" ? uploadUrl : designPhotos[image.source].url} style={{ filter:photoLooks[filter] }}/>{filter}</button>)}
+          <img alt="" src={image.source === "upload" ? uploadUrl : photoAsset(image.source).url} style={{ filter:photoLooks[filter] }}/>{filter}</button>)}
       </div>}
       {popover === "Transparency" && <label>Opacity · {Math.round((item.opacity ?? 1)*100)}%
         <input type="range" min={0} max={100} value={Math.round((item.opacity ?? 1) * 100)}
@@ -319,7 +319,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
       {popover === "Replace" && image && <div className="replacement-photos">
         {(Object.keys(photoLibrary) as (keyof typeof photoLibrary)[]).map(source =>
           <button key={source} type="button" aria-pressed={image.source === source} onClick={() => {
-            changeImage({ source, alt: designPhotos[source].label });
+            changeImage({ source, alt: photoAsset(source).label });
             setPopover("");
           }}>
             <LibraryPhoto photo={photoLibrary[source]} />{photoLibrary[source].label}

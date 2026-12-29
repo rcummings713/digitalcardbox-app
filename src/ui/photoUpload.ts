@@ -18,7 +18,7 @@ function drawPhoto(image: CanvasImageSource, width: number, height: number, maxS
   return { context, lowResolution: Math.min(width, height) < 1500 };
 }
 
-async function photoCanvas(file: File, maxSide: number) {
+export async function photoCanvas(file: File, maxSide: number) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
     throw new Error("Choose a JPG, PNG or WebP image up to 15 MB.");
   const bitmap = await globalThis.createImageBitmap?.(file).catch(() => null);
@@ -81,13 +81,17 @@ async function encodePhoto(context: CanvasRenderingContext2D) {
 
 export async function normalizePhoto(file: File) {
   const { context, lowResolution } = await photoCanvas(file, maxStudioImageSide);
+  return { image: await encodeCanvas(context), lowResolution };
+}
+
+export async function encodeCanvas(context: CanvasRenderingContext2D) {
   const encoded = await encodePhoto(context);
   if (!encoded) throw new Error("This image is too detailed for the preview. Try a smaller image.");
   const bytes = new Uint8Array(encoded);
   let binary = "";
   for (let index = 0; index < bytes.length; index += 8192)
     binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-  return { image: btoa(binary), lowResolution };
+  return btoa(binary);
 }
 
 export async function uploadPhoto(

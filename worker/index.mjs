@@ -490,10 +490,10 @@ export default {
     );
     response.headers.set(
       "Content-Security-Policy",
-      /^\/assets\/photo-webp\.worker-[\w-]+\.js$/.test(path) &&
+      /^\/assets\/(?:photo-webp\.worker-[\w-]+|ocr\/worker\.min)\.js$/.test(path) &&
         response.headers.get("Content-Type")?.includes("javascript")
         ? "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
-        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
     );
     return response.headers.get("Content-Type")?.includes("text/html")
       ? renderPageMetadata(response, new URL(request.url), env.DCB_ENV === "prod")

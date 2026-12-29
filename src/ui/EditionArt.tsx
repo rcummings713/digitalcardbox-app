@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import type { Artwork, Edition } from "../modules/design/artist";
+import { sheetColumns, sheetRows, sheetSize, type Sequence, type Artwork, type Edition } from "../modules/design/artist";
 import type { PanelName } from "../modules/design/folded-card";
 import { request } from "./api";
 
@@ -47,7 +47,45 @@ const paths = {
   star: "M50 0L62 35L100 36L70 58L80 95L50 73L20 95L30 58L0 36L38 35Z",
   line: "M0 50H100",
 };
-export function Shape({ layer: l, privateArt = false }: { layer: Artwork; privateArt?: boolean }) {
+const assetPrefix = (privateArt: boolean) => privateArt ? "/api/admin/studio/art/" : "/api/templates/art/";
+
+// A single finite clock keeps the cover, cleaned frames, photos and native text together.
+// On slow or failed loads retain the complete still design.
+export function useSequence(sequence: Sequence | undefined, privateArt: boolean, playing: boolean) {
+  const [position, setPosition] = useState<{ track: Sequence; index: number }>();
+  useEffect(() => {
+    if (!sequence || !playing) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const images = sequence.sheets.map(id => {
+      const image = new Image();
+      image.src = assetPrefix(privateArt) + id;
+      return image;
+    });
+    void Promise.all(images.map(image => image.decode())).then(() => {
+      if (!active) return;
+      const start = performance.now();
+      const step = () => {
+        if (!active) return;
+        const elapsed = performance.now() - start;
+        const interval = sequence.duration / sequence.frames;
+        const index = Math.floor(elapsed / interval);
+        if (index >= sequence.frames) return setPosition(undefined);
+        setPosition({track:sequence,index});
+        timer = setTimeout(step, (index+1)*interval-elapsed + 1);
+      };
+      step();
+    }, () => {});
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      setPosition(undefined);
+    };
+  }, [sequence, privateArt, playing]);
+  return playing && position && position.track === sequence ? position.index : undefined;
+}
+
+export function Shape({ layer: l, privateArt = false, index, covered }: { covered?: boolean; layer: Artwork; privateArt?: boolean; index?: number }) {
   const key = useId().replace(/[^a-z0-9]/gi, "");
   const clipping = l.mask && l.mask !== "rectangle" ? l.mask : undefined;
   const filter = [
@@ -63,6 +101,7 @@ export function Shape({ layer: l, privateArt = false }: { layer: Artwork; privat
     <div
       aria-hidden="true"
       data-art-layer={l.id}
+      data-covered={covered || undefined}
       style={{
         position: "absolute",
         left: l.x + "%",
@@ -104,8 +143,15 @@ export function Shape({ layer: l, privateArt = false }: { layer: Artwork; privat
               objectPosition: (l.focusX ?? 50) + "% " + (l.focusY ?? 50) + "%",
               borderRadius: l.radius + "%",
             }}
-            src={(privateArt ? "/api/admin/studio/art/" : "/api/templates/art/") + l.asset}
+            src={assetPrefix(privateArt) + l.asset}
           />
+          {l.sequence && index !== undefined && <div className="edition-frame" style={{
+            position:"absolute", inset:0,
+            backgroundImage: "url(" + assetPrefix(privateArt) + l.sequence.sheets[Math.floor(index / sheetSize)] + ")",
+            backgroundSize: sheetColumns*100 + "% " + sheetRows*100 + "%",
+            backgroundPosition: (index % sheetColumns)*100/(sheetColumns-1) + "% " +
+              Math.floor(index % sheetSize / sheetColumns)*100/(sheetRows-1) + "%",
+          }} />}
         </>
       ) : (
         <svg
@@ -145,7 +191,7 @@ export function Shape({ layer: l, privateArt = false }: { layer: Artwork; privat
     </div>
   );
 }
-export function EditionArt({ id, face, proof }: { id?: string; face: PanelName; proof?: Artwork[] }) {
+export function EditionArt({ id, face, proof, index, covered }: { index?: number; covered?: boolean; id?: string; face: PanelName; proof?: Artwork[] }) {
   const [item, setItem] = useState<Edition>();
   const [failed, setFailed] = useState("");
   useEffect(() => {
@@ -172,7 +218,7 @@ export function EditionArt({ id, face, proof }: { id?: string; face: PanelName; 
       {layers
         .filter((l) => l.panel === face && !l.hidden)
         .map((l) => (
-          <Shape key={l.id} layer={l} privateArt={!!proof} />
+          <Shape key={l.id} layer={l} privateArt={!!proof} index={index} covered={covered && l.customerPhoto} />
         ))}
     </>
   );

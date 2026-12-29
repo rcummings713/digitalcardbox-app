@@ -156,3 +156,7 @@ Host cover photos use the private upload controls in [ADR 0029](../adr/0029-blan
 Check session ownership and purpose when claiming a photo and current event
 visibility on each guest read. Serve private bytes with `no-store`. A cover
 change must revoke the previous photo without affecting invitation artwork.
+
+## Template import controls · 28 December 2026
+
+Apply Studio account, MFA, CSRF and collection gates to imports. Restrict recognition and its model to local assets. Only dedicated encoding and recognition workers may compile WebAssembly. Validate every poster, photo and frame sheet with the still-image policy. Treat file fingerprints and source notes as private. Check ownership before linking assets, and customer photo references against the matching public edition on every save. A hidden layer never releases an otherwise private asset. Public photos remain public after an individual removes one from their copy.
