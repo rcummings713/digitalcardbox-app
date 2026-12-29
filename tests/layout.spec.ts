@@ -98,6 +98,53 @@ test("Card boxes use the available width and keep the selected card through refl
   })).toBe(true);
 });
 
+test("editor previews stay centered and keep their size across different label lengths", async ({ page }) => {
+  await page.goto("/cards?template=press-card-arbour-v1");
+  const tools = page.getByRole("navigation", { name: "Design tools" });
+  const inspector = page.locator(".editor-inspector");
+  const openTool = (name: string) => tools.getByRole("button", { name, exact: true }).click();
+  await openTool("Elements");
+  await page.evaluate(() => document.fonts.ready);
+
+  async function checkTiles(previews: Locator) {
+    await expect(previews.first()).toBeVisible();
+    const tiles = await previews.evaluateAll(nodes => nodes.map(node => {
+      const button = node.closest("button")!;
+      const tile = button.getBoundingClientRect();
+      const preview = node.getBoundingClientRect();
+      return {
+        label: button.innerText,
+        offset: preview.x + preview.width / 2 - tile.x - tile.width / 2,
+        top: preview.top - tile.top, width: preview.width, height: preview.height,
+        overflow: button.scrollWidth - button.clientWidth,
+      };
+    }));
+    for (const tile of tiles) {
+      expect(Math.abs(tile.offset), tile.label).toBeLessThan(1);
+      expect(Math.abs(tile.top - tiles[0].top), tile.label).toBeLessThan(1);
+      expect(Math.abs(tile.height - tiles[0].height), tile.label).toBeLessThan(1);
+      expect(tile.width, tile.label).toBeGreaterThanOrEqual(34);
+      expect(tile.overflow, tile.label).toBeLessThanOrEqual(1);
+    }
+    expect(await inspector.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+
+  const shapes = inspector.locator("details[open] .element-thumbnail");
+  await expect(shapes).toHaveCount(7);
+  await checkTiles(shapes);
+  const strip = page.getByRole("navigation", { name: "Card panels" });
+  expect(await strip.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+
+  await inspector.getByRole("searchbox").fill("a");
+  await checkTiles(inspector.locator("details[open] .element-thumbnail"));
+  await openTool("Templates");
+  await checkTiles(inspector.locator(".studio-templates .sheet-proof"));
+  await openTool("Uploads");
+  await checkTiles(inspector.locator(".studio-image-library img"));
+  await openTool("Animate");
+  await checkTiles(inspector.locator(".studio-motion-tile"));
+});
+
 test("editing controls retain their spacing as tools change", async ({ page }) => {
   test.skip(![390, 1440].includes(page.viewportSize()!.width), "Compare representative phone and desktop layouts");
   await page.goto("/cards");

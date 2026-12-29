@@ -548,9 +548,10 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .element-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .element-thumbnail[data-decoration="rectangle"] { background: currentColor; }
 .element-thumbnail[data-decoration="arch"] { background: currentColor; border-radius: 50% 50% 0 0; }
-.element-thumbnail[data-decoration="circle"] { background: currentColor; aspect-ratio: 1; border-radius: 50%; width: auto; }
-.element-thumbnail[data-decoration="divider"] { border-bottom: 2px solid; height: 18px; margin-bottom: 16px; }
+.element-thumbnail[data-decoration="circle"] { background: currentColor; border-radius: 50%; width: 34px; }
+.element-thumbnail[data-decoration="divider"] { background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
 .element-thumbnail:is([data-decoration="border"],[data-decoration="polaroid"],[data-decoration="scallop"]) { border: 2px solid; }
+.element-thumbnail[data-decoration="polaroid"] { border-bottom-width: 6px; }
 .element-thumbnail[data-decoration="scallop"] { mask: url("/images/studio/frame-scalloped.svg") center / 100% 100%; background: currentColor; }
 .studio-image-layer[data-frame="torn edge"], .studio-image-layer[data-frame="scalloped"] { clip-path: none; border: 0; border-radius: 0; }
 .studio-image-layer[data-frame="torn edge"] img { mask: url("/images/studio/frame-deckle.svg") center / 100% 100%; }
