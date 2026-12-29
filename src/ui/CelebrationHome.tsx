@@ -81,7 +81,14 @@ function TwoWays() {
   const active = journeys[index];
   const [step, setStep] = useState(0);
   const labels = ["QR Sign", "Scan", "Card Box"];
-  const photos = ["wedding", "scan", "birthday"];
+  const photos = [
+    { src: "/images/home-wedding.webp", srcSet: "/images/home-wedding@2x.webp 2x", alt: "" },
+    {
+      className: "scan-preview", src: "/images/home-scan-branded.webp", width: 1440, height: 793,
+      alt: "Paul and Sasha’s wedding sign and a guest’s phone show the same TheDigitalCardBox logo and QR code",
+    },
+    { src: "/images/home-birthday.webp", srcSet: "/images/home-birthday@2x.webp 2x", alt: "" },
+  ];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">
       <div className="center-copy">
@@ -109,8 +116,7 @@ function TwoWays() {
         <div className="step-panels" data-guided={index === 0} aria-live="polite">{active.steps.map(([icon, title, text], i) =>
           <article key={icon} data-active={step === i}>
             {index === 0 && <div className="step-photo">
-              <img src={`/images/home-${photos[i]}.webp`} srcSet={`/images/home-${photos[i]}@2x.webp 2x`}
-                alt={photos[i] === "scan" ? "A guest scans the QR code on Paul and Sasha’s wedding sign with her phone" : ""} loading="lazy" />
+              <img {...photos[i]} loading="lazy" />
               <span>Step {i + 1} of 3</span>
             </div>}
             <Icon name={icon} /><h3>{i + 1}. {title}</h3><p>{text}</p>

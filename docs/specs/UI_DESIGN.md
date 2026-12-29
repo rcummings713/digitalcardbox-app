@@ -9,8 +9,11 @@ The home page leads with an event card box, a table QR entry and an individual t
 ## Mobile homepage
 
 In the second hosting step, Scan, show a guest photographing Paul and
-Sasha’s wedding sign. The sign and phone display the same QR code from
-the Event QR Code Generator for `https://thedigitalcardbox.com/sample-card-box`.
+Sasha’s wedding sign. Show the envelope logo, TheDigitalCardBox wordmark
+and identical QR code on the sign and phone. Keep the whole image visible.
+Use the public sample QR from the target environment’s `/table-qr` preview.
+Replace the embedded code and verify both destinations before promoting
+this asset to another environment.
 
 ## Homepage link previews
 

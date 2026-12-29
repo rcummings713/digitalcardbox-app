@@ -1176,18 +1176,22 @@ test("the Scan photo shows the same public sample QR on the phone and wedding si
   await page.getByRole("button", { name: "2. Scan" }).click();
   const photo = page.getByRole("img", { name: /Paul and Sasha/ });
   await expect(photo).toBeVisible();
-  // Read the original pixels, since the small viewfinder can shrink below one pixel per module.
-  for (const [name, x, y, size] of [["phone", 0.408, 0.51, 0.21], ["sign", 0.727, 0.653, 0.4]] as const) {
+  await expect(photo).toHaveAccessibleName(/TheDigitalCardBox/);
+  const box = (await photo.boundingBox())!;
+  expect(box.height / box.width).toBeCloseTo(793 / 1440, 2);
+  // Decode both regions in the original photo before the browser scales it down.
+  for (const [name, x, y, size] of [["phone", 418, 414, 160], ["sign", 1056, 536, 320]] as const) {
     const pixels = await photo.evaluate(async (img: HTMLImageElement, { x, y, size }) => {
       await img.decode();
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 240;
       const ctx = canvas.getContext("2d")!;
-      const side = size * img.naturalHeight;
-      ctx.drawImage(img, x * img.naturalWidth - side / 2, y * img.naturalHeight - side / 2, side, side, 0, 0, 240, 240);
+      ctx.drawImage(img, x - size / 2, y - size / 2, size, size, 0, 0, 240, 240);
       return Array.from(ctx.getImageData(0, 0, 240, 240).data);
     }, { x, y, size });
-    expect(jsQR(new Uint8ClampedArray(pixels), 240, 240)?.data, name).toBe("https://thedigitalcardbox.com/sample-card-box");
+    expect(jsQR(new Uint8ClampedArray(pixels), 240, 240)?.data, name).toBe(
+      "https://digitalcardbox-app-test.rcummings71300.workers.dev/sample-card-box"
+    );
   }
 });
 
