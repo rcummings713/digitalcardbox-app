@@ -440,6 +440,7 @@ test("small phones show the save status and keep the template name in File", asy
   for (const width of [320, 351, 360, 390]) {
     await page.setViewportSize({ width, height: 568 });
     await expect(status.locator("svg")).toBeInViewport();
+    expect((await spacingReport(page, ".editor-toolbar")).gaps, String(width)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });

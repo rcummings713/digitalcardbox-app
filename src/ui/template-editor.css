@@ -629,9 +629,13 @@
 @media (max-width:359px) {
   #main-content .studio-surface .design-bottom-tools { margin-inline:6px; }
   #main-content .studio-surface .editor-toolbar {
-    & .editor-title { gap:4px; }
-    & .editor-save-status { width:20px; }
-    & .editor-title:has(> button[title=Undo]:enabled):has(> button[title=Redo]:enabled) .editor-brand { display:none; }
+    /* At 320px six 44px actions leave 16px for the non-interactive save icon. */
+    & .editor-title:has(> button[title=Undo]:enabled):has(> button[title=Redo]:enabled) {
+      gap:0;
+      & .editor-brand { display:none; }
+      & > button:is([title=Undo], [title=Redo]) { margin-inline-start:8px; }
+      & .editor-save-status { width:16px; }
+    }
   }
 }
 
