@@ -811,6 +811,7 @@ export function DesignEditor({
   const template = templates.find(item => item.id === value.template);
   const edition = useEdition(value.edition);
   const selectedPalette = palettes[value.palette];
+  const pageColor = (showEnvelope ? folded?.envelope.color : value.background) || selectedPalette.paper;
   const paletteOptions = (Object.keys(palettes) as (keyof typeof palettes)[])
     .filter(id => !(template && "collection" in template && template.medium === "painted") ||
       (contrastRatio("#ffffff", palettes[id].paper) >= 4.5) ===
@@ -889,7 +890,7 @@ export function DesignEditor({
       if (event.target.closest(".design-text-layer,.studio-image-layer,.canvas-panel-artwork,.layer-handles,.editor-inspector,.design-bottom-tools,.studio-page-strip,.selection-tools,.selection-actions,.editor-toolbar,.studio-footer,dialog"))
         return;
       clearSelection();
-      setPageTools(!!event.target.closest(".design-canvas"));
+      setPageTools(!!event.target.closest(".design-canvas, .studio-envelope-preview .viewer-envelope"));
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.querySelector("dialog[open]")) clearSelection();
@@ -1015,13 +1016,15 @@ export function DesignEditor({
     if (name === "Text" && block) focusNewNote.current = true;
   }
   function choosePage(name: PanelName | "envelope") {
-    if (name !== "envelope") setPage(name);
-    if (showEnvelope !== (name === "envelope")) {
-      setTool(name === "envelope" ? "To" : "Text");
+    const envelope = name === "envelope";
+    const switchingTools = showEnvelope !== envelope;
+    if (!envelope) setPage(name);
+    if (switchingTools) {
+      setTool(envelope ? "To" : "Text");
       setToolsOpen(false);
     }
-    setPageTools(name !== "envelope" && !toolsOpen);
-    setShowEnvelope(name === "envelope");
+    if (switchingTools || !toolsOpen) setPageTools(true);
+    setShowEnvelope(envelope);
     setGrid(false);
     clearSelection();
   }
@@ -1159,7 +1162,7 @@ export function DesignEditor({
             <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
               role="img" aria-label="Envelope and liner preview"
               style={{
-                "--viewer-envelope": folded.envelope.color || selectedPalette.paper,
+                "--viewer-envelope": pageColor,
                 "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
                 "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
                 "--viewer-address-font": fontFamily(value.font),
@@ -1261,7 +1264,7 @@ export function DesignEditor({
           }} />
       <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
-        <div className="design-dock-options">
+        <div className="design-dock-options" data-envelope={showEnvelope}>
           {tools.map(name => (
             <button
               type="button"
@@ -1271,10 +1274,10 @@ export function DesignEditor({
               aria-controls={inspectorId}
               onClick={event => {
                 activeTool.current = event.currentTarget;
-                setPageTools(name === "Color");
+                setPageTools(showEnvelope || name === "Color");
                 setGrid(false);
                 setTool(name);
-                if (!showEnvelope && toolsOpen && tool === name) {
+                if (toolsOpen && tool === name) {
                   clearSelection();
                   setToolsOpen(false);
                 } else {
@@ -1283,14 +1286,19 @@ export function DesignEditor({
               }}
             >
               <span className="studio-tool-icon">
-                {name === "Color" ? <span className="paper-tint" style={{ background: value.background || selectedPalette.paper }} />
+                {name === "Color" || name === "Colors"
+                  ? <span className="paper-tint" style={{ background: pageColor }} />
                   : <StudioIcon name={name} />}
               </span>
               <span>{label(name)}</span>
             </button>
           ))}
         </div>
-        {pageTools && !showEnvelope && <button type="button" className="page-done" aria-label="Deselect page" onClick={() => setPageTools(false)}>✓</button>}
+        {pageTools && !animatedItem && (showEnvelope || !toolsOpen) &&
+          <button type="button" className="page-done" aria-label="Deselect page" onClick={() => {
+            setToolsOpen(false);
+            setPageTools(false);
+          }}>✓</button>}
       </nav>
         <div
           className={"editor-inspector tool-" + tool}
