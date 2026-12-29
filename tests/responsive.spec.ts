@@ -116,17 +116,30 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const editorScreenshot = info.outputPath("editor.png");
   await page.screenshot({ path: editorScreenshot });
   await info.attach("editor", { path: editorScreenshot, contentType: "image/png" });
-  await toolbar.getByRole("button", { name: "Preview as recipient" }).click();
+  const preview = toolbar.getByRole("button", { name: "Preview as recipient" });
+  const buttonStyle = (button: Locator) => button.evaluate(node => {
+    const { borderRadius, fontFamily, textTransform } = getComputedStyle(node);
+    return { borderRadius, fontFamily, textTransform };
+  });
+  const siteButton = await buttonStyle(preview);
+  await preview.click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
   const signedAs = viewer.getByRole("textbox", { name: "Signed as" });
+  const close = viewer.getByRole("button", { name: "Close", exact: true });
+  await fullControl(close);
+  expect(await buttonStyle(close)).toEqual(siteButton);
+  expect((await signedAs.boundingBox())!.width).toBeGreaterThanOrEqual(140);
+  if (viewport.width <= 430)
+    expect((await close.boundingBox())!.y).toBeLessThan((await signedAs.boundingBox())!.y);
   await signedAs.click();
   await signedAs.fill("Pat");
   await expect(viewer.locator(".card-viewer-layout")).toHaveAttribute("data-phase", "sealed");
-  await viewer.getByRole("button", { name: "Close", exact: true }).click();
+  await close.click();
   await expect(viewer).toBeHidden();
-  await toolbar.getByRole("button", { name: "Preview as recipient" }).click();
+  await preview.click();
   const skip = viewer.getByRole("button", { name: "Skip opening" });
   await fullControl(skip);
+  expect(await buttonStyle(skip)).toEqual(siteButton);
   const envelope = viewer.getByRole("button", { name: /Tap to open/ });
   await fullControl(envelope);
   expect((await envelope.boundingBox())!.y + (await envelope.boundingBox())!.height)
@@ -136,6 +149,8 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const next = viewer.getByRole("button", { name: "Next" });
   await fullControl(front);
   await fullControl(next);
+  expect(await buttonStyle(next)).toEqual(siteButton);
+  expect(await buttonStyle(viewer.getByRole("button", { name: "Previous" }))).toEqual(siteButton);
   const scroll = viewer.locator(".card-viewer-scroll");
   const fitsStage = () => scroll.evaluate(element => element.scrollHeight <= element.clientHeight + 1 &&
     element.scrollWidth <= element.clientWidth + 1);
@@ -155,7 +170,7 @@ test("editor, tools, folded viewer and public pages fit the viewport", async ({ 
   const viewerScreenshot = info.outputPath("viewer.png");
   await page.screenshot({ path: viewerScreenshot });
   await info.attach("viewer", { path: viewerScreenshot, contentType: "image/png" });
-  await viewer.getByRole("button", { name: "Close" }).click();
+  await close.click();
 
   for (const path of ["/", "/pricing", "/how-it-works", "/sample-card-box"]) {
     await page.goto(path);

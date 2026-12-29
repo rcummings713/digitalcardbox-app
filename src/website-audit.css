@@ -13,7 +13,7 @@ body { font-size: var(--text-body); }
 }
 .shell .primary:hover { background: var(--brand-hover); color: var(--surface); }
 .shell .primary:disabled { background: var(--line); border-color: var(--line); color: var(--ink); }
-.shell :is(.primary, .secondary) {
+:is(.shell, .card-viewer) :is(.primary, .secondary) {
   min-height: 44px;
   font-family: var(--font-body);
   font-size: .9375rem;
@@ -395,6 +395,8 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .card-viewer-toolbar, .card-viewer-actions { min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .card-viewer-actions { justify-content: center; }
 .card-viewer :is(button, a) { min-height: 44px; font-size: 14px; }
+:where(.card-viewer) .secondary { padding: 10px var(--space-4); }
+.card-viewer .viewer-skip { padding-inline: var(--space-5); }
 .card-viewer-scroll {
   container-type: size; perspective: 1600px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom;
   display: grid; align-items: safe center; justify-items: safe center;
@@ -785,8 +787,6 @@ html { background-color: #fff; }
 .card-interior-art .card-art { width: 100%; height: 100%; object-fit: cover; }
 .card-interior-art[data-face="insideRight"] { opacity: .055; }
 
-.viewer-preview-name { width: min(10rem, 40%); min-width: 0; padding: 6px; margin-inline-start: auto; font-size: 16px; }
-
 .template-filters .gallery-tone select { min-inline-size: 9rem; }
 @media (min-width: 1024px) {
   .template-filters .audit-filters { flex-wrap: wrap; overflow: visible; }
@@ -816,10 +816,6 @@ html { background-color: #fff; }
 .viewer-envelope-addresses > * { overflow-wrap: normal; hyphens: none; text-wrap: balance; }
 .viewer-envelope-from { line-height: 1.12; }
 .viewer-envelope > .viewer-envelope-stamp { top: auto; bottom: 8%; right: 5%; width: 10%; background: transparent; }
-.viewer-signed-as { display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; font-size: .8rem; }
-.card-viewer-toolbar .viewer-signed-as input { inline-size: min(12rem, 24vw); margin: 0; }
-.card-viewer-toolbar:has(.viewer-signed-as) { height: auto; min-height: 44px; flex-wrap: wrap; }
-.card-viewer-toolbar:has(.viewer-signed-as) > span:first-child { white-space: normal; }
  .card-interior-art[data-face] { opacity: 1; color: var(--design-accent); }
 .card-interior-drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
 .card-interior-scene { position: absolute; bottom: 9%; right: 10%; width: 23%; transform: rotate(5deg); opacity: .9; }
@@ -1160,6 +1156,22 @@ label.gallery-check {
   margin-inline: auto;
   font-size: 14px;
   color: var(--muted);
+}
+.card-viewer-toolbar:has(.viewer-signed-as) { min-block-size: var(--control-h); }
+.viewer-signed-as {
+  display: flex; align-items: center; gap: var(--space-2); margin: 0 0 0 auto;
+  font: var(--type-nav); white-space: nowrap;
+}
+.viewer-preview-name {
+  inline-size: min(12rem, 28vw); min-height: var(--control-h);
+  margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line);
+  border-radius: var(--radius-input); font: 400 16px/22px var(--site-sans);
+}
+.viewer-preview-name::placeholder { color: var(--muted); opacity: 1; }
+@media (width < 560px) {
+  .card-viewer-toolbar { flex-wrap: wrap; }
+  .viewer-signed-as { order: 1; flex-basis: 100%; }
+  .viewer-preview-name { flex: 1; }
 }
 .card-viewer .card3d-viewport { overflow-clip-margin: 12px; }
 .card-viewer :is(.card3d-face, .viewer-envelope), .studio-envelope-preview .viewer-envelope {

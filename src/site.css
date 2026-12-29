@@ -8,9 +8,10 @@
   & h2 { font: var(--type-section); letter-spacing: -.01em; }
 }
 
-/* Isolate the site mark from custom card palettes, including inside the editor. */
+/* The viewer is portaled outside .shell. Theme its controls separately from the artwork. */
 :where(html:not(:has(.design-editor, .ds-app))):root,
-.studio-surface .editor-toolbar, .site-brand {
+.studio-surface .editor-toolbar, .site-brand,
+.card-viewer-toolbar, .viewer-skip, .card-viewer-navigation, .card-viewer-actions {
   --pastel-blush: #fce9ee;
   --pastel-mint: #e6f4ec;
   --pastel-sky: #e6f1fc;
@@ -52,6 +53,21 @@
   --shadow-card: 0 1px 3px #1c19170d, 0 3px 8px #1c191705;
 }
 
+:where(html:not(:has(.design-editor, .ds-app))) .shell, .card-viewer {
+  & :is(.primary, .secondary) {
+    border-radius: var(--radius-chip);
+    gap: var(--space-2);
+    font: var(--type-action);
+    transition: background-color .15s ease-out, border-color .15s ease-out;
+  }
+  & .secondary { border-color: var(--line); }
+  & .secondary:hover:not(:disabled) { background-color: var(--surface-tint); }
+}
+
+.card-viewer-toolbar > span { color: var(--ink); font: var(--type-toolbar-title); }
+.card-viewer-actions .text-link { font: var(--type-nav); color: var(--brand-hover); }
+.card-viewer :is(button, input, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 :where(html:not(:has(.design-editor, .ds-app))) {
   &:root {
     background: var(--canvas);
@@ -76,16 +92,8 @@
   }
   .shell h3 { font-family: var(--font-body); font-weight: 700; }
   .shell .eyebrow { color: var(--brand-hover); }
-  .shell :is(.primary, .secondary) {
-    border-radius: var(--radius-chip);
-    gap: var(--space-2);
-    font: var(--type-action);
-    transition: background-color .15s ease-out, border-color .15s ease-out;
-  }
   .shell .primary { box-shadow: var(--shadow-card); }
   .shell .primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
-  .shell .secondary { border-color: var(--line); }
-  .shell .secondary:hover:not(:disabled) { background-color: var(--surface-tint); }
   .shell :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--brand); }
   .shell :is(form, .panel, .direct-panel, .audit-section) :where(input:not([type=radio],[type=checkbox],[type=color],[type=range]), select, textarea):not(.design-inline-input) {
     border-radius: var(--radius-input);
