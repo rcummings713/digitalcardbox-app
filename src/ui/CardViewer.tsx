@@ -234,7 +234,10 @@ export function CardViewer({
     interrupt();
     if (document.fullscreenElement === dialog.current) void document.exitFullscreen().catch(() => {});
     setActive(false);
-    trigger.current?.focus();
+    // The native close event is queued. Preserve focus if the user has already moved on.
+    if (document.activeElement === document.body || dialog.current?.contains(document.activeElement)) {
+      trigger.current?.focus();
+    }
     onViewing?.(false);
   }
   function browse(direction: -1 | 1) {

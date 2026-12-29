@@ -292,8 +292,16 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(viewer).toContainText("Jamie and Morgan");
     await viewer.getByRole("button", { name: /Tap to open/ }).click();
     await expect(viewer.getByRole("button", { name: "Next", exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.getByRole("searchbox", { name: "Search names or words" }).clear();
+    const search = page.getByRole("searchbox", { name: "Search names or words" });
+    // Focus search immediately after dismissal, before the browser dispatches the queued close event.
+    await viewer.evaluate(dialog => {
+      (dialog as HTMLDialogElement).close();
+      document.querySelector<HTMLInputElement>(".vault-toolbar input[type=search]")!.focus();
+    });
+    await expect(page.locator("dialog.card-viewer .card-viewer-layout")).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await search.clear();
+    await expect(search).toHaveValue("");
     await expect(page.getByRole("button", { name: "Open card from Private Guest Only" })).toBeVisible();
     const favourite = page.getByRole("button", { name: "Favorite card from Guest Across Browsers" });
     await favourite.click();
@@ -304,6 +312,8 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await thanked.click();
     await expect(thanked).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(page.getByRole("button", { name: "Open card from Guest Across Browsers" })).toBeFocused();
     await page.goto(eventBase + "/book");
     await page.getByRole("button", { name: /Next/ }).click();
     await expect(page.locator(".keepsake-book-stage .card3d-face[aria-hidden=false] blockquote")).toContainText(longNote.trim());
