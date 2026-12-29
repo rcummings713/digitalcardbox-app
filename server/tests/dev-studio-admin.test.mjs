@@ -182,3 +182,42 @@ test("DEV corrections bind the prior edition, assets and approval to the origina
   assert.deepEqual((await guest.call("/api/templates/edition/"+old.id)).data,old);
   await post(host,"publish-dev-revisions",{preview,selection},409);
 });
+
+test("DEV storage quota stops the transfer instead of retrying the short upload window", async t => {
+  const {repo, guest} = await fixture(t);
+  const read = repo.all.bind(repo);
+  t.mock.method(repo, "all", (sql, ...params) => {
+    if (sql.includes("FROM template_projects"))
+      throw Error("Exceeded allowed rows read in Durable Objects free tier. [internal details]");
+    return read(sql, ...params);
+  });
+  const res = await guest.call("/api/templates");
+  assert.equal(res.status, 503);
+  assert.equal(res.data.error.code, "daily_storage_limit");
+  assert.match(res.data.error.message, /00:00 UTC/);
+  assert.doesNotMatch(res.data.error.message, /internal details/);
+});
+
+test("Studio looks up the current revision without scanning other projects' history", async t => {
+  const {repo, host, tester} = await fixture(t);
+  await login(host, tester);
+  await verify(host);
+  const item = await post(host, "stage-dev-import", {draft: draft("card", "c")});
+  const actor = repo.one("SELECT creator FROM template_projects WHERE id=?", item.id).creator;
+  repo.run(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<4500)
+    INSERT INTO template_history SELECT 'event-'||i, ?, 'other-'||i, 'upload', 1, ? FROM n`, actor, repo.now());
+  const read = repo.one.bind(repo);
+  const plans = [];
+  t.mock.method(repo, "one", (sql, ...params) => {
+    if (sql.includes("JOIN template_history")) {
+      plans.push(repo.all("EXPLAIN QUERY PLAN " + sql, ...params).map(row => row.detail));
+    }
+    return read(sql, ...params);
+  });
+  await post(host, "publish", item);
+  assert.ok(plans.length);
+  for (const plan of plans) {
+    assert.ok(plan.some(step => step.includes("template_project_revision")), plan.join("\n"));
+    assert.ok(!plan.some(step => step.startsWith("SCAN t ")), plan.join("\n"));
+  }
+});

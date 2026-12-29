@@ -102,3 +102,7 @@ Check credit, rights and artwork before confirming the selection. Uploads use th
 When a greeting movie opens its own envelope, select the envelope option in the animation controls. The reader plays that sequence once and skips empty pages. A personal message, extra artwork or signature remains available. Invitations and save the dates already use one sheet.
 
 To update your own published imports, select the correction packages separately. Each package identifies the current project, edition and revision, includes the reviewed draft and supplies only new images. Check the counts and select **Publish corrected editions in DEV**. The existing gallery stays live during upload. A changed source, credit, rights record or version requires a fresh review.
+
+### Interrupted DEV transfers
+
+A short upload limit clears automatically. A daily database limit pauses the transfer until [Cloudflare resets the free allowance at midnight UTC](https://developers.cloudflare.com/durable-objects/platform/pricing/). Keep the tab open and choose **Upload or resume private imports** after the reset. Sign in with the same verified account if prompted. If you reload, select the same packages again. Studio checks the current editions again and reuses matching uploads. Confirm the counts before publishing.

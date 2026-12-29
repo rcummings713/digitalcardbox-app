@@ -1,5 +1,6 @@
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
+import migration21 from "../server/migrations/021-template-project-history.sql";
 import migration20 from "../server/migrations/020-designer-studio.sql";
 import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration16 from "../server/migrations/016-composition-drafts.sql";
@@ -34,7 +35,7 @@ import {
 } from "./environment.mjs";
 import { decryptSnapshot, restoreSnapshot, writeBackup } from "./backup.mjs";
 import { ReviewRepository } from "../server/adapters/repository.mjs";
-import { createApiHandler } from "../server/http.mjs";
+import { createApiHandler, devStorageLimit } from "../server/http.mjs";
 import { MediaService } from "../server/media-service.mjs";
 import migration1 from "../server/migrations/001-local-review.sql";
 import migration2 from "../server/migrations/002-gift-routing.sql";
@@ -107,6 +108,7 @@ export class ReviewStore extends DurableObject {
           { version: 18, sql: migration18 },
           { version: 19, sql: migration19 },
           { version: 20, sql: migration20 },
+          { version: 21, sql: migration21 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -467,7 +469,11 @@ export default {
       }
       try {
         return await store(env).fetch(request);
-      } catch {
+      } catch (error) {
+        const limit = env.DCB_ENV === "dev" && devStorageLimit(error);
+        if (limit) return Response.json({error: limit}, {
+          status: 503, headers: { "Cache-Control": "no-store" },
+        });
         return unavailable(
           "We could not open your saved data. Please try again shortly.",
         );

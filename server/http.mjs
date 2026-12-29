@@ -20,6 +20,13 @@ import { publicHost, hash } from "./domain/identity.mjs";
 import { LocalTestIdentity } from "./adapters/test-identity.mjs";
 import { Problem, fail, keys } from "./domain/events.mjs";
 const HOST_COOKIE = "dcb_host";
+
+// Storage can refuse a running query or the Worker can fail to open the
+// object. Distinguish a daily DEV allowance from the short upload throttle.
+export function devStorageLimit(error) {
+  if (!/Exceeded allowed rows (?:read|written) in Durable Objects free tier/i.test(error?.message ?? "")) return;
+  return { code: "daily_storage_limit", message: "DEV has reached its daily database limit. Try again after 00:00 UTC." };
+}
 function cookies(request) {
   return Object.fromEntries(
     (request.headers.cookie || "")
@@ -784,6 +791,8 @@ export function createApiHandler(
       }
       fail(404, "Endpoint not found.");
     } catch (error) {
+      const limit = hosted && !production && environment === "dev" && devStorageLimit(error);
+      if (limit) return send(503, { error: limit });
       if (error instanceof Problem) {
         if (error.status === 429) response.setHeader("Retry-After", "60");
         send(error.status, {

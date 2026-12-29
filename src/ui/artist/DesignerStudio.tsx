@@ -59,8 +59,8 @@ type Workspace = {
   }[];
 };
 type Version = { id: string; edition_no: number; draft: Blueprint; approved_at: string };
-export async function studioPost<T>(body: unknown) {
-  const { csrfToken } = await request<{ csrfToken: string }>("/api/session");
+export async function studioPost<T>(body: unknown, batchToken?: string) {
+  const csrfToken = batchToken ?? (await request<{ csrfToken: string }>("/api/session")).csrfToken;
   return request<T>(api, { method: "POST", body: JSON.stringify(body),
     signal: AbortSignal.timeout(60000) }, csrfToken);
 }

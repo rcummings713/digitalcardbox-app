@@ -71,3 +71,9 @@ Show the signed-in account’s current roles and permissions in Profile and link
 Flattened artwork loses lettering, texture and reveal timing when every preview reconstructs it from editable fields. Store an explicitly approved poster and optional silent sequence alongside the repaired artwork in the versioned blueprint. Use the intact version only while the corresponding content matches the published design. Editing uses repaired layers. Invalidate the approved version when the artist changes the underlying layout. Normalize frames once to WebP at up to 16 frames per second and 200 frames per sequence.
 
 On stable DEV the owner and temporary Studio administrator can reissue their own reviewed imports in one transaction. Bind corrections to the complete draft and live version. Retain the project, earlier editions and existing gallery visibility. Reuse approved images and make retries idempotent within the existing request and upload limits. See #24 and #98.
+
+## 29 December 2026 — Limit reads during DEV transfers
+
+The SQLite query plan for checking Trash on a single project scanned all Studio history. The review store now indexes the project, revision and action. Migration 021 adds only this index. Preserve the chronological index for the activity feed. The production PostgreSQL schema is unchanged.
+
+Read the CSRF token once per staging attempt and again for publication. Continue to verify the current session, CSRF token, MFA, grant and project ownership on the server for every protected write. When the DEV database reports exhaustion of its daily allowance, pause for a manual resume. Retain the usual short-window retry behavior. See #24 and #64.

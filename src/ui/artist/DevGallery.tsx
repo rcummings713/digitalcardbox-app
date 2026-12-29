@@ -51,7 +51,7 @@ export function DevGallery({back}:{back:()=>void}) {
     if(!list[0].revisionOf && Object.keys(collections).some(k=>!list.some(e=>e.kind===k)))throw Error("Include at least one design for each collection.");
     setEntries(list);
   }
-  async function upload(task:string, keys:string[], images:Record<string,string>, digest:string) {
+  async function upload(task:string, keys:string[], images:Record<string,string>, digest:string, csrfToken:string) {
     const pending=keys.filter(k=>!transferred.current.has(digest+"/"+k));
     while (pending.length) {
       const group:string[]=[];
@@ -68,7 +68,7 @@ export function DevGallery({back}:{back:()=>void}) {
         try {
           const {ids}=await studioPost<{ids:string[]}>({
             action:"upload-dev-sheets", image:group.map(k=>images[k]), selection:group,
-          });
+          },csrfToken);
           if(ids.length!==group.length)throw Error("Check the uploaded artwork.");
           group.forEach((k,i)=>transferred.current.set(digest+"/"+k,ids[i]));
           pending.splice(0,group.length);
@@ -76,6 +76,7 @@ export function DevGallery({back}:{back:()=>void}) {
           break;
         } catch(e) {
           if(!(e instanceof ApiError))throw e;
+          if(e.code==="daily_storage_limit")throw Error(task+" · "+e.message+" Resume with the same files.");
           const limited=e.status===429;
           if(!limited && (![0,502,503,504].includes(e.status) || ++attempts>4))throw e;
           setStatus(task+(limited?" · Waiting for the next Studio upload window…":" · Retrying the interrupted upload…"));
@@ -86,6 +87,10 @@ export function DevGallery({back}:{back:()=>void}) {
   }
   async function stage(){
     setPlan(undefined);
+    // Keep the CSRF token only for this transfer. A resume or the separate
+    // publish action obtains it afresh. The server verifies every request.
+    const {csrfToken}=await request<{csrfToken:string}>("/api/session");
+    if(!csrfToken) throw Error("Sign in again to continue the upload.");
     const {projects} = await request<{projects:Project[]}>("/api/admin/studio");
     const selection:Revision[]=[];
     for(const [i,entry] of entries.entries()) {
@@ -114,13 +119,13 @@ export function DevGallery({back}:{back:()=>void}) {
       const prior=new Set(existing?.draft.layers.flatMap(artworkAssets));
       const keys=[...new Set(draft.layers.flatMap(artworkAssets))].filter(k=>!prior.has(k));
       if(keys.some(k=>typeof images[k]!=="string"))throw Error("Missing artwork in "+draft.name);
-      await upload(task,keys,images,entry.digest);
+      await upload(task,keys,images,entry.digest,csrfToken);
       for(const layer of draft.layers)
         mapArtworkAssets(layer,id=>prior.has(id) ? id : transferred.current.get(entry.digest+"/"+id)!);
       selection.push(revisionOf ? {id:revisionOf.id,revision:revisionOf.revision,edition:revisionOf.edition,draft}
-        : await studioPost<Revision>({action:"stage-dev-import",draft}));
+        : await studioPost<Revision>({action:"stage-dev-import",draft},csrfToken));
     }
-    const preview=await studioPost<Preview>({action:revising?"preview-dev-revisions":"preview-dev-gallery",selection});
+    const preview=await studioPost<Preview>({action:revising?"preview-dev-revisions":"preview-dev-gallery",selection},csrfToken);
     setPlan({...preview,selection});setStatus(revising?"Corrections saved privately. Review before publishing new editions.":"Uploads saved privately. Review before replacing the gallery.");
   }
   async function publish(){

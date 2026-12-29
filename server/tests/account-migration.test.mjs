@@ -59,7 +59,7 @@ test("migrations 007–020 preserve version-6 cards, purchases, destinations, se
     try {
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        20,
+        21,
       );
       assert.deepEqual(
         reopened.all(
