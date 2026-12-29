@@ -234,7 +234,8 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/start?occasion=Wedding` | Account choices, account-free continuation |
 | `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, flat keepsake price |
 | `/contact` | General inquiries and support share `info@digitalcardbox.com`. The local email draft keeps the selected topic in the subject. |
-| `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
+| `/privacy`, `/terms` | Workspace disclosures and use guidance |
+| `/accessibility` | Accessibility guidance and a direct email link to `info@digitalcardbox.com` |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |
 | `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover |
 | `/workspace/events/:id/overview` | Cards/photos/gifts counts and next actions |

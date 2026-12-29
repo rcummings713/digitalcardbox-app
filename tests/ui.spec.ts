@@ -77,7 +77,9 @@ test("contact drafts use the shared inbox and keep the selected topic", async ({
   }
 
   await page.goto("/accessibility");
-  await expect(page.getByText(`email ${address}`, { exact: false })).toBeVisible();
+  const accessibilityEmail = page.getByRole("link", { name: address, exact: true });
+  await expect(accessibilityEmail).toBeVisible();
+  await expect(accessibilityEmail).toHaveAttribute("href", `mailto:${address}`);
 });
 
 test("site headers and footers match Home and keep the wordmark visible on phones", async ({ page }) => {

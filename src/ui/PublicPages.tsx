@@ -238,7 +238,6 @@ export function Informational({ page }: { page: string }) {
       [
         "We are building toward WCAG 2.2 Level AA with keyboard navigation, visible focus, text alternatives, sufficient contrast, labeled controls and layouts that adapt to zoom and small screens.",
         "Cards have a readable text version. Composer GIFs stay still until you press Play. The home card has a brief opening preview; reduced-motion settings keep it still. You can also reduce motion in Account settings.",
-        `If something gets in your way, email ${contactEmail} with the page and what you were trying to do. Please leave out private guest or payment information.`,
       ],
     ],
   };
@@ -267,6 +266,14 @@ export function Informational({ page }: { page: string }) {
               <p key={p}>{p}</p>
             ))}
           </details>
+        )}
+        {page === "accessibility" && (
+          <p>
+            If something gets in your way, email{" "}
+            <a href={`mailto:${contactEmail}`}>{contactEmail}</a> with the page
+            and what you were trying to do. Please leave out private guest or
+            payment information.
+          </p>
         )}
         <p>
           <Link className="legal-contact-link" to="/contact">Get in touch ↗</Link>
