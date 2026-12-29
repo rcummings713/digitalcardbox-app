@@ -2,10 +2,6 @@ body:has(.ds-app[open]) {
   overflow: hidden;
 }
 dialog.ds-app {
-  --ds-line: #dedde2;
-  --ds-purple: #6440bd;
-  --ds-pale: #eee8ff;
-  --ds-ink: #252332;
   inset: 0;
   max-width: none;
   max-height: none;
@@ -15,8 +11,8 @@ dialog.ds-app {
   padding: 0;
   border: none;
   border-radius: 0;
-  color: var(--ds-ink);
-  background: #f8f8fa;
+  color: var(--ink);
+  background: var(--canvas);
   font: 400 14px/1.45 var(--site-sans);
 }
 .ds-app
@@ -28,10 +24,10 @@ dialog.ds-app {
   height: auto;
   box-shadow: none;
   text-transform: none;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--line);
   padding: 8px 10px;
   border-radius: 7px;
-  background: white;
+  background: var(--surface);
   font: 600 13px/1.25 var(--site-sans);
   letter-spacing: 0;
   margin: 0;
@@ -53,24 +49,32 @@ dialog.ds-app {
   opacity: 0.43;
   cursor: default;
 }
-.ds-app :is(button, input, select, textarea):focus-visible {
-  outline: 2px solid #956aff;
+.ds-app :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.ds-app :is(.ds-top, .ds-tools, .ds-rail, .ds-footer, .ds-library) button:not(:disabled):hover {
-  background: var(--ds-pale);
-  color: #3a2268;
+.ds-app :is(.ds-top, .ds-tools, .ds-rail, .ds-footer, .ds-library) button:where(:enabled):hover {
+  background: var(--surface-tint);
+  color: var(--brand-hover);
 }
 .ds-app :is(.ds-tools, .ds-rail, .ds-footer, .ds-library, .ds-top) button[aria-pressed="true"] {
-  background: var(--ds-pale);
+  background: var(--pastel-blush);
   border-color: transparent;
-  color: #50269e;
+  color: var(--brand-hover);
+  box-shadow: inset 0 -2px var(--brand);
 }
 .ds-app :is(.ds-library, .ds-top) button.ds-primary {
-  background: var(--ds-purple);
+  background: var(--brand);
   border: 1px solid transparent;
   color: white;
   padding: 10px 16px;
+  border-radius: var(--radius-chip);
+  box-shadow: var(--shadow-card);
+}
+.ds-app :is(.ds-library, .ds-top) button.ds-primary:enabled:hover,
+.ds-app .ds-small button[aria-pressed="true"]:hover {
+  background: var(--brand-hover);
+  color: white;
 }
 .ds-app .ds-top,
 .ds-app .ds-tools,
@@ -87,43 +91,49 @@ dialog.ds-app {
 .ds-app .ds-top {
   justify-content: space-between;
   padding: 12px 22px;
-  color: white;
-  background: #24232f;
-}
-.ds-app .ds-top button:not(.ds-primary) {
-  color: white;
-  border-color: #535260;
-  background: transparent;
-}
-.ds-app .ds-top .ds-primary {
-  background: #8054de;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 .ds-app .ds-top .ds-title {
-  background: #353542;
-  border: none;
-  color: white;
+  background: var(--canvas);
   max-width: 340px;
   width: auto;
   flex: 1;
   font-weight: 600;
 }
 .ds-app .ds-brand {
-  font-size: 18px;
+  font: var(--type-toolbar-title);
   display: flex;
   align-items: center;
   gap: 10px;
 }
 .ds-app .ds-brand i {
   font: 26px/1 system-ui;
-  color: #ccadff;
+  color: var(--brand);
+  background: var(--pastel-blush);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
 }
-.ds-app .ds-top nav button {
+.ds-app .ds-top nav button[aria-pressed] {
   border-color: transparent;
+  border-radius: var(--radius-chip);
+}
+.ds-app .ds-top nav button[aria-pressed="true"] {
+  background: var(--brand);
+  color: white;
+  box-shadow: none;
 }
 .ds-app .ds-save {
   flex: 1;
   font-size: 12px;
-  color: #d5d3de;
+  color: var(--muted);
+}
+.ds-app :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .ds-app .ds-library {
   max-width: 1650px;
@@ -150,7 +160,7 @@ dialog.ds-app {
 .ds-app :is(.ds-library, .ds-rail) h3 {
   margin: 14px 0 6px;
   font: var(--type-action);
-  color: var(--ds-ink);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .ds-app .ds-grid {
@@ -164,8 +174,9 @@ dialog.ds-app {
 .ds-app .ds-access,
 .ds-app .ds-empty {
   border-radius: 12px;
-  border: 1px solid var(--ds-line);
-  background: white;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
   padding: 16px;
 }
 .ds-app .ds-empty {
@@ -177,14 +188,14 @@ dialog.ds-app {
 .ds-app .ds-review aside p {
   font-size: 13px;
   line-height: 1.5;
-  color: #666274;
+  color: var(--muted);
   margin: 8px 0 14px;
   overflow-wrap: anywhere;
 }
 .ds-app .ds-proof {
   width: 100%;
   padding: 8% 13%;
-  background: #edecf1;
+  background: var(--surface-tint);
   border-radius: 6px;
   margin-bottom: 12px;
   pointer-events: none;
@@ -197,14 +208,14 @@ dialog.ds-app {
   padding: 0;
 }
 .ds-app .ds-thumb:hover .ds-proof {
-  background: var(--ds-pale);
+  background: var(--pastel-blush);
 }
 .ds-app .ds-badge {
   font-size: 12px;
   border-radius: 5px;
   padding: 3px 7px;
-  background: var(--ds-pale);
-  color: #4a2695;
+  background: var(--pastel-blush);
+  color: var(--brand-hover);
 }
 .ds-app .ds-review {
   display: flex;
@@ -238,7 +249,7 @@ dialog.ds-app {
 }
 .ds-app .ds-row {
   padding: 14px 4px;
-  border-bottom: 1px solid var(--ds-line);
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .ds-app :is(.ds-rail, .ds-library) label {
@@ -246,7 +257,7 @@ dialog.ds-app {
   display: grid;
   gap: 5px;
   letter-spacing: 0;
-  color: #4b4959;
+  color: var(--ink);
   text-transform: none;
   margin: 0;
 }
@@ -262,7 +273,7 @@ dialog.ds-app {
   width: 15px;
   height: 15px;
   flex: none;
-  accent-color: var(--ds-purple);
+  accent-color: var(--brand);
 }
 .ds-app :is(.ds-rail, .ds-library) textarea {
   resize: vertical;
@@ -277,10 +288,10 @@ dialog.ds-app {
   width: max-content;
   max-width: 90vw;
   color: white;
-  background: #752e43;
+  background: var(--danger);
   border-radius: 8px;
   padding: 12px 18px;
-  box-shadow: 0 8px 28px #35101c33;
+  box-shadow: 0 8px 28px #1c191733;
 }
 .ds-app .ds-error button {
   background: transparent;
@@ -300,8 +311,8 @@ dialog.ds-app {
   gap: 10px;
 }
 .ds-app .ds-tools {
-  background: white;
-  border-bottom: 1px solid var(--ds-line);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
   padding: 7px 12px;
   gap: 4px;
   justify-content: center;
@@ -319,7 +330,7 @@ dialog.ds-app {
 .ds-app .ds-separator {
   width: 1px;
   height: 22px;
-  background: var(--ds-line);
+  background: var(--line);
   margin: 0 8px;
 }
 .ds-app .ds-body {
@@ -328,10 +339,10 @@ dialog.ds-app {
   min-height: 0;
 }
 .ds-app .ds-rail {
-  background: white;
+  background: var(--surface);
   overflow: auto;
   padding: 16px 14px 48px;
-  border-right: 1px solid var(--ds-line);
+  border-right: 1px solid var(--line);
   scrollbar-width: thin;
 }
 .ds-app .ds-rail h3 {
@@ -345,17 +356,17 @@ dialog.ds-app {
 }
 .ds-app .ds-inspector {
   border: 0;
-  border-left: 1px solid var(--ds-line);
+  border-left: 1px solid var(--line);
 }
 .ds-app .ds-inspector nav {
   position: sticky;
   top: -16px;
   z-index: 1;
   padding: 12px 0 14px;
-  background: white;
+  background: var(--surface);
   flex-wrap: nowrap;
   gap: 3px;
-  border-bottom: 1px solid var(--ds-line);
+  border-bottom: 1px solid var(--line);
   margin: -12px 0 15px;
 }
 .ds-app .ds-inspector nav button {
@@ -386,7 +397,7 @@ dialog.ds-app {
 .ds-app .ds-rail .ds-color span {
   display: flex;
   align-items: center;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 4px;
   gap: 6px;
@@ -402,7 +413,7 @@ dialog.ds-app {
   cursor: pointer;
 }
 .ds-app .ds-rail input[type="range"] {
-  accent-color: var(--ds-purple);
+  accent-color: var(--brand);
   padding: 0;
 }
 .ds-app .ds-palettes {
@@ -428,8 +439,8 @@ dialog.ds-app {
   border-radius: 6px;
 }
 .ds-app .ds-stack > div[data-current="true"] {
-  background: var(--ds-pale);
-  color: #4a2695;
+  background: var(--pastel-blush);
+  color: var(--brand-hover);
 }
 .ds-app .ds-stack button {
   border: none;
@@ -451,7 +462,7 @@ dialog.ds-app {
 }
 .ds-app .ds-feedback {
   padding: 10px;
-  background: #fff1d5;
+  background: var(--pastel-butter);
   border-radius: 8px;
 }
 .ds-app .ds-center {
@@ -462,7 +473,7 @@ dialog.ds-app {
 }
 .ds-app .ds-stage {
   overflow: auto;
-  background: #eae9ef;
+  background: var(--surface-tint);
   display: flex;
   overscroll-behavior: contain;
 }
@@ -480,7 +491,7 @@ dialog.ds-app {
   width: 100%;
   touch-action: none;
   isolation: isolate;
-  box-shadow: 0 8px 30px #2c1c441a;
+  box-shadow: 0 8px 30px #1c19171a;
 }
 .ds-app .ds-surface[data-draw="true"] {
   cursor: crosshair;
@@ -492,9 +503,9 @@ dialog.ds-app {
   right: 46px;
   display: flex;
   justify-content: space-between;
-  background: repeating-linear-gradient(90deg, #b8b6c2 0 1px, transparent 1px 2%) bottom/100% 5px no-repeat;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px 2%) bottom/100% 5px no-repeat;
   padding-bottom: 7px;
-  color: #726e82;
+  color: var(--muted);
   font: 10px/1.2 monospace;
 }
 .ds-app .ds-ruler.vertical {
@@ -504,7 +515,7 @@ dialog.ds-app {
   left: 17px;
   right: auto;
   padding: 0 7px 0 0;
-  background: repeating-linear-gradient(180deg, #b8b6c2 0 1px, transparent 1px 1.42857%) right/5px 100%
+  background: repeating-linear-gradient(180deg, var(--muted) 0 1px, transparent 1px 1.42857%) right/5px 100%
     no-repeat;
 }
 .ds-app .ds-hit {
@@ -514,15 +525,17 @@ dialog.ds-app {
 }
 .ds-app .ds-hit:hover,
 .ds-app .ds-hit[data-active="true"] {
-  outline: 1.5px solid #7142e2;
+  outline: 1.5px solid var(--brand);
+  box-shadow: inset 0 0 0 1px white;
 }
 .ds-app .ds-hit[data-active="true"]:before,
 .ds-app .ds-corner,
 .ds-app .ds-rotate {
   position: absolute;
   content: "";
-  background: #fff;
-  border: 1.5px solid #7142e2;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px white;
+  border: 1.5px solid var(--brand);
   width: 10px;
   height: 10px;
   top: -5px;
@@ -547,7 +560,7 @@ dialog.ds-app {
   content: "";
   top: 11px;
   height: 11px;
-  border-left: 1px solid #7142e2;
+  border-left: 1px solid var(--brand);
 }
 .ds-app :is(.ds-gridlines, .ds-margins, .ds-snap-x, .ds-snap-y) {
   position: absolute;
@@ -556,25 +569,27 @@ dialog.ds-app {
   z-index: 110;
 }
 .ds-app .ds-gridlines {
+  --grid-line: color-mix(in srgb, var(--ink) 17%, transparent);
   background-image:
-    linear-gradient(#3e27832b 1px, transparent 1px), linear-gradient(90deg, #3e27832b 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 5% 5%;
 }
 .ds-app .ds-margins {
   inset: 3%;
-  border: 1px dashed #a0888d88;
+  border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent);
 }
 .ds-app .ds-snap-x {
   right: auto;
-  border-left: 1px solid #e018a0;
+  border-left: 1px solid var(--success);
 }
 .ds-app .ds-snap-y {
   bottom: auto;
-  border-top: 1px solid #e018a0;
+  border-top: 1px solid var(--success);
 }
 .ds-app .ds-footer {
-  background: white;
-  border-top: 1px solid var(--ds-line);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
   gap: 2px;
   padding: 7px 10px;
 }
@@ -615,14 +630,14 @@ dialog.ds-app {
   .ds-app .ds-small {
     display: flex;
     padding: 8px;
-    background: white;
-    border-bottom: 1px solid var(--ds-line);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
     position: sticky;
     top: 0;
     z-index: 10;
   }
   .ds-app .ds-small button:not(.design-text-layer) { flex: 1; }
-  .ds-app .ds-small button[aria-pressed=true] { background: var(--ds-purple); color: white; }
+  .ds-app .ds-small button[aria-pressed=true] { background: var(--brand); border-color: transparent; color: white; }
   .ds-app .ds-work:not(.is-proof) .ds-tools {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -678,10 +693,10 @@ dialog.ds-app {
   min-height: 32px;
 }
 .ds-app .ds-rail .ds-stack > div[data-current="true"] button {
-  color: #4c238a;
+  color: var(--brand-hover);
 }
 .ds-app .ds-rail .ds-stack button:hover {
-  background: #f0ecf8;
+  background: var(--surface-tint);
 }
 .ds-app .ds-tools .ds-symbol {
   font-size: 20px;
@@ -712,7 +727,7 @@ dialog.ds-app {
   box-shadow: 0 0 0 2px white;
 }
 .ds-app .ds-rail .ds-swatches button:not(:disabled):hover {
-  outline: 1px solid var(--ds-purple);
+  outline: 1px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -720,8 +735,8 @@ dialog.ds-app {
   margin: 0 0 1.5rem;
   padding: clamp(14px, 3vw, 26px);
   border-radius: 12px;
-  border: 1px solid var(--ds-line);
-  background: white;
+  border: 1px solid var(--line);
+  background: var(--surface);
   overflow-wrap: anywhere;
 }
 .ds-app .ds-bulk h2 {
@@ -739,29 +754,30 @@ dialog.ds-app {
   font-weight: 600;
 }
 .ds-app .ds-bulk-summary {
-  background: var(--ds-pale);
+  background: var(--pastel-blush);
   padding: 16px;
   margin: 16px 0;
   border-radius: 8px;
-  color: #412c73;
+  color: var(--ink);
 }
 .ds-app .ds-bulk-summary p {
   margin: 6px 0 0;
 }
-.ds-app .ds-bulk [role="alert"] { color: #98283a; }
+.ds-app .ds-bulk [role="alert"] { color: var(--danger); }
 .ds-app .ds-contributions {
   margin: 16px 0;
   padding: 12px;
-  background: #f7f6fb;
-  border: 1px solid var(--ds-line);
+  background: var(--canvas);
+  border: 1px solid var(--line);
   border-radius: 9px;
   overflow-wrap: anywhere;
 }
 .ds-app .ds-contributions summary { cursor: pointer; font-weight: 650; }
 .ds-app .ds-contributions ol { list-style: none; padding: 0; margin: 0; max-height: 310px; overflow: auto; }
-.ds-app .ds-contributions li { padding: 9px 0; border-top: 1px solid var(--ds-line); }
-.ds-app .ds-contributions time { display: block; font-size: 12px; color: #585866; }
-.ds-app .ds-library button.ds-danger { border-color: #cb989f; color: #981932; background: #fff9fa; }
+.ds-app .ds-contributions li { padding: 9px 0; border-top: 1px solid var(--line); }
+.ds-app .ds-contributions time { display: block; font-size: 12px; color: var(--muted); }
+.ds-app .ds-library button.ds-danger { border-color: var(--danger); color: var(--danger); background: var(--surface); }
+.ds-app .ds-library button.ds-danger:enabled:hover { color: var(--danger); background: var(--pastel-blush); }
 .ds-app .ds-access .ds-removal { margin: 0; padding: 0; border: 0; min-width: 0; }
 .ds-app .ds-removal legend { padding: 0; font-weight: 650; font-size: 13px; }
-.ds-app .ds-library .ds-rule { font-size: 13px; color: #484755; }
+.ds-app .ds-library .ds-rule { font-size: 13px; color: var(--muted); }

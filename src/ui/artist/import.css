@@ -15,33 +15,40 @@
 .ds-import .ds-area {
   display: grid;
   gap: 14px;
-  background: white;
-  border: 1px solid var(--ds-line);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 20px;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
 }
 .ds-import .ds-area {
-  background: #f8f7fb;
+  background: var(--canvas);
   padding: 12px;
 }
 .ds-import :is(h2, p) {
   margin: 0;
 }
 .ds-import [role="alert"] {
-  color: #922142;
+  color: var(--danger);
   padding: 10px;
-  background: #fff2f5;
+  background: var(--pastel-blush);
 }
 .ds-import [role="status"] {
   padding: 12px;
-  background: var(--ds-pale);
+  background: var(--pastel-mint);
 }
 .ds-import .ds-measure {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+}
+.ds-import input::file-selector-button {
+  background: var(--pastel-blush);
+  color: var(--brand-hover);
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip);
+  cursor: pointer;
 }
 .ds-app .ds-import label input[type="color"] {
   height: 34px;
@@ -66,8 +73,8 @@
   inset: 0;
 }
 .ds-app .ds-library.ds-import .ds-mark button {
-  background: #6235d922;
-  border: 2px solid #663ddb;
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+  border: 2px solid var(--brand);
   box-shadow: 0 0 0 1px white;
   min-height: 0;
   min-width: 0;
@@ -76,11 +83,11 @@
   border-radius: 0;
 }
 .ds-app .ds-library.ds-import .ds-mark button[data-kind="photo"] {
-  border-color: #007758;
-  background: #00927725;
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
 }
 .ds-app .ds-library.ds-import .ds-mark button[data-current="true"] {
-  outline: 2px solid #2a1b3b;
+  outline: 2px solid var(--ink);
   z-index: 2;
 }
 .ds-mark button span {
@@ -88,7 +95,7 @@
   top: -8px;
   left: -6px;
   border-radius: 10px;
-  background: #261c3b;
+  background: var(--ink);
   color: white;
   padding: 2px 5px;
   font-size: 11px;

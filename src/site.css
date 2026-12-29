@@ -8,10 +8,11 @@
   & h2 { font: var(--type-section); letter-spacing: -.01em; }
 }
 
-/* The viewer is portaled outside .shell. Theme its controls separately from the artwork. */
+/* The viewer and Designer Studio render outside .shell. Share the responsive site palette. */
 :where(html:not(:has(.design-editor, .ds-app))):root,
 .studio-surface .editor-toolbar, .site-brand,
-.card-viewer-toolbar, .viewer-skip, .card-viewer-navigation, .card-viewer-actions {
+.card-viewer-toolbar, .viewer-skip, .card-viewer-navigation, .card-viewer-actions,
+dialog.ds-app {
   --pastel-blush: #fce9ee;
   --pastel-mint: #e6f4ec;
   --pastel-sky: #e6f1fc;
@@ -29,10 +30,6 @@
   --success: #156e49;
   --focus: var(--brand-hover);
   --favorite: var(--brand);
-  --font-display: var(--site-serif);
-  --font-heading: var(--font-display);
-  --font-body: var(--site-sans);
-  --font-label: var(--font-body);
   @media screen and (width < 1024px) {
     --pastel-blush: #fdf2f4;
     --pastel-mint: #edf7f1;
@@ -47,10 +44,20 @@
     --brand-hover: #801e3c;
     --success: #126d38;
   }
+  --shadow-card: 0 1px 3px #1c19170d, 0 3px 8px #1c191705;
+}
+
+/* Keep the Designer Studio artwork's original font and sizing variables. */
+:where(html:not(:has(.design-editor, .ds-app))):root,
+.studio-surface .editor-toolbar, .site-brand,
+.card-viewer-toolbar, .viewer-skip, .card-viewer-navigation, .card-viewer-actions {
+  --font-display: var(--site-serif);
+  --font-heading: var(--font-display);
+  --font-body: var(--site-sans);
+  --font-label: var(--font-body);
   --radius-card: 16px;
   --radius-sheet: 24px;
   --radius-input: 12px;
-  --shadow-card: 0 1px 3px #1c19170d, 0 3px 8px #1c191705;
 }
 
 :where(html:not(:has(.design-editor, .ds-app))) .shell, .card-viewer, dialog.sign-in-panel {
