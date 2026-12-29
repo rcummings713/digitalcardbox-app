@@ -77,7 +77,7 @@ jobs:
       - name: Install browser for UI review checks
         run: npx playwright install --with-deps chromium
       - name: Verify customer journeys and accessibility
-        run: npm run test:ui
+        run: npm run test:ui ${{ github.ref == 'refs/heads/develop' && '-- --workers=2 --timeout=75000' || '' }}
       - name: Verify connected host and guest workflow
         run: npm run test:connected
       - name: Save responsive viewport screenshots

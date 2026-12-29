@@ -283,6 +283,21 @@ test.describe("card box tools on a touch phone", () => {
       }
       await expect(page.getByRole("heading", { name: "Invite & share", exact: true })).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.evaluate(() => document.fonts.ready);
+      const tabs = page.getByRole("navigation", { name: "Card box tabs" }).getByRole("link");
+      await expect(tabs).toHaveCount(4);
+      for (const height of [580, 844]) {
+        await page.setViewportSize({ width, height });
+        const clipped = await tabs.evaluateAll(links => links.filter(link => {
+          const label = document.createRange();
+          label.selectNodeContents(link.lastChild!);
+          const text = label.getBoundingClientRect();
+          const box = link.getBoundingClientRect();
+          return text.left < box.left - 1 || text.right > box.right + 1 || box.left < 0 || box.right > innerWidth;
+        }).map(link => link.textContent));
+        expect(clipped).toEqual([]);
+      }
+      await page.setViewportSize({ width, height: 580 });
       await tools.getByRole("link", { name: "Event details", exact: true }).click();
       await expect(page).toHaveURL(/\/edit$/);
     });
