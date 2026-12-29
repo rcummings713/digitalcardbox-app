@@ -334,7 +334,6 @@
   #main-content .studio-surface {
     --view-action:inline-flex;
     & .studio-mode { display:none; }
-    & .studio-footer { gap:4px; }
     &[data-tools-open=true] .studio-footer button:first-child { display:none; }
     & .studio-footer input { max-width:90px; }
     &[data-tools-open=true] .studio-footer input { width:55px; }
@@ -630,7 +629,7 @@
 @media (max-width:359px) {
   #main-content .studio-surface .design-bottom-tools { margin-inline:6px; }
   #main-content .studio-surface .editor-toolbar {
-    & .editor-title, & .editor-toolbar-actions { gap:4px; }
+    & .editor-title { gap:4px; }
     & .editor-save-status { width:20px; }
     & .editor-title:has(> button[title=Undo]:enabled):has(> button[title=Redo]:enabled) .editor-brand { display:none; }
   }

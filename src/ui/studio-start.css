@@ -204,8 +204,7 @@
     .studio-actions button.primary { flex: 1.45; }
     .switch-pill { order: 1; }
     .switch-pill button { flex: 1; }
-    .studio-live .between { gap: 4px; }
-    .studio-live .card-example .between { gap: 8px; }
+    .studio-live .between { gap: 8px; }
     .studio-live .color-options { gap: 6px; }
     .studio-note { min-height: 180px; }
     .studio-group :is(.choice-pill, .studio-photo) { max-width: none; }

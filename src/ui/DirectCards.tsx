@@ -1435,8 +1435,10 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
   }, [token]);
   if (error || !card) return <div className="direct-received received-view">
     <div className="received-heading"><HomeLink /></div>
-    {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
-      : <p role="status">Opening your private card…</p>}
+    <div className="received-body">
+      {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
+        : <p role="status">Opening your private card…</p>}
+    </div>
   </div>;
   if (organizer) return <VaultOrganizer received={card} />;
   return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>

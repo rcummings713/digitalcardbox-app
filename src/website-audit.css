@@ -5,15 +5,15 @@ body { font-size: var(--text-body); }
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.shell .primary {
+:is(.shell, .sign-in-panel) .primary {
   background: var(--brand);
   border: 1px solid var(--brand);
   border-radius: var(--radius-card);
   color: var(--surface);
 }
-.shell .primary:hover { background: var(--brand-hover); color: var(--surface); }
-.shell .primary:disabled { background: var(--line); border-color: var(--line); color: var(--ink); }
-:is(.shell, .card-viewer) :is(.primary, .secondary) {
+:is(.shell, .sign-in-panel) .primary:hover { background: var(--brand-hover); color: var(--surface); }
+:is(.shell, .sign-in-panel) .primary:disabled { background: var(--line); border-color: var(--line); color: var(--ink); }
+:is(.shell, .card-viewer, .sign-in-panel) :is(.primary, .secondary) {
   min-height: 44px;
   font-family: var(--font-body);
   font-size: .9375rem;
@@ -822,6 +822,7 @@ html { background-color: #fff; }
 .template-browser input[type=search] { --field-max: 40rem; }
 .template-show-more { margin-block-start: var(--space-4); }
 :is(.audit-section,.audit-reading,.reading-width,.about-story) :is(p, li, dd) { max-inline-size: var(--body-measure); }
+:is(.about-story, .audit-reading) > ul > li + li { margin-block-start: var(--space-2); }
 .audit-design-nav summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); }
 .audit-design-nav summary::-webkit-details-marker { display: none; }
 .audit-design-nav summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; rotate: 45deg; }
@@ -865,7 +866,7 @@ html { background-color: #fff; }
 @media (max-width: 767px) {
   :root { --card-preview-w: max(140px, min(260px, 100%, calc((100dvh - 220px) * 5 / 7))); }
   .audit-sample-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  :is(.about-story, .audit-reading) a { min-height: 44px; display: inline-flex; align-items: center; }
+  :is(.about-story, .audit-reading) a:not(p a) { min-height: 44px; display: inline-flex; align-items: center; }
   .contact-addresses a {
     display: inline-block;
     align-content: center;

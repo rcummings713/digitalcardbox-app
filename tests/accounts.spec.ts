@@ -1,4 +1,5 @@
 import { seedHostSession } from "./helpers/host-session";
+import { spacingReport } from "./helpers/layout-checks";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
@@ -167,6 +168,7 @@ test("stale destination edits preserve the form through password confirmation, c
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("host@digitalcardbox.test");
   await dialog.getByLabel("Current password", { exact: true }).fill("Incorrect password");
+  expect((await spacingReport(page, "dialog.sign-in-panel")).gaps).toEqual([]);
   await dialog.getByRole("button", { name: "Confirm password", exact: true }).click();
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(dialog.getByLabel("Current password", { exact: true })).toHaveValue("");
@@ -229,6 +231,7 @@ for (const provider of ["google", "apple"] as const) {
     await expect(dialog).not.toContainText("Forgot password");
     const button = dialog.getByRole("button", { name: `Confirm with ${provider === "google" ? "Google" : "Apple"}`, exact: true });
     await expect(button).toBeVisible();
+    expect((await spacingReport(page, "dialog.sign-in-panel")).gaps).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath("provider-confirmation.png") });
     const icon = await button.locator("img").boundingBox();
     const label = await button.locator(".provider-label").boundingBox();
@@ -311,6 +314,8 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
       expect(nav.y - Math.max(logo.y + logo.height, profile.y + profile.height)).toBeGreaterThanOrEqual(8);
     }
     await trigger.click();
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    expect((await spacingReport(page, ".profile-dropdown")).gaps, String(width)).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

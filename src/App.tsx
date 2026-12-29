@@ -108,8 +108,10 @@ function Shell({ failedTemplateRoute }: AppProps) {
       <section className="panel">
         <h1>We couldn’t open this template</h1>
         <p>Try again or choose another design from the gallery.</p>
-        <button type="button" onClick={() => location.reload()}>Try again</button>
-        <a href={url.pathname + url.search + url.hash}>Browse templates</a>
+        <div className="buttons">
+          <button type="button" className="primary" onClick={() => location.reload()}>Try again</button>
+          <a className="secondary" href={url.pathname + url.search + url.hash}>Browse templates</a>
+        </div>
       </section>
     );
   } else if (parts[0] === "card" && parts.length === 2)

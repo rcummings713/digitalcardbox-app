@@ -53,7 +53,7 @@
   --shadow-card: 0 1px 3px #1c19170d, 0 3px 8px #1c191705;
 }
 
-:where(html:not(:has(.design-editor, .ds-app))) .shell, .card-viewer {
+:where(html:not(:has(.design-editor, .ds-app))) .shell, .card-viewer, dialog.sign-in-panel {
   & :is(.primary, .secondary) {
     border-radius: var(--radius-chip);
     gap: var(--space-2);
@@ -67,6 +67,22 @@
 .card-viewer-toolbar > span { color: var(--ink); font: var(--type-toolbar-title); }
 .card-viewer-actions .text-link { font: var(--type-nav); color: var(--brand-hover); }
 .card-viewer :is(button, input, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The reauthentication dialog is a sibling of the site shell. */
+dialog.sign-in-panel[open] {
+  margin: auto;
+  width: min(500px, 94vw);
+  max-height: 94dvh;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sheet);
+  overflow-wrap: anywhere;
+  &, & form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  & > *, & form > * { margin-block: 0; }
+  & h2 { font: var(--type-section); }
+  & :is(input, .provider-button) { border-radius: var(--radius-input); }
+  & button { min-block-size: var(--control-h); }
+}
 
 :where(html:not(:has(.design-editor, .ds-app))) {
   &:root {
@@ -122,10 +138,16 @@
   }
   .shell .site-header .navigation-bar { border-color: var(--line); padding-inline: var(--site-gutter); }
   .shell .site-header :is(.audit-main-nav a, .audit-design-nav summary, .audit-header-actions > a, .audit-menu-toggle, .audit-menu a, .audit-menu button),
-  .shell .footer-layout nav a, .shell .profile-dropdown :is(a,button) {
+  .shell .footer-layout nav a, .shell .site-header .profile-dropdown :is(a,button) {
     font: var(--type-nav);
     letter-spacing: normal;
   }
+  .shell .site-header .navigation-bar :is(.profile-dropdown, .audit-design-dropdown) {
+    gap: var(--space-2);
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+  }
+  .shell .site-header .profile-dropdown a { text-transform: none; }
   .shell .footer-layout nav strong { font: 700 14px/20px var(--site-sans); }
   .audit-design-nav summary { padding-inline-end: 4px; }
   .audit-header-actions { gap: var(--space-2); }
@@ -267,9 +289,19 @@
     margin-inline: auto;
     overflow-wrap: anywhere;
   }
-  .shell :is(.sign-in-panel, .account-panel) > :is(form, .provider-list, .buttons, .account-skip, .full, .or-rule) {
+  .shell :is(.sign-in-panel, .account-panel) > :is(form, .provider-list, .buttons, .account-skip, .full, .or-rule),
+  .shell .sign-in-panel.panel > :is(h1, p, .returning-account-actions, .secondary) {
     max-inline-size: 400px;
     margin-inline: auto;
+  }
+  .shell .sign-in-panel > .secondary { display: flex; }
+  .shell .sign-in-panel > form + :is(.secondary, [role="alert"], [role="status"]),
+  .shell .sign-in-panel > .account-skip + .small { margin-block-start: var(--space-3); }
+  .shell .sign-in-panel > .small:last-child { margin-block-end: 0; }
+  .shell .managed-account-panel > .buttons { margin-block: var(--space-3); }
+  .shell .managed-account-panel > .account-skip {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
   }
   .shell :is(.sign-in-panel,.account-panel) .provider-list { gap: var(--space-2); grid-template-columns: minmax(0, 1fr); }
   .shell .provider-list .provider-button {
@@ -280,7 +312,8 @@
   .shell .account-card > :is(a, button) { min-height: var(--control-h); max-inline-size: 400px; align-content: center; font-size: 14px; }
   .shell .provider-label { min-inline-size: 0; text-wrap: balance; }
   .shell .sign-in-panel form { display: grid; gap: var(--space-3); }
-  .shell .sign-in-panel form > :is(label, input, button) { margin-block: 0; }
+  .shell .sign-in-panel form > label:has(input) { display: grid; gap: var(--space-1); }
+  .shell .sign-in-panel form :is(label, input, button) { margin-block: 0; }
   .shell :is(.sign-in-panel, .account-panel, .purchase-panel, .workspace-content, .guest-layout, .invitation-copy, .stationery-saved)
     :is(.text-link, summary) {
     min-block-size: var(--control-h);
@@ -392,6 +425,9 @@
   .shell .stat-grid > div { min-inline-size: 0; border-radius: var(--radius-card); border: 1px solid var(--line); }
   .shell .stat-grid span { font-size: .875rem; line-height: 1.4; }
   .shell .audit-host-share { gap: var(--space-5); }
+  .shell .panel > :is(.primary, .secondary, .text-link) + p,
+  .shell .share-qr .sign-actions + p,
+  .shell .audit-sample > .audit-filters + p { margin-block-start: var(--space-3); }
   .shell .stationery-selection { margin-block: var(--space-3); grid-template-columns: minmax(0, 1fr); }
   .shell .stationery-selection > details { width: 100%; }
   .shell .stationery-selection summary { cursor: pointer; margin-bottom: var(--space-2); }
@@ -515,8 +551,7 @@
     background: var(--brand); color: white; margin-top: 16px;
     border-radius: 99px; justify-content: center;
   }
-  .shell .site-header .navigation-bar .profile-dropdown { max-height: calc(100dvh - 76px); overflow-y: auto; }
-  .shell .site-header .navigation-bar .audit-design-dropdown { max-height: calc(100dvh - 120px); overflow-y: auto; }
+  .shell .site-header .navigation-bar .audit-design-dropdown { max-height: calc(100dvh - 120px); }
   .shell .audit-price-rows dt { font: var(--type-action); }
   .shell .audit-price-rows > div { gap: 12px; }
   .shell .audit-price-rows dd { margin: 0; font-weight: 600; }
@@ -536,8 +571,11 @@
 }
 @media screen and (width < 768px) {
   .shell .site-header .navigation-bar, .shell .site-header:has(.profile-menu) .navigation-bar {
-    display: flex; gap: 8px; padding: 8px var(--site-gutter); min-height: 60px;
+    display: flex; gap: 8px; padding: 8px var(--site-gutter); min-height: 60px; position: relative;
   }
+  /* The menu toggle sits to the right of the avatar. Anchor the dropdown to the full bar. */
+  .shell .site-header .profile-menu { position: static; }
+  .shell .site-header .profile-dropdown { right: var(--site-gutter); top: 100%; }
   .shell .site-header .navigation-logo { margin-right: auto; }
   .shell .site-header .navigation-bar .audit-menu-toggle {
     border: 1px solid var(--line); border-radius: 50%; padding: 0; min-width: 44px; width: 44px; min-height: 44px;
