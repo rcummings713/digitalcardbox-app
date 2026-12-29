@@ -312,9 +312,9 @@ Release: October 2026 private MVP and follow-on. The host keeps private memories
   - Snapshot records included count and timestamp.
   - Persist book.snapshots and book.snapshot_entries after consuming source changes through cutoff; unique membership/position, atomic included count and correction revisions never admit late gifts.
   - **Blocked by:** DCB-E18-S03
-- **DCB-E07-S05 Preview book tiers without guest cap** — Post-MVP. As a host, I want the projected $15/$30/$79 price to follow included entry count so that no guest is blocked.
-  - Show 0–99, 100–299 and 300+ tiers.
-  - Quote final tier after day 90; no preselected guest list or contribution cap.
+- **DCB-E07-S05 Show one keepsake price without a guest cap** — Post-MVP. As a host, I want to see the $14.99 keepsake price before cards close, regardless of the number of guests.
+  - Show one $14.99 base price for every card count.
+  - Quote after cards close. No guest list or contribution cap is required.
 - **DCB-E07-S06 Honor later removal requests** — Post-MVP. As a guest, I want an allowed removal request to affect later exports so that my content preferences are respected.
   - Host moderation or deletion updates read model and subsequent export.
   - Required financial records, if any, follow separate retention policy.
@@ -384,10 +384,10 @@ Release: Post-MVP. Sell optional design upgrades and polished books without char
   - Premium status and price are clear before checkout.
   - Show six selectable premium editions before delivery, including the public card studio; save selection intent without treating it as payment proof.
   - Keep premium drafts private until signed/retrieved payment confirmation and an explicit guest-authorized Send; free participation remains available.
-- **DCB-E10-S02 Quote book price from included entries** — Post-MVP. As a host, I want a final server quote so that I pay for the correct $15/$30/$79 tier.
-  - Tier uses 0–99, 100–299 or 300+ consented entries after day 90.
+- **DCB-E10-S02 Quote a flat $14.99 digital keepsake price** — Post-MVP. As a host, I want one $14.99 base price for my digital keepsake regardless of card count.
+  - Quote 1499 USD cents after cards close at every size. Apply eligible promotions to that base.
   - Price cannot be altered by the browser.
-  - Quote from a frozen book.snapshots revision and included membership; billing.order_items preserve count/tier/price/currency without another book_orders table.
+  - Freeze snapshot membership and preserve the original price, currency, provider reference and any discount on existing orders.
 - **DCB-E10-S03 Use hosted product checkout** — Post-MVP. As a buyer, I want to pay for a card or book through a hosted payment page so that the app does not collect my card details.
   - Create server-side order and provider session.
   - Do not store PAN/CVV or treat return URL as payment proof.
@@ -403,7 +403,7 @@ Release: Post-MVP. Sell optional design upgrades and polished books without char
   - Refund updates entitlement and purchase history.
   - Persist billing.refunds against the payment attempt with unique provider refund ID; partial/full refunds preserve purchase history and apply the approved entitlement policy.
 - **DCB-E10-S06 Track product margins** — Post-MVP. As a founder, I want to compare revenue with processing, AI and media costs so that prices can be adjusted.
-  - Report paid conversion by tier and product contribution.
+  - Report paid conversion and contribution by product.
   - Gift principal is never counted as platform revenue.
 
 ### DCB-E11 Approved integrated gift payments

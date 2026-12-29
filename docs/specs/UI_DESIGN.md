@@ -112,7 +112,7 @@ each page, including the full-size views.
   with blush and pastel panels. Scale headings within readable limits.
 - From 1,024 px, retain Fraunces Display and Plus Jakarta Sans. Let
   content width determine when columns stack and menus collapse.
-- On Pricing, use 15 px semibold for each row label, Keepsake tiers
+- On Pricing, use 15 px semibold for each row label, the download details heading
   and the FAQ questions. Answers use regular weight at the same size.
   The FAQ heading uses the same section style as How It Works.
 - Check font loading, weight, line
@@ -232,7 +232,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | --- | --- |
 | `/` | Occasion-led creation, card collection, product story |
 | `/start?occasion=Wedding` | Account choices, account-free continuation |
-| `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, book tiers |
+| `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, flat keepsake price |
 | `/contact` | General inquiries and support share `info@digitalcardbox.com`. The local email draft keeps the selected topic in the subject. |
 | `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |

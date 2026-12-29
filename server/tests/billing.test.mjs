@@ -331,7 +331,7 @@ test("books quote frozen eligible membership, never client prices; finalization,
       preview: true,
     })
   ).data.order;
-  assert.equal(order.amountMinor, 1500);
+  assert.equal(order.amountMinor, 1499);
   assert.equal(
     order.snapshot.included_count,
     f.repo.bookCards(f.event.id).length,
@@ -562,13 +562,8 @@ test("refund before the paid webhook and dispute both prevent a late paid event 
     assert.equal(final.status, resource === "refund" ? "refunded" : "disputed");
   }
 });
-test("server book tiers use 99/100/299/300 eligible cards with stable priced membership", async (t) => {
-  for (const [count, amount] of [
-    [99, 1500],
-    [100, 3000],
-    [299, 3000],
-    [300, 7900],
-  ]) {
+test("book quotes use one flat price across the former thresholds and preserve membership", async (t) => {
+  for (const count of [99, 100, 299, 300, 501]) {
     const f = await ready(t, { allowEarlyBooks: true });
     const initial = f.repo.bookCards(f.event.id).length;
     f.repo.transaction(() => {
@@ -576,24 +571,25 @@ test("server book tiers use 99/100/299/300 eligible cards with stable priced mem
         f.repo.run(
           `INSERT INTO cards(id,event_id,guest_id,request_key,name,note,style,gif,consent,created_at)
         SELECT ?,event_id,guest_id,?,name,note,style,gif,consent,created_at FROM cards WHERE id=?`,
-          "tier-card-" + i,
-          "tier-reference-" + i,
+          "flat-card-" + i,
+          "flat-reference-" + i,
           f.cardId,
         );
     });
     const result = await f.host.call("/api/billing/quotes", "POST", {
       product: "event-book",
       eventId: f.event.id,
-      requestKey: "tier-test-order",
+      requestKey: "flat-test-order",
       preview: true,
     });
     assert.equal(result.status, 201);
-    assert.equal(result.data.order.amountMinor, amount);
+    assert.equal(result.data.order.amountMinor, 1499);
+    assert.equal(f.billing.records.order(result.data.order.id).price_id, "price_book_test");
     assert.equal(result.data.order.snapshot.included_count, count);
     const again = await f.host.call("/api/billing/quotes", "POST", {
       product: "event-book",
       eventId: f.event.id,
-      requestKey: "tier-second-order",
+      requestKey: "flat-second-order",
       preview: true,
     });
     assert.equal(again.data.order.id, result.data.order.id);
@@ -739,7 +735,7 @@ test("expired contribution windows block new premium purchases and stale creatin
   assert.equal(other.stripe.sessions.size, 0);
 });
 
-test("operator setup inspection verifies all four Stripe prices and endpoint settings without creating payments or revealing keys", async (t) => {
+test("operator setup inspection verifies both catalog prices and endpoint settings without creating payments or revealing keys", async (t) => {
   const f = await ready(t);
   assert.equal((await f.other.call("/api/admin/billing/check")).status, 401);
   await f.host.login();
@@ -754,7 +750,7 @@ test("operator setup inspection verifies all four Stripe prices and endpoint set
   assert.equal(result.data.completedTestPaymentCount, 0);
   assert.deepEqual(
     result.data.prices.map((p) => p.actualMinor),
-    [499, 1500, 3000, 7900],
+    [499, 1499],
   );
   assert.ok(f.stripe.calls.every((c) => c.method === "GET"));
   assert.equal(f.stripe.sessions.size, 0);
@@ -1027,7 +1023,7 @@ test("Stripe c/pay and g/pay routes preserve exact test-session identity", async
     assert.throws(() => checkoutUrl(url));
 });
 
-test("pay to keep charges for all exportable cards and gates export on verified payment", async (t) => {
+test("pay to keep has a flat price regardless of exportable card count and gates export on verified payment", async (t) => {
   const f = await ready(t, { payToKeep: true, allowEarlyBooks: true });
   const path = "/api/host/events/" + f.event.id + "/export";
   const quoteBook = () => f.host.call("/api/billing/quotes", "POST", {
@@ -1053,7 +1049,7 @@ test("pay to keep charges for all exportable cards and gates export on verified 
   const result = await quoteBook();
   assert.equal(result.status, 201, JSON.stringify(result.data));
   const order = result.data.order;
-  assert.equal(order.amountMinor, 3000);
+  assert.equal(order.amountMinor, 1499);
   assert.ok(order.snapshot.included_count < 100);
   assert.equal(order.snapshot.preview, 0);
   assert.equal((await f.host.call("/api/billing/orders/" + order.id + "/checkout", "POST", {})).status, 200);
@@ -1065,4 +1061,46 @@ test("pay to keep charges for all exportable cards and gates export on verified 
   assert.equal(exported.data.total, 100);
   await f.other.login("other@digitalcardbox.test");
   assert.equal((await f.other.call(path, "POST", {})).status, 404);
+});
+
+test("only the flat Stripe book binding enables new quotes and an old price fails before checkout", async t => {
+  const legacy = { STRIPE_PRICE_BOOK_SMALL: "price_small_test", STRIPE_PRICE_BOOK_MEDIUM: "price_medium_test", STRIPE_PRICE_BOOK_LARGE: "price_large_test" };
+  const current = billingOptions({ ...legacy, STRIPE_PRICE_BOOK_1499: "price_book_test" });
+  assert.equal(current.priceIds["event-book"], "price_book_test");
+  const f = await ready(t, { allowEarlyBooks: true, priceIds: billingOptions(legacy).priceIds });
+  const input = { product: "event-book", eventId: f.event.id, requestKey: "book-binding-test", preview: true };
+  assert.equal((await f.host.call("/api/billing/quotes", "POST", input)).status, 503);
+  f.billing.priceIds["event-book"] = legacy.STRIPE_PRICE_BOOK_SMALL;
+  const quote = await f.host.call("/api/billing/quotes", "POST", input);
+  assert.equal(quote.data.order.amountMinor, 1499);
+  const checkout = await f.host.call("/api/billing/orders/" + quote.data.order.id + "/checkout", "POST", {});
+  assert.equal(checkout.data.error.code, "price_mismatch");
+  assert.equal(f.stripe.sessions.size, 0);
+});
+
+test("a retained tiered book keeps its amount, reference, and entitlement through the flat-price migration", async t => {
+  const f = await ready(t, { allowEarlyBooks: true });
+  const input = { product: "event-book", eventId: f.event.id, requestKey: "existing-book-test", preview: true };
+  const { data: { order } } = await f.host.call("/api/billing/quotes", "POST", input);
+  f.repo.run("UPDATE billing_order_items SET amount_minor=7900, price_id='price_large_test' WHERE order_id=?", order.id);
+  const path = "/api/billing/orders/" + order.id;
+  assert.equal((await f.host.call(path + "/checkout", "POST", {})).status, 200);
+  const paid = f.stripe.pay();
+  assert.equal(paid.amount_total, 7900);
+  assert.equal((await f.stripe.webhook(f.base, "checkout.session.completed", paid)).status, 200);
+  const original = f.billing.records.order(order.id);
+  const access = f.billing.records.entitlement("event-book", f.event.id);
+  assert.ok(access);
+  f.repo.run("DELETE FROM review_schema_versions WHERE version=19");
+  const migrated = new SqliteReviewRepository(f.dbPath, { seed: false });
+  try {
+    const billing = new BillingService(migrated);
+    assert.deepEqual(billing.records.order(order.id), original);
+    assert.deepEqual(billing.records.entitlement("event-book", f.event.id), access);
+    assert.deepEqual(migrated.all("PRAGMA foreign_key_check"), []);
+    assert.throws(() => migrated.run("UPDATE billing_order_items SET amount_minor=1498 WHERE order_id=?", order.id), /CHECK constraint/);
+  } finally {
+    migrated.close();
+  }
+  assert.equal((await f.host.call("/api/billing/quotes", "POST", input)).data.order.amountMinor, 7900);
 });

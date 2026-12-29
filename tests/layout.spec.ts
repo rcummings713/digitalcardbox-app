@@ -470,14 +470,14 @@ test("Pricing and How It Works reflow at native size, including expanded content
     await expect(board.getByRole("button", { name: /^(Fit to screen|Use full-size controls)$/, includeHidden: true })).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     if (path === "/pricing") {
-      await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$15 / $30 / $79"]);
+      await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$14.99"]);
       await expect(board.getByText("Private card box", { exact: true })).toBeVisible();
       await expect(board.locator(".audit-price-rows dt span:visible"))
         .toHaveText(/^(Downloads and keepsake|Download cards and keepsake book)$/);
       if (width < 768) await board.getByText("Pricing questions", { exact: true }).click();
       const questions = board.locator("main .audit-faq:visible summary");
       await expect(questions).toHaveCount(3);
-      await board.getByText("Keepsake tiers", {exact:true}).click();
+      await board.getByText("What’s included in downloads?", {exact:true}).click();
       for (const summary of await questions.all()) await summary.click();
       await expect(board.locator("main .audit-faq:visible details[open]")).toHaveCount(3);
       await expect(board.locator(".audit-faq:visible").getByText(/never holds gift money/)).toBeVisible();

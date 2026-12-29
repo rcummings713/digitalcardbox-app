@@ -1,3 +1,5 @@
+import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
+import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration20 from "../server/migrations/020-designer-studio.sql";
 import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration16 from "../server/migrations/016-composition-drafts.sql";
@@ -103,6 +105,7 @@ export class ReviewStore extends DurableObject {
           { version: 15, sql: migration15 },
           { version: 16, sql: migration16 },
           { version: 18, sql: migration18 },
+          { version: 19, sql: migration19 },
           { version: 20, sql: migration20 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
@@ -442,9 +445,7 @@ export default {
                 earlyBookPreview: false,
                 prices: {
                   "premium-card": 499,
-                  "book-small": 1500,
-                  "book-medium": 3000,
-                  "book-large": 7900,
+                  "event-book": keepsakePriceMinor,
                 },
               },
               gifCount: 0,

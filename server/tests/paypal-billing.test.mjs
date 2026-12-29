@@ -322,3 +322,21 @@ test("capture revalidates a host pause or link revocation after its asynchronous
     assert.equal(f.billing.records.entitlement("premium-card", f.cardId), undefined);
   }
 });
+
+test("PayPal quotes an empty keepsake at the flat USD amount and rejects a client price override", async t => {
+  const f = await ready(t);
+  f.repo.run("UPDATE cards SET consent=0 WHERE event_id=?", f.event.id);
+  const input = { product: "event-book", eventId: f.event.id, requestKey: "flat-paypal-book", preview: true };
+  const url = "/api/billing/quotes";
+  const tampered = await f.host.call(url, "POST", { ...input, amountMinor: 1 });
+  assert.equal(tampered.status, 422);
+  const result = await f.host.call(url, "POST", input);
+  assert.equal(result.status, 201, JSON.stringify(result.data));
+  const { order } = result.data;
+  assert.equal(order.snapshot.included_count, 0);
+  assert.equal(order.amountMinor, 1499);
+  const checkout = await f.host.call("/api/billing/orders/" + order.id + "/checkout", "POST", { provider: "paypal" });
+  assert.equal(checkout.status, 200, JSON.stringify(checkout.data));
+  const body = f.paypal.calls.find(call => call.path === "/v2/checkout/orders").json;
+  assert.deepEqual(body.purchase_units[0].amount, { currency_code: "USD", value: "14.99" });
+});

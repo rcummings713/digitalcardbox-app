@@ -1,3 +1,4 @@
+import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import pg from "pg";
 import { postgresRuntime } from "../server/postgres/runtime.mjs";
 import { authorizedOperations, configuredKey } from "./environment.mjs";
@@ -39,9 +40,7 @@ export function pendingConfiguration(env, path) {
       earlyBookPreview: false,
       prices: {
         "premium-card": 499,
-        "book-small": 1500,
-        "book-medium": 3000,
-        "book-large": 7900,
+        "event-book": keepsakePriceMinor,
       },
     },
     gifCount: 0,

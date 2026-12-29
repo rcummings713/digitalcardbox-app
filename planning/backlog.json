@@ -816,11 +816,11 @@
         },
         {
           "id": "DCB-E07-S05",
-          "title": "Preview book tiers without guest cap",
-          "story": "As a host, I want the projected $15/$30/$79 price to follow included entry count so that no guest is blocked.",
+          "title": "Show one keepsake price without a guest cap",
+          "story": "As a host, I want to see the $14.99 keepsake price before cards close, regardless of the number of guests.",
           "acceptance": [
-            "Show 0–99, 100–299 and 300+ tiers.",
-            "Quote final tier after day 90; no preselected guest list or contribution cap."
+            "Show one $14.99 base price for every card count.",
+            "Quote after cards close. No guest list or contribution cap is required."
           ],
           "priority": "P1",
           "release": "Post-MVP",
@@ -1067,12 +1067,12 @@
         },
         {
           "id": "DCB-E10-S02",
-          "title": "Quote book price from included entries",
-          "story": "As a host, I want a final server quote so that I pay for the correct $15/$30/$79 tier.",
+          "title": "Quote a flat $14.99 digital keepsake price",
+          "story": "As a host, I want one $14.99 base price for my digital keepsake regardless of card count.",
           "acceptance": [
-            "Tier uses 0–99, 100–299 or 300+ consented entries after day 90.",
+            "Quote 1499 USD cents after cards close at every size. Apply eligible promotions to that base.",
             "Price cannot be altered by the browser.",
-            "Quote from a frozen book.snapshots revision and included membership; billing.order_items preserve count/tier/price/currency without another book_orders table."
+            "Freeze snapshot membership and preserve the original price, currency, provider reference and any discount on existing orders."
           ],
           "priority": "P2",
           "release": "Post-MVP",
@@ -1080,7 +1080,7 @@
           "estimate_hours": null,
           "github_issue": 102,
           "implementation_status": "In Progress",
-          "implementation_note": "6 November: isolated DEV Stripe sandbox; see docs/specs/PRODUCT_CHECKOUT.md. Live rollout remains separate; owner closes issues."
+          "implementation_note": "21 December 2026. Flat book pricing supersedes the original tiers. See ADR 0037. Owner review remains open."
         },
         {
           "id": "DCB-E10-S03",
@@ -1140,7 +1140,7 @@
           "title": "Track product margins",
           "story": "As a founder, I want to compare revenue with processing, AI and media costs so that prices can be adjusted.",
           "acceptance": [
-            "Report paid conversion by tier and product contribution.",
+            "Report paid conversion and contribution by product.",
             "Gift principal is never counted as platform revenue."
           ],
           "priority": "P2",

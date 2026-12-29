@@ -8,14 +8,14 @@ The dated DEV instructions below document sandbox setup/history. Current PROD co
 
 ## What is sold
 
+[ADR 0037](../adr/0037-flat-keepsake.md) sets a $14.99 base price on every new book. Use the matching environment’s one-time Stripe Price. The DEV example below uses the original Signature card configuration. The $2.99 collection uses `STRIPE_PRICE_CARD_299` instead of `STRIPE_PRICE_PREMIUM_CARD`. Retain historical prices for prior orders.
+
 | Product | USD one-time price | Delivered upgrade |
 | --- | --- | --- |
 | Signature card edition | $4.99 | Choice of six premium treatments before delivery; no extra AI generation |
-| Digital keepsake, 0–99 included cards | $15.00 | Downloadable HTML album, editorial or collage |
-| Digital keepsake, 100–299 included cards | $30.00 | Same format, larger included membership |
-| Digital keepsake, 300+ included cards | $79.00 | Same format, larger included membership |
+| Digital keepsake, any number of cards | $14.99 | Both digital album layouts and private downloads under pay-to-keep |
 
-The book is a self-contained digital edition with full notes, retained artwork and GIFs, suitable for opening offline and browser printing. It is not physical-book fulfillment or a print-production PDF. Existing free exports remain available. Media is bounded to 5 MB per asset / 40 MB of embedded media total (including repeated copies and base64 encoding); a download error leaves the purchase intact. Hand-drawn template layouts are translated into the album's typography; this is not a pixel-exact Canva export. Some current UI-only photo placeholders have no real image upload behind them and are not sold as photo archival.
+The book is a self-contained digital edition with full notes, retained artwork and GIFs, suitable for opening offline and browser printing. It is not physical-book fulfillment or a print-production PDF. With pay-to-keep enabled, private export requires the same purchase. Media is bounded to 5 MB per asset / 40 MB of embedded media total (including repeated copies and base64 encoding); a download error leaves the purchase intact. Hand-drawn template layouts are translated into the album's typography; this is not a pixel-exact Canva export. Some current UI-only photo placeholders have no real image upload behind them and are not sold as photo archival.
 
 Normal book checkout requires contribution closure. DEV additionally offers an explicit **provisional test edition** checkbox for an open, published event. Its included membership is frozen at quote time; later submissions are not inserted. Current consent, hidden and removed state are checked again on every download. A completed offline download cannot be recalled. The price/count of its original snapshot stays in history if subsequent moderation reduces visible entries.
 
@@ -27,16 +27,14 @@ Normal book checkout requires contribution closure. DEV additionally offers an e
 
 Official reference: [sandbox and secret keys](https://docs.stripe.com/keys).
 
-## 2. Create four one-time prices
+## 2. Create two one-time prices
 
-In the same sandbox open **Product catalogue → Add product**. Create these four products, each with a **one-time, flat USD price**, quantity one. Leave taxes, subscriptions, trials, shipping and coupons off for this test configuration. Do not enable automatic tax for these Checkout sessions; the current server verifies an exact total.
+In the same sandbox open **Product catalogue → Add product**. Create these two products, each with a **one-time, flat USD price**, quantity one. Leave taxes, subscriptions, trials, shipping and coupons off for this test configuration. Do not enable automatic tax for these Checkout sessions; the current server verifies an exact total.
 
 | Suggested product name | Price | Setting to receive its `price_…` ID |
 | --- | --- | --- |
 | TheDigitalCardBox Signature Card | 4.99 USD | `STRIPE_PRICE_PREMIUM_CARD` |
-| TheDigitalCardBox Digital Book — Small | 15.00 USD | `STRIPE_PRICE_BOOK_SMALL` |
-| TheDigitalCardBox Digital Book — Medium | 30.00 USD | `STRIPE_PRICE_BOOK_MEDIUM` |
-| TheDigitalCardBox Digital Book — Large | 79.00 USD | `STRIPE_PRICE_BOOK_LARGE` |
+| TheDigitalCardBox Digital Keepsake Book | 14.99 USD | `STRIPE_PRICE_BOOK_1499` |
 
 Open each product's price and copy the **Price ID**, beginning `price_`. Product IDs (`prod_`) and Payment Link URLs are not accepted. The server retrieves and checks each price's sandbox mode, active state, amount, currency and one-time type before checkout. Incorrect setup fails closed without changing the original card or book.
 
@@ -69,7 +67,7 @@ References: [create a destination](https://docs.stripe.com/webhooks), [Checkout 
 
 ## 4. Connect private values to the stable DEV Worker
 
-The repository's DEV configuration already sets `BILLING_ENABLED=true`, `BILLING_ALLOW_EARLY_BOOK_PREVIEW=true` and the return origin to the stable DEV URL above. These flags alone cannot enable checkout: all six values below are required. TEST and PROD configurations are not changed.
+The repository's DEV configuration already sets `BILLING_ENABLED=true`, `BILLING_ALLOW_EARLY_BOOK_PREVIEW=true` and the return origin to the stable DEV URL above. These flags alone cannot enable checkout: all four values below are required. TEST and PROD configurations are not changed.
 
 Run these commands in Terminal from the repository. Sign in to Cloudflare if prompted. Each command prompts privately for its one value; paste it there. Use **main Worker secrets** for this stable DEV destination. In Cloudflare Dashboard choose `digitalcardbox-app-dev` → **Production** (the main deployment of the DEV Worker), not a feature preview. This does not select the customer PROD Worker. Existing previews keep separate secrets and data.
 
@@ -79,14 +77,12 @@ npx wrangler login
 npx wrangler secret put STRIPE_SECRET_KEY --config wrangler.dev.jsonc --name digitalcardbox-app-dev
 npx wrangler secret put STRIPE_WEBHOOK_SECRET --config wrangler.dev.jsonc --name digitalcardbox-app-dev
 npx wrangler secret put STRIPE_PRICE_PREMIUM_CARD --config wrangler.dev.jsonc --name digitalcardbox-app-dev
-npx wrangler secret put STRIPE_PRICE_BOOK_SMALL --config wrangler.dev.jsonc --name digitalcardbox-app-dev
-npx wrangler secret put STRIPE_PRICE_BOOK_MEDIUM --config wrangler.dev.jsonc --name digitalcardbox-app-dev
-npx wrangler secret put STRIPE_PRICE_BOOK_LARGE --config wrangler.dev.jsonc --name digitalcardbox-app-dev
+npx wrangler secret put STRIPE_PRICE_BOOK_1499 --config wrangler.dev.jsonc --name digitalcardbox-app-dev
 ```
 
 Each command must complete successfully. Price IDs use secret settings here to avoid committing account-specific configuration; they are not API credentials. Do not replace any existing encryption key, Durable Object namespace, object name or review identity to connect Stripe. No extra database service or migration command is required: additive migration 006 runs on the existing isolated DEV SQLite store.
 
-Reload DEV. Visit `/api/config` on the DEV site: `billing.configured`, `billing.enabled`, `billing.premiumCards` and `billing.eventBooks` should all be `true`. Configuration readiness checks presence/format only; the first checkout also validates the real Stripe price and API access. If `configured` is false, check the secret and signing secret prefixes and return origin. If product flags are false, check the four Price IDs and the operator's **Feature controls → Product test checkout** setting. The API never returns the secret values.
+Reload DEV. Visit `/api/config` on the DEV site: `billing.configured`, `billing.enabled`, `billing.premiumCards` and `billing.eventBooks` should all be `true`. Configuration readiness checks presence/format only; the first checkout also validates the real Stripe price and API access. If `configured` is false, check the secret and signing secret prefixes and return origin. If product flags are false, check the two Price IDs and the operator's **Feature controls → Product test checkout** setting. The API never returns the secret values.
 
 ## 5. Test the customer flows
 
@@ -100,7 +96,7 @@ Reload DEV. Visit `/api/config` on the DEV site: `billing.configured`, `billing.
 
 ## Optional local development
 
-Copy `.env.server.example` to ignored `.env.server` and set the same six values privately, plus:
+Copy `.env.server.example` to ignored `.env.server` and set the same four values privately, plus:
 
 ```dotenv
 BILLING_ENABLED=true
@@ -131,9 +127,9 @@ The main DEV Worker now receives connected releases from `dev`; feature previews
 
 ## Inspect the installed sandbox configuration
 
-An operator can sign in and open `/api/admin/billing/check` on stable DEV. This read-only check retrieves all four prices from Stripe and compares active state, sandbox mode, USD amount and one-time type. It also checks that an enabled webhook destination matches the DEV URL, API version and eight required events. No Stripe keys, signing secret, private notes or full event bodies are returned. `webhookDeliveryVerified` separately reports whether a signed relevant event was accepted; price/endpoint settings are not delivery proof. A completed sandbox purchase/refund remains a separate test. Restricted keys need Webhook Endpoints read permission for endpoint inspection; insufficient access reports unverified.
+An operator can sign in and open `/api/admin/billing/check` on stable DEV. This read-only check retrieves both prices from Stripe and compares active state, sandbox mode, USD amount and one-time type. It also checks that an enabled webhook destination matches the DEV URL, API version and eight required events. No Stripe keys, signing secret, private notes or full event bodies are returned. `webhookDeliveryVerified` separately reports whether a signed relevant event was accepted; price/endpoint settings are not delivery proof. A completed sandbox purchase/refund remains a separate test. Restricted keys need Webhook Endpoints read permission for endpoint inspection; insufficient access reports unverified.
 
-Dashboard Add/Save can create a staged Worker version. Apply that version with Deploy so the running app receives the settings. Store all six settings as **Secret** bindings. Price IDs are identifiers rather than credentials, but using secret bindings preserves them across releases without requiring extra dashboard-metadata permissions for CI. Plain dashboard variables can be replaced by the next code deployment; existing plain Price IDs should be converted to secrets with the same values. Their actual values are not committed. No code release should substitute a namespace/key or reset billing records to repair configuration.
+Dashboard Add/Save can create a staged Worker version. Apply that version with Deploy so the running app receives the settings. Store all four settings as **Secret** bindings. Price IDs are identifiers rather than credentials, but using secret bindings preserves them across releases without requiring extra dashboard-metadata permissions for CI. Plain dashboard variables can be replaced by the next code deployment; existing plain Price IDs should be converted to secrets with the same values. Their actual values are not committed. No code release should substitute a namespace/key or reset billing records to repair configuration.
 
 Runtime verification (11 November): the provider uses Worker-supported manual redirect handling and refuses redirects before reading any response; Stripe credentials are never forwarded. Endive checkout requests use `allowed_payment_method_types` with the card scope (plus explicitly enabled `amazon_pay` under ADR 0016), rather than the removed `payment_method_types` request field. Available wallets still depend on Stripe eligibility/settings. The operator check may show the latest in-memory provider failure timestamp/status/operation and a short hint with keys/emails redacted; public purchase errors remain fixed text. This hint resets when the instance restarts. References: [Stripe Checkout parameters](https://docs.stripe.com/api/checkout/sessions/create), [Endive migration](https://support.stripe.com/questions/fix-the-payment-method-types-error?locale=en-GB), [Worker Request redirects](https://developers.cloudflare.com/workers/runtime-apis/request/).
 
@@ -220,7 +216,7 @@ permissions on the sandbox key.
 [ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md) adds the
 preview-only `DCB_PAY_TO_KEEP` configuration. The existing event-book checkout
 and verified entitlement unlock Card Vault export and the keepsake book after
-cards close. The existing $15 / $30 / $79 tiers count visible, delivered cards.
+cards close. The base price is $14.99 at every card count.
 The digital book itself includes only currently eligible, consented cards from
 the purchased snapshot. The host keeps private reading access without a purchase.
 Guest cards in the $2.99 collection require verified payment even if a legacy

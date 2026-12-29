@@ -1,3 +1,4 @@
+import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { dataMode, request } from "./api";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -74,7 +75,7 @@ export function PriceRows() {
       <div><dt>Invitations and save-the-dates</dt><dd>Free to send</dd></div>
       <div><dt>Guest cards and digital cards</dt><dd>$2.99 each</dd></div>
       <div><dt>Private card box</dt><dd>Free to open</dd></div>
-      <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>$15 / $30 / $79</dd></div>
+      <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>{keepsakePriceLabel}</dd></div>
     </dl>
   );
 }
@@ -152,14 +153,6 @@ function SampleCards({ count = 3, canOpen = false }: { count?: number; canOpen?:
   )}</div>;
 }
 
-function KeepsakeTiers() {
-  return <dl className="audit-price-rows">
-    <div><dt>Up to 99 cards</dt><dd>$15</dd></div>
-    <div><dt>100–299 cards</dt><dd>$30</dd></div>
-    <div><dt>300 or more cards</dt><dd>$79</dd></div>
-  </dl>;
-}
-
 function SampleFold({ index }: { index: number }) {
   const [sender, note] = sampleMessages[index]!;
   const design = sampleDesign(index);
@@ -200,7 +193,7 @@ export function SampleCardBox() {
           <SampleFold index={0} />
         </div> : <div className="audit-book-collage">{[0, 1, 2, 3].map(index => <SampleFold key={index} index={index} />)}</div>}
         <h3>One-time keepsake price</h3>
-        <KeepsakeTiers />
+        <p>{keepsakePriceLabel} per card box, regardless of card count.</p>
       </> : <>
         <p>Leave us a few words to read after the wedding.</p>
         <p>Cards are $2.99 each. No account needed.</p>
