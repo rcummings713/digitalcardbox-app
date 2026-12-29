@@ -11,7 +11,7 @@ export interface HostAccount {
   name: string;
   email: string;
   role: "host" | "operator";
-  adminRole?: "owner" | "developer" | "designer" | null;
+  adminRole?: "owner" | "developer" | "designer" | "studio-admin" | null;
   reducedMotion: boolean;
   registered?: boolean;
 }

@@ -70,6 +70,12 @@ Use a verified account on the shared DEV/UAT test Auth project. Bind its immutab
 
 Use the production site for commissioned artwork. During promotion retain production services, stable original identifiers, migrations and all published editions. Verify both the redesigned gallery and editor, archived edition URLs, protected assets, older drafts and exported artwork against the same staging data before and after upgrade.
 
+### Temporary DEV Studio administrator
+
+For an independent test, use a separate verified account on shared DEV. Sign in once to create its managed account link. The deployer checks the **Account ID** in **Profile**. The stable DEV Worker accepts one private `DCB_DEV_STUDIO_ADMIN` binding containing the issue time in Unix milliseconds, a period, then the lowercase SHA-256 digest of the managed issuer URL, a slash and the exact account ID. Use the issuer origin without a trailing slash. Install the value through protected input on the stable DEV Worker only. Leave the owner setting unchanged. Remove this binding to revoke access early. Replacing it revokes the previous grant. Redeploying the same value preserves the original 30-day expiry.
+
+Sign in at **Administration** with the tester account. Choose **Set up an authenticator**, scan the locally generated QR code or use the manual key, then enter the six-digit code. Never share the setup information. Open **Designer Studio**. The tester can publish their own submissions, hide and return those listings, and replace the original DEV gallery with their own reviewed imports. The owner controls assignments, grants, Trash, recovery and other contributors’ projects. No testing rights carry over to UAT, production or previews.
+
 ## Turn a finished design into a template
 
 1. In **Library → Import template**, choose a PNG, JPEG or still WebP up to 15 MB, or an MP4 or GIF up to 50 MB and 30 seconds. For a video, use a codec your browser can play. Import one version of a design. An exact repeat in your workspace shows a warning. A GIF and its MP4 export are different files.
@@ -84,8 +90,8 @@ The browser reads the file and recognizes text locally with an English OCR model
 
 ## Reviewed DEV collection
 
-The owner on shared DEV can choose **Load DEV gallery** after checking the artist’s proofs. Select the prepared Studio JSON files together. Each contains a validated draft and its own WebP images keyed by draft asset ID. Keep these files private. The ordinary **Import template** control accepts individual source files.
+On shared DEV, the owner or the temporary Studio administrator can choose **Load DEV gallery** after checking the artist’s proofs. Select the prepared Studio JSON files together. Each contains a validated draft and its own WebP images keyed by draft asset ID. Keep these files private. The ordinary **Import template** control accepts individual source files.
 
-Check credit, rights and artwork before confirming the selection. Uploads use the same private Studio image service, rate limits and owner sign-in. Keep the tab open. Resume with the same files after an interruption. Review all three collection counts and the number of original listings to hide before publishing. The switch requires an unchanged selection with no earlier Studio publications live. It archives built-in listings and publishes the reviewed imports together. Hidden designs remain recoverable and existing cards retain their artwork.
+Check credit, rights and artwork before confirming the selection. Uploads use the same private Studio image service, rate limits and verified administrator sign-in. Keep the tab open. Resume with the same files after an interruption. Review all three collection counts and the number of original listings to hide before publishing. The switch requires an unchanged selection with no earlier Studio publications live. It archives built-in listings and publishes the reviewed imports together. Hidden designs remain recoverable and existing cards retain their artwork.
 
 When a greeting movie opens its own envelope, select the envelope option in the animation controls. The reader plays that sequence once and skips empty pages. A personal message, extra artwork or signature remains available. Invitations and save the dates already use one sheet.

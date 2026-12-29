@@ -55,3 +55,9 @@ Store one poster and up to ten 5 by 4 WebP frame sheets per sequence. Validate a
 The authenticated DEV owner can stage prepared Studio imports with the normal private upload and review checks. Each file retains its source digest. Validate the complete selection, check each project revision and bind the preview to the owner and the original listings. Require a design in each collection. Stop if another Studio publication is already live or an affected original is in review. Publish and archive through the existing project workflow in one transaction. Preserve earlier customer documents, assets, permissions and recovery paths. The operation is unavailable outside DEV.
 
 A greeting animation may declare its own envelope reveal. Play the source opening and omit unused faces from the reader. Preserve personal text, images and additional faces when used.
+
+## 29 December 2026 — Independent DEV Studio testing
+
+The business owner remains the sole account administrator. Permit one separately verified Studio administrator on stable DEV for 30 days per deployment grant. A private binding matches the managed issuer and server-issued account ID after subject verification. No email matching, shared credentials or new persistence is needed. The ordinary authenticator, CSRF, rights, revision, history and upload controls apply. Missing, expired and malformed settings confer no privileges.
+
+This narrow exception to owner publication covers the tester’s own self-assigned designs and a reviewed replacement of the built-in gallery. Keep other contributors’ private assets, assignments, access management and recovery under owner control. Ordinary artist and developer rights remain unchanged. Previews, UAT and production ignore the test binding. See issue #72.

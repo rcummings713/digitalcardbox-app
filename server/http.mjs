@@ -63,6 +63,7 @@ export function createApiHandler(
     production = false,
     ownerSubject = "",
     developerStudio = false,
+    devStudioAdmin = "",
     studioUploads = false,
     includeNewCards = false,
     publicSiteUrl = "",
@@ -217,8 +218,12 @@ export function createApiHandler(
           : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
+      // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
+      const studioGrant = hosted && environment === "dev" && !production && developerStudio &&
+        auth.origin && auth.origin === (secureCookies ? "https://" : "http://") + request.headers.host
+        ? devStudioAdmin : "";
       const session = path === "/api/session" || path.startsWith("/api/admin/")
-        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production)
+        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant)
         : resolvedSession;
       const requireCsrf = () => {
         app.requireHost(session);
@@ -231,7 +236,7 @@ export function createApiHandler(
       if (await adminHttp({
         repo: repository, auth, app, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
-        requireCsrf, throttle, ownerSubject, send, image, production, developerStudio: developerStudio && !production,
+        requireCsrf, throttle, ownerSubject, send, image, production, studioGrant, developerStudio: developerStudio && !production,
       })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({

@@ -181,7 +181,7 @@ test("Only the approved template photos become customer layers. Published animat
   assert.equal((await guest.call("/api/templates/art/" + privateSheet)).status, 404);
 });
 
-test("DEV gallery replacement requires MFA, an owner and an unchanged review for all collections", async t => {
+test("Owner gallery replacement requires MFA and an unchanged review for all collections", async t => {
   const auth = authFixture({mfa:true});
   const {host:owner,guest,other:artist,repo} = await setup(t, {
     authOptions:auth.options, ownerSubject:auth.initial.id, developerStudio:true

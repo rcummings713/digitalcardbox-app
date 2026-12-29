@@ -118,6 +118,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const [play, setPlay] = useState(false);
   const project = data?.projects.find((p) => p.id === selected);
   const review = data?.projects.find((p) => p.id === reviewId);
+  const testProject = !owner && data?.devGallery && review && !review.original &&
+    review.creator === review.assignee && !review.trashed;
   const navigate = (tab: string) => {
     setPage(tab);
     setEditingGrant(undefined);
@@ -237,7 +239,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      {data?.devGallery && owner && page === "DEV" ? (
+      {data?.devGallery && page === "DEV" ? (
         <DevGallery back={() => { navigate("Library"); refresh(); }} />
       ) : data && page === "Import" && !project ? (
         <TemplateImport scopes={data.scopes} initial={kind} cancel={() => navigate("Library")}
@@ -424,13 +426,19 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                         )}
                       </fieldset>
                     )}
+                    {testProject && review.stage === "review" && (
+                      <button className="ds-primary" disabled={busy} onClick={() => {
+                        if (confirm("Publish this reviewed design and its complete visible images to the public DEV gallery?"))
+                          void mutate(review, "publish");
+                      }}>Approve and publish in DEV</button>
+                    )}
                     {review.trashed ? <>
                       <p>Only the owner can see this project in Trash. Recovering it keeps the listing hidden.</p>
                       {owner && <button disabled={busy} onClick={() => void mutate(review, "recover")}>Recover template</button>}
                     </> : review.stage !== "review" && <>
                       <button onClick={() => setSelected(review.id)}>Edit template</button>
                       <div className="ds-inline">
-                        {(review.live_id || review.original) && (owner || (mayRemove && data.removal.canHide && !review.archived)) && (
+                        {(review.live_id || review.original) && (owner || testProject || (mayRemove && data.removal.canHide && !review.archived)) && (
                           <button disabled={busy} onClick={() => {
                             if (confirm(review.archived
                               ? "Return this listing to the gallery?"
@@ -620,7 +628,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                           ＋ New design
                         </button>
                         <button disabled={busy} onClick={() => navigate("Import")}>Import template</button>
-                        {owner && data.devGallery && <button disabled={busy} onClick={() => navigate("DEV")}>Load DEV gallery</button>}
+                        {data.devGallery && <button disabled={busy} onClick={() => navigate("DEV")}>Load DEV gallery</button>}
                       </>
                     )}
                   </div>

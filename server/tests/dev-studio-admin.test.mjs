@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { art } from "../../src/ui/artist/layers.ts";
+import { studioAdminExpiry } from "../admin-access.mjs";
+import { hash } from "../domain/identity.mjs";
+import { starter } from "../../src/modules/design/artist.ts";
+import { setup, clock } from "./helpers.mjs";
+import { authFixture } from "./auth-fixture.mjs";
+
+const studio = "/api/admin/studio", mfa = "/api/admin/mfa";
+const lifetime = 30 * 86400000;
+const grant = (issuer, id, issued) => issued + "." + hash(issuer + "/" + id);
+async function fixture(t, overrides = {}) {
+  const provider = authFixture({ mfa: true });
+  const tester = provider.add("studio-test@example.invalid");
+  const account = randomUUID(), issuer = provider.options.url;
+  const f = await setup(t, {
+    authOptions: provider.options, hosted: true, environment: "dev", developerStudio: true,
+    ownerSubject: provider.initial.id,
+    devStudioAdmin: grant(issuer, account, clock().getTime() - lifetime + 30000),
+    ...overrides,
+  });
+  f.auth.origin = f.base;
+  f.repo.run("INSERT INTO hosts(id,email,name,role,password_salt,password_hash) VALUES(?,?,?,'host',?,?)",
+    account, tester.email, "Studio tester", randomUUID(), randomUUID());
+  f.repo.run("INSERT INTO auth_subjects VALUES(?,?,?,?,?)", issuer, tester.id, account,
+    tester.email_confirmed_at, f.repo.now());
+  return { ...f, tester, provider };
+}
+
+async function login(agent, {email, password}) {
+  const res = await agent.call("/api/auth/login", "POST", {email, password});
+  assert.equal(res.status, 200);
+  return res.data.account.id;
+}
+async function verify(agent) {
+  const enrollment = await agent.call(mfa, "POST", { action: "enroll" });
+  assert.equal(enrollment.status, 200);
+  const result = await agent.call(mfa, "POST", {
+    action: "verify", factorId: enrollment.data.factorId, code: "123456",
+  });
+  assert.equal(result.status, 200);
+}
+async function post(agent, action, body = {}, expected = 200) {
+  const res = await agent.call(studio, "POST", {action, ...body});
+  assert.equal(res.status, expected, JSON.stringify(res.data).slice(0,200));
+  return res.data;
+}
+const draft = (kind, key) => ({ ...starter(kind), importDigest:key.repeat(64),
+  source:"Synthetic", credit:"Studio", rights:"Test rights", cleared:true });
+
+test("DEV Studio admin binding is tied to the verified account, issuer and a fixed 30-day window", () => {
+  const now = clock().getTime(), id = "visitor-" + randomUUID(), issuer = "https://test.invalid";
+  const binding = grant(issuer, id, now);
+  assert.equal(studioAdminExpiry(binding,issuer,id,now),new Date(now+lifetime).toISOString());
+  assert.equal(studioAdminExpiry(binding,issuer,id,now-1),null);
+  assert.equal(studioAdminExpiry(binding,issuer,id,now+lifetime),null);
+  assert.equal(studioAdminExpiry(binding,issuer,randomUUID(),now),null);
+  assert.equal(studioAdminExpiry(binding,"https://other.invalid",id,now),null);
+  for (const invalid of ["", null, binding+"x", true, id, "tester@example.invalid"])
+    assert.equal(studioAdminExpiry(invalid,issuer,id,now),null);
+});
+
+for (const opts of [{environment:"test"}, {environment:"prod",production:true}, {production:true},
+    {hosted:false}, {developerStudio:false}, {devStudioAdmin:""}]) {
+  test("Studio test grant disabled for " + JSON.stringify(opts), async t => {
+    const {host,tester} = await fixture(t,opts);
+    await login(host,tester);
+    assert.equal((await host.call(mfa)).status,403);
+    assert.equal((await host.call(studio)).status,403);
+  });
+}
+
+test("Studio tester uses independent MFA and can replace DEV originals without access to other accounts", async t => {
+  const {host,other:owner,operator,guest,repo,auth,provider,tester} = await fixture(t);
+  const accountId = await login(host,tester);
+  const origin = auth.origin;
+  auth.origin = "https://other.invalid";
+  assert.equal((await host.call(mfa)).status,403);
+  auth.origin = origin;
+  const status = (await host.call(mfa)).data;
+  assert.equal(status.role,"studio-admin");
+  assert.equal(status.verified,false);
+  assert.equal(Date.parse(status.studioExpiresAt),clock().getTime()+30000);
+  assert.equal((await host.call(studio)).status,403);
+  await post(host,"preview-dev-gallery",{},403);
+  await verify(host);
+  await login(operator,provider.add("unrelated@example.invalid"));
+  assert.equal((await operator.call(mfa)).status,403);
+  await login(owner,provider.initial);
+  await verify(owner);
+  assert.equal((await owner.call(mfa)).data.role,"owner");
+  assert.equal((await owner.call("/api/admin/access")).status,200);
+  for (const path of ["/api/admin/access","/api/admin/summary"])
+    assert.equal((await host.call(path)).status,403);
+  assert.equal((await host.call(studio,"POST",{action:"create"},{"x-csrf-token":""})).status,403);
+  for (const action of ["grant","revoke","preview-assignment","assign-templates"]) await post(host,action,{},403);
+  const hidden = await post(owner,"stage-dev-import",{draft:draft("card","a")});
+  const library = (await host.call(studio)).data;
+  assert.deepEqual(library.projects,[]);
+  assert.deepEqual(library.grants,[]);
+  assert.equal(library.devGallery,true);
+  await post(host,"publish",hidden,404);
+  const image = readFileSync(new URL("../../public/images/wedding-welcome-small.webp",import.meta.url)).toString("base64");
+  const asset = (await post(owner,"upload",{image},201)).id;
+  const privateDraft = { ...draft("card","c"), layers:[{...art("image","front","#222222"), asset}] };
+  await post(host,"stage-dev-import",{draft:privateDraft},422);
+  const personal = await post(host,"create",{draft:draft("card","c")});
+  await post(owner,"submit",{draft:privateDraft,id:personal.id,revision:1});
+  await post(host,"publish",{id:personal.id,revision:2},403);
+  assert.equal((await guest.call("/api/templates/art/"+asset)).status,404);
+  const selection=[];
+  for (const kind of ["card","invitation","save-the-date"]) {
+    selection.push(await post(host,"stage-dev-import",{draft:draft(kind,String(selection.length))}));
+  }
+  await post(host,"preview-dev-gallery",{selection:[hidden,...selection.slice(1)]},409);
+  await post(host,"assign",selection[0],403);
+  await post(host,"delete",selection[0],403);
+  const {preview,hide}=await post(host,"preview-dev-gallery",{selection});
+  assert.ok(hide>800);
+  await post(host,"replace-dev-gallery",{preview:"wrong",selection},409);
+  await post(host,"replace-dev-gallery",{preview,selection});
+  const publicData = (await guest.call("/api/templates")).data;
+  assert.equal(publicData.editions.length,3);
+  assert.equal(publicData.replaced.length,hide);
+  assert.equal((await host.call(studio)).data.projects.length,4);
+  assert.equal(repo.one("SELECT count(*) AS n FROM template_history WHERE action='publish' AND actor=?",accountId).n,3);
+  const item = selection[0];
+  await post(host,"archive",{...item,revision:3});
+  await post(host,"unarchive",{...item,revision:4});
+  const another = await post(host,"stage-dev-import",{draft:draft("card","b")});
+  await post(host,"publish",another);
+  repo.clock = () => new Date(clock().getTime()+30000);
+  assert.equal((await host.call(mfa)).status,403);
+  await post(host,"archive",{...item,revision:5},403);
+  assert.equal((await owner.call(studio)).status,200);
+});

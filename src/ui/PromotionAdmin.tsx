@@ -5,9 +5,30 @@ import { useStore } from "./state";
 
 const DesignerStudio = lazy(() => import("./artist/DesignerStudio"));
 type Factor = { id: string; name: string };
-type Access = { role: "owner" | "developer" | "designer"; designer?:boolean; verified: boolean; factors: Factor[] };
+type Access = { role: "owner" | "developer" | "designer" | "studio-admin"; studioExpiresAt?:string; designer?:boolean; verified: boolean; factors: Factor[] };
 type Grant = { host_id: string; email: string; expires_at: string; revoked_at: string | null };
 const localDate = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+function StudioSetup({ secret }: { secret: string }) {
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    let active = true;
+    const uri = "otpauth://totp/TheDigitalCardBox%20DEV:Studio?issuer=TheDigitalCardBox%20DEV&secret=" +
+      encodeURIComponent(secret);
+    void import("qrcode").then(module => module.default.toDataURL(uri, { width: 220, margin: 4 }))
+      .then(value => { if (active) setQr(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [secret]);
+  return <div>
+    {qr && <><p>Scan this code in your authenticator app.</p>
+      <img width={220} height={220} src={qr} alt="Authenticator setup for DEV Studio" /></>}
+    <details><summary>Enter the setup key manually</summary>
+      <p>Add a time-based account named TheDigitalCardBox DEV.</p>
+      <strong style={{ overflowWrap: "anywhere" }}>{secret}</strong>
+    </details>
+    <p>Keep the setup key and QR code private. Enter the current code below.</p>
+  </div>;
+}
 
 export function PromotionAdmin() {
   const { account } = useStore();
@@ -43,13 +64,17 @@ export function PromotionAdmin() {
     <Heading title="Administration" eyebrow="TheDigitalCardBox" />
     {error && <p className="notice" role="alert">{error}</p>}
     {!access && !busy && <Link to="/workspace/account">Return to your account</Link>}
+    {access?.role === "studio-admin" && access.studioExpiresAt && <p className="notice">
+      DEV Studio administrator until {new Date(access.studioExpiresAt).toLocaleString()}. Use your own authenticator.
+    </p>}
     {access && !access.verified && <section className="panel">
       <h2>Verify your authenticator</h2>
       {access.factors.length === 0 && !secret && <button className="primary" disabled={busy} onClick={() => void act(async () => {
         const e = await mutate<{factorId: string; secret: string}>("/api/admin/mfa", {action: "enroll"});
         setFactorId(e.factorId); setSecret(e.secret);
       })}>Set up an authenticator</button>}
-      {secret && <p>In your authenticator app, add a time-based account named DigitalCardBox and enter this setup key <strong>{secret}</strong>.</p>}
+      {secret && access.role === "studio-admin" && <StudioSetup key={secret} secret={secret} />}
+      {secret && access.role !== "studio-admin" && <p>In your authenticator app, add a time-based account named DigitalCardBox and enter this setup key <strong>{secret}</strong>.</p>}
       {access.factors.length > 1 && <label>Authenticator<select value={factorId} onChange={e => setFactorId(e.target.value)}>{access.factors.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
       {factorId && <form onSubmit={e => { e.preventDefault(); void act(async () => {
         await mutate("/api/admin/mfa", {action: "verify", factorId, code});
@@ -61,7 +86,9 @@ export function PromotionAdmin() {
     </section>}
     {access?.verified && (access.role === "owner" || access.designer || access.role === "designer") &&
       <section className="panel"><h2>Designer Studio</h2>
-        <p>{access.role === "owner" ? "Manage templates, artists, publication and earlier versions." : "Open your assigned collections and submit artwork for review."}</p>
+        <p>{access.role === "owner" ? "Manage templates, artists, publication and earlier versions."
+          : access.role === "studio-admin" ? "Review and publish your own designs, or load a prepared DEV gallery."
+          : "Open your assigned collections and submit artwork for review."}</p>
         <button className="primary" onClick={()=>setStudio(true)}>Open Designer Studio</button>
         {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={access.role==="owner"} close={()=>setStudio(false)}/></Suspense>}
       </section>}

@@ -1,3 +1,4 @@
+import { hash } from "./domain/identity.mjs";
 import { artistAccess, studioPath, designerHttp } from "./designer-studio.mjs";
 import { collectionKeys } from "../src/modules/design/artist.ts";
 import { fail, keys } from "./domain/events.mjs";
@@ -11,8 +12,19 @@ function claims(access) {
   catch { return {}; }
 }
 
+// The server generates the account ID and binds it to exactly one managed subject.
+// The deployer supplies only a fingerprint and a fixed issue time. Never match an email.
+export function studioAdminExpiry(binding, issuer, hostId, now) {
+  if (!binding || typeof binding !== "string" || !accountId.test(hostId)) return null;
+  const match = /^(\d{13})\.([a-f0-9]{64})$/.exec(binding);
+  if (!match || hash(issuer + "/" + hostId) !== match[2]) return null;
+  const issued = Number(match[1]);
+  const end = issued + 30 * 86400000;
+  return now >= issued && now < end ? new Date(end).toISOString() : null;
+}
+
 // Both the session bridge and subject binding are written only after managed Auth verification.
-export function adminSession(repo, session, issuer, ownerSubject, developerStudio = false) {
+export function adminSession(repo, session, issuer, ownerSubject, developerStudio = false, studioGrant = "") {
   if (!session) return null;
   session = { ...session, artistScopes: [], managedAccountId: null, adminRole: null, adminMfa: false };
   if (!issuer) return session;
@@ -25,15 +37,19 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
   const developer = grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
   const removal = artistAccess(repo, link.host_id, issuer, bridge.subject);
   const { scopes } = removal;
-  const role = owner ? "owner" : developer ? "developer" : scopes.length ? "designer" : null;
+  const studioExpiresAt = developerStudio && !owner
+    ? studioAdminExpiry(studioGrant, issuer, link.host_id, repo.clock().getTime()) : null;
+  const role = owner ? "owner" : studioExpiresAt ? "studio-admin" : developer ? "developer" : scopes.length ? "designer" : null;
   const tokens = JSON.parse(repo.decrypt(bridge.tokens_ciphertext));
   const jwt = claims(tokens.access_token);
-  return { ...session, removal, artistScopes: developer && developerStudio ? collectionKeys : scopes, assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
+  return { ...session, removal, studioExpiresAt,
+    artistScopes: (studioExpiresAt || (developer && developerStudio)) ? collectionKeys : scopes,
+    assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
     adminMfa: !!role && jwt.sub === bridge.subject && jwt.iss === issuer + "/auth/v1" &&
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }
 
-export async function adminHttp({ repo, auth, app, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production, developerStudio }) {
+export async function adminHttp({ repo, auth, app, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production, developerStudio, studioGrant }) {
   if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
@@ -47,7 +63,7 @@ export async function adminHttp({ repo, auth, app, session, method, path, readBo
     if (user.id !== bridge.subject) fail(403, "Your verified account changed.");
     const factors = (user.factors || []).filter(f => f.factor_type === "totp" && uuid.test(f.id));
     if (method === "GET") {
-      send(200, { role: session.adminRole, designer: session.artistScopes.length > 0, verified: session.adminMfa && factors.some(f => f.status === "verified"),
+      send(200, { role: session.adminRole, studioExpiresAt: session.studioExpiresAt, designer: session.artistScopes.length > 0, verified: session.adminMfa && factors.some(f => f.status === "verified"),
         factors: factors.filter(f => f.status === "verified").map(f => ({ id: f.id, name: f.friendly_name || "Authenticator" })) });
       return true;
     }
@@ -92,7 +108,7 @@ export async function adminHttp({ repo, auth, app, session, method, path, readBo
   if (user.id !== bridge.subject || !user.factors?.some(f => f.factor_type === "totp" && f.status === "verified"))
     fail(403, "Verify an active authenticator to continue.");
   if (studioPath(path)) {
-    const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio);
+    const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio,studioGrant);
     return designerHttp({repo,session,method,path,readBody,send,throttle,image,refreshDesigner,issuer:bridge.issuer,ownerSubject,production,developerStudio});
   }
   if (session.adminRole !== "owner") fail(403, "Only the owner can manage developer access.");

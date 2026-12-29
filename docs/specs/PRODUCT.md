@@ -209,4 +209,4 @@ Artists can turn finished stills and silent renditions of MP4 or GIF designs int
 
 ## DEV gallery replacement
 
-The DEV owner can review a prepared collection, then publish its imports and hide the built-in listings together. Saved designs keep working. A greeting movie with its own envelope can open directly onto a single page. The reader keeps any additional content the sender supplies.
+The DEV owner can publish a reviewed collection and hide the built-in listings together. A separate DEV Studio administrator can test this workflow with their own imports for 30 days using their own authenticator. The business owner retains control over account access. Saved designs keep working. A greeting movie with its own envelope can open directly onto a single page. The reader keeps any additional content the sender supplies.

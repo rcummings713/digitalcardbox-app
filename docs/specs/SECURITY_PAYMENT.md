@@ -167,4 +167,6 @@ Per IP address, DEV and UAT allow 50 new review hosts and 300 new personal-card 
 
 ## DEV collection controls
 
-Restrict prepared collection staging and replacement to a verified DEV owner with MFA and CSRF protection. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.
+On shared DEV, the owner and one temporary Studio administrator may stage and publish their own reviewed collections with MFA and CSRF protection. Bind the test role to the managed issuer and the unique linked account ID in deployment configuration. Check the fixed 30-day window, stable origin and verified session on every request and recheck privileges inside each transaction. Exclude previews, UAT and production. Never authorize by email or browser metadata.
+
+The test role permits publication and reversible hiding of the tester’s own projects. Only the confirmed gallery operation can hide built-in originals. Preserve the owner’s exclusive control of roles, assignments and Trash. Do not release another contributor’s private media. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.

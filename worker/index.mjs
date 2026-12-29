@@ -139,6 +139,8 @@ export class ReviewStore extends DurableObject {
         production: env.DCB_ENV === "prod",
         ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
         developerStudio: env.DCB_ENV === "dev",
+        devStudioAdmin: env.DCB_ENV === "dev" && !env.DCB_PREVIEW_BASE_ORIGIN
+          ? env.DCB_DEV_STUDIO_ADMIN : undefined,
         includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
         studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),

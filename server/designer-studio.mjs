@@ -157,14 +157,21 @@ function checkAssets(repo, draft, current, session) {
       fail(422, "Use an image from your uploads or this template.");
   }
 }
-function changeProject(repo, session, input) {
+function ownTestProject(session, row) {
+  return session.adminRole === "studio-admin" && row.creator === session.host.id &&
+    row.assignee === session.host.id && !row.original && !row.trashed;
+}
+
+// Only the gallery transaction can create/archive a built-in on the tester's behalf.
+// This argument never comes from a request body.
+function changeProject(repo, session, input, archiveOriginal = false) {
   const actor = session.host.id,
     owner = session.adminRole === "owner";
   const { id, revision } = input;
   const action = input.action === "delete" ? "trash" : input.action;
   if (action === "create") {
     const draft = blueprint(input.draft);
-    if (!owner && (!session.artistScopes.includes(draft.kind) || input.original))
+    if (!owner && (!session.artistScopes.includes(draft.kind) || (input.original && !archiveOriginal)))
       fail(403, "Only the owner can replace an existing gallery design.");
     const original = input.original ?? null;
     if (
@@ -185,7 +192,7 @@ function changeProject(repo, session, input) {
       draft.kind,
       original,
       actor,
-      owner ? null : actor,
+      owner || archiveOriginal ? null : actor,
       JSON.stringify(draft),
       repo.now(),
     );
@@ -194,10 +201,12 @@ function changeProject(repo, session, input) {
   }
   if (!uuid.test(id) || typeof id !== "string") fail(422, "Choose a template.");
   const row = repo.one(projectQuery + " WHERE p.id=?", id);
-  if (!row || !visible(session, row)) fail(404, "Template unavailable.");
+  const hideBuiltIn = archiveOriginal && row?.original && action === "archive" && !row.trashed;
+  if (!row || (!visible(session, row) && !hideBuiltIn)) fail(404, "Template unavailable.");
   if (revision !== row.revision) fail(409, "This version changed. Reload the library before continuing.");
   const scoped = session.removal?.scopes.includes(row.kind);
-  if (!owner && !["save", "submit"].includes(action) &&
+  const testAction = ownTestProject(session, row) && ["publish", "archive", "unarchive"].includes(action);
+  if (!owner && !hideBuiltIn && !testAction && !["save", "submit"].includes(action) &&
       !(scoped && action === "archive" && session.removal.canHide) &&
       !(scoped && action === "trash" && session.removal.canDelete))
     fail(403, "The owner has not granted this permission.");
@@ -234,6 +243,13 @@ function changeProject(repo, session, input) {
   } else if (action === "publish") {
     if (stage !== "review") fail(409, "Review a submitted version first.");
     const approved = blueprint(JSON.parse(draft), true);
+    if (!owner) {
+      for (const asset of usedAssets(approved)) {
+        const image = repo.one("SELECT creator,released FROM template_assets WHERE id=?", asset);
+        if (!image || (!image.released && image.creator !== actor))
+          fail(403, "Only the owner can publish artwork uploaded by another account.");
+      }
+    }
     const version = repo.one("SELECT count(*) AS n FROM template_editions WHERE project=?", id).n + 1;
     live_id = randomUUID();
     repo.run(
@@ -303,8 +319,9 @@ function refreshCatalog(repo, session, input) {
   const chosen = selection.map(({id,revision}) => {
     const p = byId.get(id);
     if (!p || p.creator !== session.host.id || p.revision !== revision || p.stage !== "review" ||
-        p.original || p.live_id || p.archived || p.assignee)
-      fail(409, "Review the current, unassigned imports before publishing.");
+        p.original || p.live_id || p.archived ||
+        (session.adminRole === "owner" ? p.assignee : !ownTestProject(session, p)))
+      fail(409, "Review your current imports before publishing.");
     const draft = JSON.parse(repo.one("SELECT draft FROM template_projects WHERE id=?", id).draft);
     if (!draft.importDigest) fail(422, "Select imported designs only.");
     return { id, revision, kind:p.kind, digest:draft.importDigest };
@@ -330,8 +347,8 @@ function refreshCatalog(repo, session, input) {
   if (preview !== token) fail(409, "The gallery changed. Preview this replacement again.");
   for (const {id,revision} of chosen) changeProject(repo,session,{action:"publish",id,revision});
   for (const {kind,item,project} of hide) {
-    const id = project?.id ?? changeProject(repo,session,{action:"create",original:item.id,draft:starter(kind,item)});
-    changeProject(repo,session,{action:"archive",id,revision:project?.revision ?? 1});
+    const id = project?.id ?? changeProject(repo,session,{action:"create",original:item.id,draft:starter(kind,item)},true);
+    changeProject(repo,session,{action:"archive",id,revision:project?.revision ?? 1},true);
   }
   return summary;
 }
@@ -435,7 +452,9 @@ export async function designerHttp({
     return current;
   };
   const current = currentArtist();
-  const devGallery = !!developerStudio && !production && current.adminRole === "owner";
+  const canLoadGallery = actor => !!developerStudio && !production &&
+    (actor.adminRole === "owner" || actor.adminRole === "studio-admin");
+  const devGallery = canLoadGallery(current);
   if (method === "GET") {
     const id = path.split("/").pop();
     if (path.includes("/history/")) {
@@ -514,10 +533,10 @@ export async function designerHttp({
     "selection",
   ]);
   if (["stage-dev-import", "preview-dev-gallery", "replace-dev-gallery"].includes(input.action)) {
-    if (!devGallery) fail(403, "DEV owner access required.");
+    if (!devGallery) fail(403, "DEV gallery administration required.");
     const result = repo.transaction(() => {
       const actor = currentArtist();
-      if (actor.adminRole !== "owner") fail(403, "Owner access required.");
+      if (!canLoadGallery(actor)) fail(403, "DEV gallery administration required.");
       if (input.action !== "stage-dev-import") return refreshCatalog(repo, actor, input);
       const draft = blueprint(input.draft, true);
       if (!draft.importDigest) fail(422, "Choose a prepared Studio import.");
