@@ -367,6 +367,13 @@ export function TemplateImport({
                     <button onClick={() => patchRegion({ cover: undefined })}>Unlink cover</button>
                   </div>
                 )}
+                {plan.kind === "card" && (
+                  <label className="ds-check">
+                    <input type="checkbox" checked={!!plan.envelopeReveal}
+                      onChange={e => update({envelopeReveal:e.target.checked})} />
+                    This animation opens its own envelope. Skip the extra opening and empty pages.
+                  </label>
+                )}
                 <label>
                   Show editable content and clear original areas from {duration(plan.reveal)}
                   <input

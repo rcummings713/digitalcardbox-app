@@ -81,3 +81,11 @@ Use the production site for commissioned artwork. During promotion retain produc
 7. Confirm the review and select **Create draft**. Open **Proof** to check the result. For a regular image layer, select **Customers can edit or delete this photo** to make it a customer picture. The workbench padlock controls artist editing separately. Complete **Listing**, document rights to every visible item and submit for owner approval.
 
 The browser reads the file and recognizes text locally with an English OCR model. The site receives the filename, file fingerprint, detected wording, duration and sampled frame changes for classification. It stores the prepared visual layers and private source notes. Movies become a silent sequence at up to eight frames per second with a detailed still for editing, print and reduced motion. Each sheet uses the same validated WebP pipeline as a still upload. The owner should preview the animation and inspect every published asset. Removing a picture from a customer's copy leaves the public template unchanged.
+
+## Reviewed DEV collection
+
+The owner on shared DEV can choose **Load DEV gallery** after checking the artist’s proofs. Select the prepared Studio JSON files together. Each contains a validated draft and its own WebP images keyed by draft asset ID. Keep these files private. The ordinary **Import template** control accepts individual source files.
+
+Check credit, rights and artwork before confirming the selection. Uploads use the same private Studio image service, rate limits and owner sign-in. Keep the tab open. Resume with the same files after an interruption. Review all three collection counts and the number of original listings to hide before publishing. The switch requires an unchanged selection with no earlier Studio publications live. It archives built-in listings and publishes the reviewed imports together. Hidden designs remain recoverable and existing cards retain their artwork.
+
+When a greeting movie opens its own envelope, select the envelope option in the animation controls. The reader plays that sequence once and skips empty pages. A personal message, extra artwork or signature remains available. Invitations and save the dates already use one sheet.

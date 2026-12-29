@@ -93,7 +93,7 @@ export async function adminHttp({ repo, auth, app, session, method, path, readBo
     fail(403, "Verify an active authenticator to continue.");
   if (studioPath(path)) {
     const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio);
-    return designerHttp({repo,session,method,path,readBody,send,throttle,image,refreshDesigner,issuer:bridge.issuer,ownerSubject,production});
+    return designerHttp({repo,session,method,path,readBody,send,throttle,image,refreshDesigner,issuer:bridge.issuer,ownerSubject,production,developerStudio});
   }
   if (session.adminRole !== "owner") fail(403, "Only the owner can manage developer access.");
   // Recheck a current owner subject inside the operation, with no external IO in the transaction.

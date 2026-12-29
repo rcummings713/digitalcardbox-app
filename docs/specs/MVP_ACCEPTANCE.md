@@ -255,3 +255,7 @@ image ends immediately. Exercise private storage cleanup separately.
 ## Artist import acceptance · 28 December 2026
 
 Verify an artist can correct text, mark and erase a photo, inspect the repaired area and create a private draft. Check publication as the owner, then change the greeting and remove the picture as a customer. Confirm the fixed background remains intact. Reject unauthorized collections, private frame references and forged customer photo IDs. Check still, GIF and two-scene MP4 imports, single playback, the reduced-motion poster, archived edits and media exports. Use synthetic artwork for automated publication tests.
+
+## DEV collection checks
+
+Check that incomplete or stale selections cannot switch the gallery. Verify owner sign-in and MFA, private staging, all three collection counts, existing saved designs, archived originals and released artwork. Compare the original with the imported poster and the opening, middle and end of each animation. A movie with its own envelope must play without an extra opening or empty leaves. Check the sender’s added message separately.

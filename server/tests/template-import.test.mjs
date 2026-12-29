@@ -180,3 +180,51 @@ test("Only the approved template photos become customer layers. Published animat
   assert.deepEqual(Object.keys(result.imageLayers).sort(), [sheet, background].sort());
   assert.equal((await guest.call("/api/templates/art/" + privateSheet)).status, 404);
 });
+
+test("DEV gallery replacement requires MFA, an owner and an unchanged review for all collections", async t => {
+  const auth = authFixture({mfa:true});
+  const {host:owner,guest,other:artist,repo} = await setup(t, {
+    authOptions:auth.options, ownerSubject:auth.initial.id, developerStudio:true
+  });
+  const endpoint="/api/admin/studio";
+  async function post(agent,action,input={},status=200){
+    const res=await agent.call(endpoint,"POST",{action,...input});
+    assert.equal(res.status,status,JSON.stringify(res.data).slice(0,200));
+    return res.data;
+  }
+  async function login(agent,{email,password}){
+    const id=(await agent.call("/api/auth/login","POST",{email,password})).data.account.id;
+    return id;
+  }
+  async function verify(agent){
+    const {data}=await agent.call("/api/admin/mfa","POST",{action:"enroll"});
+    assert.equal((await agent.call("/api/admin/mfa","POST",{action:"verify",factorId:data.factorId,code:"123456"})).status,200);
+  }
+  await login(owner,auth.initial);
+  await post(owner,"preview-dev-gallery",{},403);
+  await verify(owner);
+  assert.equal((await owner.call(endpoint)).data.devGallery,true);
+  const user=auth.add("test-artist@example.invalid");
+  await post(owner,"grant",{accountId:await login(artist,user),expectedEmail:user.email,scopes:["card"],expiresAt:new Date(repo.clock().getTime()+86400000).toISOString()});
+  await verify(artist);
+  await post(artist,"stage-dev-import",{},403);
+  await post(artist,"replace-dev-gallery",{},403);
+  const selection=[];
+  for(const kind of ["card","invitation","save-the-date"]){
+    const draft={...starter(kind), importDigest:String(selection.length).repeat(64), source:"Source",credit:"Studio",rights:"Approved",cleared:true};
+    await post(owner,"stage-dev-import",{draft:{...draft,cleared:false}},422);
+    selection.push(await post(owner,"stage-dev-import",{draft}));
+    await post(owner,"stage-dev-import",{draft},409);
+  }
+  await post(owner,"preview-dev-gallery",{selection:selection.slice(1)},422);
+  const {preview,hide}=await post(owner,"preview-dev-gallery",{selection});
+  assert.ok(hide>800);
+  await post(owner,"replace-dev-gallery",{preview:"stale",selection},409);
+  assert.deepEqual((await guest.call("/api/templates")).data,{editions:[],replaced:[]});
+  await post(owner,"replace-dev-gallery",{preview,selection});
+  const {editions,replaced}=(await guest.call("/api/templates")).data;
+  assert.equal(editions.length,3);
+  assert.equal(replaced.length,hide);
+  assert.equal(new Set(replaced).size,hide);
+  await post(owner,"replace-dev-gallery",{preview,selection},409);
+});

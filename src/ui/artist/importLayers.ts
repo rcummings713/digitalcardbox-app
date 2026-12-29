@@ -33,6 +33,7 @@ export type ImportPlan = {
   regions: Region[];
   reveal: number;
   fixed: boolean;
+  envelopeReveal?: boolean;
   clean?: HTMLCanvasElement;
 };
 
@@ -357,7 +358,7 @@ async function sequence(plan: ImportPlan, upload: Upload, progress: (s: string) 
       sheet.clearRect(0, 0, sheet.canvas.width, sheet.canvas.height);
     }
   }
-  return { sheets, duration, frames: frames.length, reveal: plan.reveal };
+  return { sheets, duration, frames: frames.length, reveal: plan.reveal, ...(plan.envelopeReveal && plan.kind === "card" ? {envelopeReveal:true} : {}) };
 }
 
 export async function buildImport(plan: ImportPlan, upload: Upload, progress: (s: string) => void) {

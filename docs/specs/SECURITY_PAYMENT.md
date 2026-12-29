@@ -164,3 +164,7 @@ Apply Studio account, MFA, CSRF and collection gates to imports. Restrict recogn
 ## Daily session limits for test environments
 
 Per IP address, DEV and UAT allow 50 new review hosts and 300 new personal-card sessions per UTC day, plus 200 new Studio sessions per Eastern day. The defaults remain 5, 30 and 20 respectively. Production disables review hosts. Requests that reuse an existing session do not consume another slot. Upload, verification, message, AI, storage and short-term request limits remain unchanged.
+
+## DEV collection controls
+
+Restrict prepared collection staging and replacement to a verified DEV owner with MFA and CSRF protection. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.

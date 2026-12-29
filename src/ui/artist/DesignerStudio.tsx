@@ -1,3 +1,4 @@
+import { DevGallery } from "./DevGallery";
 import { TemplateImport } from "./TemplateImport";
 import { ProjectHistory } from "./ProjectHistory";
 import { useEffect, useRef, useState } from "react";
@@ -43,6 +44,7 @@ type Grant = Removal & {
   active: boolean;
 };
 type Workspace = {
+  devGallery?: boolean;
   removal: Removal;
   projects: Project[];
   scopes: Collection[];
@@ -226,7 +228,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
       className="ds-app"
       onCancel={(event) => {
         event.preventDefault();
-        if (!project && !busy && page !== "Import") close();
+        if (!project && !busy && page !== "Import" && page !== "DEV") close();
       }}
     >
       {error && (
@@ -235,7 +237,9 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      {data && page === "Import" && !project ? (
+      {data?.devGallery && owner && page === "DEV" ? (
+        <DevGallery back={() => { navigate("Library"); refresh(); }} />
+      ) : data && page === "Import" && !project ? (
         <TemplateImport scopes={data.scopes} initial={kind} cancel={() => navigate("Library")}
           create={draft => action({action:"create", draft}, true)} />
       ) : project ? (
@@ -616,6 +620,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                           ＋ New design
                         </button>
                         <button disabled={busy} onClick={() => navigate("Import")}>Import template</button>
+                        {owner && data.devGallery && <button disabled={busy} onClick={() => navigate("DEV")}>Load DEV gallery</button>}
                       </>
                     )}
                   </div>

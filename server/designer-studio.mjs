@@ -1,10 +1,10 @@
 import { analyzeImport } from "./template-import.mjs";
 import { templatePhoto } from "../src/modules/design/contracts.ts";
 import { assignTemplates } from "./template-assignment.mjs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fail, keys, checkCardText } from "./domain/events.mjs";
 import { studioImageBytes } from "./studio-upload.mjs";
-import { artworkAssets, collectionKeys, originals, validateBlueprint } from "../src/modules/design/artist.ts";
+import { artworkAssets, collectionKeys, originals, starter, validateBlueprint } from "../src/modules/design/artist.ts";
 
 const uuid = /^[a-f0-9-]{36}$/;
 const active = (repo, grant) =>
@@ -289,6 +289,53 @@ function changeProject(repo, session, input) {
   recordChange(repo, actor, id, action, revision + 1);
   return id;
 }
+// DEV only. Keep the old gallery online until the exact reviewed set is ready.
+// Every change follows the normal Studio revision, rights, asset and audit checks.
+function refreshCatalog(repo, session, input) {
+  const { selection, action, preview } = input;
+  if (!Array.isArray(selection) || !selection.length || selection.length > 200 ||
+      !selection.every(p => typeof p?.id === "string" && uuid.test(p.id) && Number.isInteger(p.revision)) ||
+      new Set(selection.map(p => p.id)).size !== selection.length)
+    fail(422, "Select up to 200 different reviewed imports.");
+  const projects = repo.all("SELECT id,kind,original,creator,assignee,archived,stage,revision,live_id FROM template_projects ORDER BY id");
+  const byId = new Map(projects.map(p => [p.id,p]));
+  const byOriginal = new Map(projects.filter(p => p.original).map(p => [p.kind + "/" + p.original,p]));
+  const chosen = selection.map(({id,revision}) => {
+    const p = byId.get(id);
+    if (!p || p.creator !== session.host.id || p.revision !== revision || p.stage !== "review" ||
+        p.original || p.live_id || p.archived || p.assignee)
+      fail(409, "Review the current, unassigned imports before publishing.");
+    const draft = JSON.parse(repo.one("SELECT draft FROM template_projects WHERE id=?", id).draft);
+    if (!draft.importDigest) fail(422, "Select imported designs only.");
+    return { id, revision, kind:p.kind, digest:draft.importDigest };
+  });
+  if (!collectionKeys.every(kind => chosen.some(p => p.kind === kind)) ||
+      new Set(chosen.map(p => p.digest)).size !== chosen.length)
+    fail(422, "Include distinct imports for all three collections.");
+  if (projects.some(p => p.live_id && !p.archived))
+    fail(409, "A Studio publication is already live. Check the gallery before proceeding.");
+  const hide = [];
+  for (const kind of collectionKeys) {
+    for (const item of originals(kind)) {
+      const p = byOriginal.get(kind + "/" + item.id);
+      if (p?.archived) continue;
+      if (p?.stage === "review") fail(409, "Finish the outstanding original reviews first.");
+      hide.push({ kind, item, project:p });
+    }
+  }
+  const token = createHash("sha256").update(JSON.stringify([session.host.id,chosen,
+    hide.map(({kind,item,project})=>[kind,item.id,project?.id,project?.revision])])).digest("hex");
+  const summary = { hide:hide.length, publish:chosen.length };
+  if (action === "preview-dev-gallery") return { ...summary, preview:token };
+  if (preview !== token) fail(409, "The gallery changed. Preview this replacement again.");
+  for (const {id,revision} of chosen) changeProject(repo,session,{action:"publish",id,revision});
+  for (const {kind,item,project} of hide) {
+    const id = project?.id ?? changeProject(repo,session,{action:"create",original:item.id,draft:starter(kind,item)});
+    changeProject(repo,session,{action:"archive",id,revision:project?.revision ?? 1});
+  }
+  return summary;
+}
+
 // Historical editions stay addressable for saved, sent and archived designs.
 export function requireEdition(repo, design, previous) {
   if (!design) return;
@@ -379,6 +426,7 @@ export async function designerHttp({
   issuer,
   ownerSubject,
   production,
+  developerStudio,
 }) {
   const currentArtist = () => {
     const current = refreshDesigner();
@@ -387,6 +435,7 @@ export async function designerHttp({
     return current;
   };
   const current = currentArtist();
+  const devGallery = !!developerStudio && !production && current.adminRole === "owner";
   if (method === "GET") {
     const id = path.split("/").pop();
     if (path.includes("/history/")) {
@@ -438,7 +487,7 @@ export async function designerHttp({
             draft: JSON.parse(row.content),
           })),
       );
-    } else send(200, workspace(repo, current));
+    } else send(200, { ...workspace(repo, current), devGallery });
     return true;
   }
   if (method !== "POST" || path !== "/api/admin/studio") fail(405, "Use the studio form.");
@@ -462,7 +511,26 @@ export async function designerHttp({
     "evidence",
     "preview",
     "edition",
+    "selection",
   ]);
+  if (["stage-dev-import", "preview-dev-gallery", "replace-dev-gallery"].includes(input.action)) {
+    if (!devGallery) fail(403, "DEV owner access required.");
+    const result = repo.transaction(() => {
+      const actor = currentArtist();
+      if (actor.adminRole !== "owner") fail(403, "Owner access required.");
+      if (input.action !== "stage-dev-import") return refreshCatalog(repo, actor, input);
+      const draft = blueprint(input.draft, true);
+      if (!draft.importDigest) fail(422, "Choose a prepared Studio import.");
+      const prior = repo.all("SELECT draft FROM template_projects WHERE original IS NULL");
+      if (prior.some(p => JSON.parse(p.draft).importDigest === draft.importDigest))
+        fail(409, "This file has a Studio project already. Check the library.");
+      const id = changeProject(repo,actor,{action:"create",draft});
+      changeProject(repo,actor,{action:"submit",id,revision:1,draft});
+      return { id, revision:2 };
+    });
+    send(200,result);
+    return true;
+  }
   if (input.action === "analyze-import") {
     const { projects } = workspace(repo, currentArtist());
     send(200, analyzeImport(input.evidence, projects));
@@ -509,6 +577,6 @@ export async function designerHttp({
     }
     return changeProject(repo, actor, input);
   });
-  send(200, { id, ...workspace(repo, currentArtist()) });
+  send(200, { id, ...workspace(repo, currentArtist()), devGallery });
   return true;
 }

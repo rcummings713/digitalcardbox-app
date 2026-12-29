@@ -47,6 +47,7 @@ export type CoverLabel = {
   height: number;
 };
 export type Sequence = {
+  envelopeReveal?: boolean;
   labels?: CoverLabel[];
   sheets: string[];
   frames: number;
@@ -163,7 +164,8 @@ const fields =
 function validSequence(s: Sequence) {
   return (
     s &&
-    Object.keys(s).every((k) => ["frames", "duration", "reveal", "sheets", "labels"].includes(k)) &&
+    Object.keys(s).every((k) => ["frames", "duration", "reveal", "sheets", "labels", "envelopeReveal"].includes(k)) &&
+    (s.envelopeReveal === undefined || typeof s.envelopeReveal === "boolean") &&
     (s.labels === undefined ||
       (s.reveal > 0 &&
         Array.isArray(s.labels) &&
