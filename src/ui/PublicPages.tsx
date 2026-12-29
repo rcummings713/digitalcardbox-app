@@ -1,11 +1,9 @@
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { designContinuation } from "../modules/design/contracts";
-import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Card, Heading, Link, Notice, go, copy } from "./shared";
 import { ConnectedStart } from "./AuthPages";
-import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
 import { GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
@@ -128,7 +126,6 @@ export function Start() {
   );
 }
 export function Informational({ page }: { page: string }) {
-  const [examplesOpen, setExamplesOpen] = useState(false);
   const [audience, setAudience] = useState("Host");
   const { mode } = useStore();
 
@@ -177,11 +174,6 @@ export function Informational({ page }: { page: string }) {
           <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
           <section className="panel"><h2>Send a Digital Card</h2><p>Choose a design, write a message, and send a private link for $2.99.</p><Link to="/send">Send a Digital Card</Link></section>
         </div>
-        <section className="keepsake-examples">
-          <button type="button" className="secondary" aria-expanded={examplesOpen}
-            onClick={() => setExamplesOpen(!examplesOpen)}>Explore card examples</button>
-          {examplesOpen && <div className="example-pair"><CardCarousel /><HomeComparison /></div>}
-        </section>
       </>
     );
   if (page === "about")

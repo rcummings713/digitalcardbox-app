@@ -417,9 +417,6 @@ test("guest actions, sign-in and the table guide keep their spacing", async ({ p
   for (const path of ["/auth/sign-in", "/auth/register", "/auth/confirmed", "/auth/callback", "/table-qr", guest + "/gift", "/how-it-works"]) {
     await page.goto(path);
     await expect(page.locator("main h1").first()).toBeVisible();
-    if (path === "/how-it-works") {
-      await page.getByRole("button", { name: "Explore card examples" }).click();
-    }
     await page.evaluate(() => document.fonts.ready);
     const report = await spacingReport(page, "main");
     expect(report.gaps, path).toEqual([]);
@@ -565,11 +562,8 @@ test("Pricing and How It Works reflow at native size, including expanded content
         if (width < 768) await board.getByRole("button", {name, exact:true}).click();
         await expect(board.locator('main a[href="' + href + '"]:visible')).toBeVisible();
       }
-      await board.getByRole("button", { name: "Explore card examples" }).click();
-      await board.getByRole("button", { name: "Before", exact: true }).click();
-      await expect(board.locator(".comparison-feature > img")).toBeVisible();
-      await board.getByRole("button", { name: "After", exact: true }).click();
-      await expect(board.locator(".comparison-feature .design-canvas")).toBeVisible();
+      await expect(board.getByText("Explore card examples", { exact: true })).toHaveCount(0);
+      await expect(board.locator(".card-carousel, .home-comparison")).toHaveCount(0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

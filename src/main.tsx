@@ -24,7 +24,6 @@ import "./organizer.css";
 import "./ui/celebration-home.css";
 import "./ui/event-qr.css";
 import "./ui/studio-start.css";
-import "./ui/info-layout.css";
 import "./ui/template-editor.css";
 
 function renderApp(failedTemplateRoute?: string) {

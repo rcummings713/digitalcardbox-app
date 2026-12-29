@@ -378,20 +378,6 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
   await expect(
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
-  await page.goto("/how-it-works");
-  await page.getByText("Explore card examples", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Open the card", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Play GIF", exact: true }),
-  ).toBeDisabled();
-  await expect(page.locator('img[src$=".gif"]')).toHaveCount(0);
-  await expect(
-    page
-      .locator('.card-carousel-slide[aria-hidden="false"]')
-      .getByText("Hugs + Kisses,"),
-  ).toBeVisible();
 });
 
 test("a failed server send keeps the draft and never claims delivery", async ({
@@ -458,36 +444,6 @@ test("a failed server send keeps the draft and never claims delivery", async ({
   } finally {
     await guestContext.close();
   }
-});
-
-test("the example card opens once, pauses its GIF, and keeps manual controls available", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/how-it-works");
-  await page.getByText("Explore card examples", { exact: true }).click();
-  const control = page.getByRole("button", {
-    name: "Close the card",
-    exact: true,
-  });
-  await expect(control).toBeVisible();
-  await expect(page.locator('img[src="/gifs/cosmic.gif"]')).toBeVisible();
-  await expect(page.locator('img[src="/gifs/cosmic.gif"]')).toHaveCount(0, {
-    timeout: 6000,
-  });
-  await control.click();
-  await expect(
-    page.getByRole("button", { name: "Open the card", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Open the baby card", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Close the card", exact: true }),
-  ).toBeFocused();
-  await expect(page.locator('img[src="/gifs/cosmic.gif"]')).toBeVisible();
-  await page.getByRole("button", { name: "Pause GIF", exact: true }).click();
-  await expect(page.locator('img[src="/gifs/cosmic.gif"]')).toHaveCount(0);
 });
 
 test("the development server never serves database files, keys or backend source", async ({
@@ -603,47 +559,6 @@ test("all three seeded gift handoffs stay private previews and appear unconfirme
       await context.close();
     }
   }
-});
-
-test("all four example cards open with matching GIFs and support carousel keyboard navigation", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/how-it-works");
-  await page.getByText("Explore card examples", { exact: true }).click();
-  const gifs = ["cosmic", "rings", "sixteen", "graduate"];
-  for (let index = 0; index < gifs.length; index++) {
-    const slide = page.locator('.card-carousel-slide[aria-hidden="false"]');
-    await expect(slide).toHaveAttribute(
-      "aria-label",
-      new RegExp(`^${index + 1} of 4`),
-    );
-    await expect(
-      slide.locator(`img[src="/gifs/${gifs[index]}.gif"]`),
-    ).toBeVisible();
-    await slide.getByRole("button", { name: "Pause GIF", exact: true }).click();
-    await expect(slide.locator('img[src$=".gif"]')).toHaveCount(0);
-    if (index < 3)
-      await page
-        .getByRole("button", { name: "Next example card", exact: true })
-        .click();
-  }
-  await page
-    .getByLabel("Swipe or use arrow keys to browse example cards")
-    .focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(
-    page.locator('.card-carousel-slide[aria-hidden="false"]'),
-  ).toHaveAttribute("aria-label", /^3 of 4/);
-  await page
-    .getByRole("button", { name: "View the card-box comparison at full size" })
-    .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("dialog").getByRole("img", { name: "A box full of greeting card envelopes" })).toBeVisible();
-  await expect(page.getByRole("dialog").getByText("Digital Card Box", { exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
 });
 
 test("public feedback is saved and appears in the private operator inbox", async ({

@@ -125,20 +125,6 @@
   gap: 8px;
   margin: 18px 0;
 }
-.keepsake-examples {
-  margin: 20px auto;
-}
-.keepsake-examples summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.example-pair {
-  margin: 16px auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  max-width: 840px;
-}
 .public-shell .masthead {
   padding: 4px;
 }
@@ -224,9 +210,6 @@
   }
   .occasion-paths p {
     margin: 6px 0 12px;
-  }
-  .example-pair {
-    grid-template-columns: 1fr;
   }
   .public-shell .navigation-bar nav a,
   .public-shell .navigation-bar .workspace-link {
