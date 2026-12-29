@@ -902,6 +902,27 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
   }
 });
 
+test("the Scan photo shows the same public sample QR on the phone and wedding sign", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "2. Scan" }).click();
+  const photo = page.getByRole("img", { name: /Paul and Sasha/ });
+  await expect(photo).toBeVisible();
+  // Read the original pixels, since the small viewfinder can shrink below one pixel per module.
+  for (const [name, x, y, size] of [["phone", 0.408, 0.51, 0.21], ["sign", 0.727, 0.653, 0.4]] as const) {
+    const pixels = await photo.evaluate(async (img: HTMLImageElement, { x, y, size }) => {
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 240;
+      const ctx = canvas.getContext("2d")!;
+      const side = size * img.naturalHeight;
+      ctx.drawImage(img, x * img.naturalWidth - side / 2, y * img.naturalHeight - side / 2, side, side, 0, 0, 240, 240);
+      return Array.from(ctx.getImageData(0, 0, 240, 240).data);
+    }, { x, y, size });
+    expect(jsQR(new Uint8ClampedArray(pixels), 240, 240)?.data, name).toBe("https://thedigitalcardbox.com/sample-card-box");
+  }
+});
+
 test("homepage photos cover their display pixels with room for phone zoom", async ({ browser, baseURL }) => {
   for (const [width, height, deviceScaleFactor, zoom] of [
     [390, 844, 3, 1.5], [1024, 1366, 2, 1.5], [3840, 2160, 1, 1],

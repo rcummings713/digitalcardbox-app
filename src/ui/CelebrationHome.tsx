@@ -82,7 +82,10 @@ function TwoWays() {
   const labels = ["QR Sign", "Scan", "Card Box"];
   const photos = [
     { src: "/images/home-wedding.webp", srcSet: "/images/home-wedding@2x.webp 2x", alt: "" },
-    { src: "/images/home-friends.webp", srcSet: "/images/home-friends@2x.webp 2x", alt: "" },
+    {
+      src: "/images/home-scan.webp", srcSet: "/images/home-scan@2x.webp 2x",
+      alt: "A guest scans the QR code on Paul and Sasha’s wedding sign with her phone",
+    },
     {
       className: "generator-preview", src: "/images/home-event-qr.webp", width: 2040, height: 1068,
       alt: "Event QR Code Generator showing Maya and Leo’s wedding details beside their sample QR sign",
