@@ -613,15 +613,16 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
   const gallery = page.getByRole("region", { name: "Choose a template" });
-  await expect(gallery.getByText("213 designs", { exact: true })).toBeVisible();
+  const summary = gallery.locator(".gallery-results > p");
+  await expect(summary).toHaveText("213 designs");
   const occasion = gallery.getByRole("button", { name: "Occasion", exact: true });
   await occasion.click();
   const occasions = gallery.getByRole("region", { name: "Occasion filters" });
   await occasions.getByRole("checkbox", { name: "Birthday", exact: true }).check();
-  await expect(gallery.getByText("26 Birthday designs", { exact: true })).toBeVisible();
+  await expect(summary).toHaveText("26 Birthday designs");
   await occasions.getByRole("checkbox", { name: "Christmas", exact: true }).check();
   await page.keyboard.press("Escape");
-  await expect(gallery.getByText("31 designs · Birthday, Christmas", { exact: true })).toBeVisible();
+  await expect(summary).toHaveText("31 designs · Birthday, Christmas");
   const tone = gallery.getByRole("button", { name: "Tone", exact: true });
   await tone.click();
   const panel = gallery.getByRole("region", { name: "Tone filters" });
@@ -632,11 +633,11 @@ test("card facets combine in the URL and recover from an empty result", async ({
   await expect(gallery.getByRole("button", { name: "Tone (1)" })).toBeFocused();
   await expect(page).toHaveURL(url => url.searchParams.get("occasion") === "Birthday,Christmas" && url.searchParams.get("tone") === "Funny");
   await gallery.getByRole("group", { name: "Applied filters" }).getByRole("button", { name: "Birthday", exact: true }).click();
-  await expect(gallery.getByText(/1 design · Christmas · Funny/)).toBeVisible();
+  await expect(summary).toHaveText(/1 design · Christmas · Funny/);
   await page.goto("/cards?occasion=Christmas&for=Mom");
   await expect(gallery.getByText("No designs match Christmas for Mom.", { exact: true })).toBeVisible();
   await gallery.getByRole("button", { name: "Remove Mom (5 designs)" }).click();
-  await expect(gallery.getByText("5 Christmas designs", { exact: true })).toBeVisible();
+  await expect(summary).toHaveText("5 Christmas designs");
 });
 
 test("an oversized message stays editable without rendering past its page", async ({ page }) => {

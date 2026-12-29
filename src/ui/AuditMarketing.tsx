@@ -10,7 +10,7 @@ import { DesignCanvas } from "./DesignEditor";
 import { go, Link } from "./shared";
 
 const questions = [
-  ["Do guests need an app or account?", "Guests open your card box and write their cards in the browser."],
+  ["Do guests need an account?", "No. Guests open your card box and write their cards in the browser."],
   ["Who pays?", "It costs $2.99 to send a digital card directly or leave a card in an event card box. Invitations and save-the-dates are free to send. Hosts pay once to download their cards."],
   ["How do gifts work?", "When you enable a gift service, guests complete their transfers in that app. Check your own app for receipt. TheDigitalCardBox never holds gift money."],
   ["Is my card box private?", "Your card box is never listed in a public directory. Share your link with the people you want to invite."],
