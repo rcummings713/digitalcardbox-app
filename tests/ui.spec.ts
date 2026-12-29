@@ -1016,6 +1016,15 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
     await expect(home).toHaveCSS("transform", "none");
     const title = (await home.locator("h1").boundingBox())!;
     const collage = (await media.boundingBox())!;
+    await expect(media).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(media).toHaveCSS("overflow", "visible");
+    if (width === 1440) {
+      const comparison = home.locator(".home-comparison");
+      const heading = (await comparison.locator("h2").boundingBox())!;
+      const examples = (await comparison.locator(".comparison-pair").boundingBox())!;
+      expect(heading.y + heading.height).toBeLessThanOrEqual(examples.y);
+      expect(heading.width).toBeGreaterThan(1000);
+    }
     if (width < 768) {
       expect(title.y + title.height).toBeLessThan(collage.y);
       await expect(home.locator("h1")).toHaveCSS("font-size","26px");

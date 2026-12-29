@@ -214,6 +214,12 @@ export function TemplateGallery({
     return () => clearTimeout(timer);
   }, [summary]);
   useLayoutEffect(() => {
+    if (catalogStatus === "loading") return;
+    // A visitor may follow the Templates link before its target is mounted.
+    if (showcase && !initial.anchor && location.hash === "#studio-templates") {
+      document.getElementById("studio-templates")?.scrollIntoView();
+      return;
+    }
     if (!initial.anchor && initial.scrollY === undefined) return;
     const frame = requestAnimationFrame(() => {
       const target = initial.anchor && document.querySelector<HTMLButtonElement>(`[data-gallery-anchor="${CSS.escape(initial.anchor)}"]`);
@@ -226,7 +232,7 @@ export function TemplateGallery({
       } else window.scrollTo(0, initial.scrollY ?? 0);
     });
     return () => cancelAnimationFrame(frame);
-  }, [initial, catalogStatus]);
+  }, [initial, catalogStatus, showcase]);
 
   function setFilter(patch: Partial<typeof filters>) {
     setFilters(current => ({ ...current, shown: batch, anchor: undefined, scrollY: undefined, ...patch }));

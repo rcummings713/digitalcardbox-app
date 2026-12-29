@@ -2,6 +2,24 @@ import { test, expect, type Page } from "@playwright/test";
 import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
 
+test("Templates scrolls to the gallery when its catalog finishes after the click", async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/templates", async route => {
+    await pending;
+    await route.continue();
+  });
+  await page.goto("/cards");
+  try {
+    await expect(page.getByText("Loading templates…")).toBeVisible();
+    await page.getByRole("link", { name: "Templates", exact: true }).click();
+    await expect(page).toHaveURL(/#studio-templates$/);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
+});
+
 for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
   test(
     route + " offers a searchable grid with a blank canvas and fixed tools",

@@ -77,15 +77,15 @@ body { font-size: var(--text-body); }
 .audit-hero h1 { font: 400 var(--text-h1)/1.02 var(--font-display); letter-spacing: -.01em; margin: var(--space-3) 0 var(--space-4); }
 .audit-lead { font-size: var(--text-lead); }
 .audit-hero-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-block: var(--space-5); }
-.audit-hero-media { position: relative; min-height: 100%; margin: 0; overflow: hidden; background: var(--brand); }
-.audit-hero-media > img, .audit-hero-media > video, .audit-hero > img {
+:where(.audit-hero) .audit-hero-media { position: relative; min-height: 100%; margin: 0; overflow: hidden; background: var(--brand); }
+:where(.audit-hero) .audit-hero-media > img, :where(.audit-hero) .audit-hero-media > video, .audit-hero > img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.audit-hero-media > img { position: absolute; inset: 0; }
-.audit-hero-media video { position: absolute; inset: 0; }
+:where(.audit-hero) .audit-hero-media > img { position: absolute; inset: 0; }
+:where(.audit-hero) .audit-hero-media video { position: absolute; inset: 0; }
 .audit-hero-card {
   position: absolute;
   width: clamp(120px, 28%, 190px);
@@ -158,7 +158,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   .audit-header-actions .primary { padding-inline: var(--space-2); font-size: 14px; }
   .site-header .brand-logo-compact { width: min(39vw, 170px); }
   .audit-hero, .audit-steps, .guest-shell .invitation, .guest-shell .guest-layout { grid-template-columns: minmax(0, 1fr); }
-  .audit-hero-media { min-height: 0; aspect-ratio: 4/3; }
+  :where(.audit-hero) .audit-hero-media { min-height: 0; aspect-ratio: 4/3; }
   .audit-hero-copy { padding: var(--space-5); }
   .audit-hero h1 { font-size: clamp(2.2rem, 9vw, 3.2rem); }
   .audit-section { padding: var(--space-6) var(--space-3); }
@@ -392,8 +392,8 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .guest-phone-preview > button { display: inline-flex; gap: .75rem; align-items: center; }
 .guest-preview-thumb { display: inline-block; width: 47px; }
 .guest-preview-thumb .design-canvas { margin: 0; box-shadow: none; }
-.home-comparison { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin: var(--space-5) auto; }
-.home-comparison figure { margin: 0; min-inline-size: 0; }
+.before-after-art.home-comparison { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin: var(--space-5) auto; }
+.before-after-art.home-comparison figure { margin: 0; min-inline-size: 0; }
 .comparison-frame { aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--space-4); box-shadow: 0 8px 24px #34251738; }
 .comparison-frame > img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: left center; filter: sepia(.12) saturate(.95) brightness(1.08); }
 .comparison-vault { position: relative; display: grid; place-items: center; isolation: isolate; }
@@ -401,13 +401,13 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .comparison-phone { display: grid; inline-size: 63%; gap: var(--space-2); background: var(--surface); color: var(--ink); border: 6px solid var(--ink); border-radius: var(--space-5); padding: var(--space-3); box-shadow: 0 8px 24px #34251738; }
 .comparison-phone > span { font-size: 14px; }
 .comparison-vault-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-2); }
-.home-comparison figcaption { margin-block-start: var(--space-3); text-align: center; }
+.before-after-art.home-comparison figcaption { margin-block-start: var(--space-3); text-align: center; }
 .audit-example-grid { margin-block-start: var(--space-5); }
 .audit-home-envelope { inline-size: min(100%, 300px); margin-inline: auto; }
 .audit-home-envelope .envelope-sample { aspect-ratio: auto; }
 .occasion-design-tile { display: block; }
 @media (width >= 768px) {
-  .home-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); max-inline-size: min(1000px, calc(114dvh + var(--space-5))); }
+  .before-after-art.home-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); max-inline-size: min(1000px, calc(114dvh + var(--space-5))); }
   .audit-example-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .table-sign { position: relative; isolation: isolate; overflow: hidden; }
@@ -974,8 +974,8 @@ html { background-color: #fff; }
   .footer-redesign .footer-layout nav a { min-height: 44px; display: inline-flex; align-items: center; }
 }
 @media (min-width: 768px) {
-  .audit-hero-media { max-block-size: 70dvh; }
-  .audit-hero-media > img { max-block-size: 70dvh; object-fit: cover; }
+  :where(.audit-hero) .audit-hero-media { max-block-size: 70dvh; }
+  :where(.audit-hero) .audit-hero-media > img { max-block-size: 70dvh; object-fit: cover; }
   .feedback-page form .primary { inline-size: auto; justify-self: start; }
 }
 
