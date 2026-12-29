@@ -168,6 +168,17 @@ export function SampleEnvelope() {
         </div>;
 }
 
+export function OccasionLinks() {
+  return <>
+    <h2 id="occasion-links">Find your occasion</h2>
+    <nav className="audit-occasions" aria-labelledby="occasion-links">
+      {occasionLinks.map(([title, to, image]) => (
+        <Link key={to} to={to}><img loading="lazy" src={`/images/occasion-${image}.webp`} alt="" width="300" height="160" />{title}</Link>
+      ))}
+    </nav>
+  </>;
+}
+
 export function AuditHome() {
   return (
     <div className="audit-home">
@@ -208,12 +219,7 @@ export function AuditHome() {
         </div>
       </Section>
       <Section className="audit-desktop">
-        <h2>Find your occasion</h2>
-        <div className="audit-occasions">
-          {occasionLinks.map(([title, to, image]) => (
-            <Link key={to} to={to}><img loading="lazy" src={`/images/occasion-${image}.webp`} alt="" width="300" height="160" />{title}</Link>
-          ))}
-        </div>
+        <OccasionLinks />
       </Section>
       <Section className="audit-desktop">
         <h2>Read them again in your Card Vault.</h2>

@@ -1,6 +1,6 @@
 import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
-import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
+import { GuestEntry, OccasionLinks, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { CelebrationHome } from "./ui/CelebrationHome";
 import { MoreLinks, MoreMenu } from "./ui/MoreMenu";
@@ -143,6 +143,7 @@ function Shell() {
         <Link to="/invitations">Invitations</Link>
         <Link to="/save-the-dates">Save-the-dates</Link>
       </nav>
+      <OccasionLinks />
     </section>;
   else if (path === "/cards")
     content = <DesignStudio key={`cards:${account?.id ?? "anonymous"}`} kind="card" onContinue={details => { delivery.current = details; }} />;

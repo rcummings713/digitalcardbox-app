@@ -357,6 +357,12 @@ test("occasion galleries use relevant templates and keep their editor links", as
     ["/birthday-cards", ["Birthday"]], ["/milestone-birthday-cards", ["Sweet 16", "Quinceañera"]],
     ["/sympathy-cards", ["Remembrance"]], ["/retirement-cards", ["Retirement"]],
   ] as const;
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Footer navigation" }).getByRole("link", { name: "Designs", exact: true }).click();
+  await expect(page).toHaveURL(/\/designs$/);
+  const directory = page.getByRole("navigation", { name: "Find your occasion" });
+  const links = await directory.getByRole("link").evaluateAll(items => items.map(item => item.getAttribute("href")));
+  expect(links.sort()).toEqual(occasions.map(([path]) => path).sort());
   for (const [path, expected] of occasions) {
     await page.goto(path);
     const ids = cardTemplates.filter(template => expected.some(category => cardCategory(template.category) === cardCategory(category)))

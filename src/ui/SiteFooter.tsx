@@ -35,6 +35,7 @@ export function SiteFooter({ home }: { home: boolean }) {
             <Link to="/how-it-works">How it works</Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/about">About</Link>
+            <Link to="/designs">Designs</Link>
             {home && <Link to="/cards#studio-templates">Templates</Link>}
           </div>
           <div>
