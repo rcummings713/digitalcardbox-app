@@ -786,6 +786,8 @@ export function DesignEditor({
   const [motionTarget, setMotionTarget] = useState<"page" | "item">("page");
   const [motionPreview, setMotionPreview] = useState<{ sequence: number; effect?: DesignMotion; item?: string }>();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
+  const sheetDrag = useRef<number | null>(null);
   const editorRef = useRef<HTMLElement>(null);
   const activeTool = useRef<HTMLButtonElement | null>(null);
   const inspectorId = useId();
@@ -799,6 +801,13 @@ export function DesignEditor({
     if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
     editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [toolsOpen]);
+  // Keep the draft and the open tool mounted when switching sheet sizes.
+  useLayoutEffect(() => {
+    setSheetExpanded(false);
+    editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
+    if (toolsOpen && ["Templates", "Elements", "Text", "Images"].includes(tool))
+      editorRef.current?.querySelector(".design-dock-options")?.scrollTo(0, 0);
+  }, [toolsOpen, tool]);
   const template = templates.find(item => item.id === value.template);
   const edition = useEdition(value.edition);
   const selectedPalette = palettes[value.palette];
@@ -893,11 +902,13 @@ export function DesignEditor({
     };
   }, []);
   function selectDecor(id: string) {
+    setSheetExpanded(false);
     setElementSelection(id);
     setImageSelection("");
     setSelected("");
   }
   function selectPhoto(id: string) {
+    setSheetExpanded(false);
     setImageSelection(id);
     setElementSelection("");
     setSelected("");
@@ -939,6 +950,11 @@ export function DesignEditor({
   const [zoom, setZoom] = useState(100);
   const [tray, setTray] = useState(true);
   const [grid, setGrid] = useState(false);
+  useLayoutEffect(() => {
+    if (!tray || grid || sheetExpanded || !matchMedia("(width < 768px)").matches) return;
+    editorRef.current?.querySelector('.studio-page-strip [aria-pressed="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }, [toolsOpen, sheetExpanded, tray, grid, page, showEnvelope]);
   const [copy, setCopy] = useState<TextStyle>();
   const [full, setFull] = useState(false);
   const [typingOnCanvas, setTypingOnCanvas] = useState(false);
@@ -997,7 +1013,6 @@ export function DesignEditor({
     setPageTools(false);
     if (name === "Animate") setMotionTarget(animatedItem ? "item" : "page");
     if (name === "Text" && block) focusNewNote.current = true;
-    editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
   }
   function choosePage(name: PanelName | "envelope") {
     if (name !== "envelope") setPage(name);
@@ -1030,6 +1045,7 @@ export function DesignEditor({
       if (document.querySelector("dialog[open]")) return;
       const mod = event.metaKey || event.ctrlKey;
       if (event.key === "Escape") {
+        setSheetExpanded(false);
         setGrid(false);
         setPageTools(false);
         setFull(false);
@@ -1048,6 +1064,7 @@ export function DesignEditor({
   });
   return (
     <section ref={editorRef} className="design-editor studio-surface" data-grid={grid} data-expanded={full}
+      data-sheet-expanded={toolsOpen && sheetExpanded}
       data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction}
       onFocusCapture={e => setTypingOnCanvas(e.target.matches(".design-inline-input"))}
       onBlur={event => {
@@ -1097,7 +1114,7 @@ export function DesignEditor({
               }}>Reset layout</button>
               <button type="button" onClick={e => {
                 e.currentTarget.closest("details")?.removeAttribute("open");
-                setGrid(true); setTray(true); clearSelection();
+                setGrid(true); setTray(true); setToolsOpen(false); clearSelection();
               }}>Grid view</button>
               <button type="button" onClick={e => {
                 e.currentTarget.closest("details")?.removeAttribute("open");
@@ -1257,7 +1274,6 @@ export function DesignEditor({
                 setPageTools(name === "Color");
                 setGrid(false);
                 setTool(name);
-                editorRef.current?.querySelector(".editor-inspector")?.scrollTo(0, 0);
                 if (!showEnvelope && toolsOpen && tool === name) {
                   clearSelection();
                   setToolsOpen(false);
@@ -1283,9 +1299,26 @@ export function DesignEditor({
           aria-label={label(tool) + " tools"}
           role="region"
         >
-          <div className="editor-inspector-dismiss">
+          <div className="editor-inspector-dismiss"
+            onPointerDown={event => {
+              if (!event.isPrimary || (event.target as Element).closest("button") ||
+                  !event.currentTarget.querySelector(".sheet-resize")?.getClientRects().length) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              sheetDrag.current = event.clientY;
+            }}
+            onPointerUp={event => {
+              if (sheetDrag.current === null || !event.isPrimary) return;
+              const distance = event.clientY - sheetDrag.current;
+              sheetDrag.current = null;
+              if (Math.abs(distance) >= 24) setSheetExpanded(distance < 0);
+            }}
+            onPointerCancel={() => { sheetDrag.current = null; }}>
             <strong>{label(tool)} {folded && !showEnvelope &&
               <span className="inspector-panel-name">· {panelLabels[page]}</span>}</strong>
+            <button type="button" className="sheet-resize" aria-expanded={sheetExpanded}
+              aria-controls={inspectorId} onClick={() => setSheetExpanded(!sheetExpanded)}>
+              <StudioIcon name="Down" />{sheetExpanded ? "Show card" : "Expand"}
+            </button>
             <button type="button" className="secondary" aria-label="Done" title="Close tools" onClick={() => {
               setToolsOpen(false);
               clearSelection();
@@ -1324,8 +1357,8 @@ export function DesignEditor({
           {folded && showEnvelope && <EnvelopeOptions tool={tool} value={folded.envelope} recipient={recipient} colors={selectedPalette}
             onChange={patch => commit({ ...folded, envelope: { ...folded.envelope, ...patch } })} />}
           <div hidden={tool !== "Images"}>
-              <label>Search the asset library
-                <input type="search" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} />
+              <label><span className="sr-only">Search the asset library</span>
+                <input type="search" placeholder="Search the asset library" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} />
               </label>
               <DesignImages
                 value={value}

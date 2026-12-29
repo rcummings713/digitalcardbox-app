@@ -1237,3 +1237,77 @@ test("Studio media previews stay local and full-size controls preserve the card"
   await page.getByRole("button", { name: "Open full editor" }).click();
   await expect(page.locator(".editor-stage .design-canvas img[src$='throwback-summer.webp']").first()).toBeVisible();
 });
+
+test("short phone screens keep the card and tool choices usable together", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({
+    baseURL, viewport: { width: 385, height: 571 }, hasTouch: true, isMobile: true, reducedMotion: "reduce",
+  });
+  try {
+    await page.goto("/cards?template=studio-black-tie-v1");
+    const editor = page.locator(".studio-surface");
+    const card = editor.locator(".editor-stage .design-canvas");
+    const panel = editor.locator(".editor-inspector");
+    const tools = editor.getByRole("navigation", { name: "Design tools" });
+    const button = (name: string) => editor.getByRole("button", { name, exact: true });
+    await button("Back").tap();
+    for (const [name, selector] of [
+      ["Templates", ".studio-templates button"],
+      ["Uploads", "input[type=file], .studio-image-library button"],
+      ["Elements", ".studio-elements-grid button"],
+    ]) {
+      await tools.getByRole("button", { name, exact: true }).tap();
+      await expect(panel).toBeInViewport({ ratio: .99 });
+      await expect(card).toBeInViewport({ ratio: .99 });
+      const sheet = (await panel.boundingBox())!;
+      const canvas = (await card.boundingBox())!;
+      expect(canvas.width).toBeGreaterThanOrEqual(140);
+      expect(canvas.y + canvas.height).toBeLessThanOrEqual(sheet.y);
+      expect(sheet.height).toBeGreaterThanOrEqual(230);
+      const choices = panel.locator(selector).filter({ visible: true });
+      await expect(choices.first()).toBeInViewport({ ratio: .98 });
+      await button("Expand").tap();
+      expect((await panel.boundingBox())!.height).toBeGreaterThan(sheet.height + 150);
+      await panel.evaluate(node => node.scrollTop = node.scrollHeight);
+      await expect(button("Show card")).toBeInViewport({ ratio: .99 });
+      await button("Show card").tap();
+      await expect(card).toBeInViewport({ ratio: .99 });
+    }
+    const header = (await panel.locator(".editor-inspector-dismiss").boundingBox())!;
+    await page.mouse.move(header.x + header.width / 2, header.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(header.x + header.width / 2, header.y - 54, { steps: 4 });
+    await page.mouse.up();
+    await expect(button("Show card")).toBeVisible();
+    const search = editor.getByLabel("Search elements");
+    await search.fill("circle");
+    // Emulate the visual viewport shrinking while the browser keeps its layout viewport.
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport, "height", { value: 305, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    await expect(search).toBeFocused();
+    await expect(button("Circle")).toBeVisible();
+    expect((await panel.boundingBox())!.height).toBeGreaterThan(200);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(window.visualViewport!, "height");
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    await button("Circle").tap();
+    await expect(card.locator('[data-decoration="circle"]')).toBeVisible();
+    await expect(button("Expand")).toBeVisible();
+    await expect(search).toHaveValue("circle");
+    await expect(button("Back")).toHaveAttribute("aria-pressed", "true");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(button("Expand")).toBeHidden();
+    await expect(card).toBeInViewport({ ratio: .99 });
+    await page.setViewportSize({ width: 320, height: 520 });
+    await expect(button("Expand")).toBeVisible();
+    await expect(card).toBeInViewport({ ratio: .99 });
+    await expect(button("Circle")).toBeInViewport({ ratio: .98 });
+    await button("Done").tap();
+    await expect(panel).toBeHidden();
+    await expect(card.locator('[data-decoration="circle"]')).toBeVisible();
+  } finally {
+    await page.close();
+  }
+});

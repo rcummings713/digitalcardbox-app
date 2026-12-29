@@ -67,3 +67,11 @@ reading size by default, including when the phone rotates. Pricing, How It
 Works, Event QR and Card Studio retain an optional fitted overview. Keep
 the artwork, printed sign dimensions and delivery checks independent of
 the screen layout. See #85 and #57.
+
+## 28 December 2026 — Mobile editing tools
+
+On short screens a fixed allowance for the canvas left too little room to
+browse results. Divide the available height between the card and the active
+tool. Move thumbnails beside the page when space is tight. Allow the user
+to expand the tool and restore the split view by button or swipe. Keep the
+draft and tool mounted across layout changes. See #94.

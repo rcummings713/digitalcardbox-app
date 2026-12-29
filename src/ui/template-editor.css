@@ -184,8 +184,9 @@
     & .editor-inspector-dismiss strong { font-size:17px; }
     & :is(select,input:not([type=checkbox],[type=range],[type=color],[type=file]),textarea) { border:1px solid var(--ui-border); border-radius:8px; background-color:white; color:var(--ui-ink); }
     & .editor-inspector-dismiss button { border:none; font-size:22px; }
-    & .inspector-panel-name { display:none; }
+    & .inspector-panel-name, & .editor-inspector-dismiss .sheet-resize { display:none; }
     & button.secondary.full { color:white; background:#8031ed; border:0; font:var(--type-nav); width:100%; }
+    & .studio-elements details > .studio-elements-grid { margin-block:8px; }
     & .studio-type-presets { display:grid; gap:8px; margin:20px 0; }
     & .studio-type-presets button { text-align:left; justify-content:flex-start; padding:12px; }
     & .studio-type-presets button:first-of-type { font-size:23px; font-weight:750; }
@@ -303,9 +304,40 @@
   #main-content .studio-surface {
     --header:49px; --foot:0px; --tray:72px; --thumb:48px;
     --dock:76px; --panel:0px;
-    &[data-tools-open=true] { --panel:clamp(112px,calc(100dvh - 445px),38dvh); }
-    &[style*="--keyboard-h"] { --tray:0px; --panel:0px; }
-    &[style*="--keyboard-h"] .sheet-tray { display:none; }
+    /* Divide the space left after the header and safe area. The card fits
+       its own row while the inspector scrolls independently. */
+    &[data-tools-open=true] {
+      --panel:clamp(min(234px, 56%), 47%, 460px);
+      & .sheet-viewport { margin:6px 12px; }
+      @media (max-height:740px) {
+        /* Move page navigation into the spare space beside a portrait card. */
+        --dock:64px; --tray:0px; --thumb:44px;
+        & .design-bottom-tools { margin-block:2px; }
+        & .sheet-tray {
+          grid-area:stage; align-self:stretch; justify-self:start; width:56px; min-height:0;
+          padding:0 2px; flex-direction:column-reverse; gap:4px;
+        }
+        & .sheet-tray .tray-toggle { position:static; flex:none; width:44px; transform:rotate(90deg); }
+        & .studio-page-strip { flex-direction:column; gap:8px; min-height:0; overflow-y:auto; scroll-padding-block:4px; }
+        & .studio-page-strip > button { width:44px; flex:none; }
+        & .sheet-viewport { margin-inline:56px; }
+      }
+    }
+    &[data-sheet-expanded=true] {
+      --tray:0px; --panel:calc(100% - var(--dock));
+      & .editor-stage, & .sheet-tray, & .tray-show { display:none; }
+    }
+    /* A keyboard belongs either to the canvas or to a tool field. Do not
+       collapse the inspector while editing its search or text controls. */
+    &[style*="--keyboard-h"] {
+      --tray:0px; --panel:0px;
+      & .sheet-tray, & .tray-show, & .editor-inspector { display:none; }
+      &[data-tools-open=true]:not(:has(.design-inline-input:focus)) {
+        --panel:100%; --dock:0px;
+        & .editor-inspector { display:block; }
+        & :is(.editor-stage,.design-bottom-tools) { display:none; }
+      }
+    }
     & .editor-layout { grid-template:"stage" minmax(0,1fr) "tray" var(--tray) "inspector" var(--panel) "dock" var(--dock) / minmax(0,1fr); }
     & .sheet-viewport { margin:16px 16px 8px; }
     & .studio-footer { display:none; }
@@ -323,9 +355,41 @@
     & .studio-tool-icon { height:28px; }
     & .design-dock-options button[aria-pressed=true] .studio-tool-icon { box-shadow:none; }
     & .editor-inspector {
-      margin:0 8px 8px; padding:0 16px 16px; border-radius:16px; z-index:5;
-      &::before { content:""; display:block; margin:6px auto 0; background:#dadde3; border-radius:4px; width:34px; height:4px; }
-      & .editor-inspector-dismiss { padding:0; margin-bottom:8px; }
+      margin:0 6px 4px; padding:0 12px 12px; border-radius:16px; z-index:5;
+      overflow-y:auto; scroll-padding-block:54px 12px;
+      & .editor-inspector-dismiss {
+        padding:4px 0 0; gap:8px; margin-bottom:8px; touch-action:none; user-select:none;
+        &::before {
+          content:""; position:absolute; left:50%; transform:translateX(-50%); top:5px;
+          background:#bfc3cb; border-radius:4px; width:36px; height:4px;
+        }
+        & strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+        & .sheet-resize {
+          display:inline-flex; align-items:center; justify-content:center; gap:3px; width:auto;
+          padding:0 4px; color:var(--brand); background:transparent; font:var(--type-label);
+        }
+        & .sheet-resize svg { width:18px; }
+        & .sheet-resize[aria-expanded=false] svg { transform:rotate(180deg); }
+      }
+      & :is(input[type=search],input[type=text],textarea,select) { font-size:16px; }
+      & input[type=search] { margin:0; width:100%; min-height:44px; }
+      & .studio-templates {
+        grid-template-columns:repeat(auto-fill, minmax(min(28%, 105px), 1fr)); gap:8px; margin:8px 0;
+        & button { gap:3px; padding:4px; }
+        & .sheet-proof { max-width:clamp(56px, 12dvh, 112px); }
+      }
+      & .studio-elements details > .studio-elements-grid {
+        grid-template-columns:repeat(auto-fill,minmax(min(30%, 100px),1fr));
+        & button { display:grid; justify-items:center; gap:4px; padding:6px 2px; font:var(--type-label); overflow-wrap:anywhere; }
+      }
+      & .studio-upload-fields { margin-top:0; gap:8px; }
+      & .studio-image-tools > fieldset:first-child > legend { padding:0; }
+      & .studio-image-tools > fieldset:first-child { margin-top:8px; padding:8px; gap:8px; }
+      & .studio-image-library button { font:var(--type-label); overflow-wrap:anywhere; }
+      @media (max-height:740px) {
+        & .studio-image-library img { height:clamp(34px, calc(18dvh - 60px), 54px); }
+        & .studio-image-tools > fieldset:first-child { padding-block:4px; }
+      }
     }
     & .design-bottom-tools,
     & .selection-strip {

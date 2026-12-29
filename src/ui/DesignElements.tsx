@@ -81,23 +81,24 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect, li
     }], pages: { ...foldCard(card).pages, front: { ...panel, paper, elements } } });
   }
   return <div className="studio-elements">
+    {librarySearch === undefined && <label><span className="sr-only">Search elements</span>
+      <input type="search" placeholder="Search elements" value={search} onChange={event => setSearch(event.target.value)} />
+    </label>}
+    {groups.map(([title, types], index) => {
+      const matches = types.filter(type => type.includes(query.toLowerCase().trim()));
+      const showGroup = !!query.trim() || (librarySearch === undefined && index === 0);
+      return matches.length ? <details key={title} open={showGroup}><summary>{title}</summary>
+        <div className="studio-elements-grid">{matches.map(type => <button key={type} type="button"
+          className="secondary" disabled={panel.elements.length >= 40} onClick={() => add(type)}>
+          <span className="element-thumbnail" data-decoration={type} aria-hidden="true"><ElementArtwork type={type} /></span>
+          {type === "border" ? "Border shape" : type[0].toUpperCase() + type.slice(1)}
+        </button>)}</div>
+      </details> : null;
+    })}
     {card.kind === "card" && page === "front" && librarySearch === undefined && <fieldset><legend>Starter layouts</legend>
       <div className="studio-elements-grid">{layouts.map((label, index) =>
         <button key={label} type="button" className="secondary" onClick={() => starter(index)}>{label}</button>)}</div>
     </fieldset>}
-    {librarySearch === undefined && <label>Search elements
-      <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
-    </label>}
-    {groups.map(([title, types]) => {
-      const matches = types.filter(type => type.includes(query.toLowerCase().trim()));
-      return matches.length ? <details key={title} open={query.trim() ? true : undefined}><summary>{title}</summary>
-        <div className="studio-elements-grid">{matches.map(type => <button key={type} type="button"
-          className="secondary" disabled={panel.elements.length >= 40} onClick={() => add(type)}>
-          <span className="element-thumbnail" data-decoration={type} aria-hidden="true"><ElementArtwork type={type} /></span>
-          {type[0].toUpperCase() + type.slice(1)}
-        </button>)}</div>
-      </details> : null;
-    })}
     {card.kind === "card" && librarySearch === undefined && <label>Paper texture
       <select value={panel.paper} onChange={event => update({ paper: event.target.value as CardPanel["paper"] })}>
         {pageTextures.map(paper => <option key={paper} value={paper}>{paperFinish(paper)?.label ?? paper[0].toUpperCase() + paper.slice(1)}</option>)}

@@ -294,3 +294,18 @@ Verify the same changes in the recipient preview and after reopening the
 draft. Check phone portrait and landscape, tablet and desktop layouts. A
 card has four faces and its envelope. Invitations and save-the-dates each
 have one sheet. There is no Canva account connection in this workflow.
+
+## 28 December 2026 · Short phone screens
+
+Open tools in a scrollable panel with the current page visible above it.
+On short portrait screens, keep the thumbnails in a vertical strip beside
+the page. Elements opens with shapes ready to insert. Starter layouts remain
+below the searchable categories.
+
+Tap **Expand** or swipe up on the panel header to browse more choices. Tap
+**Show card** or swipe down on the header to return to the split view.
+Selecting a shape or photo also brings the page back. Keep the search,
+page and edits when changing panel size. While typing in a tool, put the
+panel in the available space above the keyboard. Close the panel to return
+to the full canvas. Check 385 × 571 and 320 × 520 as well as taller phones,
+including rotation while editing the back of a card.
