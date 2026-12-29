@@ -24,6 +24,14 @@ function ShareHome() {
   );
 }
 
+function focusAboutPage() {
+  // The router only resets scroll and focus when the route changes.
+  if (location.pathname === "/about") {
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+}
+
 export function SiteFooter() {
   return (
     <footer className="site-footer footer-redesign">
@@ -32,9 +40,9 @@ export function SiteFooter() {
         <nav aria-label="Footer navigation">
           <div>
             <strong>Explore</strong>
-            <Link to="/how-it-works">How It Works</Link>
+            <Link to="/about" onClick={focusAboutPage}>About The Digital Card Box</Link>
             <Link to="/pricing">Pricing</Link>
-            <Link to="/about">About</Link>
+            <Link to="/how-it-works">How It Works</Link>
             <Link to="/cards#studio-templates">Templates</Link>
           </div>
           <div>

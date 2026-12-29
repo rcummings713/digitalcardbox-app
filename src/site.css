@@ -190,6 +190,7 @@ dialog.sign-in-panel[open] {
     margin: 12px 0 0; padding-top: 12px; border-color: var(--line); color: var(--muted);
     font: var(--type-caption); letter-spacing: normal;
   }
+  .shell .footer-layout nav a { text-wrap: balance; }
   .shell .footer-layout nav a, .audit-main-nav { color: var(--muted); }
   .shell :is(.footer-layout nav a, .audit-main-nav a, .audit-design-nav summary, .audit-menu a, .audit-header-actions .audit-desktop):hover,
   .audit-main-nav a[aria-current="page"] { color: var(--brand-hover); }

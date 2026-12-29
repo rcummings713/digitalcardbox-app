@@ -359,8 +359,13 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
       expect(report.violations, route).toEqual([]);
     }
   }
-  await page.goto("/about");
-  await expect(page.getByRole("heading", { name: "About The Digital Card Box" })).toBeVisible();
+  const aboutLink = page.getByRole("contentinfo").getByRole("link", { name: "About The Digital Card Box", exact: true });
+  await aboutLink.click();
+  await expect(page).toHaveURL(/\/about$/);
+  const aboutHeading = page.getByRole("heading", { level: 1, name: "The Digital Card Box", exact: true });
+  await expect(aboutHeading).toBeInViewport();
+  await aboutLink.click();
+  await expect(aboutHeading).toBeInViewport();
   await expect(page.getByText("Celebrating together, made simple.")).toBeVisible();
   const aboutStory = page.locator(".about-story");
   await expect(aboutStory.getByRole("heading", { name: "Why We Built It" })).toBeVisible();

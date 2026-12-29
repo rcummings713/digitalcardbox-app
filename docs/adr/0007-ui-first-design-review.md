@@ -241,6 +241,8 @@ menu in its toolbar. Use the Home header and footer on all standard pages
 (#85). Keep card controls in the page below the header at every width.
 Desktop navigation and the mobile menu share their main links. The footer
 always shares the public homepage so private addresses stay private.
+On DEV, lead Explore with “About The Digital Card Box” above “How It Works”.
+Use “The Digital Card Box” alone as the page heading.
 
 This supersedes the separate Studio start menu and Home-only footer links.
 Invitation pages keep their reduced navigation. The organizer, private
