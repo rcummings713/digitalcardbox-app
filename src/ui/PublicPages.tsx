@@ -1,3 +1,4 @@
+import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { designContinuation } from "../modules/design/contracts";
 import { CardCarousel } from "./CardCarousel";
 import { useState } from "react";
@@ -137,9 +138,9 @@ export function Informational({ page }: { page: string }) {
         </Heading>
         <PriceRows />
         <details className="audit-included">
-          <summary>Keepsake tiers</summary>
+          <summary>What’s included in downloads?</summary>
           <p>Share a private link or print a QR sign. Read guests’ cards in your private card box.</p>
-          <p>Digital keepsake books cost $15 for 0–99 cards, $30 for 100–299, or $79 for 300 or more.</p>
+          <p>After cards close, pay {keepsakePriceLabel} once to download your cards and both keepsake layouts, regardless of card count.</p>
         </details>
         <div className="audit-desktop"><GiftFaq /></div>
         <details className="audit-phone audit-included"><summary>Pricing questions</summary><GiftFaq /></details>

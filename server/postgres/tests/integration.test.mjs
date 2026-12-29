@@ -102,7 +102,10 @@ test("every canonical SQLite application table and column has a PostgreSQL migra
 });
 
 test("PostgreSQL book consent, moderation and owner-only export preserve their shared contracts", async (t) => {
-  const f = await ready(t),
+  const stripe = stripeFixture();
+  const f = await ready(t, {
+      billingOptions: { ...stripe.options, fetcher: stripe.fetcher, allowEarlyBooks: true },
+    }),
     before = (
       await f.repo.one(
         "SELECT count(*) total FROM cards WHERE event_id=?",
@@ -157,6 +160,16 @@ test("PostgreSQL book consent, moderation and owner-only export preserve their s
       (await f.other.call(path + "/export", "POST", {})).status,
     ),
   );
+  const quote = await f.host.call("/api/billing/quotes", "POST", {
+    product: "event-book",
+    eventId: f.event.id,
+    requestKey: "pg-flat-keepsake-reference",
+    preview: true,
+  });
+  assert.equal(quote.status, 201, JSON.stringify(quote.data));
+  assert.equal(quote.data.order.amountMinor, 1499);
+  const order = await f.repo.one("SELECT amount_minor, price_id FROM billing_order_items WHERE order_id=?", quote.data.order.id);
+  assert.deepEqual(order, { amount_minor: 1499, price_id: "price_book_test" });
 });
 
 async function ready(t, options = {}) {
@@ -173,14 +186,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "012-promotions-access.sql", "013-flat-keepsake.sql", "014-designer-studio.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "010-failing.sql"),
+    join(directory, "015-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -203,7 +216,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "11",
+    "13",
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -268,7 +281,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "11",
+    "13",
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",

@@ -386,6 +386,12 @@ test("300- and 600-character guest messages stay readable and reopen in a new ta
   }
 });
 
+test("pricing shows one keepsake price for any card count", async ({ page }) => {
+  await page.goto("/pricing");
+  await expect(page.locator(".audit-price-rows").first()).toContainText("$14.99");
+  await expect(page.locator("main")).not.toContainText(/\$(15|30|79)\b|100–299/);
+});
+
 test("the signed-out phone header and sample book fit on one screen width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sample-card-box");
@@ -396,7 +402,7 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   await expect(page.locator(".audit-book-editorial")).toBeVisible();
   await page.getByRole("button", { name: "Collage", exact: true }).click();
   await expect(page.locator(".audit-book-collage article")).toHaveCount(4);
-  await expect(page.getByText("$79", { exact: true })).toBeVisible();
+  await expect(page.getByText("$14.99 per card box, regardless of card count.", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 

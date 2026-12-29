@@ -163,7 +163,7 @@ Billing owns platform sales; Gifts owns approved gift funds. Amounts/currencies 
 
 | Tables | Relationships/invariants | Existing owner |
 | --- | --- | --- |
-| `billing.orders`, `billing.order_items` | Buyer customer or same-event guest; item references card or frozen book snapshot. Server quote fixes item price/currency and count/tier. No book_orders copy. | DCB-E10-S02/S03 |
+| `billing.orders`, `billing.order_items` | Buyer customer or same-event guest; item references card or frozen book snapshot. Server quote fixes item price and currency. Membership count belongs to the snapshot. No book_orders copy. | DCB-E10-S02/S03 |
 | `billing.payment_attempts`, `billing.provider_events` | Attempts FK order; unique provider references/request keys. Event UQ (provider, provider_event_id), verified signature, allowlisted fields/digest. Multiple attempts per order; return URL cannot mark paid. | DCB-E10-S03/S04 |
 | `billing.entitlements`, `billing.refunds` | Entitlement FK paid item with unique target grant; refund FK attempt and unique provider refund ID. Grant/revoke once from verified state; preserve history and partial/full refunds. | DCB-E10-S04/S05 |
 | `gifts.recipient_accounts` | FK customer, unique provider account ID/readiness; provider collects identity/bank data. | DCB-E11-S02 |
@@ -314,3 +314,7 @@ Reuse production SQLite migrations 018 and 020 and PostgreSQL migrations 012 and
 ## Studio visibility and history · 27 December 2026
 
 The existing grant scope array can include reserved allow:hide and allow:delete entries. The server filters collection keys separately. Legacy grants contain neither permission. A trashed project has archived set, no assignee and a trash event matching its current revision. Recovery advances the revision without removing history. Artwork creator and timestamp come from template_assets. Project events use template_history, including project-linked uploads. Preserve all grants, projects, revisions, history, editions and media together across promotion. No schema changes.
+
+## Flat digital keepsake price
+
+[ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep their original base amount, provider price ID and entitlement. Snapshot membership and count still describe the purchased edition.

@@ -128,3 +128,5 @@ Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
 27 December 2026. #72 reuses the deployed managed access and Designer Studio migrations for DEV. DCB-E18 retains migration and recovery ownership. Bulk assignment uses existing projects and history. Preserve edition identifiers and all private media when integrating the redesign.
 
 27 December 2026. #72 and #77 use the existing artist grant, project and history records for delegated removal and attribution. Include history when restoring Trash. Preserve earlier editions and media for #24 and #94. DCB-E18 retains recovery ownership. No new migration.
+
+[ADR 0037](../docs/adr/0037-flat-keepsake.md) implements the flat digital keepsake price for #102 and #103 with SQLite 019 and PostgreSQL 013. DCB-E18 retains migration and recovery ownership. Existing orders keep their base amounts, provider references and entitlements.
