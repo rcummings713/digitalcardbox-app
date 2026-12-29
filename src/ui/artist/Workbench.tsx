@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { dropStalePrint } from "../../modules/design/print";
 import { collections, shapes, validateBlueprint, type Blueprint } from "../../modules/design/artist";
 import { palettes, type DesignBlock } from "../../modules/design/contracts";
 import { panelNames, panelLabels, type PanelName } from "../../modules/design/folded-card";
@@ -155,6 +156,7 @@ export function Workbench({
     if (!merge || Date.now() - historyTime.current > 400) setBefore((prev) => [...prev.slice(-79), draft]);
     historyTime.current = merge ? Date.now() : 0;
     setAfter([]);
+    next = dropStalePrint(draft, next);
     const newImage = next.layers.some(
       (layer) =>
         layer.asset &&
@@ -789,7 +791,7 @@ export function Workbench({
                       still={!proof}
                       animate={proof}
                       value={live.design}
-                      proof={live.layers}
+                      proof={working ? dropStalePrint(draft, working).layers : live.layers}
                       face={card ? face : undefined}
                     />
                   </div>

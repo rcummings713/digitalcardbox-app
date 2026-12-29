@@ -1,23 +1,27 @@
 import { useRef, useState } from "react";
-import { artworkAssets, collections, validateBlueprint, type Blueprint } from "../../modules/design/artist";
+import { artworkAssets, mapArtworkAssets, collections, validateBlueprint, type Blueprint } from "../../modules/design/artist";
 import { ApiError, request } from "../api";
 import { studioPost, type Project } from "./DesignerStudio";
 
-type Package = { draft: Blueprint; images: Record<string,string> };
-type Entry = {file:File; name:string; digest:string; kind:Blueprint["kind"]; credit:string; rights:string};
-type Revision = { id:string; revision:number };
+type Target = { id:string; revision:number; edition:string };
+type Package = { draft: Blueprint; images: Record<string,string>; revisionOf?:Target };
+type Entry = {revisionOf?:Target; file:File; name:string; digest:string; kind:Blueprint["kind"]; credit:string; rights:string};
+type Revision = { id:string; revision:number; edition?:string; draft?:Blueprint };
 type Preview = { hide:number; publish:number; preview:string };
 async function read(file:File):Promise<Package> {
   if (file.size>32*1024*1024) throw Error("Choose Studio packages up to 32 MB each.");
-  const {draft,images} = JSON.parse(await file.text()) as Package;
+  const {draft,images,revisionOf} = JSON.parse(await file.text()) as Package;
   const checked = validateBlueprint({...draft,cleared:true},true);
   if (!checked.importDigest || checked.design.template !== "blank" || !checked.layers.length ||
-      checked.layers.some(l=>l.hidden) || !checked.layers.flatMap(artworkAssets).every(id=>typeof images?.[id]==="string"))
+      checked.layers.some(l=>l.hidden) || !images ||
+      (revisionOf ? !revisionOf.id || !revisionOf.edition || !Number.isInteger(revisionOf.revision)
+        : !checked.layers.flatMap(artworkAssets).every(id=>typeof images[id]==="string")))
     throw Error("Check artwork and source in " + file.name);
-  return {draft:checked,images};
+  return {draft:checked,images,revisionOf};
 }
 export function DevGallery({back}:{back:()=>void}) {
   const [entries, setEntries] = useState<Entry[]>([]);
+  const revising = !!entries[0]?.revisionOf;
   const [cleared,setCleared] = useState(false);
   const [status,setStatus] = useState("");
   const [busy,setBusy] = useState(false);
@@ -37,61 +41,93 @@ export function DevGallery({back}:{back:()=>void}) {
     if(!files.length || files.length>200) throw Error("Choose 1 to 200 prepared imports.");
     const list:Entry[]=[];
     for(const file of files) {
-      const {draft}=await read(file);
+      const {draft,revisionOf}=await read(file);
       const {name,kind,credit,rights,importDigest}=draft;
       if(list.some(e=>e.digest===importDigest)) throw Error("Duplicate source in " + file.name);
-      list.push({file,name,kind,credit,rights,digest:importDigest!});
+      if (list.length && !!list[0].revisionOf !== !!revisionOf)
+        throw Error("Choose either new imports or corrections in a batch.");
+      list.push({file,name,kind,credit,rights,digest:importDigest!,revisionOf});
     }
-    if(Object.keys(collections).some(k=>!list.some(e=>e.kind===k)))throw Error("Include at least one design for each collection.");
+    if(!list[0].revisionOf && Object.keys(collections).some(k=>!list.some(e=>e.kind===k)))throw Error("Include at least one design for each collection.");
     setEntries(list);
+  }
+  async function upload(task:string, keys:string[], images:Record<string,string>, digest:string) {
+    const pending=keys.filter(k=>!transferred.current.has(digest+"/"+k));
+    while (pending.length) {
+      const group:string[]=[];
+      let size=0;
+      for(const key of pending) {
+        const len=images[key].length;
+        if(size+len>2_000_000 || group.length===10)break;
+        group.push(key);
+        size+=len;
+      }
+      if(!group.length) throw Error("Check the size of the artwork in "+task);
+      for(let attempts=0;;) {
+        if(paused.current)throw Error("Paused. Continue with the same files.");
+        try {
+          const {ids}=await studioPost<{ids:string[]}>({
+            action:"upload-dev-sheets", image:group.map(k=>images[k]), selection:group,
+          });
+          if(ids.length!==group.length)throw Error("Check the uploaded artwork.");
+          group.forEach((k,i)=>transferred.current.set(digest+"/"+k,ids[i]));
+          pending.splice(0,group.length);
+          setStatus(task);
+          break;
+        } catch(e) {
+          if(!(e instanceof ApiError))throw e;
+          const limited=e.status===429;
+          if(!limited && (![0,502,503,504].includes(e.status) || ++attempts>4))throw e;
+          setStatus(task+(limited?" · Waiting for the next Studio upload window…":" · Retrying the interrupted upload…"));
+          await new Promise(resolve=>setTimeout(resolve,limited ? 15000 : 1000*2**attempts));
+        }
+      }
+    }
   }
   async function stage(){
     setPlan(undefined);
     const {projects} = await request<{projects:Project[]}>("/api/admin/studio");
     const selection:Revision[]=[];
     for(const [i,entry] of entries.entries()) {
-      const {draft,images} = await read(entry.file);
+      const {draft,images,revisionOf} = await read(entry.file);
+      if(draft.importDigest!==entry.digest || draft.name!==entry.name || draft.credit!==entry.credit ||
+          draft.rights!==entry.rights || draft.kind!==entry.kind ||
+          JSON.stringify(revisionOf)!==JSON.stringify(entry.revisionOf)) throw Error("Review the changed selection again.");
       const task=(i+1)+" of "+ entries.length+" · "+draft.name;
       setStatus(task);
       if(paused.current)throw Error("Paused. Continue with the same files.");
       const existing=projects.find(p=>p.draft.importDigest===entry.digest);
-      if(existing) {
+      if(revisionOf) {
+        if(!existing || existing.stage!=="published" || existing.archived || existing.trashed ||
+            existing.live_id!==revisionOf.edition || existing.id!==revisionOf.id ||
+            existing.revision!==revisionOf.revision || existing.kind!==draft.kind ||
+            existing.draft.name!==draft.name || existing.draft.credit!==draft.credit ||
+            existing.draft.source!==draft.source || existing.draft.rights!==draft.rights)
+          throw Error("Review the published version of "+draft.name);
+      } else if(existing) {
         if(existing.stage!=="review" || existing.revision!==2 || existing.live_id || existing.draft.name!==draft.name ||
           existing.draft.credit!==draft.credit || existing.draft.rights!==draft.rights || existing.kind!==draft.kind)
           throw Error("Check the existing Studio project for "+draft.name);
         selection.push({id:existing.id, revision:existing.revision});
         continue;
       }
-      const ids=new Map<string,string>();
-      for(const asset of new Set(draft.layers.flatMap(artworkAssets))) {
-        const key=entry.digest+"/"+asset;
-        while(!transferred.current.has(key)) {
-          if(paused.current)throw Error("Paused. Continue with the same files.");
-          try {
-            const result=await studioPost<{id:string}>({action:"upload",image:images[asset]});
-            transferred.current.set(key,result.id);
-          }catch(e) {
-            if(!(e instanceof ApiError) || e.status!==429) throw e;
-            setStatus(task+" · Waiting for the next Studio upload window…");
-            await new Promise(resolve=>setTimeout(resolve,15000));
-          }
-        }
-        ids.set(asset,transferred.current.get(key)!);
-      }
-      for(const layer of draft.layers) {
-        if(layer.asset)layer.asset=ids.get(layer.asset)!;
-        if(layer.sequence)layer.sequence.sheets=layer.sequence.sheets.map(id=>ids.get(id)!);
-      }
-      selection.push(await studioPost<Revision>({action:"stage-dev-import",draft}));
+      const prior=new Set(existing?.draft.layers.flatMap(artworkAssets));
+      const keys=[...new Set(draft.layers.flatMap(artworkAssets))].filter(k=>!prior.has(k));
+      if(keys.some(k=>typeof images[k]!=="string"))throw Error("Missing artwork in "+draft.name);
+      await upload(task,keys,images,entry.digest);
+      for(const layer of draft.layers)
+        mapArtworkAssets(layer,id=>prior.has(id) ? id : transferred.current.get(entry.digest+"/"+id)!);
+      selection.push(revisionOf ? {id:revisionOf.id,revision:revisionOf.revision,edition:revisionOf.edition,draft}
+        : await studioPost<Revision>({action:"stage-dev-import",draft}));
     }
-    const preview=await studioPost<Preview>({action:"preview-dev-gallery",selection});
-    setPlan({...preview,selection});setStatus("Uploads saved privately. Review before replacing the gallery.");
+    const preview=await studioPost<Preview>({action:revising?"preview-dev-revisions":"preview-dev-gallery",selection});
+    setPlan({...preview,selection});setStatus(revising?"Corrections saved privately. Review before publishing new editions.":"Uploads saved privately. Review before replacing the gallery.");
   }
   async function publish(){
     if(!plan || !cleared)return;
     const {selection,preview}=plan;
-    const result=await studioPost<Preview>({action:"replace-dev-gallery",selection,preview});
-    setStatus("Published "+result.publish+" designs and hid "+result.hide+" original listings in DEV.");
+    const result=await studioPost<Preview>({action:revising?"publish-dev-revisions":"replace-dev-gallery",selection,preview});
+    setStatus(revising?"Published "+result.publish+" corrected editions in DEV. Previous editions are retained.":"Published "+result.publish+" designs and hid "+result.hide+" original listings in DEV.");
     setPlan(undefined);setEntries([]);setCleared(false);
   }
   return <><header className="ds-top"><strong>Designer Studio · DEV gallery</strong>
@@ -99,7 +135,8 @@ export function DevGallery({back}:{back:()=>void}) {
   </header>
   <main className="ds-library">
     <h1>Load reviewed Studio imports</h1>
-    <p>Choose the prepared JSON files together. Studio saves each design privately first. Keep this tab open during upload.</p>
+    <p>Choose the prepared JSON files together. Upload corrections separately from new imports.
+      Studio keeps the current gallery live until you publish. Keep this tab open during upload.</p>
     <input type="file" aria-label="Prepared Studio files" multiple accept=".json" disabled={busy}
       onChange={e=>{const files=Array.from(e.target.files||[]);void run(()=>choose(files));}}/>
     <p role="status">{status}</p>{error && <p role="alert">{error}</p>}
@@ -115,7 +152,8 @@ export function DevGallery({back}:{back:()=>void}) {
       {!plan && !busy && <button className="ds-primary" disabled={!cleared} onClick={()=>void run(stage)}>Upload or resume private imports</button>}
       {plan && <><p>Existing saved and sent designs will keep working. Published artwork is public.</p>
         <button className="ds-primary" disabled={busy || !cleared} onClick={()=>void run(publish)}>
-          Publish {plan.publish} designs and hide {plan.hide} originals in DEV
+          {revising ? "Publish "+plan.publish+" corrected editions in DEV" :
+            "Publish "+plan.publish+" designs and hide "+plan.hide+" originals in DEV"}
         </button></>}
     </>}
   </main></>;

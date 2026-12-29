@@ -28,6 +28,12 @@ test("Classify wording before filenames, find a reveal, flag exact repeats and h
     ["Reserva la fecha", "save-the-date"],
     ["Te invitamos", "invitation"],
     ["Happy birthday", "card"],
+    ["Birthday • Saturday, May 3 at 4:30 PM", "invitation"],
+    ["Come celebrate our wedding. Full invitation coming soon", "save-the-date"],
+    ["Formal invitation T0 follow", "save-the-date"],
+    ["Invitación próximamente", "save-the-date"],
+    ["Invitation and travel details to follow", "save-the-date"],
+    ["Please reply by July 3", "invitation"],
     ["", ""],
   ])
     assert.equal(analyzeImport({ ...evidence, words }, []).kind, kind || null);
@@ -227,4 +233,36 @@ test("Owner gallery replacement requires MFA and an unchanged review for all col
   assert.equal(replaced.length,hide);
   assert.equal(new Set(replaced).size,hide);
   await post(owner,"replace-dev-gallery",{preview,selection},409);
+});
+
+test("Original prints preserve unedited fields without restoring removed or edited content", async () => {
+  const {printedAreas,dropStalePrint}=await import("../../src/modules/design/print.ts");
+  const {artworkAssets}=await import("../../src/modules/design/artist.ts");
+  const plan = {...starter("invitation"),importDigest:evidence.digest};
+  const area = (id,x) => ({id,x,y:0,width:30,height:20});
+  const areas=[area("title",0),area("details",50)];
+  const print={poster:randomUUID(),frames:16,sheets:[randomUUID()],areas};
+  const layer={...art("image","front","#112233"),locked:true,asset:randomUUID(),
+    sequence:{duration:1000,reveal:0,frames:8,sheets:[randomUUID()]},originalPrint:print};
+  plan.layers=[layer];
+  validateBlueprint(plan);
+  assert.equal(artworkAssets(layer).length,4);
+  for(const bad of [{frames:17},{poster:"https://example.invalid"},{areas:[area("details",90)]},
+      {areas:[area("absent",20)]},{sheets:[]},{areas:[areas[0],areas[0]]}])
+    assert.throws(()=>validateBlueprint({...plan,layers:[{...layer,originalPrint:{...print,...bad}}]}));
+  const edition = {id:randomUUID(),design:plan.design};
+  const current = structuredClone({...plan.design,edition:edition.id});
+  assert.deepEqual(printedAreas(layer,current,edition),areas);
+  const title = current.blocks.find(b=>b.id==="title");
+  title.text="Changed";
+  assert.deepEqual(printedAreas(layer,current,edition),[areas[1]]);
+  assert.equal(dropStalePrint(plan,{...plan,design:current}).layers[0].originalPrint,undefined);
+  assert.equal(dropStalePrint(plan,{...plan,name:"Other title"}).layers[0].originalPrint,print);
+  const picture = {id:"image-template-0",source:"template-"+randomUUID()};
+  edition.design.images=[picture];
+  print.areas=[area(picture.id,0),areas[1]];
+  current.images=[{...picture}];
+  assert.equal(printedAreas(layer,current,edition).length,2);
+  current.images=[];
+  assert.deepEqual(printedAreas(layer,current,edition),[]);
 });

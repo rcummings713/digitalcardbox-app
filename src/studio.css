@@ -1288,3 +1288,11 @@ html[data-motion="reduce"] .little-star-cover {
   text-align:center; line-height:1.1; white-space:pre-wrap; overflow-wrap:anywhere;
 }
 @media print { .edition-cover-label {display:none;} }
+
+/* Keep the native text, click target, focus ring and accessible name available. */
+.design-canvas .design-text-layer[data-printed] {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  background: none !important;
+}

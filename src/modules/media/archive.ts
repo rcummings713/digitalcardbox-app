@@ -1,3 +1,4 @@
+import { printedAreas } from "../design/print.ts";
 import { artworkAssets, type Edition } from "../design/artist.ts";
 import { designPhotos, photoAsset } from "../design/contracts.ts";
 import type { DesignDocument } from "../design/contracts.ts";
@@ -101,6 +102,16 @@ export async function cardArchive<T extends CardRecord>(
   for(const {design} of cards){
     if(!design?.edition || editions.has(design.edition)) continue;
     const edition=await archiveEdition(design.edition,fetcher);
+    // One shared portable edition must be safe for every card using it.
+    // Omit the composite if it contains wording or a photo someone changed.
+    for (const layer of edition.layers) {
+      const print = layer.originalPrint;
+      if (print && cards.some(({design: copy}) => copy?.edition === edition.id &&
+          (!("blocks" in copy) || !Array.isArray(copy.blocks) ||
+            printedAreas(layer, copy as DesignDocument, edition).length !== print.areas.length))) {
+        delete layer.originalPrint;
+      }
+    }
     total+=new TextEncoder().encode(JSON.stringify(edition)).length;
     if(total>40000000) throw new Error("Export fewer cards at a time.");
     editions.set(edition.id,edition);

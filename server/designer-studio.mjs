@@ -1,5 +1,5 @@
 import { analyzeImport } from "./template-import.mjs";
-import { templatePhoto } from "../src/modules/design/contracts.ts";
+import { maxStudioImageBytes, templatePhoto } from "../src/modules/design/contracts.ts";
 import { assignTemplates } from "./template-assignment.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { fail, keys, checkCardText } from "./domain/events.mjs";
@@ -355,6 +355,40 @@ function refreshCatalog(repo, session, input) {
   return summary;
 }
 
+// Reproof an exact set of previously published imports. No re-archiving,
+// replacement of other projects or in-place changes to historical editions.
+function reviseImports(repo, session, input) {
+  const { selection } = input;
+  if (!Array.isArray(selection) || !selection.length || selection.length > 200 ||
+      !selection.every(s => typeof s?.id === "string" && uuid.test(s.id) && Number.isInteger(s.revision)) ||
+      new Set(selection.map(s => s.id)).size !== selection.length)
+    fail(422, "Choose different published imports.");
+  const next = [];
+  for (const { id, revision, edition, draft } of selection) {
+    const row = repo.one(projectQuery + " WHERE p.id=?", id);
+    if (!row || row.creator !== session.host.id || row.stage !== "published" || row.archived ||
+        row.trashed || row.original || !row.live_id || row.live_id !== edition || row.revision !== revision ||
+        (session.adminRole === "owner" ? row.assignee : !ownTestProject(session, row)))
+      fail(409, "Check the current published versions before updating.");
+    const previous = JSON.parse(row.draft);
+    const checked = blueprint(draft, true);
+    if (!checked.importDigest || checked.design.template !== "blank" ||
+        ["kind", "name", "source", "importDigest", "credit", "rights"].some(k => checked[k] !== previous[k]))
+      fail(409, "Use the reviewed source, credit and rights for this project.");
+    checkAssets(repo, checked, row, session);
+    next.push({id, revision, edition, draft: checked});
+  }
+  const preview = createHash("sha256").update(JSON.stringify([session.host.id, next])).digest("hex");
+  const summary = { publish: next.length, hide: 0 };
+  if (input.action === "preview-dev-revisions") return { ...summary, preview };
+  if (input.preview !== preview) fail(409, "The proofs changed. Review the corrections again.");
+  for (const {id, revision, draft} of next) {
+    changeProject(repo, session, {action:"submit", id, revision, draft});
+    changeProject(repo, session, {action:"publish", id, revision:revision+1});
+  }
+  return summary;
+}
+
 // Historical editions stay addressable for saved, sent and archived designs.
 export function requireEdition(repo, design, previous) {
   if (!design) return;
@@ -385,7 +419,8 @@ export function requireEdition(repo, design, previous) {
 }
 function released(row) {
   const { rights, source, cleared, importDigest, ...info } = JSON.parse(row.content);
-  const images = info.layers.filter(l => !l.hidden && l.customerPhoto).map((l, i) => ({
+  const photos = info.layers.filter(l => !l.hidden && l.customerPhoto);
+  const images = photos.map((l, i) => ({
     id: "image-template-" + i, source: "template-" + l.asset, alt: "Template photo " + (i + 1),
     x: l.x, y: l.y, width: l.width, height: l.height, fit: l.fit || "cover",
     order: l.order, rotation: l.rotation, opacity: l.opacity / 100,
@@ -401,7 +436,14 @@ function released(row) {
     edition_no: row.edition_no,
     layers: info.layers
       .filter((l) => !l.hidden && !l.customerPhoto)
-      .map(({ label, group, locked, ...layer }) => ({ ...layer, label: layer.shape })),
+      .map(({ label, group, locked, ...layer }) => {
+        const print = layer.originalPrint;
+        if (print) print.areas = print.areas.map(a => {
+          const index = photos.findIndex(p => p.id === a.id);
+          return index < 0 ? a : { ...a, id: images[index].id };
+        });
+        return { ...layer, label: layer.shape };
+      }),
     design: { ...info.design, ...(images.length ? { images } : {}), blocks: info.design.blocks.filter((b) => !b.hidden), edition: row.id },
   };
 }
@@ -534,11 +576,14 @@ export async function designerHttp({
     "edition",
     "selection",
   ]);
-  if (["stage-dev-import", "preview-dev-gallery", "replace-dev-gallery"].includes(input.action)) {
+  if (["stage-dev-import", "preview-dev-gallery", "replace-dev-gallery",
+       "preview-dev-revisions", "publish-dev-revisions"].includes(input.action)) {
     if (!devGallery) fail(403, "DEV gallery administration required.");
     const result = repo.transaction(() => {
       const actor = currentArtist();
       if (!canLoadGallery(actor)) fail(403, "DEV gallery administration required.");
+      if (input.action === "preview-dev-revisions" || input.action === "publish-dev-revisions")
+        return reviseImports(repo, actor, input);
       if (input.action !== "stage-dev-import") return refreshCatalog(repo, actor, input);
       const draft = blueprint(input.draft, true);
       if (!draft.importDigest) fail(422, "Choose a prepared Studio import.");
@@ -560,6 +605,42 @@ export async function designerHttp({
   if (["preview-assignment", "assign-templates"].includes(input.action)) {
     const summary = repo.transaction(() => assignTemplates(repo, currentArtist(), issuer, input));
     send(200, summary);
+    return true;
+  }
+  // A DEV request can group small frame sheets within the same byte, request
+  // and time limits as a single upload. All files stay private pending approval.
+  if (input.action === "upload-dev-sheets") {
+    if (!devGallery) fail(403, "DEV gallery administration required.");
+    throttle("designer-upload:" + session.host.id, 15);
+    if (!Array.isArray(input.image) || !input.image.length || input.image.length > 10 ||
+        !Array.isArray(input.selection) || input.selection.length !== input.image.length ||
+        !input.selection.every(id => typeof id === "string" && uuid.test(id)))
+      fail(422, "Choose one to ten artwork files.");
+    const bytes = input.image.map(studioImageBytes);
+    if (bytes.reduce((n, b) => n + b.length, 0) > maxStudioImageBytes)
+      fail(422, "Keep the combined upload within the artwork limit.");
+    // Stable DEV uses inline storage. A retry after a lost response must not
+    // leave a second private copy. Bind the package key to both actor and bytes.
+    if (repo.artworkStore) fail(409, "Use individual Studio uploads for this store.");
+    const ids = repo.transaction(() => {
+      const actor = currentArtist();
+      if (!canLoadGallery(actor)) fail(403, "DEV gallery administration required.");
+      const saved = [];
+      for (const [index, image] of bytes.entries()) {
+        const hex = createHash("sha256").update(JSON.stringify([actor.host.id, input.selection[index]]))
+          .update(image).digest("hex");
+        const id = [hex.slice(0,8),hex.slice(8,12),"4"+hex.slice(13,16),"8"+hex.slice(17,20),hex.slice(20,32)].join("-");
+        const prior = repo.one("SELECT creator FROM template_assets WHERE id=?", id);
+        if (prior && prior.creator !== actor.host.id) fail(409, "Recheck the artwork selection.");
+        if (!prior) {
+          repo.run("INSERT INTO template_assets VALUES(?,?,?,0,?)", id, actor.host.id, image, repo.now());
+          recordChange(repo, actor.host.id, id, "upload", 1);
+        }
+        saved.push(id);
+      }
+      return saved;
+    });
+    send(201, {ids});
     return true;
   }
   if (input.action === "upload") {

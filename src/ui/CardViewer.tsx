@@ -185,9 +185,9 @@ export function CardViewer({
     effectPlayed.current = false;
     setShowEffect(false);
     setReady(false);
-    setSettledPage(-1);
     onOpen?.();
     showPage(0);
+    setSettledPage(embedded ? 0 : -1);
     setPhase(sealed && !embedded ? "sealed" : "pages");
     dialog.current?.showModal();
     setActive(true);

@@ -1,4 +1,5 @@
 import { EditionArt, useEdition, useSequence } from "./EditionArt";
+import { printedAreas } from "../modules/design/print";
 import type { Artwork } from "../modules/design/artist";
 import { LayerHandles } from "./LayerHandles";
 import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
@@ -206,7 +207,7 @@ export function DesignCanvas({
   const touchedDefaults = useRef(new Set<string>());
   const [moving, setMoving] = useState<DesignBlock | null>(null);
   const [failedArtwork, setFailedArtwork] = useState<string[]>([]),
-    [motionPlaying, setMotionPlaying] = useState(false),
+    [motionPlaying, setMotionPlaying] = useState(animate && !still && !reduced),
     [replay, setReplay] = useState(0);
   const [speed, setSpeed] = useState<MotionSpeed>(value.motionSpeed || "standard");
   const timing = motionSpeeds[speed];
@@ -230,11 +231,33 @@ export function DesignCanvas({
     gif = findGif(value.gif),
     isEditable = !!onSelect;
   const editionForPlayback = useEdition(value.edition);
-  const sequence = (proof || editionForPlayback?.layers)?.find(l =>
-    l.panel === (face || "front") && !l.hidden && l.sequence)?.sequence;
-  const indexInSequence = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying);
+  const layers = proof || editionForPlayback?.layers;
+  const printLayer = isCover ? layers?.find(l => l.originalPrint && !l.hidden) : undefined;
+  const print = printLayer?.originalPrint;
+  const originals = proof ? print?.areas ?? [] : printedAreas(
+    printLayer, value, editionForPlayback, editingLayer || moving?.id || selectedImage, noteOverride,
+  );
+  const intact = !!print && originals.length === print.areas.length;
+  const track = layers?.find(l => l.panel === (face || "front") && !l.hidden && l.sequence)?.sequence;
+  const sequence = useMemo(() => intact && track && print
+    ? { ...track, frames: print.frames, sheets: print.sheets }
+    : track, [track, intact, print]);
+  const playback = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying);
+  const indexInSequence = playback === -1 ? 0 : playback;
+  const areas = intact || indexInSequence === undefined ? originals : [];
+  const printed = (id: string) => areas.some(a => a.id === id);
   const covered = sequence && indexInSequence !== undefined &&
     indexInSequence * sequence.duration / sequence.frames < sequence.reveal;
+  // The Studio sheet is 5:7, but tall stationery should not acquire paper
+  // strips in the recipient view. Never clip an additional customer layer.
+  const trim = intact && printLayer && value.kind === "invitation" && !isEditable &&
+    printLayer.rotation === 0 && printLayer.fit === "contain" &&
+    layers?.filter(l => !l.hidden && !l.customerPhoto).length === 1 &&
+    faceBlocks.every(b => !b.text.trim() || printed(b.id)) &&
+    faceImages.every(i => printed(i.id)) && !panel?.elements.length &&
+    !artUrl && !value.gif && !value.background &&
+    printLayer.x >= 0 && printLayer.y >= 0 && printLayer.height === 100 &&
+    Math.abs(2 * printLayer.x + printLayer.width - 100) < 0.01;
   const hasMotion = !!(sequence ||
     (value.motion && value.motion !== "none") ||
     (value.artworkMotion && value.artworkMotion !== "none") ||
@@ -417,6 +440,7 @@ export function DesignCanvas({
         data-foil={foil}
         data-relief={relief}
         data-finish={selectedFinish ? panel?.paper : undefined}
+        data-loading-sequence={playback === -1 || undefined}
         data-cover-playing={covered || undefined}
         data-motion-enabled={!still && !reduced && !isEditable || undefined}
         onPointerMove={foil && face === "front" && !isEditable && (!still || animate) && !reduced ? event => {
@@ -429,6 +453,7 @@ export function DesignCanvas({
         }
         style={
           {
+            ...(trim ? { clipPath: "inset(0 " + printLayer.x + "%)" } : {}),
             "--design-paper": paper,
             ...(stops ? { "--foil-dark": stops[0], "--foil-mid": stops[1], "--foil-light": stops[2] } : {}),
             "--design-ink": ink,
@@ -494,15 +519,15 @@ export function DesignCanvas({
             ...motionStyle(image.motion, index, image.id),
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
-            style={{ opacity: image.opacity, filter: photoAppearance(image), transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
+            style={{ opacity: printed(image.id) ? 0 : image.opacity, filter: photoAppearance(image), transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
           return onImageSelect && onImageMove ? <DesignLayer key={image.id} className="studio-image-layer" minimum={10}
             label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style} locked={image.locked}
             onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
             : <div key={image.id} className="studio-image-layer" data-covered={covered || undefined} data-frame={image.frame} style={style}>{photo}</div>;
         })}
-        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} index={indexInSequence} covered={covered} />}
-        {covered && sequence.labels?.map((label,i) => {
+        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} index={indexInSequence} covered={covered} areas={areas} />}
+        {covered && !intact && sequence.labels?.map((label,i) => {
           const block = faceBlocks.find(b => b.id === label.block && !b.hidden);
           if (!block) return null;
           return <span className="edition-cover-label" key={i} style={{
@@ -592,6 +617,7 @@ export function DesignCanvas({
               className={`design-text-layer${selected === block.id ? " is-selected" : ""}`}
               key={block.id}
               data-layer-id={block.id}
+              data-printed={printed(block.id) || undefined}
               data-custom-ink={block.color ? "" : undefined}
               style={style}
               aria-label={`Edit ${block.label}`}
@@ -653,6 +679,7 @@ export function DesignCanvas({
               key={block.id}
               data-layer-id={block.id}
               data-custom-ink={block.color ? "" : undefined}
+              data-printed={printed(block.id) || undefined}
               style={inside && block.id === "message" ? { ...style, visibility: "hidden" } : style}
               aria-hidden={inside && block.id === "message" ? true : undefined}
             >

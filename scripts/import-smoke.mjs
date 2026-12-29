@@ -104,7 +104,7 @@ try {
       .setInputFiles({ name: "Celebration.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") });
     await page.locator(".ds-mark").waitFor({ timeout: 45000 });
     assert.match(await page.getByLabel("Editable text").inputValue(), /HAPPY BIRTHDAY/i);
-    await fill("Editable text", "Celebrate today");
+    await fill("Editable text", "HAPPY BIRTHDAY");
     await click("Photo");
     const bounds = await page.locator(".ds-mark").boundingBox();
     await page.mouse.move(bounds.x + bounds.width * 0.19, bounds.y + bounds.height * 0.39);
@@ -124,6 +124,9 @@ try {
         "overflow at " + width,
       );
     }
+    const preserve = page.getByLabel(/Keep the original print/);
+    assert.equal(await preserve.isChecked(), false);
+    await preserve.check();
     await page.getByText("I checked the background", { exact: false }).click();
     await click("Create draft");
     await click("Listing");
@@ -153,7 +156,12 @@ try {
     const photo = button("Select image: Template photo 1");
     await photo.waitFor();
     const title = page.locator("button.design-text-layer[data-layer-id=cover-greeting]").first();
-    assert.equal((await title.innerText()).trim(), "Celebrate today");
+    assert.equal((await title.innerText()).trim(), "HAPPY BIRTHDAY");
+    const original = published.layers[0].originalPrint;
+    assert.equal(original.areas.length, 2);
+    const art = page.locator(".design-canvas [data-art-layer] img").first();
+    assert.equal(await art.getAttribute("src"), "/api/templates/art/" + original.poster);
+    assert.equal(await title.getAttribute("data-printed"), "true");
     await title.click();
     await page.locator(".design-inline-input").fill("Edited greeting");
     await page.locator(".design-inline-input").press("Tab");
@@ -161,7 +169,9 @@ try {
     await page.keyboard.press("Delete");
     await photo.waitFor({ state: "detached" });
     assert.equal((await title.innerText()).trim(), "Edited greeting");
-    await page.locator(".design-canvas [data-art-layer]").first().waitFor();
+    assert.equal(await art.getAttribute("src"), "/api/templates/art/" + published.layers[0].asset);
+    assert.equal(await title.getAttribute("data-printed"), null);
+    assert.equal(await page.locator('img[src$="' + original.poster + '"]').count(), 0);
     await page.screenshot({ path: output + "/import-personalized.png" });
     page = artistPage;
     await click("Import template");

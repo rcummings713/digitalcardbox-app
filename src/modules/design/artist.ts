@@ -54,7 +54,23 @@ export type Sequence = {
   duration: number;
   reveal: number;
 };
+// An artist can retain the approved print alongside the repaired artwork.
+// Coordinates refer to the source rectangle, before it is placed on the page.
+export type PrintedArea = {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+export type OriginalPrint = {
+  poster: string;
+  sheets: string[];
+  frames: number;
+  areas: PrintedArea[];
+};
 export type Artwork = {
+  originalPrint?: OriginalPrint;
   customerPhoto?: boolean;
   sequence?: Sequence;
   id: string;
@@ -158,7 +174,7 @@ const number = (value: number, min: number, max: number) =>
   Number.isFinite(value) && value >= min && value <= max;
 const color = (value: string) => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value);
 const fields =
-  "id label shape panel x y width height rotation order fill stroke weight opacity radius gradient angle outline flip flipY blend shadow blur saturation contrast brightness mask asset fit focusX focusY points locked hidden group customerPhoto sequence".split(
+  "id label shape panel x y width height rotation order fill stroke weight opacity radius gradient angle outline flip flipY blend shadow blur saturation contrast brightness mask asset fit focusX focusY points locked hidden group customerPhoto sequence originalPrint".split(
     " ",
   );
 function validSequence(s: Sequence) {
@@ -186,7 +202,7 @@ function validSequence(s: Sequence) {
     number(s.frames, 1, 200) &&
     Number.isInteger(s.duration) &&
     number(s.duration, 1, 30000) &&
-    s.frames <= Math.ceil(s.duration / 125) &&
+    s.frames <= Math.ceil(s.duration * 16 / 1000) &&
     Number.isInteger(s.reveal) &&
     number(s.reveal, 0, s.duration - 1) &&
     Array.isArray(s.sheets) &&
@@ -194,8 +210,34 @@ function validSequence(s: Sequence) {
     s.sheets.every((id) => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id))
   );
 }
+const imageId = (id: unknown) => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id);
+function validPrint(l: Artwork) {
+  const p = l.originalPrint;
+  if (p === undefined) return true;
+  return !!p && l.shape === "image" && !l.customerPhoto && l.panel === "front" && !!l.locked &&
+    Object.keys(p).every(k => ["poster", "frames", "sheets", "areas"].includes(k)) &&
+    imageId(p.poster) && Array.isArray(p.sheets) &&
+    (l.sequence ? validSequence({ ...l.sequence, frames: p.frames, sheets: p.sheets })
+      : p.frames === 0 && p.sheets.length === 0) &&
+    Array.isArray(p.areas) && p.areas.length > 0 && p.areas.length <= 24 &&
+    p.areas.every(a => a && Object.keys(a).every(k => ["id","x","y","width","height"].includes(k)) &&
+      typeof a.id === "string" && /^[a-z0-9-]{1,48}$/.test(a.id) &&
+      number(a.x,0,100) && number(a.y,0,100) &&
+      number(a.width,0.01,100.001-a.x) && number(a.height,0.01,100.001-a.y)) &&
+    new Set(p.areas.map(a => a.id)).size === p.areas.length;
+}
 export function artworkAssets(l: Artwork) {
-  return l.asset ? [l.asset, ...(l.sequence?.sheets ?? [])] : [];
+  const p = l.originalPrint;
+  return l.asset ? [l.asset, ...(l.sequence?.sheets ?? []), ...(p ? [p.poster, ...p.sheets] : [])] : [];
+}
+
+export function mapArtworkAssets(l: Artwork, map: (id: string) => string) {
+  if (l.asset) l.asset = map(l.asset);
+  if (l.sequence) l.sequence.sheets = l.sequence.sheets.map(map);
+  if (l.originalPrint) {
+    l.originalPrint.poster = map(l.originalPrint.poster);
+    l.originalPrint.sheets = l.originalPrint.sheets.map(map);
+  }
 }
 function validLayer(l: Artwork) {
   return (
@@ -208,6 +250,7 @@ function validLayer(l: Artwork) {
     shapes.includes(l.shape) &&
     (l.customerPhoto === undefined || (l.shape === "image" && typeof l.customerPhoto === "boolean")) &&
     (l.sequence === undefined || (l.shape === "image" && !l.customerPhoto && validSequence(l.sequence))) &&
+    validPrint(l) &&
     panelNames.includes(l.panel) &&
     number(l.x, -100, 100) &&
     number(l.y, -100, 100) &&
@@ -265,6 +308,7 @@ export function validateBlueprint(b: Blueprint, submit = false): Blueprint {
     (b.importDigest !== undefined &&
       (typeof b.importDigest !== "string" || !/^[a-f0-9]{64}$/.test(b.importDigest))) ||
     b.layers.filter((l) => l.sequence).length > 1 ||
+    b.layers.filter((l) => l.originalPrint).length > 1 ||
     new Set(b.layers.map((l) => l.id)).size !== b.layers.length ||
     JSON.stringify(b).length > 90000
   )
@@ -294,6 +338,11 @@ export function validateBlueprint(b: Blueprint, submit = false): Blueprint {
       "Use a rectangle, arch or oval and remove corner, shadow, blur and blend effects for customer photos.",
     );
   const design = validateDesign(b.design, b.kind === "card" ? "card" : "invitation", !!b.importDigest);
+  const print = b.layers.find(l => l.originalPrint)?.originalPrint;
+  if (print && (!b.importDigest || design.template !== "blank" ||
+    print.areas.some(a => !photos.some(l => l.id === a.id && l.panel === "front") &&
+      !design.blocks.some(t => t.id === a.id && !t.hidden && (t.panel ?? "front") === "front"))))
+    throw new Error("Keep every original print area linked to a visible imported field or photo.");
   if (
     design.edition ||
     design.envelope?.to ||

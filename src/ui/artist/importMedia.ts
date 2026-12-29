@@ -24,6 +24,7 @@ async function sample(
   duration: number,
   at: (time: number) => Promise<CanvasImageSource>,
   progress: Progress,
+  rate: number,
 ): Promise<Source> {
   if (
     !width ||
@@ -34,7 +35,7 @@ async function sample(
     duration > 30000
   )
     throw new Error("Choose an animation up to 30 seconds and 4,096 pixels per side.");
-  const count = Math.min(200, Math.ceil(duration / 125));
+  const count = Math.min(200, Math.ceil(duration * rate / 1000));
   const scale = Math.min(
     1,
     maxStudioImageSide / sheetColumns / width,
@@ -71,8 +72,7 @@ async function sample(
       await new Promise<Blob>((resolve, reject) =>
         frame.canvas.toBlob(
           (b) => (b ? resolve(b) : reject(new Error("Unable to read a frame."))),
-          "image/webp",
-          0.92,
+          "image/png",
         ),
       ),
     );
@@ -101,7 +101,7 @@ function waitFor(video: HTMLVideoElement, event: "loadeddata" | "seeked") {
   });
 }
 
-export async function readMedia(file: File, progress: Progress): Promise<Source> {
+export async function readMedia(file: File, progress: Progress, rate: 8 | 16 = 16): Promise<Source> {
   if (file.size > 50 * 1024 * 1024) throw new Error("Choose an animation up to 50 MB.");
   if (file.type === "video/mp4") {
     const video = document.createElement("video");
@@ -125,6 +125,7 @@ export async function readMedia(file: File, progress: Progress): Promise<Source>
           return video;
         },
         progress,
+        rate,
       );
     } finally {
       video.removeAttribute("src");
@@ -176,6 +177,7 @@ export async function readMedia(file: File, progress: Progress): Promise<Source>
         return base.canvas;
       },
       progress,
+      rate,
     );
   }
   const { context } = await photoCanvas(file, maxStudioImageSide);

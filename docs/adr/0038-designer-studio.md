@@ -65,3 +65,9 @@ This narrow exception to owner publication covers the tester’s own self-assign
 ## 29 December 2026 — Account access summary
 
 Show the signed-in account’s current roles and permissions in Profile and link to Admin tools from Account settings. The server derives the read-only summary from the same active grants it checks for Studio. List overlapping grants separately so DEV creation rights never imply permission to manage assigned work. Include collection scope, optional removal permissions and expiration. Omit the summary for customers. Existing authenticator and server checks still govern every protected action. See #72.
+
+## 29 December 2026 — Preserving the approved artwork
+
+Flattened artwork loses lettering, texture and reveal timing when every preview reconstructs it from editable fields. Store an explicitly approved poster and optional silent sequence alongside the repaired artwork in the versioned blueprint. Use the intact version only while the corresponding content matches the published design. Editing uses repaired layers. Invalidate the approved version when the artist changes the underlying layout. Normalize frames once to WebP at up to 16 frames per second and 200 frames per sequence.
+
+On stable DEV the owner and temporary Studio administrator can reissue their own reviewed imports in one transaction. Bind corrections to the complete draft and live version. Retain the project, earlier editions and existing gallery visibility. Reuse approved images and make retries idempotent within the existing request and upload limits. See #24 and #98.

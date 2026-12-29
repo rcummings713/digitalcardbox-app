@@ -61,7 +61,8 @@ type Workspace = {
 type Version = { id: string; edition_no: number; draft: Blueprint; approved_at: string };
 export async function studioPost<T>(body: unknown) {
   const { csrfToken } = await request<{ csrfToken: string }>("/api/session");
-  return request<T>(api, { method: "POST", body: JSON.stringify(body) }, csrfToken);
+  return request<T>(api, { method: "POST", body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000) }, csrfToken);
 }
 const date = (iso: string) => new Date(iso).toLocaleString();
 const status = { draft: "Draft", review: "In review", changes: "Changes requested", published: "Published" };

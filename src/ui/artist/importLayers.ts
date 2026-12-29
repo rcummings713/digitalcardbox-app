@@ -33,6 +33,7 @@ export type ImportPlan = {
   regions: Region[];
   reveal: number;
   fixed: boolean;
+  preservePrint?: boolean;
   envelopeReveal?: boolean;
   clean?: HTMLCanvasElement;
 };
@@ -354,11 +355,44 @@ async function sequence(plan: ImportPlan, upload: Upload, progress: (s: string) 
       progress(
         "Saving animation " + (sheets.length + 1) + " of " + Math.ceil(frames.length / sheetSize) + "…",
       );
-      sheets.push(await upload(await encodeCanvas(sheet)));
+      sheets.push(await upload(await encodeCanvas(sheet, true)));
       sheet.clearRect(0, 0, sheet.canvas.width, sheet.canvas.height);
     }
   }
   return { sheets, duration, frames: frames.length, reveal: plan.reveal, ...(plan.envelopeReveal && plan.kind === "card" ? {envelopeReveal:true} : {}) };
+}
+
+export function canPreservePrint(plan: ImportPlan) {
+  return plan.fixed && !plan.clean && plan.regions.length > 0 &&
+    plan.regions.every(r => r.kind !== "erase");
+}
+
+// Only include the intact print after explicit review. Never retain a source
+// that was erased, given a replacement background or made entirely removable.
+export async function preservePrint(
+  draft: Blueprint,
+  plan: ImportPlan,
+  upload: Upload,
+  progress: (s: string) => void,
+) {
+  if (!plan.preservePrint || !canPreservePrint(plan) || draft.importDigest !== plan.digest)
+    throw new Error("Review the full original before keeping the printed appearance.");
+  const layer = draft.layers[0];
+  const texts = draft.design.blocks.filter(b => b.text && (b.panel ?? "front") === "front");
+  const photos = draft.layers.filter(l => l.customerPhoto);
+  let t = 0, p = 0;
+  const areas = plan.regions.map(({ kind, x, y, width, height }) => {
+    const field = kind === "text" ? texts[t++] : photos[p++];
+    if (!field) throw new Error("Check the marked areas against the editable fields.");
+    return { id: field.id, x, y, width, height };
+  });
+  if (t !== texts.length || p !== photos.length || !layer.locked || !layer.asset ||
+      (layer.sequence?.duration ?? 0) !== plan.media.duration)
+    throw new Error("The artwork does not match these editable fields.");
+  progress("Saving original print…");
+  const poster = await upload(await encodeCanvas(plan.media.poster.getContext("2d")!, true));
+  const source = layer.sequence ? await sequence({ ...plan, regions: [] }, upload, progress) : undefined;
+  layer.originalPrint = { poster, areas, frames: source?.frames ?? 0, sheets: source?.sheets ?? [] };
 }
 
 export async function buildImport(plan: ImportPlan, upload: Upload, progress: (s: string) => void) {
@@ -412,7 +446,7 @@ export async function buildImport(plan: ImportPlan, upload: Upload, progress: (s
     fit: "contain",
     locked: fixed,
     customerPhoto: !fixed,
-    asset: await upload(await encodeCanvas(background)),
+    asset: await upload(await encodeCanvas(background, true)),
     ...(media.duration
       ? { sequence: { ...(await sequence(plan, upload, progress)), ...(labels.length ? { labels } : {}) } }
       : {}),
@@ -432,8 +466,9 @@ export async function buildImport(plan: ImportPlan, upload: Upload, progress: (s
       height: placed.height,
       order: index + 1,
       customerPhoto: true,
-      asset: await upload(await encodeCanvas(crop)),
+      asset: await upload(await encodeCanvas(crop, true)),
     });
   }
+  if (plan.preservePrint) await preservePrint(draft, plan, upload, progress);
   return validateBlueprint(draft);
 }

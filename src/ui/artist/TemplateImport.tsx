@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { collections, type Blueprint, type Collection } from "../../modules/design/artist";
 import { photoCanvas } from "../photoUpload";
+import { ApiError } from "../api";
 import { studioPost } from "./DesignerStudio";
 import { clamp, round } from "./layers";
 import { readMedia } from "./importMedia";
 import {
   buildImport,
+  canPreservePrint,
   frameRegions,
   photoSuggestions,
   recognize,
@@ -57,7 +59,7 @@ export function TemplateImport({
     (media.duration * frame) / media.frames.length < plan.reveal
   );
   const update = (patch: Partial<ImportPlan>) => {
-    if (plan) setPlan({ ...plan, ...patch });
+    if (plan) setPlan({ ...plan, preservePrint: false, ...patch });
     confirm(false);
     setError("");
   };
@@ -140,8 +142,16 @@ export function TemplateImport({
       const draft = await buildImport(
         plan,
         async (image) => {
-          const asset = await studioPost<{ id: string }>({ action: "upload", image });
-          return asset.id;
+          for (let attempt = 0; ; attempt++) {
+            try {
+              return (await studioPost<{ id: string }>({ action: "upload", image })).id;
+            } catch (e) {
+              // A 429 is rejected before storage. Never blindly repeat a completed write.
+              if (!(e instanceof ApiError) || e.status !== 429 || attempt >= 6) throw e;
+              setProgress("Waiting for the next Studio upload window…");
+              await new Promise(resolve => setTimeout(resolve, 15000));
+            }
+          }
         },
         setProgress,
       );
@@ -638,6 +648,13 @@ export function TemplateImport({
                   )}
                 </div>
               </div>
+            )}
+            {canPreservePrint(plan) && (
+              <label className="ds-check">
+                <input type="checkbox" checked={!!plan.preservePrint} onChange={e => update({preservePrint:e.target.checked})} />
+                Keep the original print and motion until personalized. I checked that the editable fields match
+                the original and approve publishing the complete artwork, including every photo and word.
+              </label>
             )}
             <label className="ds-check">
               <input type="checkbox" checked={confirmed} onChange={(e) => confirm(e.target.checked)} />I
