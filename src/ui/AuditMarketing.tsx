@@ -11,7 +11,7 @@ import { go, Link } from "./shared";
 
 const questions = [
   ["Do guests need an account?", "No. Guests open your card box and write their cards in the browser."],
-  ["Who pays?", "It costs $2.99 to send a digital card directly or leave a card in an event card box. Invitations and save-the-dates are free to send. Hosts pay once to download their cards."],
+  ["Who pays?", "Sending a digital card directly or leaving one in an event card box costs $2.99, while invitations and save-the-dates are completely free. Hosts can pay a one-time fee of $14.99 to save their cards forever in a Card Vault. If a host prefers not to keep their cards after the event, they can skip creating a Card Vault and pay nothing at all."],
   ["How do gifts work?", "When you enable a gift service, guests complete their transfers in that app. Check your own app for receipt. TheDigitalCardBox never holds gift money."],
   ["Is my card box private?", "Your card box is never listed in a public directory. Share your link with the people you want to invite."],
   ["Can I use it without a QR code?", "Yes. The private link opens the same card box as the QR code."],
