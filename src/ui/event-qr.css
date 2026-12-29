@@ -166,7 +166,7 @@
 }
 
 @media screen {
-  .shell.qr-site .home-frame {
+  .shell.qr-site .home-frame > .qr-design {
     .qr-main { padding: clamp(12px, 3vw, 32px); gap: 20px; }
     .qr-intro { gap: 8px; }
     .qr-intro h1 { font: var(--type-title); }
