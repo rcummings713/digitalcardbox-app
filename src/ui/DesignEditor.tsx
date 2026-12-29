@@ -248,14 +248,15 @@ export function DesignCanvas({
   const printed = (id: string) => areas.some(a => a.id === id);
   const covered = sequence && indexInSequence !== undefined &&
     indexInSequence * sequence.duration / sequence.frames < sequence.reveal;
-  // The Studio sheet is 5:7, but tall stationery should not acquire paper
-  // strips in the recipient view. Never clip an additional customer layer.
-  const trim = intact && printLayer && value.kind === "invitation" && !isEditable &&
+  // Tall envelope movies and stationery share a 5:7 editing sheet. Hide the
+  // unused paper in previews only if it contains no added customer artwork.
+  const trim = intact && printLayer && !isEditable &&
+    (value.kind === "invitation" || track?.envelopeReveal) &&
     printLayer.rotation === 0 && printLayer.fit === "contain" &&
     layers?.filter(l => !l.hidden && !l.customerPhoto).length === 1 &&
     faceBlocks.every(b => !b.text.trim() || printed(b.id)) &&
     faceImages.every(i => printed(i.id)) && !panel?.elements.length &&
-    !artUrl && !value.gif && !value.background &&
+    !artUrl && !value.gif && value.background === editionForPlayback?.design.background &&
     printLayer.x >= 0 && printLayer.y >= 0 && printLayer.height === 100 &&
     Math.abs(2 * printLayer.x + printLayer.width - 100) < 0.01;
   const hasMotion = !!(sequence ||
@@ -266,18 +267,23 @@ export function DesignCanvas({
     value.elements?.some(item => item.motion && item.motion !== "none") ||
     (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
+  const waitingForSheets = playback === -1;
   useEffect(() => {
     if (!hasMotion || isEditable || reduced || still) {
       setMotionPlaying(false);
       return;
     }
     setMotionPlaying(true);
+  }, [hasMotion, isEditable, reduced, replay, still, sequence]);
+  useEffect(() => {
+    // Start the duration budget after every sheet is decoded on slow links.
+    if (!motionPlaying || waitingForSheets) return;
     const timer = setTimeout(
       () => setMotionPlaying(false),
-      Math.max(sequence ? sequence.duration + 5000 : 0, timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150),
+      Math.max(sequence?.duration ?? 0, timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150),
     );
     return () => clearTimeout(timer);
-  }, [hasMotion, isEditable, reduced, replay, timing, layerCount, still, sequence]);
+  }, [motionPlaying, replay, timing, layerCount, sequence, waitingForSheets]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
@@ -440,6 +446,7 @@ export function DesignCanvas({
         data-foil={foil}
         data-relief={relief}
         data-finish={selectedFinish ? panel?.paper : undefined}
+        data-trim-paper={trim || undefined}
         data-loading-sequence={playback === -1 || undefined}
         data-cover-playing={covered || undefined}
         data-motion-enabled={!still && !reduced && !isEditable || undefined}
