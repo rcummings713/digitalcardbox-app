@@ -460,3 +460,83 @@ test("blank cards use plain paper behind the title and illustrated covers retain
     await expect(canvas.locator(".design-text-layer").first()).toHaveCSS("background-image", /radial-gradient/);
   }
 });
+
+test("Viewing keeps the current canvas read-only and Preview opens the sealed card", async ({ page }) => {
+  await page.setViewportSize({ width: 1724, height: 965 });
+  await page.goto("/cards?template=card-bd-08-v1");
+  const editor = page.locator(".studio-surface");
+  const button = (name: string) => editor.getByRole("button", { name, exact: true });
+  const mode = editor.locator(".studio-mode summary");
+  const sheet = editor.locator(".editor-stage .design-canvas");
+  const title = sheet.locator("button.design-text-layer").first();
+  const original = await title.innerText();
+  await title.click();
+  await sheet.locator(".design-inline-input").fill("A birthday worth celebrating");
+  await sheet.locator(".design-inline-input").press("Control+Enter");
+  await button("Text").click();
+  await mode.click();
+  await button("Viewing").click();
+  await expect(mode).toHaveText("Viewing");
+  await expect(mode).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(editor.getByRole("navigation", { name: "Design tools" })).toHaveCount(0);
+  await expect(editor.locator(".editor-inspector")).toBeHidden();
+  await expect(editor.locator(".selection-tools, .layer-handles")).toHaveCount(0);
+  await expect(button("Undo")).toHaveCount(0);
+  await expect(sheet.locator("button, textarea")).toHaveCount(0);
+  await sheet.getByText("A birthday worth celebrating").dblclick();
+  await expect(sheet.locator(".design-inline-input")).toHaveCount(0);
+  const zoom = editor.getByRole("slider", { name: "Zoom" });
+  await zoom.press("ArrowRight");
+  await expect(zoom).toHaveValue("101");
+  await mode.focus();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Meta+z");
+  await expect(sheet).toContainText("A birthday worth celebrating");
+  await editor.getByLabel("File", { exact: true }).click();
+  await expect(button("Reset layout")).toHaveCount(0);
+  await editor.locator(".studio-file").getByRole("button", { name: "Grid view" }).click();
+  await button("Inside left").click();
+  await expect(button("Add a note on this page")).toHaveCount(0);
+  await button("Envelope").click();
+  await expect(editor.getByRole("img", { name: "Envelope and liner preview" })).toBeVisible();
+  await button("Preview as recipient").click();
+  const dialog = page.getByRole("dialog", { name: "Preview as recipient" });
+  await expect(dialog.locator(".card-viewer-layout")).toHaveAttribute("data-phase", "sealed");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(mode).toHaveText("Viewing");
+  await expect(button("Envelope")).toHaveAttribute("aria-pressed", "true");
+  await button("Front").click();
+  await mode.click();
+  await expect(button("Viewing")).toHaveAttribute("aria-pressed", "true");
+  await button("Editing").click();
+  await expect(title).toHaveText("A birthday worth celebrating");
+  await button("Undo").click();
+  await expect(title).toHaveText(original);
+  await button("Redo").click();
+  await expect(title).toHaveText("A birthday worth celebrating");
+});
+
+test("Viewing remains reversible in compact menus and after rotation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/save-the-dates?template=scene-invite-rosewater-v2");
+  const editor = page.locator(".studio-surface");
+  const mode = editor.locator(".studio-mode summary");
+  const file = editor.getByLabel("File", { exact: true });
+  for (const width of [390, 768, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await file.click();
+    await editor.getByRole("button", { name: "Viewing", exact: true }).click();
+    await expect(mode).toHaveText("Viewing");
+    await expect(mode).toBeInViewport({ ratio: 1 });
+    await expect(editor.locator(".editor-stage button.design-text-layer")).toHaveCount(0);
+    await expect(editor.locator(".editor-stage")).toContainText("Iris & June");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 390) await page.setViewportSize({ width: 844, height: 390 });
+    await editor.getByRole("button", { name: "Preview as recipient" }).click();
+    await page.getByRole("button", { name: "Close preview" }).click();
+    await mode.click();
+    await editor.getByRole("button", { name: "Editing", exact: true }).click();
+    await expect(editor.locator(".editor-stage button.design-text-layer").first()).toBeVisible();
+  }
+});
