@@ -28,8 +28,15 @@ send a gift. Preview music from a file on the device only on request.
 Use the app’s existing access and fee terms. Both creation buttons open
 the QR generator. Templates opens the library in Card Studio.
 
-Show one shared footer on standard pages. Keep Explore, Support,
-Information, Instagram and the copyright together. Keep footer links at reading size, including on Home and Event QR. Home also keeps Templates, Share and Security & Fees.
+Use the Home header and footer on every standard page, including Card
+Studio, credits and template errors. Keep the same navigation labels and
+order on desktop and in the phone menu. Mark the current destination.
+Signed-in customers keep their account menu. Invitation pages keep the
+same header and home link with public navigation omitted.
+
+Keep Explore, Support, Information, Instagram, Templates, Share,
+Security & Fees and the copyright together. Share always uses the
+public homepage URL. Keep footer links at reading size.
 Keep the logo beside the links on tablets and centered above the
 links in compact footers. Leave room between the touch targets.
 
@@ -44,7 +51,7 @@ browser tab.
 Use 44 px touch targets for the main actions and 16 px form text on phones.
 Keep browser zoom, working links, keyboard tabs and the signed-in account
 menu. The birthday example retains the existing walkthrough on request.
-Create Free Card Box and Start an Event Card Box open the QR generator.
+On Home, Create Free Card Box and Start an Event Card Box open the QR generator.
 Send a Digital Card opens Card Studio. The invitation lookup remains at
 `/for-guests`.
 
@@ -72,7 +79,9 @@ phone widths and support Escape, outside taps and keyboard navigation.
   clearly labeled. Hosts can select an open event to use its Invite & share
   link and confirmed gift methods. Sign edits only change the sign. Print
   one sheet at the chosen physical size, independent of screen scaling.
-- At `/cards`, put the live card above the tools and delivery options on
+- At `/cards`, put the Studio title, Front & Media, Inside Note, preview
+  and send controls below the site header. Keep a single header logo and
+  More menu. Place the live card above the tools and delivery options on
   phones, alongside them on tablets and between them on wide screens.
   Use the same high-resolution throwback photo in the picker, live card
   and editor. Leave room above each head in the wide preview. Retain

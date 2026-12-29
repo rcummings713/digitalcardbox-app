@@ -163,7 +163,6 @@
   }
   .footer-redesign .footer-layout .footer-wordmark {
     display: flex;
-    width: min(180px, 100%);
     margin: 4px auto 12px;
   }
   .footer-redesign .footer-layout nav strong {

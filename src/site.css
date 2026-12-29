@@ -114,7 +114,13 @@
   .shell .audit-workspace-tabs a[aria-current="page"] { color: var(--brand-hover); }
 
   /* Navigation */
-  .site-header .navigation-bar { border-color: var(--line); }
+  .shell {
+    --site-gutter: max(32px, (100vw - 1200px) / 2);
+    @media (width < 1120px) { --site-gutter: 14px; }
+    @media (width < 1024px) { --site-gutter: 16px; }
+    @media (width < 768px) { --site-gutter: clamp(8px, 4vw, 20px); }
+  }
+  .shell .site-header .navigation-bar { border-color: var(--line); padding-inline: var(--site-gutter); }
   .shell .site-header :is(.audit-main-nav a, .audit-design-nav summary, .audit-header-actions > a, .audit-menu-toggle, .audit-menu a, .audit-menu button),
   .shell .footer-layout nav a, .shell .profile-dropdown :is(a,button) {
     font: var(--type-nav);
@@ -130,7 +136,11 @@
     border-radius: var(--radius-chip);
   }
   .audit-header-actions > a.primary { padding-block: var(--space-2); }
-  .shell .site-footer.footer-redesign { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  .shell .site-footer.footer-redesign {
+    padding-inline: var(--site-gutter);
+    background: var(--surface); color: var(--ink); border-color: var(--line);
+  }
+  @media (width < 768px) { .shell .site-footer.footer-redesign { padding-block: 12px; } }
   .shell:is(.home-site, .qr-site) > .site-footer { margin-top: auto; }
   .shell:has(.print-help[open]) > .site-footer {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
@@ -141,14 +151,14 @@
     font: var(--type-nav); letter-spacing: normal; text-transform: none;
   }
   .site-footer .footer-share:hover { color: var(--brand-hover); }
-  @media (640px < width < 1024px) {
+  @media (768px <= width < 1024px) {
     .shell .site-footer .footer-layout {
-      grid-template-columns: min(26vw, 232px) minmax(0, 1fr);
+      grid-template-columns: 232px minmax(0, 1fr);
       gap: 20px;
     }
   }
   .shell .footer-redesign .copyright {
-    border-color: var(--line); color: var(--muted);
+    margin: 12px 0 0; padding-top: 12px; border-color: var(--line); color: var(--muted);
     font: var(--type-caption); letter-spacing: normal;
   }
   .shell .footer-layout nav a, .audit-main-nav { color: var(--muted); }
@@ -156,12 +166,12 @@
   .audit-main-nav a[aria-current="page"] { color: var(--brand-hover); }
   .audit-main-nav a[aria-current="page"]::after { background: var(--brand); }
   @media (768px <= width < 1024px) {
-    .site-header .navigation-bar { padding: 8px 16px 0; }
+    .shell .site-header .navigation-bar { padding-block: 8px 0; row-gap: 12px; }
     .site-header .navigation-bar > :is(.audit-header-actions, .profile-menu) { grid-column: -2; justify-self: end; }
     .site-header .navigation-bar > .audit-main-nav { grid-area: 2 / 1 / auto / -1; justify-content: space-between; }
   }
   @media (1024px <= width < 1120px) {
-    .site-header .navigation-bar { padding-inline: 14px; gap: var(--space-2); }
+    .site-header .navigation-bar { gap: var(--space-2); }
     .site-header .navigation-bar .audit-main-nav { gap: var(--space-3); }
     .audit-header-actions > a:is(.primary,.audit-desktop) { padding-inline: var(--space-2); }
   }
@@ -468,7 +478,7 @@
   }
 }
 @media screen and (width < 768px) and (height > 500px) {
-  .shell:has(.audit-bottom-action) .site-footer { padding-block-end: calc(84px + env(safe-area-inset-bottom)); }
+  .shell:where(:not(.info-page)):has(.audit-bottom-action) .site-footer { padding-block-end: calc(84px + env(safe-area-inset-bottom)); }
   .shell .audit-bottom-action { margin: 0; }
 }
 
@@ -526,10 +536,9 @@
 }
 @media screen and (width < 768px) {
   .shell .site-header .navigation-bar, .shell .site-header:has(.profile-menu) .navigation-bar {
-    display: flex; gap: 8px; padding: 8px clamp(8px, 4vw, 20px); min-height: 60px;
+    display: flex; gap: 8px; padding: 8px var(--site-gutter); min-height: 60px;
   }
-  .shell .site-header .navigation-logo { margin-right: auto; max-width: 204px; }
-  .shell .site-header .navigation-logo .site-brand { font-size: min(8.55cqi, 17px); }
+  .shell .site-header .navigation-logo { margin-right: auto; }
   .shell .site-header .navigation-bar .audit-menu-toggle {
     border: 1px solid var(--line); border-radius: 50%; padding: 0; min-width: 44px; width: 44px; min-height: 44px;
     align-items: center; justify-content: center; color: var(--ink); background: white;
@@ -547,12 +556,11 @@
   .shell.info-page .audit-bottom-action {
     position: static; margin-top: 16px; padding: 0; background: none; border: 0;
   }
-  .shell.info-page .site-footer.footer-redesign { padding-bottom: 12px; }
   .shell :is(.event-tile, .invitation) { border-radius: 16px; overflow: clip; }
   .shell .event-tile { border: 1px solid var(--line); box-shadow: var(--shadow-card); }
   .shell .event-tile:focus-within { outline: 2px solid var(--focus); }
   .shell .site-footer.footer-redesign .footer-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  .shell .site-footer.footer-redesign .footer-wordmark { justify-self: center; justify-content: center; }
+  .shell .site-footer.footer-redesign .footer-wordmark { margin: 0; justify-self: center; justify-content: center; }
   .shell .site-footer.footer-redesign .footer-layout nav {
     display: grid; width: min(100%, 440px); justify-self: center; grid-template-columns: 1fr 1fr; gap: 8px;
   }

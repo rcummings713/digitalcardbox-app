@@ -39,6 +39,17 @@ export function Link({
     onClick?.();
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    // Gallery filters change the query string without remounting the page.
+    // Keep them intact when jumping to a section that is already here.
+    if (to.startsWith(location.pathname + "#")) {
+      const { hash } = e.currentTarget;
+      const section = document.getElementById(hash.slice(1));
+      if (section) {
+        if (location.hash === hash) section.scrollIntoView();
+        else location.hash = hash;
+        return;
+      }
+    }
     go(to, state);
   }
   return (
@@ -47,8 +58,8 @@ export function Link({
     </a>
   );
 }
-export function HomeLink({ className }: { className?: string }) {
-  return <Link to="/" className={className} aria-label="TheDigitalCardBox home"><SiteBrand /></Link>;
+export function HomeLink({ className = "" }: { className?: string }) {
+  return <Link to="/" className={`site-logo ${className}`.trim()} aria-label="TheDigitalCardBox home"><SiteBrand /></Link>;
 }
 
 export function Heading({

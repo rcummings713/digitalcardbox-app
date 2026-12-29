@@ -280,7 +280,7 @@ test("each gallery popover fits from the top, middle and bottom of the viewport"
   test.skip(![768, 1024, 1440].includes(width));
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
   await page.goto("/cards");
-  const header = page.locator(".site-header:visible, .studio-start-bar:visible").first();
+  const header = page.locator(".site-header:visible");
   const gallery = page.getByRole("region", { name: "Choose a template" });
   for (const name of ["Occasion", "For", "Tone"]) {
     const trigger = gallery.getByRole("button", { name, exact: true });
@@ -502,7 +502,7 @@ test("Card Studio offers readable live controls and preserves changes on resize"
   await page.setViewportSize(width < 720 ? {width: 1024, height: 768} : {width: 320, height: 568});
   await expect(page.locator(".studio-note")).toHaveText("Happy birthday!");
   await expect(page.locator(".card-example")).toHaveCSS("background-color", "rgb(230, 244, 236)");
-  await page.getByRole("link", {name: "Templates", exact: true}).click();
+  await page.getByRole("main").getByRole("link", {name: "Templates", exact: true}).click();
   await expect(page.locator("#studio-templates")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

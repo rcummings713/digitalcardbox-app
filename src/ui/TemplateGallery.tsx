@@ -182,8 +182,7 @@ export function TemplateGallery({
     if (!popover || !panel || !bar || !panel.getClientRects().length) return;
 
     const viewportPadding = 16;
-    const siteHeader = document.querySelector(".site-header");
-    const header = siteHeader?.getClientRects().length ? siteHeader : document.querySelector(".studio-start-bar");
+    const header = document.querySelector(".site-header");
     const headerStyle = header && getComputedStyle(header);
     const pinnedHeader = headerStyle?.position === "fixed" || headerStyle?.position === "sticky";
     const headerBottom = pinnedHeader && header

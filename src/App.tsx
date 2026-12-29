@@ -20,6 +20,7 @@ import {
 } from "./ui/PublicPages";
 import { GuestPage } from "./ui/GuestPages";
 import { HomeLink, Link } from "./ui/shared";
+import credits from "./ui/media-credits.html?raw";
 import { SiteFooter } from "./ui/SiteFooter";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
@@ -40,7 +41,9 @@ const organizerRouteAliases: Partial<Record<string, string>> = {
 function locationKey() {
   return location.pathname + location.search;
 }
-function Shell() {
+type AppProps = { failedTemplateRoute?: string };
+
+function Shell({ failedTemplateRoute }: AppProps) {
   const [route, setRoute] = useState(locationKey);
   const { message, storageError, notify, mode, account, ready, configuration } = useStore();
   const main = useRef<HTMLElement>(null);
@@ -62,7 +65,6 @@ function Shell() {
   const rawPath = route.split("?")[0].replace(/\/$/, "") || "/";
   const path = organizerRouteAliases[rawPath] ?? rawPath;
   const parts = path.split("/").filter(Boolean);
-  const showcase = path === "/" || path === "/table-qr";
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
@@ -99,7 +101,18 @@ function Shell() {
     return () => { clearTimeout(timer); observer.disconnect(); };
   }, [route, ready, account]);
   let content;
-  if (parts[0] === "card" && parts.length === 2)
+  if (failedTemplateRoute === route) {
+    const url = new URL(location.href);
+    url.searchParams.delete("template");
+    content = (
+      <section className="panel">
+        <h1>We couldn’t open this template</h1>
+        <p>Try again or choose another design from the gallery.</p>
+        <button type="button" onClick={() => location.reload()}>Try again</button>
+        <a href={url.pathname + url.search + url.hash}>Browse templates</a>
+      </section>
+    );
+  } else if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
   else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
   else if (path === "/card-boxes/inbox") content = <SampleRecipient />;
@@ -163,6 +176,10 @@ function Shell() {
       />
     );
   else if (admin) content = <Admin tab={parts[1] || "overview"} />;
+  else if (path === "/media-credits" || path === "/media-credits.html") {
+    // Build-time HTML shared with the static, script-free attribution page.
+    content = <article className="audit-reading" dangerouslySetInnerHTML={{ __html: credits }} />;
+  }
   else if (path === "/contact") content = <Contact />;
   else if (path === "/feedback") content = <FeedbackPage />;
   else if (
@@ -198,66 +215,14 @@ function Shell() {
       <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
     </main>
   );
-  const layout = (
-    <>
-      {!standalone && (
-        <header className={showcase ? "site-header home-header" : "site-header"}>
-          {!guest && (
-            <div className="navigation-bar">
-              <HomeLink className="navigation-logo" />
-              <nav className="audit-main-nav" aria-label="Main navigation">
-                {[
-                  ["/how-it-works", showcase ? "How It Works" : "How it works"],
-                  ["/table-qr", "Event QR Boxes"],
-                  ["/cards", "Send a Digital Card"],
-                  ["/pricing", "Pricing"],
-                  ...(account ? [["/workspace", "Card boxes"]] : []),
-                ].map(([to, title]) => (
-                  <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
-                ))}
-                <MoreMenu key={route} />
-              </nav>
-              {account || (mode === "review" && (workspace || admin)) ? (
-                <ProfileMenu route={route} />
-              ) : (
-                <div className="audit-header-actions">
-                  <Link to="/auth/sign-in" className="audit-desktop">{showcase ? "Log In" : "Sign in"}</Link>
-                  <Link to={path === "/" ? "/table-qr" : "/start"} className="primary">
-                    <span className="audit-desktop">{showcase ? "Create Free Card Box" : "Create a card box"}</span>
-                    <span className="audit-phone">Create Box</span>
-                  </Link>
-                </div>
-              )}
-              <button type="button" className="secondary audit-phone audit-menu-toggle"
-                aria-label="More" aria-haspopup="dialog" onClick={() => mobileMenu.current?.showModal()}>
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 6h18M3 12h18M3 18h18" />
-                </svg>
-              </button>
-              <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
-                <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
-                <div>
-                  <Link to="/how-it-works">How it works</Link>
-                  <Link to="/cards" aria-current={path === "/cards" ? "page" : undefined}>Send a Digital Card</Link>
-                  <Link to="/table-qr">Event QR Boxes</Link>
-                  <Link to="/pricing">Pricing</Link>
-                  <MoreLinks />
-                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "Manage card boxes" : "Sign in"}</Link>
-                </div>
-              </dialog>
-            </div>
-          )}
-          {guest && (
-            <div className="masthead">
-              <HomeLink className="wordmark" />
-            </div>
-          )}
-        </header>
-      )}
-      {page}
-      {!standalone && <SiteFooter home={path === "/"} />}
-    </>
-  );
+  const primaryLinks = [
+    ["/how-it-works", "How It Works"],
+    ["/table-qr", "Event QR Boxes"],
+    ["/cards", "Send a Digital Card"],
+    ["/pricing", "Pricing"],
+  ].map(([to, title]) => (
+    <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
+  ));
   return (
     <div
       className={
@@ -273,7 +238,47 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {layout}
+      {!standalone && (
+        <header className="site-header">
+          <div className="navigation-bar">
+            <HomeLink className="navigation-logo" />
+            {!guest && <>
+              <nav className="audit-main-nav" aria-label="Main navigation">
+                {primaryLinks}
+                {account && <Link to="/workspace" aria-current={path === "/workspace" ? "page" : undefined}>Card boxes</Link>}
+                <MoreMenu key={route} />
+              </nav>
+              {account || (mode === "review" && (workspace || admin)) ? (
+                <ProfileMenu route={route} />
+              ) : (
+                <div className="audit-header-actions">
+                  <Link to="/auth/sign-in" className="audit-desktop">Log In</Link>
+                  <Link to={path === "/" ? "/table-qr" : "/start"} className="primary">
+                    <span className="audit-desktop">Create Free Card Box</span>
+                    <span className="audit-phone">Create Box</span>
+                  </Link>
+                </div>
+              )}
+              <button type="button" className="secondary audit-phone audit-menu-toggle"
+                aria-label="More" aria-haspopup="dialog" onClick={() => mobileMenu.current?.showModal()}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 6h18M3 12h18M3 18h18" />
+                </svg>
+              </button>
+              <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
+                <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
+                <div>
+                  {primaryLinks}
+                  <MoreLinks />
+                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "Manage card boxes" : "Log In"}</Link>
+                </div>
+              </dialog>
+            </>}
+          </div>
+        </header>
+      )}
+      {page}
+      {!standalone && <SiteFooter />}
       <div
         className="toast-region"
         role="status"
@@ -295,10 +300,10 @@ function Shell() {
     </div>
   );
 }
-export default function App() {
+export default function App(props: AppProps) {
   return (
     <StoreProvider>
-      <Shell />
+      <Shell {...props} />
       <ReauthenticationDialog />
     </StoreProvider>
   );

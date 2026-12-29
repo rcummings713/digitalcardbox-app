@@ -8,8 +8,6 @@ import { CardViewer } from "./CardViewer";
 import { designArtworkUrl } from "./DesignEditor";
 import { uploadStudioPhoto } from "./DesignImages";
 import { StudioIcon, StudioMusic, StudioGifs, gifNames } from "./StudioMedia";
-import { HomeLink } from "./shared";
-import { MoreMenu } from "./MoreMenu";
 import { useStore } from "./state";
 
 export type DeliveryPreview = { phone: string; amount: number; service: PaymentService };
@@ -112,18 +110,16 @@ export function StudioStart({ onEdit }: {
     <div className="studio-frame">
       <div className="studio-board" onChange={() => setSample(false)}>
         <div className="studio-start-bar">
-          <div className="studio-title">
-            <HomeLink />
-            <h1><button type="button" title="Card Studio options" aria-haspopup="dialog" onClick={openOptions}>
+          <h1 className="studio-title">
+            <button type="button" title="Card Studio options" aria-haspopup="dialog" onClick={openOptions}>
               Card Studio · Maya &amp; Leo’s Wedding
-            </button></h1>
-          </div>
+            </button>
+          </h1>
           <div className="switch-pill">
             <button type="button" aria-pressed={!inside} onClick={() => setInside(false)}>Front &amp; Media</button>
             <button type="button" aria-pressed={inside} onClick={() => setInside(true)}>Inside Note</button>
           </div>
           <div className="studio-actions">
-            <MoreMenu />
             <CardViewer design={design} artUrl={designArtworkUrl(design)} label="Preview Card" previewSender sealed />
             <button className="primary" type="button" disabled={loading} aria-haspopup="dialog" onClick={() => {
               setPreviewing(true);

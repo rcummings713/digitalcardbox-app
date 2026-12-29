@@ -602,7 +602,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 
 @media (min-width: 1024px) {
   .shell .site-footer.footer-redesign { padding: 36px max(32px, calc((100vw - 1200px) / 2)) 20px; }
-  .shell .footer-redesign .footer-layout { grid-template-columns: minmax(165px, 1fr) 3fr; }
+  .shell .footer-redesign .footer-layout { grid-template-columns: minmax(232px, 1fr) 3fr; }
   .shell .footer-redesign .footer-layout .footer-wordmark { display: inline-flex; }
   .shell .footer-redesign .footer-layout nav { justify-self: stretch; width: 100%; }
 }
