@@ -217,3 +217,13 @@ the static credits page. Fitted screens scale the entire layout together.
 Compare matching rows, headings and controls in browser tests. Keep
 the card and sign renderers, font picker samples and Google sign-in
 branding independent of interface text sizes and font choices.
+
+### Responsive Card Vault on DEV, 28 December 2026
+
+The owner requested a desktop view for the sample vault (#85). This
+supersedes the 25 December decision to center the phone layout at all
+widths. Keep one organizer for sample, host and private-link cards so
+resizing preserves the selected card and search. Use a compact list on
+phones, a two-column grid on tablets and a four-column grid on desktop.
+Move navigation into the header when it fits. Each view keeps its
+existing access rules and gift labels.

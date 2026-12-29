@@ -97,7 +97,11 @@ widths and support Escape, outside taps and keyboard navigation.
 - From a text, Open Vault displays only the linked card. Keep the original
   link to reopen it. This view does not copy the card to an account.
   Show sender notes and host confirmation status without totaling gifts.
-  Keep the organizer centered at phone width on larger screens.
+- The Card Vault uses a compact list below 640 px, two columns from
+  640 px and four from 1,024 px. Move the bottom navigation into the
+  header at 800 px. Let milestone filters wrap and keep the complete
+  front of each saved design visible. Show artwork beside the selected
+  message when space permits. Resizing keeps the search and selection.
 
 The interface uses cream backgrounds, red primary actions and pastel panels.
 Use the shared [type styles](../../public/site-type.css) for the same task on

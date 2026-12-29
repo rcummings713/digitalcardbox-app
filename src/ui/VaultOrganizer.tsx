@@ -114,12 +114,14 @@ function Reader({ card, close }: { card: Keepsake; close: () => void }) {
       <button type="button" className="organizer-close" aria-label="Close card preview" onClick={close}><Icon name="close" /></button>
     </div>
     <Cover card={card} />
-    <h3>{card.title}</h3>
-    <small>From {card.sender}</small>
-    {card.note && <p>{card.note}</p>}
-    <CardViewer design={card.design} artUrl={card.artUrl} sender={card.sender} recipient={card.recipient} sentAt={card.sentAt}
-      note={card.note || undefined} sealed label="Open full screen" toolbarTitle={"From " + card.sender} />
-    {card.event && <Link to={`/workspace/events/${card.event.id}/cards`}>Manage event cards</Link>}
+    <div className="organizer-message">
+      <h3>{card.title}</h3>
+      <small>From {card.sender}</small>
+      {card.note && <p>{card.note}</p>}
+      <CardViewer design={card.design} artUrl={card.artUrl} sender={card.sender} recipient={card.recipient} sentAt={card.sentAt}
+        note={card.note || undefined} sealed label="Open full screen" toolbarTitle={"From " + card.sender} />
+      {card.event && <Link to={`/workspace/events/${card.event.id}/cards`}>Manage event cards</Link>}
+    </div>
   </section>;
 }
 
@@ -149,25 +151,36 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
   return <div className="organizer">
     <header>
       <HomeLink />
+      <nav aria-label="Card Vault">
+        <button type="button" aria-current="page" onClick={() => {
+          content.current?.scrollTo({ top: 0, behavior: "instant" });
+          content.current?.focus({ preventScroll: true });
+        }}><Icon name="inventory_2" />Vault</button>
+        <Link to="/table-qr" state={qr}><Icon name="qr_code_2" />Event QR</Link>
+        <Link to="/cards"><Icon name="edit_square" />Studio</Link>
+        <Link to={inbox}><Icon name="sms" />Inbox</Link>
+      </nav>
       <Link className="organizer-new" to="/cards"><Icon name="add" />New Card</Link>
+    </header>
+
+    <div ref={content} className="organizer-content" tabIndex={-1}>
       <div className="organizer-identity">
         <h1>My Card Vault</h1>
         <small>{countLabel(cards.length)} · {sample ? "Sample collection" : received ? "Private link" : "Zero attic clutter"}</small>
       </div>
-    </header>
-
-    <div ref={content} className="organizer-content" tabIndex={-1}>
-      <label className="organizer-search">
-        <Icon name="search" />
-        <input type="search" aria-label="Search senders, milestones, notes" placeholder="Search senders, milestones, notes..."
-          value={search} onChange={e => { setSearch(e.target.value); setChosen(""); }} />
-      </label>
-      <div role="group" aria-label="Vault milestones" className="organizer-filters">
-        {["", ...milestones].map(name =>
-          <button key={name} type="button" aria-pressed={active === name}
-            onClick={() => { setMilestone(name); setChosen(""); }}>
-            {name ? labels[name] || name : "All"} ({name ? counts.get(name) : cards.length})
-          </button>)}
+      <div className="organizer-tools">
+        <label className="organizer-search">
+          <Icon name="search" />
+          <input type="search" aria-label="Search senders, milestones, notes" placeholder="Sender, milestone or note"
+            value={search} onChange={e => { setSearch(e.target.value); setChosen(""); }} />
+        </label>
+        <div role="group" aria-label="Vault milestones" className="organizer-filters">
+          {["", ...milestones].map(name =>
+            <button key={name} type="button" aria-pressed={active === name}
+              onClick={() => { setMilestone(name); setChosen(""); }}>
+              {name ? labels[name] || name : "All"} ({name ? counts.get(name) : cards.length})
+            </button>)}
+        </div>
       </div>
 
       {featured && <section className="organizer-feature" aria-label="Featured event card box">
@@ -177,7 +190,7 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
           <h2>{featured}</h2>
           <p>{countLabel(cards.filter(card => event ? card.event?.id === event.id : card.occasion === "Wedding").length)}</p>
         </div>
-        <Link to={event && !open ? `/workspace/events/${event.id}/share` : "/table-qr"} state={qr}>QR Sign</Link>
+        <Link to={event && !open ? `/workspace/events/${event.id}/share` : "/table-qr"} state={qr}><Icon name="qr_code_2" />QR Sign</Link>
       </section>}
 
       <section className="organizer-list" aria-label="Saved keepsake cards">
@@ -206,18 +219,10 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
       {selected && <Reader card={selected} close={() => { setChosen(""); trigger.current?.focus(); }} />}
       <div className="organizer-exit">
         {received && <p>Keep the original text to reopen this private card.</p>}
-        <Link to={sample ? "/workspace/vault" : "/workspace"}>{sample ? "Open my private Card Vault" : "My card boxes"}</Link>
+        <Link to={sample ? "/workspace/vault" : "/workspace"}>
+          {sample && <Icon name="lock" />}{sample ? "Open my private Card Vault" : "My card boxes"}
+        </Link>
       </div>
     </div>
-
-    <nav aria-label="Mobile vault navigation">
-      <button type="button" aria-current="page" onClick={() => {
-        content.current?.scrollTo({ top: 0, behavior: "instant" });
-        content.current?.focus({ preventScroll: true });
-      }}><Icon name="inventory_2" />Vault</button>
-      <Link to="/table-qr" state={qr}><Icon name="qr_code_2" />Event QR</Link>
-      <Link to="/cards"><Icon name="edit_square" />Studio</Link>
-      <Link to={inbox}><Icon name="sms" />Inbox</Link>
-    </nav>
   </div>;
 }

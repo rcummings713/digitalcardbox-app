@@ -36,6 +36,65 @@ test("public layout respects card preview and field limits", async ({ page }) =>
   }
 });
 
+test("Card Vault uses the available width and keeps the selected card through reflow", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  await page.goto("/card-vault");
+  const cards = page.locator(".organizer-card");
+  await expect(cards).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const content = page.locator(".organizer-content");
+  const navigation = page.getByRole("navigation", { name: "Card Vault" });
+  const list = page.getByRole("region", { name: "Saved keepsake cards" });
+  const firstRow = await cards.evaluateAll(items => {
+    const tops = items.map(item => item.getBoundingClientRect().top);
+    return tops.filter(top => top === tops[0]).length;
+  });
+  expect(firstRow).toBe(width < 640 ? 1 : width < 1024 ? 2 : 4);
+  expect((await list.boundingBox())!.width).toBeGreaterThanOrEqual(Math.min(width - 80, 850));
+  expect(await content.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  const search = page.getByRole("searchbox");
+  expect(await search.evaluate((input: HTMLInputElement) => {
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.font = getComputedStyle(input, "::placeholder").font;
+    return context.measureText(input.placeholder).width <= input.clientWidth;
+  })).toBe(true);
+  await expect(navigation).toBeInViewport({ ratio: 1 });
+  const nav = (await navigation.boundingBox())!;
+  const body = (await content.boundingBox())!;
+  if (width < 800) expect(nav.y).toBeGreaterThanOrEqual(body.y + body.height);
+  else {
+    expect(nav.y + nav.height).toBeLessThanOrEqual(body.y);
+    expect(nav.height).toBe(44);
+  }
+  if (width >= 1024) {
+    const filters = (await page.getByRole("group", { name: "Vault milestones" }).boundingBox())!;
+    const input = (await search.boundingBox())!;
+    expect(filters.height).toBeLessThanOrEqual(46);
+    expect(filters.x).toBeGreaterThan(input.x + input.width);
+    expect(Math.abs(filters.y - input.y)).toBeLessThan(2);
+  }
+
+  await cards.last().press("Enter");
+  const reader = page.getByRole("region", { name: "Selected keepsake card" });
+  await expect(reader).toBeFocused();
+  await page.setViewportSize(width < 640 ? { width: 1280, height: 800 } : { width: 320, height: 568 });
+  await expect(reader).toContainText("Class of 2026 Graduation");
+  expect(await content.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await reader.getByRole("button", { name: "Open full screen" }).click({ trial: true });
+  await page.keyboard.press("Escape");
+  await expect(cards.last()).toBeFocused();
+
+  await page.setViewportSize({ width, height });
+  await page.goto("/workspace/vault");
+  const cover = page.locator(".organizer-card .design-canvas").first();
+  await expect(cover).toBeVisible();
+  expect(await cover.evaluate(canvas => {
+    const frame = canvas.closest(".organizer-art")!.getBoundingClientRect();
+    const art = canvas.getBoundingClientRect();
+    return art.width <= frame.width && art.height <= frame.height;
+  })).toBe(true);
+});
+
 test("editing controls retain their spacing as tools change", async ({ page }) => {
   test.skip(![390, 1440].includes(page.viewportSize()!.width), "Compare representative phone and desktop layouts");
   await page.goto("/cards");
