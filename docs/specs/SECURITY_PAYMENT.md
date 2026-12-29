@@ -160,3 +160,7 @@ change must revoke the previous photo without affecting invitation artwork.
 ## Template import controls · 28 December 2026
 
 Apply Studio account, MFA, CSRF and collection gates to imports. Restrict recognition and its model to local assets. Only dedicated encoding and recognition workers may compile WebAssembly. Validate every poster, photo and frame sheet with the still-image policy. Treat file fingerprints and source notes as private. Check ownership before linking assets, and customer photo references against the matching public edition on every save. A hidden layer never releases an otherwise private asset. Public photos remain public after an individual removes one from their copy.
+
+## Daily session limits for test environments
+
+Per IP address, DEV and UAT allow 50 new review hosts and 300 new personal-card sessions per UTC day, plus 200 new Studio sessions per Eastern day. The defaults remain 5, 30 and 20 respectively. Production disables review hosts. Requests that reuse an existing session do not consume another slot. Upload, verification, message, AI, storage and short-term request limits remain unchanged.

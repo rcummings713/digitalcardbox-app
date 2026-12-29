@@ -4,7 +4,8 @@ import { hash, secret } from "./domain/identity.mjs";
 import { fail, keys, dayInZone, windowFor, guestCover } from "./domain/events.mjs";
 import { cardChoices, consume, AI_POLICY } from "./media-service.mjs";
 export class StudioService {
-  constructor(repo, media) {
+  constructor(repo, media, { dailySessionLimit = 20 } = {}) {
+    this.dailySessionLimit = dailySessionLimit;
     this.repo = repo;
     this.media = media;
   }
@@ -50,7 +51,7 @@ export class StudioService {
         this.repo,
         "studio:sessions:" + hash(this.repo.key.toString("hex") + ip),
         dayInZone(this.repo.clock(), "America/New_York"),
-        20,
+        this.dailySessionLimit,
       );
       // Expiring browser identity must not erase referenced accepted artwork.
       // Unused sessions can be removed; referenced expired sessions are retained

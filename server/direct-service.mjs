@@ -40,8 +40,8 @@ function email(value) {
 }
 const fakePhone = (v) => /^\+1\d{3}55501\d{2}$/.test(v);
 export class DirectService {
-  constructor(repo, { sms = {}, billing, studio, wake = async () => {} } = {}) {
-    Object.assign(this, { repo, billing, studio, wake });
+  constructor(repo, { dailySessionLimit = 30, sms = {}, billing, studio, wake = async () => {} } = {}) {
+    Object.assign(this, { repo, dailySessionLimit, billing, studio, wake });
     this.sms = new SmsProvider(sms);
   }
   digest(kind, value) {
@@ -105,7 +105,7 @@ export class DirectService {
   }
   newSession(ip, cardId = null) {
     return this.repo.transaction(() => {
-      this.quota("sessions:ip:" + this.digest("ip", ip), 30);
+      this.quota("sessions:ip:" + this.digest("ip", ip), this.dailySessionLimit);
       if (
         this.repo.one(
           "SELECT count(*) AS n FROM direct_sessions WHERE expires_at>?",
