@@ -469,7 +469,9 @@ test("Pricing and How It Works reflow at native size, including expanded content
     await page.evaluate(() => document.fonts.ready);
     if (path === "/pricing") {
       await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$15 / $30 / $79"]);
-      await expect(board.locator(".audit-price-rows dt span:visible")).toHaveCount(2);
+      await expect(board.getByText("Private card box", { exact: true })).toBeVisible();
+      await expect(board.locator(".audit-price-rows dt span:visible"))
+        .toHaveText(/^(Downloads and keepsake|Download cards and keepsake book)$/);
       if (width < 768) await board.getByText("Pricing questions", { exact: true }).click();
       const questions = board.locator("main .audit-faq:visible summary");
       await expect(questions).toHaveCount(3);
