@@ -311,3 +311,11 @@ page and edits when changing panel size. While typing in a tool, put the
 panel in the available space above the keyboard. Close the panel to return
 to the full canvas. Check 385 × 571 and 320 × 520 as well as taller phones,
 including rotation while editing the back of a card.
+
+## Viewing and recipient preview
+
+Choose **Viewing** in the mode menu, or from **File** on a compact toolbar.
+Viewing keeps the current page or envelope on a read-only canvas. Page
+navigation, grid view and zoom remain available wherever the toolbar offers
+them. Choose **Editing** to resume with the same undo history. **Preview**
+opens the recipient experience and returns to the selected mode on close.
