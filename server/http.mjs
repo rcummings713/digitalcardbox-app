@@ -58,6 +58,7 @@ export function createApiHandler(
     identity,
     services = {},
     hosted = false,
+    environment,
     reviewSessions = hosted,
     production = false,
     ownerSubject = "",
@@ -69,12 +70,17 @@ export function createApiHandler(
     publicSiteUrl = "",
   } = {},
 ) {
+  // Only explicit DEV and TEST Workers get extra capacity for isolated browser sessions.
+  const sessionLimits = hosted && !production && (environment === "dev" || environment === "test")
+    ? { review: 50, direct: 300, studio: 200 }
+    : {};
   const media = services.media ?? new MediaService(repository);
-  const studio = services.studio ?? new StudioService(repository, media);
+  const studio = services.studio ?? new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && (!production || !!repository.artworkStore);
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
+    dailySessionLimit: sessionLimits.direct,
     studio,
     sms: services.smsOptions ?? {
       mode: hosted ? "off" : "outbox",
@@ -111,6 +117,7 @@ export function createApiHandler(
     repository,
     identity ?? new LocalTestIdentity(repository),
     {
+      dailySessionLimit: sessionLimits.review,
       paidCards: billing.baseCardPriceMinor <= 299,
       includeNewCards,
       replaceCover: (eventId, previous, next, token) =>

@@ -137,6 +137,7 @@ export class ReviewStore extends DurableObject {
       this.handler = createApiHandler(this.repo, {
         secureCookies: env.DCB_LOCAL_TEST !== "true",
         hosted: true,
+        environment: env.DCB_ENV,
         reviewSessions: env.DCB_ENV !== "prod",
         production: env.DCB_ENV === "prod",
         developerStudio: env.DCB_ENV === "dev",

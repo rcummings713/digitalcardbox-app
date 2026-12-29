@@ -29,6 +29,7 @@ export class ReviewApplication {
     repository,
     identity,
     {
+      dailySessionLimit = 5,
       paidCards = false,
       includeNewCards = false,
       replaceCover = () => fail(422, "Choose a cover from the photo library."),
@@ -37,6 +38,7 @@ export class ReviewApplication {
       },
     } = {},
   ) {
+    this.dailySessionLimit = dailySessionLimit;
     this.paidCards = paidCards;
     this.includeNewCards = includeNewCards;
     this.claimArtwork = claimArtwork;
@@ -75,7 +77,7 @@ export class ReviewApplication {
         this.repo,
         "review:ip:" + hash(this.repo.key.toString("hex") + ip),
         this.repo.now().slice(0, 10),
-        5,
+        this.dailySessionLimit,
       );
       const id = "visitor-" + randomUUID();
       this.repo.run(

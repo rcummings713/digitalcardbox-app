@@ -17,3 +17,7 @@ Workspace reads have stable bounded pages, totals and independent continuation c
 Static `_headers` and the DEV Worker apply CSP, referrer/nosniff/permissions and HSTS policies, without `includeSubDomains` or preload. The patched Wrangler version is pinned consistently in npm and CI. CI audits dependencies and uses a commit-pinned maintained Gitleaks action with PR comments/artifact upload disabled. Four exact historical fingerprints are excluded only after confirming they are sample invitation tokens or a synthetic request ID; new fixtures/files remain scanned.
 
 Regression evidence and remaining production gates are recorded in the [remediation record](../security/SECURITY_REMEDIATION_2026-11-15.md). No TEST/PROD deployment, external key setup, managed PostgreSQL installation, retention approval, live checkout or backup drill is implied by these changes.
+
+## 29 December 2026. DEV and UAT session limits
+
+Repeated browser tests create fresh sessions. The hosted DEV and TEST Workers allow up to 50 review hosts, 300 personal-card sessions and 200 Studio sessions per IP address per day. Only the server deployment environment selects this policy. Production, local runs and unknown environments keep their existing limits. Reuse, expiry, counter keys and reset times are unchanged.

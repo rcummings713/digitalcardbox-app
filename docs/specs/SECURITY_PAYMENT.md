@@ -177,3 +177,7 @@ Host cover photos use the private upload controls in [ADR 0029](../adr/0029-blan
 Check session ownership and purpose when claiming a photo and current event
 visibility on each guest read. Serve private bytes with `no-store`. A cover
 change must revoke the previous photo without affecting invitation artwork.
+
+## Daily session limits for test environments
+
+Per IP address, DEV and UAT allow 50 new review hosts and 300 new personal-card sessions per UTC day, plus 200 new Studio sessions per Eastern day. The defaults remain 5, 30 and 20 respectively. Production disables review hosts. Requests that reuse an existing session do not consume another slot. Upload, verification, message, AI, storage and short-term request limits remain unchanged.
