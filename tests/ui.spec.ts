@@ -54,6 +54,32 @@ test("public pages show the current wordmark and private event navigation", asyn
   }
 });
 
+test("contact drafts use the shared inbox and keep the selected topic", async ({ page }) => {
+  const address = "info@digitalcardbox.com";
+  await page.goto("/contact");
+  const details = page.getByRole("complementary", { name: "Contact details" });
+  const emailLink = details.locator('a[href^="mailto:"]');
+  await expect(emailLink).toHaveAttribute("href", `mailto:${address}`);
+  await expect(details).toContainText("General information and support");
+
+  const form = page.getByRole("form", { name: "Contact form" });
+  await form.getByLabel("Your name").fill("Jordan Review");
+  await form.getByLabel("Email address").fill("jordan@example.com");
+  await form.getByLabel("Your message").fill("Can you help with a card?");
+  const openDraft = page.getByRole("link", { name: "Open email app" });
+  for (const topic of ["General question", "Support", "Hosting", "Feedback"]) {
+    await form.getByLabel("What’s on your mind?").selectOption(topic);
+    await form.getByRole("button", { name: "Review email draft" }).click();
+    const draft = new URL((await openDraft.getAttribute("href"))!);
+    expect(draft.pathname).toBe(address);
+    expect(draft.searchParams.get("subject")).toBe(`TheDigitalCardBox · ${topic}`);
+    await expect(page.getByText(`To: ${address}`, { exact: false })).toBeVisible();
+  }
+
+  await page.goto("/accessibility");
+  await expect(page.getByText(`email ${address}`, { exact: false })).toBeVisible();
+});
+
 test("site headers and footers match Home and keep the wordmark visible on phones", async ({ page }) => {
   const brand = page.locator(":is(header, .studio-title, .editor-brand, .received-heading) .site-brand:visible");
   const footer = page.locator(".site-footer .site-brand");
@@ -977,9 +1003,7 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   await page.getByText("Ready to Print", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "How to print your sign" })).toBeVisible();
   await expect(page.locator(".home-board")).toHaveCSS("transform", "none");
-  await page.getByRole("button", { name: "Fit to screen" }).click();
-  await expect(page.locator(".home-board")).not.toHaveCSS("transform", "none");
-  await page.getByRole("button", { name: "Use full-size controls" }).click();
+  await expect(page.getByRole("button", { name: /^(Fit to screen|Use full-size controls)$/, includeHidden: true })).toHaveCount(0);
   await expect(preview).toContainText("Class of 2027");
   await expect(preview).not.toContainText("Venmo");
   await expect(preview.locator("article")).toHaveCSS("background-color", "rgb(230, 244, 236)");
@@ -1268,7 +1292,7 @@ test("Studio throwbacks keep faces in frame with enough resolution for full-size
   }
 });
 
-test("Studio media previews stay local and full-size controls preserve the card", async ({ page }) => {
+test("Studio media previews stay local and edits carry into the full editor", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/cards");
@@ -1282,12 +1306,11 @@ test("Studio media previews stay local and full-size controls preserve the card"
   await page.getByLabel("Personal Note").fill("Happy anniversary!");
   await page.locator(".studio-title button").click();
   const options = page.getByRole("dialog", { name: "Card Studio options" });
-  await options.getByRole("button", { name: "Fit to screen" }).click();
-  await expect(page.locator(".studio-board")).not.toHaveCSS("transform", "none");
-  await page.getByRole("button", { name: "Use full-size controls" }).click();
+  await expect(options).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Fit to screen|Use full-size controls)$/, includeHidden: true })).toHaveCount(0);
   await expect(page.locator(".studio-board")).toHaveCSS("transform", "none");
   await expect(page.locator(".card-example")).toContainText("Happy anniversary!");
-  await page.getByRole("button", { name: "Open full editor" }).click();
+  await options.getByRole("button", { name: "Open full editor" }).click();
   await expect(page.locator(".editor-stage .design-canvas img[src$='throwback-summer.webp']").first()).toBeVisible();
 });
 

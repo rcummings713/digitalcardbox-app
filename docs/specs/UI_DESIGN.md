@@ -7,8 +7,8 @@
 Use the 28 December Jeta phone homepage as the visual reference for
 small screens. Let the layout respond to the available width and scroll
 vertically. Preserve browser zoom. Start every page with readable controls.
-Keep **Fit to screen** as an optional overview on Pricing, How It Works,
-Event QR and Card Studio. Return to full size without losing edits.
+Pricing, How It Works, Event QR and Card Studio use their responsive layout
+at every width. Card previews retain their own zoom controls.
 
 On Home, put the introduction above the wedding and birthday samples
 on narrow screens. Keep both creation paths. Let phone visitors step
@@ -233,7 +233,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/` | Occasion-led creation, card collection, product story |
 | `/start?occasion=Wedding` | Account choices, account-free continuation |
 | `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, flat keepsake price |
-| `/contact` | Support/info addresses and a local email draft; no silent sending |
+| `/contact` | General inquiries and support share `info@digitalcardbox.com`. The local email draft keeps the selected topic in the subject. |
 | `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |
 | `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover |

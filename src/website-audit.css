@@ -251,16 +251,11 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .audit-design-nav summary { cursor: pointer; min-height: 44px; padding-block: 0; align-content: center; font: 600 14px/20px var(--font-body); }
 .audit-design-nav summary::before {
   content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  min-width: 100%; min-height: 100%; width: calc(var(--home-tap, 32px) * .75); height: var(--home-tap, 32px);
-}
-:is(.qr-site, .studio-start):has(:is(.qr-zoom,.studio-zoom)[aria-pressed=true]) .audit-design-nav {
-  --menu-scale: 1; --home-tap: 32px;
+  min-width: 100%; min-height: 100%; width: 24px; height: 32px;
 }
 .audit-design-dropdown {
   position: absolute;
   display: grid;
-  transform-origin: top right;
-  transform: scale(var(--menu-scale, 1));
   z-index: 80;
   top: 100%;
   right: 0;

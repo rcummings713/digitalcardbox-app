@@ -178,6 +178,13 @@ support and legal links at their regular size. Pricing and How It Works
 retain their fitted footer and full-size option. Keep the standalone
 vault, private cards, editing tools and print layouts free of site navigation.
 
+### Responsive pages on DEV, 28 December 2026
+
+Pricing, How It Works, Event QR and Card Studio now reflow at every width.
+This supersedes the fitted overview for these pages. Keep the shared footer
+at the end of Pricing and How It Works, keep browser and card preview zoom,
+and preserve sign print dimensions.
+
 ### Homepage photo quality on DEV, 27 December 2026
 
 The four screen captures in Home (#85) lacked detail when enlarged.

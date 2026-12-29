@@ -4,7 +4,6 @@ import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/Aud
 import { ReceivedStationery } from "./ui/EventStationery";
 import { CelebrationHome } from "./ui/CelebrationHome";
 import { MoreLinks, MoreMenu } from "./ui/MoreMenu";
-import { InfoLayout } from "./ui/InfoLayout";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { ManagedAccounts, AccountCallback } from "./ui/ManagedAccounts";
 import { CheckoutReturn } from "./ui/Billing";
@@ -178,7 +177,7 @@ function Shell() {
     ].includes(parts[0]) &&
     parts.length === 1
   )
-    content = <Informational page={parts[0]} />;
+    content = <Informational key={parts[0]} page={parts[0]} />;
   else content = <Missing />;
   if (mode === "server" && (workspace || admin)) {
     if (!ready)
@@ -266,6 +265,7 @@ function Shell() {
         (!workspace && !admin && !guest ? "public-shell " : "") +
         (path === "/table-qr" ? "qr-site " : "") +
         (path === "/" ? "home-site " : "") +
+        (path === "/pricing" || path === "/how-it-works" ? "info-page " : "") +
         (workspace || admin ? "app-shell" : "") +
         (guest ? " guest-shell" : "")
       }
@@ -273,9 +273,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {path === "/pricing" || path === "/how-it-works"
-        ? <InfoLayout key={path}>{layout}</InfoLayout>
-        : layout}
+      {layout}
       <div
         className="toast-region"
         role="status"

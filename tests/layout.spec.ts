@@ -463,13 +463,17 @@ test("Pricing and How It Works reflow at native size, including expanded content
   const { width } = page.viewportSize()!;
   for (const path of ["/pricing", "/how-it-works"]) {
     await page.goto(path);
-    const board = page.locator(".info-native .info-board");
-    await expect(board.locator("h1")).toBeVisible();
-    await expect(board).toHaveCSS("transform", "none");
+    const board = page.locator(".shell.info-page");
+    await expect(board.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(board.getByRole("main")).toHaveCSS("transform", "none");
+    await expect(board.getByRole("contentinfo")).toHaveCount(1);
+    await expect(board.getByRole("button", { name: /^(Fit to screen|Use full-size controls)$/, includeHidden: true })).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     if (path === "/pricing") {
       await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$14.99"]);
-      await expect(board.locator(".audit-price-rows dt:visible")).toHaveCount(4);
+      await expect(board.getByText("Private card box", { exact: true })).toBeVisible();
+      await expect(board.locator(".audit-price-rows dt span:visible"))
+        .toHaveText(/^(Downloads and keepsake|Download cards and keepsake book)$/);
       if (width < 768) await board.getByText("Pricing questions", { exact: true }).click();
       const questions = board.locator("main .audit-faq:visible summary");
       await expect(questions).toHaveCount(3);
@@ -489,10 +493,5 @@ test("Pricing and How It Works reflow at native size, including expanded content
       await expect(board.locator(".comparison-feature .design-canvas")).toBeVisible();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("button", { name: "Fit to screen" }).click();
-    await expect(page.locator(".info-frame .info-board")).toBeInViewport({ ratio: .99 });
-    await page.getByRole("button", { name: "Use full-size controls" }).click();
-    await expect(board).toHaveCSS("transform", "none");
-    await expect(board.locator(path === "/pricing" ? ".audit-faq:visible details[open]" : ".example-pair").first()).toBeVisible();
   }
 });

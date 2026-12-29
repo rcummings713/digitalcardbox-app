@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useFittedBoard } from "./useFittedBoard";
 import { paymentServices } from "../modules/gifts/public";
 import { eventWindow, formatDate, type Occasion } from "./model";
 import { copy, Link, QR } from "./shared";
@@ -24,10 +23,8 @@ export function TableQr() {
   const [id, setId] = useState<string>(history.state?.signEvent || "");
   const events = (account || mode === "review") ? data.events.filter(e => eventWindow(e) === "open") : [];
   const event = events.find(e => e.id === id);
-  const [fit, setFit] = useState(false);
-  const frame = useFittedBoard(fit);
-  return <>
-    <div className="home-frame" ref={frame} data-fit={fit}>
+  return (
+    <div className="home-frame">
       <div className="qr-design home-board">
         <div className="qr-main">
           <div className="qr-intro">
@@ -49,12 +46,7 @@ export function TableQr() {
         </div>
       </div>
     </div>
-    <button type="button" className="qr-zoom secondary" aria-pressed={fit} onClick={() => {
-      frame.current?.querySelector("details.print-help")?.removeAttribute("open");
-      setFit(!fit);
-      window.scrollTo(0, 0);
-    }}>{fit ? "Use full-size controls" : "Fit to screen"}</button>
-  </>;
+  );
 }
 
 function SignDesigner({ event }: { event?: Occasion }) {

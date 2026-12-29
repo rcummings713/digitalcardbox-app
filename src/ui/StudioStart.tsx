@@ -7,7 +7,6 @@ import { RecipientCard } from "./RecipientCard";
 import { CardViewer } from "./CardViewer";
 import { designArtworkUrl } from "./DesignEditor";
 import { uploadStudioPhoto } from "./DesignImages";
-import { useFittedBoard } from "./useFittedBoard";
 import { StudioIcon, StudioMusic, StudioGifs, gifNames } from "./StudioMedia";
 import { HomeLink } from "./shared";
 import { MoreMenu } from "./MoreMenu";
@@ -46,8 +45,6 @@ export function StudioStart({ onEdit }: {
   onEdit: (design: DesignDocument, delivery?: DeliveryPreview) => void;
 }) {
   const { configuration } = useStore();
-  const [fullSize, setFullSize] = useState(true);
-  const frame = useFittedBoard(!fullSize);
   const shortcuts = useRef<HTMLElement>(null);
   const options = useRef<HTMLDialogElement>(null);
   const [tool, setTool] = useState<typeof tools[number]>("Photos");
@@ -93,15 +90,9 @@ export function StudioStart({ onEdit }: {
       if (active.current) setLoading(false);
     }
   }
-  function toggleSize() {
-    options.current?.close();
-    frame.current?.scrollTo(0, 0);
-    window.scrollTo(0, 0);
-    setFullSize(!fullSize);
-  }
   function showTool(name: typeof tools[number]) {
     setTool(name);
-    if (fullSize && window.matchMedia("(max-width: 719px)").matches)
+    if (window.matchMedia("(max-width: 719px)").matches)
       shortcuts.current?.querySelectorAll("button")[tools.indexOf(name)].focus();
   }
   function chooseAmount(value: number) {
@@ -112,15 +103,13 @@ export function StudioStart({ onEdit }: {
     setSample(false);
     setDelivery({ ...delivery, service: value });
   }
-  const sizeLabel = fullSize ? "Fit to screen" : "Use full-size controls";
   const openOptions = () => options.current?.showModal();
   function edit(next: DesignDocument) {
     options.current?.close();
     onEdit(next, delivery);
   }
   return <div className="studio-start">
-    <button type="button" className="studio-zoom secondary" aria-pressed={fullSize} onClick={toggleSize}>{sizeLabel}</button>
-    <div className="studio-frame" ref={frame} data-fit={!fullSize}>
+    <div className="studio-frame">
       <div className="studio-board" onChange={() => setSample(false)}>
         <div className="studio-start-bar">
           <div className="studio-title">
@@ -247,7 +236,6 @@ export function StudioStart({ onEdit }: {
       <div className="between"><h2>Card Studio</h2><button className="secondary" type="button" onClick={() => options.current?.close()}>Done</button></div>
       <button className="primary" type="button" disabled={loading} onClick={() => edit(design)}>Open full editor</button>
       <button className="secondary" type="button" onClick={() => edit(createDesign("card", "Wedding", "blank"))}>Create Your Own Card</button>
-      <button className="secondary" type="button" onClick={toggleSize}>{sizeLabel}</button>
       <label>Occasion / Badge<input value={badge} maxLength={textLimits.detail} onChange={e => { setBadge(e.target.value); setSample(false); }} /></label>
       <label>Card animation<select value={motion} onChange={e => setMotion(e.target.value as DesignMotion)}>
         {Object.entries(motionChoices).map(([effect, label]) => <option key={effect} value={effect}>{label}</option>)}

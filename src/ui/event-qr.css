@@ -1,19 +1,8 @@
-/* Sign editing is responsive. The optional overview and print layouts
-   share the same sign, destination and form state. */
+/* Keep the sign editable across screen sizes and preserve its dimensions in print. */
 .shell.qr-site {
   --field-max: 100%;
   padding: 0;
   & .home-frame { max-width: 1280px; margin-inline: auto; }
-  & .home-frame[data-fit=true] {
-    width: min(100%, 100svh * 1280 / 1024);
-    overflow: clip;
-    .home-board { width: 1280px; transform-origin: top left; }
-  }
-  & .qr-zoom { display: flex; min-height: 44px; margin: 12px auto 24px; }
-  & .qr-zoom[aria-pressed=true] {
-    position: fixed; bottom: 16px; right: 16px; z-index: 5; margin: 0;
-    background: white; box-shadow: var(--shadow-card);
-  }
   & .qr-jump { display: none; }
   & .qr-main { display: grid; grid-template-columns: minmax(0,1fr); gap: 32px; padding: 32px; }
   & .qr-intro {
@@ -158,7 +147,7 @@
 @media print {
   body:has(.qr-design) {
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
-    & :is(.site-header,.skip-link,.qr-zoom,.qr-intro,.qr-controls,.qr-preview > :not(.designed-sign),.toast-region) { display: none !important; }
+    & :is(.site-header,.skip-link,.qr-intro,.qr-controls,.qr-preview > :not(.designed-sign),.toast-region) { display: none !important; }
     & .shell.qr-site, & .qr-site :is(.home-frame,.home-board,main,.qr-main,.qr-columns,.qr-preview) {
       margin: 0; padding: 0; border: none; box-shadow: none; display: block; width: 100%; min-height: 0;
       transform: none !important; height: auto !important; overflow: visible;
@@ -177,7 +166,7 @@
 }
 
 @media screen {
-  .shell.qr-site .home-frame[data-fit=false] {
+  .shell.qr-site .home-frame > .qr-design {
     .qr-main { padding: clamp(12px, 3vw, 32px); gap: 20px; }
     .qr-intro { gap: 8px; }
     .qr-intro h1 { font: var(--type-title); }
