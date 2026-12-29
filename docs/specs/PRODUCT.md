@@ -48,7 +48,7 @@ The host creates an event or occasion page and shares a single link or QR. Guest
 2. Dated event or bounded undated occasion; stable, unguessable and revocable guest link; QR points to the same link.
 3. Server checks opening, contribution and final gift deadlines on every write. For dated events, open no earlier than six months before the event; cards, notes and photos close 90 days after. A wedding may remain gift-only until 12 months after; other events close at day 90. An undated page closes within 90 days of publication. Closed links show a closed page. The host retains private CardVault access and export.
 4. Manual note, editable card templates, optional bounded photo and explicit book visibility consent. Guided AI offers three editable text choices and card copy/layout suggestions. The server caps and moderates requests. Static templates work without AI. The owner brought a bounded image-generation experiment forward for isolated DEV on 21 October; see ADR 0009. Production image-generation acceptance remains separate.
-5. Host may enable any subset of Cash App, Venmo, Zelle and PayPal (5 November DEV extension). Each service has one exact destination, entered twice and explicitly confirmed by the host after checking that service. A change pauses only that service until fresh confirmation; other confirmed services remain active. Keep an audit record and alert the host.
+5. During card box creation, hosts can open optional gift setup after saving the draft. They can configure any combination of Cash App, Venmo, Zelle and PayPal, including none, and manage services later from the box overview or settings. Each service has one exact destination, entered twice and explicitly confirmed by the host after checking that service. A change pauses only that service until fresh confirmation; other confirmed services remain active. Keep an audit record and alert the host.
 6. Guest selects an enabled service, sees the host-supplied recipient and full identifier, confirms they will check the recipient inside that service, and then receives an allowlisted server-generated handoff. Switching services or a destination version invalidates that acknowledgment. Never trust a host-supplied arbitrary redirect.
 7. The app labels a handoff as **unconfirmed**. Only the host can mark a gift **host confirmed** after checking their own account. A click, return URL or guest report is not proof of receipt.
 8. Private host dashboard, consented event-book view, moderation and basic export. Guests are never blocked at premium book entry thresholds.
@@ -215,3 +215,31 @@ The owner requests a $1 holiday card code, recurring owner-created marketing and
 ## 21 December 2026 — digital keepsake price
 
 A host can read the Card Vault for free. After cards close, a single $14.99 purchase per card box unlocks private downloads and both digital book layouts, regardless of card count. Eligible promotions apply to that base price. [ADR 0037](../adr/0037-flat-keepsake.md) supersedes earlier entry-based book prices for new orders. Greeting cards remain $2.99 in the current collection.
+
+## Artist workflow · 21 December 2026
+
+[Designer Studio](DESIGNER_STUDIO.md) gives commissioned artists a desktop workspace for greeting cards, invitations and save-the-dates. The owner grants temporary collection access and assigns individual projects. A designer can create, duplicate, rename, edit and submit work. The owner can request changes, publish the reviewed revision, restore a published version as a draft or retire a listing. Customers retain the simpler personal editor, including on phones. Saved designs keep their edition. See [ADR 0038](../adr/0038-designer-studio.md).
+
+## Designer Studio assignments · 27 December 2026
+
+The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md).
+
+A listing is one editable collection entry. Count shared original artwork once across formats and keep every page and layer together. Authorized contributors can inspect project history. Customers see the approved artist credit. The owner can separately delegate hiding and moving assigned templates to owner-only Trash. Both options default off. Existing cards, invitations and save-the-dates keep working.
+
+## Card box cover photos
+
+Hosts choose a cover when creating a card box or editing Event details. The
+picker shows three suggestions for the occasion, a full library and a live
+preview. An explicit choice survives an occasion change. When private uploads
+are enabled, hosts can preview a JPG, PNG or WebP on their device and upload it
+on save. Selecting a library photo and saving replaces an uploaded cover.
+
+The cover appears in All card boxes. Guests see the cover on the standard
+landing page. A custom invitation takes its place there. The selection leaves
+the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+
+## 28 December 2026 · Customer editor
+
+Production uses the canvas editor for personal and guest cards, invitations, save-the-dates and host stationery. Use the production header, footer, wordmark, palette and typography around the canvas. Keep the production galleries, recipient journey, account and anonymous drafts, private uploads, $2.99 cards, flat $14.99 keepsakes, promotions, checkout and delivery options. Keep the Card Vault viewer and authorized PDF, ZIP and CSV downloads. No customer editing route grants Designer Studio access. See ADR 0025 and STATIONERY_EDITOR.md for controls, scope and rollback.
+
+Customers can switch between Editing and Viewing on the same canvas. Viewing lets them inspect each page without accidental edits. Preview shows the design as the recipient will see it. Closing Preview returns to the previous mode.

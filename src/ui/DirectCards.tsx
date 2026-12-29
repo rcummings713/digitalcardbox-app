@@ -1,3 +1,9 @@
+import { RecipientCard } from "./RecipientCard";
+import type { DeliveryPreview } from "./StudioStart";
+import { SymbolIcon as Icon } from "./HomeArtwork";
+import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
+import type { ReactNode } from "react";
+import { HomeLink } from "./shared";
 import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
@@ -6,7 +12,9 @@ import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
+import { cashAppWebsite, paymentServices } from "../modules/gifts/public";
+import { PaymentOptions } from "./PaymentOptions";
+import { hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   DirectCard,
   DirectSession,
@@ -390,20 +398,30 @@ function GiftReview({
           {handoff.fictional ? (
             <p>This is a DEV preview. No payment app was opened.</p>
           ) : (
-            <p>
-              <a
-                className="secondary"
-                href={handoff.url!}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open{" "}
-                {gift.service === "Zelle"
-                  ? "Zelle bank guidance"
-                  : gift.service}{" "}
-                ↗
-              </a>
-            </p>
+            <>
+              <p>
+                <a
+                  className="secondary"
+                  href={handoff.url!}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open{" "}
+                  {gift.service === "Zelle"
+                    ? "Zelle bank guidance"
+                    : gift.service === "Cash App" && handoff.requiresRecipientSearch
+                      ? "Cash App website"
+                      : gift.service}{" "}
+                  ↗
+                </a>
+              </p>
+              {gift.service === "Cash App" && !handoff.requiresRecipientSearch && (
+                <p>
+                  If the profile does not open, copy the $Cashtag and search for
+                  it in Cash App. <a href={cashAppWebsite} target="_blank" rel="noreferrer">Visit the Cash App website ↗</a>
+                </p>
+              )}
+            </>
           )}
           <p>
             Gift status: unconfirmed. A link click or card text does not verify
@@ -561,27 +579,6 @@ function SendReview({
               Sandbox checkout. No real card charge is made.
             </p>
           )}
-          {premium && (
-            <div className="purchase-methods">
-              <p>
-                <strong>Buy cards with</strong>
-              </p>
-              <ul>
-                {(
-                  session.configuration.paymentMethods || emptyBilling.methods
-                ).map((method) => (
-                  <li key={method.id}>
-                    {method.label}
-                    {!method.configured && " · unavailable"}
-                  </li>
-                ))}
-              </ul>
-              <p className="small">
-                Eligible Apple Pay, Google Pay and Amazon Pay appear on hosted
-                checkout. PayPal opens its own checkout.
-              </p>
-            </div>
-          )}
           {card.status === "draft" && (
             <>
               {premium && !processorLocked && !card.order?.promotionCode && !card.order?.entitled && <div className="purchase-panel">
@@ -589,31 +586,15 @@ function SendReview({
                 <button type="button" className="secondary" disabled={busy || !promotion.trim()} onClick={() => void act(async () => { await quotePurchase(); })}>Apply promotion</button>
               </div>}
               {premium && !card.order?.entitled && (
-                <fieldset disabled={busy || processorLocked}>
-                  <legend>Choose how to pay</legend>
-                  <label className="direct-check">
-                    <input
-                      type="radio"
-                      name="direct-checkout-provider"
-                      value="stripe"
-                      checked={selectedProvider === "stripe"}
-                      disabled={!providers.stripe}
-                      onChange={() => setProvider("stripe")}
-                    />
-                    Credit card or eligible wallet
-                  </label>
-                  <label className="direct-check">
-                    <input
-                      type="radio"
-                      name="direct-checkout-provider"
-                      value="paypal"
-                      checked={selectedProvider === "paypal"}
-                      disabled={card.order?.amountMinor === 0 || !providers.paypal}
-                      onChange={() => setProvider("paypal")}
-                    />
-                    PayPal
-                  </label>
-                </fieldset>
+                <PaymentOptions
+                  name="direct-checkout-provider"
+                  methods={session.configuration.paymentMethods}
+                  providers={providers}
+                  selected={selectedProvider}
+                  onChange={setProvider}
+                  disabled={busy || processorLocked}
+                  complimentary={card.order?.amountMinor === 0}
+                />
               )}
               {card.order?.provider === "paypal" &&
                 card.order.canCapture &&
@@ -790,39 +771,41 @@ function SendReview({
           )}
           {card.order && card.order.amountMinor > 0 &&
             ["paid", "partially_refunded"].includes(card.order.status) && (
-              <details>
+              <details className="direct-purchase-help">
                 <summary>Get help with this card purchase</summary>
                 <p>
-                  Refunds apply to the premium-card charge, not an external cash
-                  gift. Keep your order reference above.
+                  Refunds cover only your card purchase. For help with a cash
+                  gift, contact the service you used to send it.
                 </p>
-                <label htmlFor="direct-refund-reason">How can we help?</label>
+                <label htmlFor="direct-refund-reason">Reason for refund (optional)</label>
                 <textarea
                   id="direct-refund-reason"
                   maxLength={500}
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                 />
-                <button
-                  className="secondary"
-                  disabled={busy || !!card.refundRequestedAt}
-                  onClick={() =>
-                    void act(async () => {
-                      const r = await directRequest<{ card: DirectCard }>(
-                        `/cards/${card.id}/refund-request`,
-                        "POST",
-                        { reason: refundReason },
-                        session.csrfToken,
-                      );
-                      onCard(r.card);
-                    })
-                  }
-                >
-                  {card.refundRequestedAt
-                    ? "Refund request received"
-                    : "Request a premium-card refund"}
-                </button>
-                <Link to="/contact">Contact support</Link>
+                <div className="buttons">
+                  <button
+                    className="secondary"
+                    disabled={busy || !!card.refundRequestedAt}
+                    onClick={() =>
+                      void act(async () => {
+                        const r = await directRequest<{ card: DirectCard }>(
+                          `/cards/${card.id}/refund-request`,
+                          "POST",
+                          { reason: refundReason },
+                          session.csrfToken,
+                        );
+                        onCard(r.card);
+                      })
+                    }
+                  >
+                    {card.refundRequestedAt
+                      ? "Refund request received"
+                      : "Request a refund"}
+                  </button>
+                  <Link to="/contact">Contact support</Link>
+                </div>
               </details>
             )}
           <p>
@@ -880,7 +863,7 @@ function openReceipt(token: string) {
   receiptOpening = { token, promise };
   return promise;
 }
-export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
+export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken?: string; initialDelivery?: DeliveryPreview }) {
   const [session, setSession] = useState<DirectSession | null>(null),
     [card, setCard] = useState<DirectCard | null>(null),
     [error, setError] = useState(""),
@@ -899,14 +882,14 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
         return name?.slice(0, envelopeRecipientLimit) || "";
       } catch { return ""; }
     }),
-    [recipientPhone, setRecipientPhone] = useState(""),
+    [recipientPhone, setRecipientPhone] = useState(initialDelivery?.phone ?? ""),
     [recipientEmail, setRecipientEmail] = useState(""),
     [channel, setChannel] = useState<DirectDeliveryChannel>("sms"),
-    [addGift, setAddGift] = useState(false),
-    [service, setService] = useState<DirectServiceName>("Cash App"),
-    [manual, setManual] = useState(false),
+    [addGift, setAddGift] = useState(!!initialDelivery?.amount),
+    [service, setService] = useState<DirectServiceName>(initialDelivery?.service ?? "Cash App"),
+    [manual, setManual] = useState(initialDelivery?.service === "PayPal"),
     [identifier, setIdentifier] = useState(""),
-    [amount, setAmount] = useState("25"),
+    [amount, setAmount] = useState(String(initialDelivery?.amount || 25)),
     [privacy, setPrivacy] = useState(false),
     [personal, setPersonal] = useState(false);
   useEffect(() => {
@@ -938,7 +921,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
       setDesign(next);
     } else {
       const template = designFromTemplateAddress("card", "Birthday");
-      if (template && template.template !== design.template) setDesign(template);
+      if (template && (template.edition || template.template) !== (design.edition || design.template)) setDesign(template);
     }
   }, [editing, restoredId, selectedDraft, drafts.records]);
   function openDesign(next: DesignDocument, id?: string) {
@@ -946,7 +929,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     const key = drafts.activate(chosen, id);
     setSelectedDraft(key);
     setDesign(chosen);
-    open(chosen.template, key);
+    open(chosen.edition || chosen.template, key);
     setCandidate(undefined);
   }
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
@@ -1031,7 +1014,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
         title={
           card
             ? "A personal card. A private delivery."
-            : "Send a personal card."
+            : "Send a Digital Card"
         }
       />
       <p className="direct-intro">
@@ -1168,7 +1151,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                     <DraftsRow library={drafts} onResume={row => openDesign(row.design, row.id)} />
                     {candidate && <NewCardDialog onKeep={() => {
                       setCandidate(undefined);
-                      open(design.template, selectedDraft || undefined);
+                      open(design.edition || design.template, selectedDraft || undefined);
                     }} onStart={() => openDesign(candidate)} />}
                     <TemplateGallery value={design} onChoose={next => {
                       if (drafts.unsaved) setCandidate(next);
@@ -1192,7 +1175,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                           onClick={() => {
                             setStep("details");
                             window.scrollTo({ top: 0, behavior: "instant" });
-                          }}>Continue</button>}
+                          }}><span className="studio-action-label">Continue</span></button>}
                       />
                     </>
                   )}
@@ -1308,7 +1291,7 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
                                 setIdentifier("");
                               }}
                             >
-                              {["PayPal", "Cash App", "Venmo", "Zelle"].map(
+                              {paymentServices.map(
                                 (v) => (
                                   <option key={v}>{v}</option>
                                 ),
@@ -1446,17 +1429,8 @@ export function DirectSendPage({ receiptToken }: { receiptToken?: string }) {
     </div>
   );
 }
-export function DirectRecipient({ token }: { token: string }) {
-  type Received = {
-    senderName: string;
-    recipientName: string;
-    deliveryChannel?: DirectDeliveryChannel;
-    design: DesignDocument;
-    sentAt: string;
-    artUrl?: string;
-    actionToken: string;
-    gift: { service: string; amountMinor: number; status: string } | null;
-  };
+export function DirectRecipient({ token, organizer }: { token: string; organizer: boolean }) {
+  type Received = ReceivedCard & { actionToken: string };
   const [card, setCard] = useState<Received | null>(null),
     [error, setError] = useState(""),
     [stopped, setStopped] = useState(false);
@@ -1469,42 +1443,13 @@ export function DirectRecipient({ token }: { token: string }) {
       active = false;
     };
   }, [token]);
-  return (
-    <div className="direct-received">
-      {error ? (
-        <>
-          <h1>This private card is unavailable.</h1>
-          <p role="alert">{error}</p>
-        </>
-      ) : !card ? (
-        <p role="status">Opening your private card…</p>
-      ) : (
-        <>
-          <h1>
-            {card.recipientName}, {card.senderName} sent you a card.
-          </h1>
-          <CardViewer design={card.design} artUrl={card.artUrl} sender={card.senderName} recipient={card.recipientName}
-            sentAt={card.sentAt} sealed nativeFullscreen label="Open your card">
-            <Link to="/send" className="text-link">Reply with a card</Link>
-          </CardViewer>
-          {card.gift && (
-            <div className="notice">
-              <h2>A gift arranged separately</h2>
-              <p>
-                {card.senderName} chose to arrange{" "}
-                {money(card.gift.amountMinor)} through {card.gift.service}.
-                Check your own{" "}
-                {card.gift.service === "Zelle" ? "banking" : card.gift.service}{" "}
-                account. TheDigitalCardBox has not confirmed a transfer.
-              </p>
-            </div>
-          )}
-          <p>
-            <Link to="/send" className="secondary">
-              Send a card back
-            </Link>
-          </p>
-          <details>
+  if (error || !card) return <div className="direct-received received-view">
+    {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
+      : <p role="status">Opening your private card…</p>}
+  </div>;
+  if (organizer) return <VaultOrganizer received={card} />;
+  return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>
+    <details>
             <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
             <p>
               This card notification does not subscribe you to marketing or
@@ -1526,11 +1471,33 @@ export function DirectRecipient({ token }: { token: string }) {
                 : card.deliveryChannel === "email" ? "Stop future card emails to my address" : "Stop future card texts to my number"}
             </button>
           </details>
-        </>
-      )}
-    </div>
-  );
+  </ReceivedView>;
 }
+
+export function SampleRecipient() {
+  return <ReceivedView card={exampleRecipient()} vault="/card-boxes" sample />;
+}
+
+function ReceivedView({ card, vault, sample, children }: {
+  card: ReceivedCard; vault: string; sample?: boolean; children?: ReactNode;
+}) {
+  return <div className="direct-received received-view">
+    <div className="received-heading">
+      <HomeLink />
+      <Link to={vault}><Icon name="inventory_2" />Open Card Box</Link>
+    </div>
+    <div className="received-body">
+      <RecipientCard {...card} mode={sample ? "sample" : "received"} />
+      <section className="received-reply">
+        <h2>Send a thank you to {card.senderName}</h2>
+        <Link to={vault} className="secondary">View in Card Box →</Link>
+        <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
+      </section>
+      {children}
+    </div>
+  </div>;
+}
+
 async function directAdminRequest<T>(path: string, init: RequestInit = {}) {
   const session = await request<{ csrfToken: string }>("/api/session");
   return request<T>(path, init, session.csrfToken);

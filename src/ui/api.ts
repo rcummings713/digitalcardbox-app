@@ -11,7 +11,7 @@ export interface HostAccount {
   name: string;
   email: string;
   role: "host" | "operator";
-  adminRole?: "owner" | "developer" | null;
+  adminRole?: "owner" | "developer" | "designer" | null;
   reducedMotion: boolean;
   registered?: boolean;
 }
@@ -208,6 +208,7 @@ export interface PublicConfiguration {
   reviewSessions: boolean;
   studioUploads?: boolean;
   compositionDrafts?: boolean;
+  canvasEditor?: "classic" | "personal" | "cards" | "all";
   gifCount: number;
   ai: { available: boolean; dailyLimit: number; perGuest: number };
   feedback: boolean;

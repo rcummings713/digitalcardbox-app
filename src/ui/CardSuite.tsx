@@ -1,6 +1,7 @@
 import type { DesignDocument } from "../modules/design/contracts";
 import { templates } from "../modules/media/catalog";
 import type { PanelElement } from "../modules/design/folded-card";
+import { useEdition } from "./EditionArt";
 import { ElementArtwork } from "./ElementArtwork";
 
 export function cardSuite(design: DesignDocument): { motif: PanelElement["style"]; sentiment: string } {
@@ -34,6 +35,7 @@ export function SuiteMotif({ design }: { design: DesignDocument }) {
 
 export function CardColophon({ design, sentAt, linkHome }: { design?: DesignDocument; sentAt?: string; linkHome?: boolean }) {
   const template = templates.find(template => template.id === design?.template);
+  const edition=useEdition(design?.edition);
   const brand = <>
     <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
       <path d="M7 16h22v13H7zm0 0 11 7 11-7M12 15V7h12v8m-9-5h6m-6 2h4" strokeLinejoin="round" />
@@ -44,6 +46,7 @@ export function CardColophon({ design, sentAt, linkHome }: { design?: DesignDocu
     {linkHome ? <a className="card-colophon-brand" href="/" aria-label="TheDigitalCardBox home">{brand}</a>
       : <span className="card-colophon-brand">{brand}</span>}
     {template && "credit" in template && <span>{template.credit}</span>}
+    {edition?.credit && <span>{edition.credit}</span>}
     {sentAt && <time dateTime={sentAt}>{new Date(sentAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</time>}
   </div>;
 }

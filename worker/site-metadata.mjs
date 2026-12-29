@@ -1,7 +1,7 @@
 const canonicalOrigin = "https://thedigitalcardbox.com";
 const brand = "TheDigitalCardBox";
 export const publicPages = {
-  "/": ["The card box, reimagined for your phone", "Guests scan, write and send cards. Read them in your private Card Vault."],
+  "/": ["The card box, reimagined for your phone", "Guests scan, write and send cards. Read them in your private card box."],
   "/how-it-works": ["How it works", "Share a private link or QR sign, collect cards and keep them in one place."],
   "/pricing": ["Pricing", "Invitations are free to send. Cards cost $2.99. Hosts can unlock card downloads and a keepsake book after the event."],
   "/send": ["Send a Personal Card", "Design a $2.99 Personal Card and send a private card link by text."],
@@ -15,7 +15,7 @@ export const publicPages = {
   "/accessibility": ["Accessibility", "Read our accessibility statement and contact us for assistance."],
   "/privacy": ["Privacy", "Read how TheDigitalCardBox uses and protects your information."],
   "/terms": ["Terms", "Read the terms for using TheDigitalCardBox."],
-  "/sample-card-box": ["Sample card box", "Explore Maya and Alex’s sample wedding card box and Card Vault."],
+  "/sample-card-box": ["Sample card box", "Explore Maya and Alex’s sample wedding card box."],
   "/wedding-card-box": ["Wedding card boxes", "Collect cards from wedding guests with a private link or QR sign."],
   "/bridal-shower-card-box": ["Bridal shower card boxes", "Collect cards from bridal shower guests in a private card box."],
   "/baby-shower-cards": ["Baby shower cards", "Find cards and create a private card box for a baby shower."],
@@ -35,7 +35,7 @@ export function renderPageMetadata(response, url, production) {
   const path = url.pathname.replace(/\/$/, "") || "/";
   const page = Object.hasOwn(publicPages, path) ? publicPages[path] : null;
   const guest = /^\/g\//.test(path);
-  const title = (page?.[0] || (guest ? "You’re invited to leave a card" : "Cards, gifts & memories")) + " · " + brand;
+  const shareTitle = (page?.[0] || (guest ? "You’re invited to leave a card" : "Cards, gifts & memories")) + " · " + brand;
   const description = page?.[1] || (guest ? "Open your host’s private invitation to write a card." : "Create a card box or send a Personal Card.");
   const origin = production ? canonicalOrigin : url.origin;
   const indexable = production && !!page;
@@ -44,13 +44,12 @@ export function renderPageMetadata(response, url, production) {
   if (guest) response.headers.set("Cache-Control", "private, no-store");
   if (typeof HTMLRewriter === "undefined") return response;
   return new HTMLRewriter()
-    .on("title", { element(element) { element.setInnerContent(title); } })
     .on('meta[name="description"]', { element(element) { element.setAttribute("content", description); } })
     .on('meta[name="robots"]', { element(element) { if (indexable) element.remove(); } })
     .on("head", { element(element) {
       const canonical = page ? `<link rel="canonical" href="${canonicalOrigin}${path}">` : "";
       const tags = {
-        "og:site_name": brand, "og:title": title, "og:description": description,
+        "og:site_name": brand, "og:title": shareTitle, "og:description": description,
         "og:type": "website", "og:image": socialImage, "og:image:width": "1200", "og:image:height": "630",
       };
       const markup = Object.entries(tags).map(([property, content]) => `<meta property="${property}" content="${content.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}">`).join("");

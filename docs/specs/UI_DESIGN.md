@@ -87,7 +87,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/contact` | Support/info addresses and a local email draft; no silent sending |
 | `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |
-| `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover |
+| `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover photo picker and preview |
 | `/workspace/events/:id/overview` | Cards/photos/gifts counts and next actions |
 | `/workspace/events/:id/edit` | Editable details; date/type lock after contributions |
 | `/workspace/events/:id/share` | Publication, guest preview, copy invite, functional downloadable QR |
@@ -298,3 +298,14 @@ the original logo and current colors/type. Card numbers are entered at Stripe;
 only masked summaries appear here after explicit verification. Unconfigured
 billing shows an honest unavailable state. Gift activity remains separate.
 See [ADR 0026](../adr/0026-account-billing-and-profile-menu.md).
+
+## UAT redesign review, 28 December 2026
+
+The UAT site uses the DEV home page, navigation, QR sign designer, card box
+organizer and studio. Keep the production card, invitation and keepsake
+workflows, including private downloads, the full recipient envelope opening
+and the free reading window. The canvas offers reversible Viewing. Elements
+contains built-in artwork and stock photos. Uploads accepts personal photos
+and flattened image exports when enabled. Use numbered page thumbnails with
+full accessible names in the compact tray. Preserve the full labels in grid
+view. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).

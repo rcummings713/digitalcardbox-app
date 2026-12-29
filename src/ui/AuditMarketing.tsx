@@ -1,6 +1,7 @@
 import { keepsakePriceLabel } from "../modules/billing/pricing";
+import { dataMode, request } from "./api";
 import type { PopUpLayer } from "./OpenEffect";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
 import { cardTemplates } from "../modules/media/catalog";
@@ -18,8 +19,8 @@ const primaryCopy = {
 };
 
 const questions = [
-  ["Do guests need an app or account?", "Guests open your card box and write their cards in the browser."],
-  ["Who pays?", "Guests and Personal Card senders pay $2.99 per card. Invitations and save-the-dates are free to send. Hosts pay once to download their cards."],
+  ["Do guests need an account?", "No. Guests open your card box and write their cards in the browser."],
+  ["Who pays?", "It costs $2.99 to send a digital card directly or leave a card in an event card box. Invitations and save-the-dates are free to send. Hosts pay once to download their cards."],
   ["How do gifts work?", "When you enable a gift service, guests complete their transfers in that app. Check your own app for receipt. TheDigitalCardBox never holds gift money."],
   ["Is my card box private?", "Your card box is never listed in a public directory. Share your link with the people you want to invite."],
   ["Can I use it without a QR code?", "Yes. The private link opens the same card box as the QR code."],
@@ -158,6 +159,13 @@ function HeroMedia() {
 
 function Section({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={"audit-section " + className}>{children}</section>;
+}
+
+export function SampleEnvelope() {
+  return <div className="audit-home-envelope">
+          <CardViewer design={sampleDesign(0)} sender="Jordan" recipient="Maya & Alex" sealed envelopeTile openFromTile
+            label="Open sample envelope for Maya & Alex" toolbarTitle="Sample card" />
+        </div>;
 }
 
 export function AuditHome() {
@@ -316,14 +324,15 @@ export function SampleCardBox() {
       <p className="eyebrow">Sample card box</p>
       <h1>Maya &amp; Alex</h1><p>June 12, 2027</p>
       <div className="audit-filters" role="group" aria-label="Sample view">
-        {["Guest view", "Card Vault", "Keepsake"].map(item =>
+        {["Guest view", "Card Box", "Keepsake book"].map(item =>
           <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>{item}</button>
         )}
       </div>
-      {view === "Card Vault" ? <>
+      {view === "Card Box" ? <>
         <h2>12 cards</h2>
+        <Link to="/card-boxes" className="secondary">Explore the sample organizer</Link>
         <SampleCards count={12} canOpen />
-      </> : view === "Keepsake" ? <>
+      </> : view === "Keepsake book" ? <>
         <h2>Maya &amp; Alex’s keepsake book</h2>
         <div className="audit-book-editorial">
           <SampleFold index={0} />
@@ -334,7 +343,7 @@ export function SampleCardBox() {
         <p>Leave us a few words to read after the wedding.</p>
         <p>Cards are $2.99 each. No account needed.</p>
         <SampleCards />
-        <p className="audit-sample-gift"><strong>Optional gift.</strong> Maya and Alex have enabled Venmo. Guests would complete any transfer in Venmo. This sample accepts no payments.</p>
+        <p className="audit-sample-gift"><strong>Optional gift.</strong> Guests can choose Cash App, Venmo, Zelle, or PayPal when the host enables them. This sample accepts no payments.</p>
         <Link to="/cards?category=Wedding" className="secondary">Browse wedding card designs</Link>
       </>}
     </section>
@@ -342,13 +351,23 @@ export function SampleCardBox() {
 }
 
 export function OccasionPage({ path }: { path: string }) {
+  const [replaced, setReplaced] = useState<string[] | undefined>(dataMode === "server" ? undefined : []);
+  useEffect(() => {
+    if (dataMode !== "server") return;
+    let active = true;
+    void request<{replaced: string[]}>("/api/templates")
+      .then(catalog => { if (active) setReplaced(catalog.replaced); })
+      .catch(() => { /* The gallery link remains usable on failure. */ });
+    return () => { active = false; };
+  }, []);
+  const available = (id: string) => replaced && !replaced.includes("card/" + id);
   const occasion = occasionLinks.find(([, to]) => to === path);
   if (!occasion) return null;
   const [title, , image, eventType, category, heading, intro, question, answer, secondaryQuestion, secondaryAnswer] = occasion;
   const filter = cardCategory(category);
   const names = path === "/milestone-birthday-cards" ? [filter, "Quinceañera"] : [filter];
   const namesOccasion = (id: string) => Number(findCardConcept(id)?.front.toLowerCase().includes(filter.toLowerCase()) ?? false);
-  const cards = cardTemplates.filter(card => card.id !== "blank" && names.includes(cardCategory(card.category)))
+  const cards = cardTemplates.filter(card => available(card.id) && card.id !== "blank" && names.includes(cardCategory(card.category)))
     .sort((left, right) => namesOccasion(right.id) - namesOccasion(left.id));
   const visibleCards = names.length > 1
     ? names.flatMap(name => cards.filter(card => cardCategory(card.category) === name).slice(0, 3))

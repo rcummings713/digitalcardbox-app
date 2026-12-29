@@ -29,6 +29,9 @@ export function SignIn({
   if (!ready) return <p role="status">Loading sign-in options…</p>;
   if (dataMode === "server" && !configuration.connected)
     return <p role="status">Sign-in is temporarily unavailable. Reload this page to try again.</p>;
+  if (configuration.hosted && configuration.reviewSessions && next.startsWith("/admin") &&
+    new URLSearchParams(location.search).get("access") !== "operator")
+    return <ManagedAccounts returnTo={next} />;
   if (
     configuration.hosted &&
     !configuration.reviewSessions &&

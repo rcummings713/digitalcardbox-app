@@ -1,3 +1,4 @@
+import { seedHostSession } from "./helpers/host-session";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
@@ -202,32 +203,7 @@ test("mobile account creation, confirmed login, provider cancellation and recove
 
 test("stale destination edits preserve the form through password confirmation, cancellation and one authorized retry", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // Ordinary sign-in has separate coverage. Give this test its own opaque
-  // stale session in the isolated fixture database, keeping real password
-  // confirmation and the deployment's authentication throttle unchanged.
-  const token = randomBytes(32).toString("base64url");
-  const db = new DatabaseSync(process.env.DCB_CONNECTED_DATABASE!);
-  try {
-    db.exec("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
-    const host = db.prepare("SELECT id FROM hosts WHERE email=?").get("host@digitalcardbox.test") as { id: string };
-    db.prepare("INSERT INTO host_sessions(token_hash,host_id,csrf_token,expires_at,authenticated_at) VALUES(?,?,?,?,?)").run(
-      createHash("sha256").update(token).digest("hex"),
-      host.id,
-      randomBytes(32).toString("base64url"),
-      new Date(Date.now() + 8 * 3600000).toISOString(),
-      "2000-01-01T00:00:00Z",
-    );
-  } finally { db.close(); }
-  await context.addCookies([{
-    name: "dcb_host",
-    value: token,
-    domain: "127.0.0.1",
-    path: "/api",
-    expires: Math.floor(Date.now() / 1000) + 8 * 3600,
-    httpOnly: true,
-    secure: false,
-    sameSite: "Strict",
-  }]);
+  await seedHostSession(context, "2000-01-01T00:00:00Z");
   await page.goto("/workspace");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
   await page.goto("/workspace/events/test-baby-shower/settings");
@@ -266,18 +242,7 @@ test("stale destination edits preserve the form through password confirmation, c
 
 for (const provider of ["google", "apple"] as const) {
   test(`${provider} confirmation keeps the form and retries the protected action without a password`, async ({ page, context }, testInfo) => {
-    const token = randomBytes(32).toString("base64url");
-    const db = new DatabaseSync(process.env.DCB_CONNECTED_DATABASE!);
-    try {
-      const host = db.prepare("SELECT id FROM hosts WHERE email=?").get("host@digitalcardbox.test") as { id: string };
-      db.prepare("INSERT INTO host_sessions(token_hash,host_id,csrf_token,expires_at,authenticated_at) VALUES(?,?,?,?,?)").run(
-        createHash("sha256").update(token).digest("hex"), host.id, randomBytes(32).toString("base64url"),
-        new Date(Date.now() + 8 * 3600000).toISOString(), "2000-01-01T00:00:00Z",
-      );
-    } finally { db.close(); }
-    await context.addCookies([{
-      name: "dcb_host", value: token, domain: "127.0.0.1", path: "/api", httpOnly: true, secure: false, sameSite: "Strict",
-    }]);
+    const token = await seedHostSession(context, "2000-01-01T00:00:00Z");
     const state = randomBytes(32).toString("base64url");
     let confirmations = 0;
     let reject = true;
@@ -360,7 +325,7 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await trigger.click();
   const menu = page.getByRole("navigation", { name: "Your account" });
   for (const name of [
-    "My card boxes",
+    "Manage card boxes",
     "Account & settings",
     "Help",
     "Feedback",
@@ -369,6 +334,18 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(menu).toHaveCount(0);
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await more.click();
+  await expect(page.locator(".home-header").getByRole("link", { name: "My Card Boxes" })).toHaveAttribute("href", "/workspace/card-boxes");
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeHidden();
+  await trigger.click();
+  await expect(menu).toHaveCSS("position", "absolute");
+  await expect(menu).toBeInViewport({ ratio: 0.99 });
+  await menu.getByRole("link", { name: "Manage card boxes" }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
   await trigger.click();
   await menu.getByRole("link", { name: "Account & settings" }).click();
   await expect(menu).toHaveCount(0);

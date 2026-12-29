@@ -66,6 +66,9 @@
       "previews": {
         "vars": {
           "DCB_ENV": "test",
+          "DCB_CANVAS_EDITOR": "all",
+          "DCB_CARD_PRICE_MINOR": "299",
+          "DCB_PAY_TO_KEEP": "true",
           "PAYPAL_ENVIRONMENT": "sandbox",
           "STRIPE_AMAZON_PAY_ENABLED": "false",
           "DCB_SMS_MODE": "outbox",
@@ -90,6 +93,7 @@
       },
       "vars": {
         "DCB_ENV": "test",
+        "DCB_CANVAS_EDITOR": "all",
         "DCB_CARD_PRICE_MINOR": "299",
         "DCB_PAY_TO_KEEP": "true",
         "PAYPAL_ENVIRONMENT": "sandbox",
@@ -132,6 +136,7 @@
       },
       "vars": {
         "DCB_ENV": "prod",
+        "DCB_CANVAS_EDITOR": "all",
         "STRIPE_MODE": "live",
         "PAYPAL_ENVIRONMENT": "live",
         "STRIPE_AMAZON_PAY_ENABLED": "true",

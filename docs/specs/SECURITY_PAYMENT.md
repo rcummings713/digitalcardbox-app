@@ -160,3 +160,20 @@ designs stay out of the anonymous browser cache. See [ADR 0030](../adr/0030-priv
 ## 18 December 2026 — promotion authorization
 
 The server owns promo eligibility, exact frozen prices and redemption limits. Restricted codes require the matched managed account, with verified TOTP MFA for internal orders. The owner bootstrap uses the configured issuer and exact subject. Developer grants expire and revoke server-side. A signed and retrieved Stripe session must match the base subtotal, discount, payable total, currency, order, attempt and product. A complimentary order requires verified zero-cost completion without a PaymentIntent. Positive amounts retain signed refund/dispute processing. The existing separate, unconfirmed gift workflow remains. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).
+
+## Delegated artwork access · ADR 0038
+
+Each designer grant binds a verified account, issuer and subject to selected collections and an expiry within 366 days. The server checks the active authenticator, role and project assignment. Writes require CSRF protection and recheck the grant inside the transaction. Only the owner grants access, sees activity across accounts, assigns projects, reviews for publication and retires listings. A designer grant confers no checkout, diagnostics, campaign management, customer data or infrastructure permissions. Developer grants remain independent.
+
+Allow only validated still images and bounded drawing and text data. Visible image layers release the entire file on publication. Private review notes, source records, rights evidence and hidden layers stay outside the public catalog. A retired public edition remains retrievable for old cards. See [Designer Studio](DESIGNER_STUDIO.md) for operational checks.
+
+## Designer Studio access · 27 December 2026
+
+Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, recover, return listings or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment.
+
+Hide and Delete require independent, explicit permissions for assigned work. Both default off. Reject forged capabilities, expired grants, stale revisions and pending reviews. Project history requires current MFA and visibility. Only the owner sees contributor emails and trashed projects. Exclude hidden listings from new design selection and creation, while preserving previously saved records and historical editions.
+
+Host cover photos use the private upload controls in [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+Check session ownership and purpose when claiming a photo and current event
+visibility on each guest read. Serve private bytes with `no-store`. A cover
+change must revoke the previous photo without affecting invitation artwork.

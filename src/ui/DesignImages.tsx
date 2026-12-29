@@ -1,43 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { designPhotos, maxDesignImages, maxStudioImageBytes, maxStudioImageSide, photoFrames } from "../modules/design/contracts";
+import { designPhotos, maxDesignImages, photoFrames, photoLibrary } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
-import { request } from "./api";
+import { normalizePhoto, uploadPhoto } from "./photoUpload";
 
-async function normalizePhoto(file: File) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
-    throw new Error("Choose a JPG, PNG or WebP image up to 15 MB.");
-  const image = await createImageBitmap(file).catch(() => {
-    throw new Error("This image could not be opened.");
-  });
-  try {
-    if (image.width > 8_000 || image.height > 8_000)
-      throw new Error("Choose an image no larger than 8,000 pixels on either side.");
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, maxStudioImageSide / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Image conversion is unavailable in this browser.");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.85, 0.68, 0.5, 0.34]) {
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
-      if (blob?.type !== "image/webp") throw new Error("This browser cannot prepare an image for upload.");
-      if (blob.size <= maxStudioImageBytes) {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        let binary = "";
-        for (let index = 0; index < bytes.length; index += 8192)
-          binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-        return { image: btoa(binary), lowResolution: Math.min(image.width, image.height) < 1500 };
-      }
-    }
-    throw new Error("This image is too detailed for the preview. Try a smaller image.");
-  } finally {
-    image.close();
-  }
-}
-
-const imageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
+export const createImageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
   id: "image-" + crypto.randomUUID().slice(0, 12),
   source,
   alt: source === "upload" ? "" : designPhotos[source].label,
@@ -48,12 +15,16 @@ const imageLayer = (source: DesignImage["source"], background = false): DesignIm
   fit: "cover",
 });
 
+export function LibraryPhoto({ photo }: { photo: (typeof photoLibrary)[keyof typeof photoLibrary] }) {
+  return <img src={photo.url} alt="" loading="lazy"
+    style={"focusY" in photo ? { objectPosition: `50% ${photo.focusY}%` } : undefined} />;
+}
+
 export function DesignImages({
-  value, page, allowUpload, selectedId, onSelect, onChange, search = "",
+  value, page, allowUpload, selectedId, onSelect, onChange,
 }: {
   value: DesignDocument;
   page?: PanelName;
-  search?: string;
   allowUpload: boolean;
   selectedId: string;
   onSelect: (id: string) => void;
@@ -89,14 +60,9 @@ export function DesignImages({
     try {
       const { image, lowResolution } = await normalizePhoto(file);
       if (!active.current) return;
-      const session = await request<{ csrfToken: string }>("/api/studio/session");
-      if (!active.current) return;
-      const { artId } = await request<{ artId: string }>("/api/studio/photos", {
-        method: "POST",
-        body: JSON.stringify({ kind: value.kind, image, requestKey: crypto.randomUUID() }),
-      }, session.csrfToken);
-      if (!active.current) return;
-      const layer = { ...imageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
+      const artId = await uploadPhoto(value.kind, image, undefined, () => active.current);
+      if (!artId || !active.current) return;
+      const layer = { ...createImageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
       onChangeRef.current(current => {
         const other = (current.images || []).filter(image => image.source !== "upload");
         if (other.length >= maxDesignImages) return current;
@@ -125,22 +91,9 @@ export function DesignImages({
 
   return (
     <div className="studio-image-tools">
-      <fieldset disabled={busy}>
-        <legend>Add an image</legend>
-        <div className="studio-image-library">
-          {Object.entries(designPhotos).filter(([, photo]) => photo.label.toLowerCase().includes(search.trim().toLowerCase())).map(([key, photo]) => (
-            <button key={key} type="button" className="secondary"
-              disabled={(value.images?.length || 0) >= maxDesignImages}
-              onClick={() => {
-                const layer = { ...imageLayer(key as keyof typeof designPhotos), ...(page ? { panel: page } : {}) };
-                onChange(current => ({ ...current, images: [...(current.images || []), layer] }));
-                onSelect(layer.id);
-              }}>
-              <img src={photo.url} alt="" loading="lazy" />{photo.label}
-            </button>
-          ))}
-        </div>
-        {allowUpload && (
+      {allowUpload ? (
+        <fieldset disabled={busy}>
+          <legend>Add an image</legend>
           <div className="studio-upload-fields">
             <label htmlFor={id + "-photo"}>{hasUpload ? "Replace uploaded picture" : "Upload a picture"}</label>
             <input id={id + "-photo"} type="file" accept="image/jpeg,image/png,image/webp"
@@ -151,11 +104,11 @@ export function DesignImages({
                 if (file) void upload(file, false);
               }} />
             <details>
-              <summary>Import from Canva</summary>
+              <summary>Import a background image</summary>
               <a href="/templates/four-panel-design-kit.svg" download>Download the four-panel design guide</a>
-              <p>Download one Canva page as PNG or JPG. Import it as a background, then add your own editable text and images.</p>
-              <label htmlFor={id + "-canva"}>Choose Canva export</label>
-              <input id={id + "-canva"} type="file" accept="image/png,image/jpeg"
+              <p>Choose a PNG or JPG for the background, then add editable text and images over it.</p>
+              <label htmlFor={id + "-background"}>Choose a background image</label>
+              <input id={id + "-background"} type="file" accept="image/png,image/jpeg"
                 disabled={!hasUpload && (value.images?.length || 0) >= maxDesignImages}
                 onChange={e => {
                   const file = e.currentTarget.files?.[0];
@@ -164,8 +117,8 @@ export function DesignImages({
                 }} />
             </details>
           </div>
-        )}
-      </fieldset>
+        </fieldset>
+      ) : <p>Photo uploads are unavailable here.</p>}
       {busy && <p role="status">Preparing your image…</p>}
       {error && <p role="alert" className="field-error">{error}</p>}
       {warning && <p role="status">{warning}</p>}

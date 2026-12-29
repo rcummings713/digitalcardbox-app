@@ -176,7 +176,7 @@ export async function provisionRuntime(
       await client.query("GRANT SELECT ON " + table + " TO dcb_runtime");
     }
     await client.query(
-      "REVOKE UPDATE,DELETE ON platform.audit_events,billing.provider_events,billing.promotion_redemptions FROM dcb_runtime",
+      "REVOKE UPDATE,DELETE ON platform.audit_events,billing.provider_events,billing.promotion_redemptions,cards.template_editions,cards.template_history FROM dcb_runtime",
     );
     await client.query("COMMIT");
   } catch (error) {

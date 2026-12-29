@@ -266,3 +266,37 @@ Across DEV and UAT verify valid, expired, paused, exhausted, unauthorized and mi
 Verify $14.99 at 0, 99, 100, 299, 300 and larger card counts. Check the public and host pages, a signed discounted order, missing and stale Stripe prices, tampered browser input, and preservation of historical amounts, entitlements and refunds across SQLite 019 and PostgreSQL 013. Recheck cutoff, ownership, consent, moderation and private downloads.
 
 Rotate the sole owner subject in a fixture. Verify the previous authenticated owner loses promotion and grant permissions, the new verified account must complete its own MFA, and an email string alone never grants access. Production acceptance requires the business owner to sign in with their own authenticator.
+
+## Post-MVP acceptance for Designer Studio · ADR 0038
+
+- Verify separate owner, artist, other artist and customer accounts. Reject missing MFA, incorrect subject, excess scope, unassigned edits, expired or revoked access and attempts to use privileged business actions.
+- Start blank and copied designs for all three collections. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
+- Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive blocks new use, and restoring an older version requires review.
+- Reopen a saved card, invitation and save-the-date after replacement and archive. Verify art, credit, mobile presentation and exports. Complete the [hosted acceptance and recovery checks](DESIGNER_STUDIO.md#release-checklist) before launch.
+
+## Designer Studio assignment acceptance · 27 December 2026
+
+Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh.
+
+Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.
+
+## Card box covers
+
+Check three suggestions for each occasion, the full library, keyboard and
+touch selection, a changing preview, saved choices after reload and the
+original three covers. Test valid and invalid files, cancellation before
+upload, upload failure and retry, and a disabled upload switch. Verify the
+saved cover in All card boxes and on a separate guest browser. Check that
+a custom invitation takes precedence, a scheduled or inactive link cannot
+retrieve the photo, and a different host or event cannot claim or read it.
+Replace an upload with a library cover and verify access to the previous
+image ends immediately. Exercise private storage cleanup separately.
+
+## 28 December 2026 · Customer canvas acceptance
+
+- Confirm the production wordmark, navigation, footer, fonts, blush workspace and green controls throughout the editor. Check a save-the-date on both phone and desktop. Keep the artwork, customer fonts, color swatches and recipient preview independent of the site theme.
+- On phone, tablet and desktop, start from a blank design, a template link and an existing draft. Test keyboard, touch, rotation, reduced motion, selection, resize, formatting, private photo replacement, template changes, undo and redo. Check visible Continue, save status, File, Layers and every labeled face including the envelope.
+- Save and reopen a styled draft. Switch to classic controls, edit and save, then return to the canvas. Verify effects, photos and invitation graphics survive. Compare recipient, Vault, book and export rendering. Check continuation pages for 600-character messages.
+- Exercise personal checkout, cancellation, retry, verification and explicit Send with test providers and delivery sinks. Verify guest windows, consent, destination versions and unconfirmed external gifts. Check host stationery, recipient selection and save-the-date variants.
+- Verify customer denial, assigned artist access, owner publication, published credits and retired links. Stop rollout for any lost content, preview mismatch, permission, checkout or delivery regression. Require owner review on the isolated TEST preview before production.
+- Enter Viewing from Editing or the compact File menu. Check page changes, zoom and recipient preview without editing or undoing content. Return to Editing and verify undo and redo still work. Check vertical alignment and color changes for envelope, backdrop and seal swatches on phone and desktop.

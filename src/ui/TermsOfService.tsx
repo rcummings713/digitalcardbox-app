@@ -36,6 +36,7 @@ export function TermsOfService() {
           report or an app handoff does not verify receipt. The host checks their
           own payment service before marking a gift as received.
         </p>
+        <p><a className="secondary" href="/contact">Get in touch</a></p>
       </article>
     </React.Fragment>
   );

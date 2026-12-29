@@ -16,7 +16,7 @@ import { useReducedMotion } from "./KeepsakeCard";
 
 export function CardViewer({
   design, artUrl, fallbackArtUrl, sender, recipient, sentAt, note, children, sealed = false,
-  nativeFullscreen = false, popup, onOpen, label = "Preview your card", triggerText = label, toolbarTitle = label, tile, actions, onViewing, onBrowse, position, openFromTile = false, envelopeTile = false,
+  previewSender = false, nativeFullscreen = false, popup, onOpen, label = "Preview your card", triggerText = label, toolbarTitle = label, tile, actions, onViewing, onBrowse, position, openFromTile = false, envelopeTile = false,
 }: {
   design: DesignDocument;
   artUrl?: string;
@@ -27,11 +27,12 @@ export function CardViewer({
   note?: string;
   children?: ReactNode;
   sealed?: boolean;
+  previewSender?: boolean;
   nativeFullscreen?: boolean;
   popup?: readonly PopUpLayer[];
   onOpen?: () => void;
   label?: string;
-  triggerText?: string;
+  triggerText?: ReactNode;
   toolbarTitle?: string;
   tile?: ReactNode;
   openFromTile?: boolean;
@@ -77,11 +78,12 @@ export function CardViewer({
     "--viewer-accent": palette.accent,
     "--viewer-envelope": card.envelope.color || palette.paper,
   } as CSSProperties;
-  const senderName = sender?.trim() || "";
+  const [previewName, setPreviewName] = useState("");
+  const senderName = sender?.trim() || (previewSender ? previewName.trim() : "");
   const previewOnly = label.startsWith("Preview");
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
-  const skipLeft = !spread && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
+  const skipLeft = !spread && !card.edition && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
     !card.images?.some(image => image.panel === "insideLeft" && !image.hidden);
   const currentNumber = (index: number) => index + 1 - (skipLeft && index > 1 ? 1 : 0);
   const panels: { face: PanelName; label: string; content?: string }[] = [
@@ -306,6 +308,8 @@ export function CardViewer({
       {active && <div className="card-viewer-layout" data-phase={phase}>
         <header className="card-viewer-toolbar">
           <span>{toolbarTitle}</span>
+          {previewSender && !sender?.trim() && <label className="viewer-signed-as">Signed as<input className="viewer-preview-name"
+            placeholder="Your name" maxLength={80} value={previewName} onChange={event => setPreviewName(event.target.value)} /></label>}
           {position && <div className="vault-viewer-position">
             <button type="button" className="secondary" aria-label="Previous card" disabled={position.current === 1} onClick={() => browse(-1)}>‹</button>
             <span>Card {position.current} of {position.total}</span>

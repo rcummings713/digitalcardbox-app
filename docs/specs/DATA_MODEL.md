@@ -322,3 +322,23 @@ SQLite 018/PostgreSQL 012 add identity-owned administrator grants bound to a man
 ## Flat keepsake pricing
 
 [ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep the original base, price ID, promotional redemption and entitlement. Snapshot membership and count still describe the purchased edition. Card count has no pricing role.
+
+## Post-October commissioned templates · ADR 0038
+
+SQLite migration 020 and PostgreSQL migration 014 are additive. `identity.designer_grants` binds a customer and verified issuer/subject to scoped, expiring access. `cards.template_projects` stores the editable document, assignment, stage, feedback, revision, archive flag and current edition pointer. An original is unique within its collection. `cards.template_editions` stores immutable approved snapshots with a per-project sequence. `cards.template_assets` stores the creator, release flag and encrypted object reference in hosted operation. `cards.template_history` retains actor, target, action, revision and time. The PostgreSQL runtime cannot update or delete published snapshots or history.
+
+Customer design JSON optionally carries an edition ID plus bounded text tracking, leading and rotation. Read historical editions by ID after archive. Preserve the static catalog and every referenced asset during migration and recovery. Existing customer records need no rewrite. See [ADR 0038](../adr/0038-designer-studio.md).
+
+## Studio visibility and history · 27 December 2026
+
+The existing grant scope array can include reserved allow:hide and allow:delete entries. The server filters collection keys separately. Legacy grants contain neither permission. A trashed project has archived set, no assignee and a trash event matching its current revision. Recovery advances the revision without removing history. Artwork creator and timestamp come from template_assets. Project events use template_history, including project-linked uploads. Preserve all grants, projects, revisions, history, editions and media together across promotion. No schema changes.
+
+## Event covers
+
+The existing event `cover` field holds an allowlisted library key or
+`photo:<UUID>`. Existing keys remain valid. The private photo service stores
+the latter under the invitation kind with a server-generated `photo:cover:`
+prefix on its fingerprint. Claiming binds the upload to exactly one event.
+Replacement blocks and detaches the old photo for normal expiry. No migration,
+image bytes in event records, new media store or guest submission is required.
+See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).

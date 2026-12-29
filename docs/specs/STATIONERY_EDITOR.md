@@ -268,3 +268,13 @@ Editable and rendered card layers use the same fitting rule and preserve the
 stored text and block geometry. Guests set their signature in the editor.
 Preview opens by tapping the envelope, with Close in the top toolbar. The card
 gallery uses Occasion, For, Tone and browser-local Favorites.
+
+## 28 December 2026 · Customer canvas in production
+
+Use the DEV layout and interactions for customer editing after a gallery choice, direct link or draft resume. Preserve the production entry routes. Desktop has a left tool rail, contextual formatting, zoom, page grid and full-screen controls. A phone has a bottom tool strip. Tap text once to select it, then tap again or use Edit to type. A mouse click enters text directly. Keep the typing hint, keyboard editing, undo and redo. File contains the template name, favorites, last save time and reset. Uploads includes private photos and flat PNG/JPG background imports. Elements, Layers, Styles and Animate remain available.
+
+Show the four labeled faces and envelope as thumbnails, the layer count, a prompt for crowded pages and a visible Continue action on phones. Keep the production recipient preview. Continue moves to the next step, including signature and consent for guests. Sending still requires a separate explicit action. Preserve host event fields, version selection and private saving. Template changes must preserve user content or warn before replacement. Keep artist credits and the independent Designer Studio workflow under ADR 0038.
+
+Keep the production site header, linked wordmark, menus and footer. The editor toolbar sits below the site navigation. The desktop controls for zoom, timer and pages sit above the site footer. Use the production theme for buttons, selection, panels and workspace. Keep template artwork, chosen colors and design typography independent of the interface. Retain the production compact card treatment on short screens and let full screen use the entire viewport.
+
+Viewing keeps the current page or envelope on the canvas and hides editing tools. Choose Viewing from Editing, or from File where the toolbar is compact. Browse pages, zoom or open Preview without changing the design. Select Editing from Viewing to resume with the same undo history. Preview still opens the recipient experience and closes back to the selected mode. The envelope, backdrop and seal color pickers align with their preset swatches.

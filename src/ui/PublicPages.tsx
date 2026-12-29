@@ -1,44 +1,20 @@
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { designContinuation } from "../modules/design/contracts";
+import { TermsOfService } from "./TermsOfService";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Card, Heading, Link, Notice, go, copy, QR } from "./shared";
+import { Card, Heading, Link, Notice, go, copy } from "./shared";
 import { ConnectedStart } from "./AuthPages";
 import { HomeComparison } from "./HomeComparison";
 import { useStore } from "./state";
-import { AuditHome, CardExamples, GiftFaq, PriceRows } from "./AuditMarketing";
+import { CardExamples, GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
-import { TermsOfService } from "./TermsOfService";
+import about from "./about-copy.json";
 
-export const Home = AuditHome;
+const contactEmail = "info@digitalcardbox.com";
 
-export function TableQr() {
-  const { account, data } = useStore();
-  return (
-    <section className="table-guide">
-      <div>
-        <h1>Table QR signs</h1>
-        <p>Give guests a sign they can scan to write a card.</p>
-        <details className="audit-included">
-          <summary>How to print your sign</summary>
-          <ol>
-            <li>Publish your card box.</li>
-            <li>Open <strong>Invite &amp; share</strong> and choose Print a table sign.</li>
-            <li>Pick a size and print it at actual size.</li>
-          </ol>
-        </details>
-        {account && data.events.length > 0 ? (
-          <details className="qr-events">
-            <summary>Choose your card box</summary>
-            {data.events.map(event => <Link key={event.id} to={`/workspace/events/${event.id}/share`}>{event.title}</Link>)}
-          </details>
-        ) : <Link className="secondary" to="/workspace">Open my card boxes</Link>}
-        <Link className="primary" to="/start">Create a card box</Link>
-      </div>
-      <article className="table-sign table-sign-botanical"><p>June 12, 2027</p><h2>Maya &amp; Alex</h2><QR url={location.origin + "/sample-card-box"} label="QR code for the sample card box" /><p>Scan to open the sample</p></article>
-    </section>
-  );
-}
+export { TableQr } from "./EventQr";
+
 export function Start() {
   const { notify, mode } = useStore();
   const [manual, setManual] = useState(false);
@@ -166,9 +142,9 @@ export function Informational({ page }: { page: string }) {
         </Heading>
         <PriceRows />
         <details className="audit-included">
-          <summary>What does the keepsake include?</summary>
-          <p>Share a private link or print a QR sign. Read guests’ cards in your private Card Vault.</p>
-          <p>After cards close, pay {keepsakePriceLabel} once to download your cards and both digital book layouts. The price is the same for any number of cards.</p>
+          <summary>What’s included in downloads?</summary>
+          <p>Share a private link or print a QR sign. Read guests’ cards in your private card box.</p>
+          <p>After cards close, pay {keepsakePriceLabel} once to download your cards and both keepsake layouts, regardless of card count.</p>
         </details>
         <div className="audit-desktop"><GiftFaq /></div>
         <details className="audit-phone audit-included"><summary>Pricing questions</summary><GiftFaq /></details>
@@ -181,50 +157,53 @@ export function Informational({ page }: { page: string }) {
         <Heading title="How TheDigitalCardBox works" />
         <div className="audit-phone">
           <div className="audit-filters" role="group" aria-label="How you’re using TheDigitalCardBox">
-            {["Host", "Guest", "Personal card"].map(item => (
+            {["Host", "Guest", "Send a Digital Card"].map(item => (
               <button key={item} type="button" aria-pressed={audience === item} onClick={() => setAudience(item)}>{item}</button>
             ))}
           </div>
           <ol className="audit-steps">
             {(audience === "Host"
-              ? ["Create your card box", "Share the private link or QR", "Read cards in your Card Vault"]
+              ? ["Create your card box", "Share the private link or QR", "Read cards in your card box"]
               : audience === "Guest"
                 ? ["Open your host’s link", "Write a card for $2.99", "Pay and send"]
-                : ["Pick a design", "Write your card", "Send it by email or text for $2.99"]).map(step => <li key={step}>{step}</li>)}
+                : ["Pick a design", "Write your card", "Send by email or text for $2.99"]).map(step => <li key={step}>{step}</li>)}
           </ol>
+          {audience === "Guest" && <p>If gifts are enabled, complete any transfer in the selected payment app.</p>}
           <div className="audit-bottom-action"><Link className="primary"
             to={audience === "Host" ? "/start" : audience === "Guest" ? "/sample-card-box" : "/send"}>
-            {audience === "Host" ? "Create your card box" : audience === "Guest" ? "See a sample card box" : "Send a personal card"}
+            {audience === "Host" ? "Create your card box" : audience === "Guest" ? "See a sample card box" : "Send a Digital Card"}
           </Link></div>
         </div>
         <div className="steps-grid audit-desktop">
-          <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your Card Vault.</p><Link to="/start">Create a card box</Link></section>
+          <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your card box.</p><Link to="/start">Create a card box</Link></section>
           <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
-          <section className="panel"><h2>Send to one person</h2><p>Design a Personal Card and send a private card link by email or text for $2.99.</p><Link to="/send">Send a personal card</Link></section>
+          <section className="panel"><h2>Send a Digital Card</h2><p>Choose a design, write a message, and send a private link for $2.99.</p><Link to="/send">Send a Digital Card</Link></section>
         </div>
         <section className="keepsake-examples">
           <button type="button" className="secondary" aria-expanded={examplesOpen}
             onClick={() => setExamplesOpen(!examplesOpen)}>Explore card examples</button>
-          {examplesOpen && <><CardExamples /><HomeComparison /></>}
+          {examplesOpen && <div className="example-pair"><CardExamples /><HomeComparison /></div>}
         </section>
       </>
     );
   if (page === "about")
     return (
       <>
-        <Heading title="About TheDigitalCardBox" />
+        <Heading title={about.title}>
+          <p>{about.tagline}</p>
+        </Heading>
         <article className="about-story">
-          <p className="audit-phone">Guests scan a sign or open an invitation to leave a card. Hosts read their messages in a private Card Vault.</p>
-          <p className="audit-desktop">
-            TheDigitalCardBox brings the tradition of a card box to your phone.
-            At a wedding, shower or graduation, guests can scan a table sign or
-            open an invitation to leave a personal card. Hosts can return to
-            those messages in their private Card Vault after the event.
-          </p>
-          <h2 className="audit-desktop">Why we built it</h2>
-          <p><span className="audit-desktop">We built it so friends and family can send cards from the celebration or from afar, and hosts can find those memories in one place.</span></p>
-          <p className="audit-desktop">Guests can add a note about an optional gift. Any transfer takes place in the chosen payment service.</p>
-          <Link to="/sample-card-box">See what guests and hosts see</Link>
+          <p>{about.intro}</p>
+          <h2>{about.story.title}</h2>
+          {about.story.paragraphs.map(paragraph => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          <h2>{about.differences.title}</h2>
+          <ul>
+            {about.differences.items.map(({ title, description }) => (
+              <li key={title}><strong>{title}:</strong> {description}</li>
+            ))}
+          </ul>
         </article>
       </>
     );
@@ -259,7 +238,6 @@ export function Informational({ page }: { page: string }) {
       [
         "We are building toward WCAG 2.2 Level AA with keyboard navigation, visible focus, text alternatives, sufficient contrast, labeled controls and layouts that adapt to zoom and small screens.",
         "Cards have a readable text version. Composer GIFs stay still until you press Play. The home card has a brief opening preview; reduced-motion settings keep it still. You can also reduce motion in Account settings.",
-        "If something gets in your way, email support@digitalcardbox.com with the page and what you were trying to do. Please leave out private guest or payment information.",
       ],
     ],
   };
@@ -271,6 +249,14 @@ export function Informational({ page }: { page: string }) {
         {content[2].map((p) => (
           <p key={p}>{p}</p>
         ))}
+        {page === "accessibility" && (
+          <p>
+            If something gets in your way, email{" "}
+            <a href={`mailto:${contactEmail}`}>{contactEmail}</a> with the page
+            and what you were trying to do. Please leave out private guest or
+            payment information.
+          </p>
+        )}
         <p>
           <Link to="/contact" className="legal-contact-link">Get in touch ↗</Link>
         </p>
@@ -281,7 +267,6 @@ export function Informational({ page }: { page: string }) {
 export function Contact() {
   const { notify } = useStore();
   const [draft, setDraft] = useState<{
-    to: string;
     subject: string;
     body: string;
   } | null>(null);
@@ -290,10 +275,6 @@ export function Contact() {
     const f = new FormData(e.currentTarget);
     const topic = String(f.get("topic"));
     setDraft({
-      to:
-        topic === "Support"
-          ? "support@digitalcardbox.com"
-          : "info@digitalcardbox.com",
       subject: "TheDigitalCardBox · " + topic,
       body: `${f.get("message")}\n\nFrom: ${f.get("name")}\nReply to: ${f.get("email")}`,
     });
@@ -361,7 +342,7 @@ export function Contact() {
             <div className="draft-preview">
               <h3>Your email draft</h3>
               <p>
-                To: {draft.to}
+                To: {contactEmail}
                 <br />
                 Subject: {draft.subject}
               </p>
@@ -377,7 +358,7 @@ export function Contact() {
                 </button>
                 <a
                   className="primary"
-                  href={`mailto:${draft.to}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`}
+                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`}
                 >
                   Open email app
                 </a>
@@ -390,18 +371,9 @@ export function Contact() {
           <h2>We’re a note away.</h2>
           <div className="contact-addresses">
             <p>
-              Support
+              General information and support
               <br />
-              <a href="mailto:support@digitalcardbox.com">
-                support@<wbr />digitalcardbox.com
-              </a>
-            </p>
-            <p>
-              General information
-              <br />
-              <a href="mailto:info@digitalcardbox.com">
-                info@<wbr />digitalcardbox.com
-              </a>
+              <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </p>
           </div>
           <details data-accordion>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cashAppWebsite } from "../modules/gifts/public";
 import type { GiftHandoff } from "../modules/gifts/routing";
 import { providerRoute } from "../modules/gifts/routing";
 import { Heading, Link, Notice, copy, go } from "./shared";
@@ -108,6 +109,12 @@ export function ProviderHandoff({
                   ? "Find my bank on Zelle ↗"
                   : "Open " + handoff.service + " ↗"}
           </button>
+          {handoff.service === "Cash App" && !handoff.previewOnly && (
+            <p className="small">
+              If the profile does not open, copy the $Cashtag and search for it
+              in Cash App. <a href={cashAppWebsite} target="_blank" rel="noreferrer">Visit the Cash App website ↗</a>
+            </p>
+          )}
           <details className="handoff-instructions-panel">
             <summary>How this handoff works</summary>
             {handoff.service === "Zelle" ? (

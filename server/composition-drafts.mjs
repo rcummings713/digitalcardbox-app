@@ -1,3 +1,4 @@
+import { requireEdition } from "./designer-studio.mjs";
 import { validateDesign } from "../src/modules/design/contracts.ts";
 import { checkCardText, checkTextLimit, fail } from "./domain/events.mjs";
 import { textLimits } from "../src/modules/limits.ts";
@@ -45,6 +46,7 @@ export class CompositionDrafts {
         fail(422, "Your drafts are full.");
       const nextSave = Math.max(savedAt, Number(row?.saved_at ?? 0) + 1);
       const previous = row ? decode(this.repo.decrypt(row.ciphertext)) : undefined;
+      requireEdition(this.repo, design, previous?.design);
       const label = name ?? previous?.name ?? "";
       checkTextLimit(label, "the draft name", textLimits.designName, previous?.name);
       checkCardText(design, previous?.design);

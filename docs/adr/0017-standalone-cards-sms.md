@@ -53,7 +53,10 @@ platform to refund it. The sender must check the person inside the provider.
 
 SMS uses an adapter and durable, per-message outbox. Local development has an
 explicit outbox; real delivery needs a dedicated Twilio account/Messaging Service,
-approved consumer-initiated one-off invitation use and credentials. Each message
+approved consumer-initiated one-off invitation use and credentials. The server
+checks the sender and recipient against US numbering metadata and rechecks every
+Twilio destination at dispatch, including older queued work. Shared or overseas
+`+1` destinations are rejected. Each message
 is queued with the card mutation; network calls occur after commit. Per-message
 signed callback paths bind carrier statuses even before the create call returns.
 Accepted, delivered, failed, suppressed and uncertain are distinct. An ambiguous

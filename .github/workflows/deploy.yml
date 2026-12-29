@@ -15,10 +15,11 @@ jobs:
     name: Build
     if: github.event.deleted != true
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # UAT runs the expanded responsive and connected suites.
+    timeout-minutes: ${{ github.ref == 'refs/heads/develop' && 30 || 15 }}
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        image: ${{ github.ref == 'refs/heads/develop' && 'docker.io/library/postgres:17' || 'public.ecr.aws/docker/library/postgres:17' }}
         env:
           POSTGRES_DB: postgres
           POSTGRES_USER: postgres

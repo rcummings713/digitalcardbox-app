@@ -1,3 +1,4 @@
+import { publicTemplates, studioPath } from "./designer-studio.mjs";
 import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
 import { DirectBillingService } from "./direct-billing.mjs";
@@ -60,8 +61,10 @@ export function createApiHandler(
     reviewSessions = hosted,
     production = false,
     ownerSubject = "",
+    developerStudio = false,
     studioUploads = false,
     compositionDrafts = !production,
+    canvasEditor = production || hosted ? "classic" : "all",
     includeNewCards = false,
     publicSiteUrl = "",
   } = {},
@@ -110,6 +113,8 @@ export function createApiHandler(
     {
       paidCards: billing.baseCardPriceMinor <= 299,
       includeNewCards,
+      replaceCover: (eventId, previous, next, token) =>
+        studio.replaceCover(eventId, previous, next, token, allowStudioUploads),
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },
@@ -161,7 +166,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
+      if (production && !studioPath(path) && path.startsWith("/api/admin/") && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -195,6 +200,12 @@ export function createApiHandler(
             "origin_rejected",
           );
       }
+      const image = bytes => {
+        response.statusCode = 200;
+        response.setHeader("Content-Type","image/webp");
+        response.end(Buffer.from(bytes));
+      };
+      if (read && path.startsWith("/api/templates") && await publicTemplates(repository,path,send,image)) return;
       const jar = cookies(request);
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
@@ -202,7 +213,7 @@ export function createApiHandler(
           : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote)$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
-      const session = adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject);
+      const session = adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production);
       if (session?.adminMfa && method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path)) {
         const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
         const user = await auth.provider.verifiedUser(JSON.parse(repository.decrypt(bridge.tokens_ciphertext)).access_token);
@@ -216,7 +227,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
-      if (await adminHttp({ repo: repository, auth, app, billing, session, method, path, readBody: () => body(request), requireCsrf, throttle, ownerSubject, send })) return;
+      if (await adminHttp({ repo: repository, auth, app, billing, session, method, path, readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined), requireCsrf, throttle, ownerSubject, send, image, production, developerStudio: developerStudio && !production })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({
         auth: await auth.provider.settings(),
@@ -226,6 +237,7 @@ export function createApiHandler(
         reviewSessions,
         studioUploads: allowStudioUploads,
         compositionDrafts,
+        canvasEditor: ["personal", "cards", "all"].includes(canvasEditor) ? canvasEditor : "classic",
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,

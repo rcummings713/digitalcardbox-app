@@ -33,6 +33,9 @@ test(
       directory,
       "--var",
       "DCB_LOCAL_TEST:true",
+      // This fixture covers legacy free submissions and retained free records after restart.
+      "--var", "DCB_CARD_PRICE_MINOR:499",
+      "--var", "DCB_PAY_TO_KEEP:false",
       "--var",
       "DCB_SMS_MODE:outbox",
       "--var",

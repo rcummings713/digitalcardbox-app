@@ -24,6 +24,10 @@ To regenerate the walkthrough, run `node scripts/record-walkthrough.mjs http://1
 - **211.** ADR 0028 and the product spec describe the existing paid keepsake layouts. Confirm the replacement product before retiring either paid layout. A story proposal should keep source quotes as card-and-offset references, draft narration separately, and enforce an explicit host publication step before sharing or printing.
 - **212.** Define a separate event guest list and scoped RSVP capability. Use the existing delivery service with per-channel consent, suppression, and retry deduplication. Price a batch from email delivery fees, SMS segment counts and provider fees after confirming allowed channels and recipient regions.
 
+## Short phone viewports
+
+On phone-width screens up to 650 CSS pixels tall, including the closed iPhone Duo, the Card box tabs sit above the content and scroll with the page. At taller phone sizes the fixed tabs use the browser’s bottom and side safe-area insets. On Invite & share, the saved-design selection summary has the same spacing as the controls above it, and the guest fields use 16-pixel text on phones.
+
 ## Verification
 
 - The local build, planning validation, 230 API tests, 12 Worker tests, 72 applicable UI checks, 51 connected tests, and the 11-check envelope rerun passed.

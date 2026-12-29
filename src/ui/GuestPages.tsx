@@ -1,3 +1,4 @@
+import { coverPhotoUrl } from "../modules/events/covers";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
 import { findCardConcept } from "../modules/media/card-concepts";
@@ -221,7 +222,7 @@ function GuestJourney({
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = loadDraft(event.token);
     if (step !== "card" || !addressedTemplate() || saved.submitted || saved.premiumDraftId ||
-        saved.design?.template === addressedTemplate()) return saved;
+        (saved.design?.edition || saved.design?.template) === addressedTemplate()) return saved;
     const template = designFromTemplateAddress("card", event.type, undefined, true);
     if (!template) return { ...saved, design: undefined };
     return { ...freshDraft(), name: saved.name, relationship: saved.relationship,
@@ -236,7 +237,7 @@ function GuestJourney({
     if (step !== "card" || !editing || (restoredId && selectedDraft === restoredId) || draft.submitted || draft.premiumDraftId) return;
     const restored = restoredId && compositions.restore(restoredId);
     const addressed = designFromTemplateAddress("card", event.type, undefined, true);
-    if (!restored && (!addressed || addressed.template === draft.design?.template)) return;
+    if (!restored && (!addressed || (addressed.edition || addressed.template) === (draft.design?.edition || draft.design?.template))) return;
     const design = restored || guestTemplate(addressed!, paidCollection, draft.name);
     if (restoredId) {
       compositions.activate(design, restoredId);
@@ -391,7 +392,7 @@ function GuestJourney({
       note: id ? chosen.blocks.find(block => block.id === "message")?.text || "" : "",
     }));
     setCandidate(undefined);
-    open(chosen.template, key);
+    open(chosen.edition || chosen.template, key);
   }
   async function photo(file?: File) {
     if (!file) return;
@@ -775,8 +776,8 @@ function GuestJourney({
         ) : (
           <div className="invitation-image">
             <img
-              src={`/images/${event.cover}.jpg`}
-              alt="A setting for this occasion"
+              src={coverPhotoUrl(event.cover, event.token)}
+              alt=""
             />
           </div>
         )}
@@ -1028,10 +1029,8 @@ function GuestJourney({
   if (step === "review")
     return (
       <>
-        <Heading
-          title="Ready to send?"
-        />
-        <div className="guest-layout">
+        <Heading title="Ready to send?" />
+        <div className="guest-layout guest-card-review">
           <div className="live-card">
             <Card
               guestToken={event.token}
@@ -1117,10 +1116,10 @@ function GuestJourney({
             <Heading title={`Pick a card for ${event.hosts || event.title}`} />
             <DraftsRow library={compositions} onResume={row => openDesign(row.design, row.id)} />
             {draft.design && !draft.compositionId && !compositions.records.length && <button type="button" className="secondary"
-              onClick={() => open(draft.design!.template)}>Resume saved card</button>}
+              onClick={() => open(draft.design!.edition || draft.design!.template)}>Resume saved card</button>}
             {candidate && <NewCardDialog onKeep={() => {
               setCandidate(undefined);
-              if (draft.design) open(draft.design.template, selectedDraft || undefined);
+              if (draft.design) open(draft.design.edition || draft.design.template, selectedDraft || undefined);
             }} onStart={() => openDesign(candidate)} />}
             <TemplateGallery
               guest
@@ -1141,13 +1140,19 @@ function GuestJourney({
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
             <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur sender={draft.name} recipient={event.hosts || event.title}
+            <DesignEditor value={draft.design} allowGif={false} guest
+              nextAction={<button type="button" className="primary" onClick={() => {
+                const signature = document.getElementById("guest-name");
+                signature?.focus({ preventScroll: true });
+                signature?.scrollIntoView({ block: "center" });
+              }}><span className="studio-action-label">Continue</span></button>}
+              sender={draft.name} recipient={event.hosts || event.title}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}
               onChange={design => {
                 compositions.save(design);
-                update({ design, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
+                update({ design, style: design.template, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
               }} />
             <label htmlFor="guest-name">Your name</label>
             <input id="guest-name" required maxLength={textLimits.sender} autoComplete="name" value={draft.name}
@@ -1472,6 +1477,7 @@ function GuestJourney({
                 <details>
                   <summary>Make the layout yours</summary>
                   <DesignEditor
+                    guest
                     value={draft.design}
                     allowGif={false}
                     artUrl={

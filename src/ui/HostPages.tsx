@@ -1,3 +1,5 @@
+import { coverPhotoUrl } from "../modules/events/covers";
+import { CoverPicker, useCoverPhoto } from "./CoverPicker";
 import { CardViewer } from "./CardViewer";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
@@ -17,7 +19,7 @@ import {
   formatDate,
   uid,
 } from "./model";
-import type { Destination, Entry, Occasion, Service } from "./model";
+import type { Destination, Entry, Occasion } from "./model";
 import { request } from "./api";
 import type { SessionResponse } from "./api";
 import {
@@ -43,9 +45,10 @@ export function Workspace() {
         eyebrow="Your Card Vault"
         title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
         action={
-          <Link to="/workspace/new" className="primary">
-            Create a card box +
-          </Link>
+          <div className="buttons">
+            <Link to="/workspace/card-boxes" className="secondary">My Card Boxes</Link>
+            <Link to="/workspace/new" className="primary">Create a card box +</Link>
+          </div>
         }
       >
         <p>Your occasions, your people, your memories.</p>
@@ -54,7 +57,7 @@ export function Workspace() {
         {data.events.map((event) => (
           <article className="event-tile" key={event.id}>
             <Link to={`/workspace/events/${event.id}/overview`}>
-              <img src={`/images/${event.cover}.jpg`} alt="" />
+              <img src={coverPhotoUrl(event.cover)} loading="lazy" alt="" />
               <div>
                 <div className="row-between">
                   <p className="eyebrow">{event.type}</p>
@@ -101,15 +104,17 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
   const [eventLocation, setEventLocation] = useState(event?.location || "");
   const [welcome, setWelcome] = useState(event?.welcome ||
     "We’re so glad you’re here. Leave us a little note, a memory, or your wishes for the days ahead.");
+  const [setUpGifts, setSetUpGifts] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [previewDate, setPreviewDate] = useState(event?.date || "");
-  const [mood, setMood] = useState(event?.cover || "celebration");
+  const cover = useCoverPhoto(type, event?.cover);
   const [error, setError] = useState("");
   const locked =
     !!event &&
     (!!event.locked || data.entries.some((x) => x.eventId === event.id));
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || cover.busy) return;
     const f = new FormData(e.currentTarget);
     const date = String(f.get("date") || event?.date);
     const title = String(f.get("title")).trim();
@@ -130,6 +135,9 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         return;
       }
     }
+    setError("");
+    const selectedCover = await cover.save();
+    if (!selectedCover) return;
     const created: Occasion = {
       id: event?.id || uid(),
       token: event?.token || uid(),
@@ -140,7 +148,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       timezone: String(f.get("timezone") || event?.timezone),
       location: String(f.get("location")).trim(),
       welcome: String(f.get("welcome")).trim(),
-      cover: String(f.get("cover")),
+      cover: selectedCover,
       status: event?.status || "draft",
       bookLayout: event?.bookLayout,
       destinations: event?.destinations || [],
@@ -184,9 +192,15 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
         ? "Your event details have been saved."
         : "Your card box is ready to make your own.",
     );
-    go(
-      `/workspace/events/${saved.id}/${created.saveTheDate && new URLSearchParams(location.search).get("design") === "save-the-date" ? "save-the-date" : created.invitation ? "invitation" : "overview"}`,
-    );
+    const nextTab = created.saveTheDate && new URLSearchParams(location.search).get("design") === "save-the-date"
+      ? "save-the-date"
+      : created.invitation ? "invitation" : "overview";
+    const base = `/workspace/events/${saved.id}`;
+    if (!event && data.flags.gifts && setUpGifts) {
+      go(base + "/gift-setup", { nextTab });
+    } else {
+      go(`${base}/${nextTab}`);
+    }
   }
   if (!event && !data.flags.newEvents)
     return (
@@ -344,26 +358,8 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
           aria-describedby="event-welcome-limit"
         />
         <FieldLimit id="event-welcome-limit" value={welcome} limit={textLimits.welcomeNote} />
-        {startWithoutAccount ? (
-          <fieldset className="audit-mood-swatches">
-            <legend>Set the mood</legend>
-            {([["celebration", "Candlelit"], ["flowers", "Soft blooms"], ["tea", "Quiet"]] as const).map(([value, name]) => (
-              <label key={value}><input type="radio" name="cover" value={value} checked={mood === value}
-                onChange={() => setMood(value)} /><img src={`/images/${value}.jpg`} alt="" />{name}</label>
-            ))}
-          </fieldset>
-        ) : <>
-        <label htmlFor="event-cover">Set the mood</label>
-        <select
-          name="cover"
-          id="event-cover"
-          defaultValue={event?.cover || "celebration"}
-        >
-          <option value="celebration">Candlelit celebration</option>
-          <option value="flowers">Soft blooms</option>
-          <option value="tea">Quiet moments</option>
-        </select>
-        </>}
+        <CoverPicker cover={cover} disabled={busy}
+          hasInvitation={!!event?.invitation || new URLSearchParams(location.search).get("design") === "invitation"} />
         <p className="small audit-desktop">
           {type === "One-off occasion"
             ? "Your page accepts contributions until the closing date, within 90 days of publishing."
@@ -371,20 +367,26 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               (type === "Wedding"
                 ? "Wedding gifts can stay open for 12 months."
                 : "Gifts close with contributions.")}{" "}
-          Your Card Vault remains available to you.
+          Your card box remains available to you.
         </p>
+        {!event && data.flags.gifts && (
+          <label className="check">
+            <input type="checkbox" checked={setUpGifts} onChange={e => setSetUpGifts(e.target.checked)} />
+            <span>Set up optional gifts with Cash App, Venmo, Zelle, or PayPal</span>
+          </label>
+        )}
         {error && (
           <p role="alert" className="field-error">
             {error}
           </p>
         )}
         <div className="buttons">
-          <button className="primary" disabled={busy}>
-            {busy
+          <button className="primary" disabled={busy || cover.busy}>
+            {cover.status || (busy
               ? "Saving…"
               : event
                 ? "Save event details"
-                : "Create card box"}
+                : "Create card box")}
           </button>
           <Link
             className="secondary"
@@ -396,7 +398,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
       </form>
       {startWithoutAccount && (
         <aside className="panel audit-create-preview" aria-label="Guest landing preview">
-          <img src={`/images/${mood}.jpg`} alt="" width="450" height="240" />
+          <img src={cover.preview} alt="" width="450" height="240" />
           <p className="eyebrow">Leave a card for</p>
           <h2>{hostNames || "Your host names"}</h2>
           {previewDate && <p>{formatDate(previewDate)}</p>}
@@ -491,6 +493,8 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
           <Gifts event={event} />
         ) : tab === "book" ? (
           <EventBook event={event} />
+        ) : tab === "gift-setup" ? (
+          <GiftSetup event={event} base={base} />
         ) : tab === "settings" ? (
           <EventSettings event={event} />
         ) : (
@@ -559,6 +563,9 @@ function Overview({ event }: { event: Occasion }) {
             <Link to={base + "/edit"}>Edit details <span aria-hidden="true">›</span></Link>
             <Link to={base + "/share"}>Share your link <span aria-hidden="true">›</span></Link>
             <Link to={base + "/book"}>Open your keepsake <span aria-hidden="true">›</span></Link>
+            {data.flags.gifts && (
+              <Link to={base + "/gift-setup"}>Set up gift services <span aria-hidden="true">›</span></Link>
+            )}
           </div>
         </section>
         <section className="panel">
@@ -570,7 +577,7 @@ function Overview({ event }: { event: Occasion }) {
               </blockquote>
               <p className="small">— {entries[0].name}</p>
               <Link to={base + "/cards"} className="text-link">
-                Open your Card Vault
+                Read event cards
               </Link>
             </>
           ) : (
@@ -675,7 +682,10 @@ function Share({ event }: { event: Occasion }) {
                   Download your QR for a place card or event sign. It opens the
                   same guest invitation as your link.
                 </p>
-                <TableSign event={event} url={url} />
+                <div className="sign-actions">
+                  <TableSign event={event} url={url} />
+                  {eventWindow(event) === "open" && <Link className="text-link qr-customize" to="/table-qr" state={{ signEvent: event.id }}>Customize QR sign</Link>}
+                </div>
                 <p className="small audit-desktop">
                   {mode === "server"
                     ? configuration.hosted
@@ -1201,6 +1211,12 @@ function DestinationForm({
     destination.previewOnly !== false,
   );
   const [error, setError] = useState("");
+  const identifierLabel = {
+    "Cash App": "Cash App $Cashtag",
+    Venmo: "Venmo @username",
+    Zelle: "Zelle email or U.S. mobile number",
+    PayPal: "PayPal.Me handle (letters and numbers only)",
+  }[destination.service];
   useEffect(() => {
     setIdentifier(destination.identifier);
     setRecipient(destination.recipient);
@@ -1215,11 +1231,9 @@ function DestinationForm({
       return;
     }
     if (!validIdentifier(destination.service, identifier)) {
-      setError(
-        "Enter a valid " +
-          destination.service +
-          " identifier. For a Zelle phone number, use 10 U.S. digits, optionally prefixed with +1.",
-      );
+      setError(destination.service === "Zelle"
+        ? "Enter the email enrolled in Zelle or a 10-digit U.S. mobile number, optionally prefixed with +1."
+        : "Enter a valid " + identifierLabel + ".");
       return;
     }
     if (!previewOnly && fictionalIdentifier(identifier)) {
@@ -1257,8 +1271,8 @@ function DestinationForm({
         <h2>{destination.service}</h2>
         <Status>
           {destination.enabled && destination.confirmed
-            ? "Host confirmed"
-            : "Paused"}
+            ? destination.previewOnly ? "Host confirmed · Preview only" : "Host confirmed"
+            : destination.version ? "Paused" : "Not configured"}
         </Status>
       </div>
       <label htmlFor={"recipient-" + destination.service}>
@@ -1275,9 +1289,7 @@ function DestinationForm({
         }}
       />
       <label htmlFor={"identifier-" + destination.service}>
-        {destination.service === "PayPal"
-          ? "PayPal.Me handle (letters and numbers only)"
-          : "Exact account identifier"}
+        {identifierLabel}
       </label>
       <input
         id={"identifier-" + destination.service}
@@ -1363,9 +1375,61 @@ function DestinationForm({
     </form>
   );
 }
+function GiftSetup({ event, base }: { event: Occasion; base: string }) {
+  const nextTab = window.history.state?.nextTab;
+  const continueTo = nextTab === "save-the-date" && event.saveTheDate
+    ? "save-the-date"
+    : nextTab === "invitation" && event.invitation ? "invitation" : "overview";
+  return (
+    <>
+      <Heading title="Set up gift services" />
+      <GiftServices event={event} />
+      <div className="buttons">
+        <Link className="primary" to={`${base}/${continueTo}`}>Continue</Link>
+      </div>
+    </>
+  );
+}
+
+function GiftServices({ event }: { event: Occasion }) {
+  const { data } = useStore();
+  return (
+    <section className="panel host-optional-gifts">
+      <h2>Optional external gifts</h2>
+      <p>Save and confirm each service you want guests to see. You can leave all four off and add or change services later.</p>
+      <p>Guests send money through the service they choose. Check your payment app for any gifts you receive.</p>
+      {!data.flags.gifts && <Notice>Guest gift choices are currently paused.</Notice>}
+      {paymentServices.map((service) => {
+        const destination = event.destinations.find((item) => item.service === service);
+        return (
+          <details key={service} className="audit-destination">
+            <summary>
+              <span>{service} settings</span>
+              {destination?.enabled && destination.confirmed && (
+                <span className="small"> · {destination.previewOnly ? "Preview only" : "Enabled"}</span>
+              )}
+            </summary>
+            <DestinationForm
+              event={event}
+              destination={destination || {
+                service,
+                recipient: event.hosts,
+                identifier: "",
+                enabled: false,
+                confirmed: false,
+                version: 0,
+                previewOnly: true,
+              }}
+            />
+          </details>
+        );
+      })}
+    </section>
+  );
+}
+
 function EventSettings({ event }: { event: Occasion }) {
   const { actions, notify, busy } = useStore();
-  const services: readonly Service[] = paymentServices;
   return (
     <>
       <Heading
@@ -1407,31 +1471,7 @@ function EventSettings({ event }: { event: Occasion }) {
           </button>
         </div>
       </section>
-      <section className="panel host-optional-gifts">
-      <h2>Optional external gifts</h2>
-      <p>
-        Verify received gifts in your payment app.
-      </p>
-      {services.map((service) => (
-        <details key={service} className="audit-destination">
-          <summary>{service} settings</summary>
-        <DestinationForm
-          event={event}
-          destination={
-            event.destinations.find((x) => x.service === service) || {
-              service,
-              recipient: event.hosts,
-              identifier: "",
-              enabled: false,
-              confirmed: false,
-              version: 0,
-              previewOnly: true,
-            }
-          }
-        />
-        </details>
-      ))}
-      </section>
+      <GiftServices event={event} />
     </>
   );
 }

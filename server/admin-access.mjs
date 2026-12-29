@@ -1,3 +1,5 @@
+import { artistAccess, studioPath, designerHttp } from "./designer-studio.mjs";
+import { collectionKeys } from "../src/modules/design/artist.ts";
 import { inspectStripeSetup } from "./billing-setup.mjs";
 import { supportedEvents } from "./billing-service.mjs";
 import { fail, keys } from "./domain/events.mjs";
@@ -12,9 +14,9 @@ function claims(access) {
 }
 
 // Both the session bridge and subject binding are written only after managed Auth verification.
-export function adminSession(repo, session, issuer, ownerSubject) {
+export function adminSession(repo, session, issuer, ownerSubject, developerStudio = false) {
   if (!session) return null;
-  session = { ...session, managedAccountId: null, adminRole: null, adminMfa: false };
+  session = { ...session, artistScopes: [], managedAccountId: null, adminRole: null, adminMfa: false };
   if (!issuer) return session;
   const bridge = repo.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
   if (!bridge || bridge.recovery || bridge.issuer !== issuer) return session;
@@ -23,16 +25,18 @@ export function adminSession(repo, session, issuer, ownerSubject) {
   const grant = repo.one("SELECT * FROM admin_access_grants WHERE host_id=? AND issuer=? AND subject=?", link.host_id, issuer, bridge.subject);
   const owner = uuid.test(ownerSubject || "") && bridge.subject === ownerSubject;
   const developer = grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
-  const role = owner ? "owner" : developer ? "developer" : null;
+  const removal = artistAccess(repo, link.host_id, issuer, bridge.subject);
+  const { scopes } = removal;
+  const role = owner ? "owner" : developer ? "developer" : scopes.length ? "designer" : null;
   const tokens = JSON.parse(repo.decrypt(bridge.tokens_ciphertext));
   const jwt = claims(tokens.access_token);
-  return { ...session, managedAccountId: link.host_id, adminRole: role,
+  return { ...session, removal, artistScopes: developer && developerStudio ? collectionKeys : scopes, assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
     adminMfa: !!role && jwt.sub === bridge.subject && jwt.iss === issuer + "/auth/v1" &&
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }
 
-export async function adminHttp({ repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send }) {
-  if (!["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path)) return false;
+export async function adminHttp({ repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production, developerStudio }) {
+  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
   if (method !== "GET") requireCsrf();
@@ -45,7 +49,7 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
     if (user.id !== bridge.subject) fail(403, "Your verified account changed.");
     const factors = (user.factors || []).filter(f => f.factor_type === "totp" && uuid.test(f.id));
     if (method === "GET") {
-      send(200, { role: session.adminRole, verified: session.adminMfa && factors.some(f => f.status === "verified"),
+      send(200, { role: session.adminRole, designer: session.artistScopes.length > 0, verified: session.adminMfa && factors.some(f => f.status === "verified"),
         factors: factors.filter(f => f.status === "verified").map(f => ({ id: f.id, name: f.friendly_name || "Authenticator" })) });
       return true;
     }
@@ -89,6 +93,11 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
   const user = await auth.provider.verifiedUser(JSON.parse(repo.decrypt(bridge.tokens_ciphertext)).access_token);
   if (user.id !== bridge.subject || !user.factors?.some(f => f.factor_type === "totp" && f.status === "verified"))
     fail(403, "Verify an active authenticator to continue.");
+  if (studioPath(path)) {
+    const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio);
+    return designerHttp({repo,session,method,path,readBody,send,throttle,image,refreshDesigner,issuer:bridge.issuer,ownerSubject,production});
+  }
+  if (session.adminRole === "designer") fail(403,"This action is outside Designer Studio.");
   if (path === "/api/admin/diagnostics") {
     if (method !== "GET") fail(405, "Use GET for diagnostics.");
     throttle("admin-diagnostics:" + session.host.id, 3);

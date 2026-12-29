@@ -1,3 +1,4 @@
+import { StudioStart, type DeliveryPreview } from "./StudioStart";
 import { textLimits } from "../modules/limits";
 import {
   getStationery,
@@ -24,7 +25,9 @@ export function DesignStudio({
   kind,
   event,
   variant,
+  onContinue,
 }: {
+  onContinue?: (details?: DeliveryPreview) => void;
   kind: DesignKind;
   event?: Occasion;
   variant?: DesignVariant;
@@ -33,8 +36,10 @@ export function DesignStudio({
   const [selectedVariant, setVariant] = useState(variant);
   const { editing, open, gallery, setEditing } = useTemplateStep();
   const composition = useCompositionDrafts(selectedVariant || kind, !event);
+  const [delivery, setDelivery] = useState<DeliveryPreview>();
+  const starter = kind === "card" && !event && !editing;
   const [selectedDraft, setSelectedDraft] = useState("");
-  const [candidate, setCandidate] = useState<DesignDocument>();
+  const [candidate, setCandidate] = useState<{ design: DesignDocument; details?: DeliveryPreview }>();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<SavedDesign[]>([]);
   const [draft, setDraft] = useState<SavedDesign>();
@@ -77,18 +82,19 @@ export function DesignStudio({
       setValue(restored);
     } else {
       const template = designFromTemplateAddress(kind, "Wedding", selectedVariant);
-      if (template && template.template !== value.template) setValue(template);
+      if (template && (template.edition || template.template) !== (value.edition || value.template)) setValue(template);
     }
   }, [editing, restoredId, selectedDraft, composition.records, event]);
-  function openDesign(design: DesignDocument, id?: string) {
+  function openDesign(design: DesignDocument, id?: string, details?: DeliveryPreview) {
+    setDelivery(details);
     const key = composition.activate(design, id);
     setSelectedDraft(key);
     setValue(design);
-    open(design.template, key);
+    open(design.edition || design.template, key);
     setCandidate(undefined);
   }
   function transferDesign() {
-    try { writeDesignDraft(value); } catch {}
+    try { writeDesignDraft(value); onContinue?.(delivery); } catch { onContinue?.(); }
   }
   async function save() {
     if (!event) return;
@@ -131,7 +137,11 @@ export function DesignStudio({
   return (
     <div className="studio-page streamlined-studio">
       {editing && <h1 className="sr-only">Personalize your design</h1>}
-      {!editing && <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"}>
+      {starter && <StudioStart onEdit={(next, details) => {
+        if (composition.unsaved) setCandidate({ design: next, details });
+        else openDesign(next, undefined, details);
+      }} />}
+      {!editing && !starter && <Heading title={kind === "card" ? "Cards for every occasion" : selectedVariant ? "Save-the-dates" : "Invitations"}>
         {!editing && <p>{kind === "card" ? "Cards are $2.99 to send." : "Free to send."}</p>}
       </Heading>}
       {!editing ? (
@@ -196,16 +206,17 @@ export function DesignStudio({
           {!event && <DraftsRow library={composition} onResume={row => openDesign(row.design, row.id)} />}
           {candidate && <NewCardDialog onKeep={() => {
             setCandidate(undefined);
-            open(value.template, selectedDraft || undefined);
-          }} onStart={() => openDesign(candidate)} />}
+            open(value.edition || value.template, selectedDraft || undefined);
+          }} onStart={() => openDesign(candidate.design, undefined, candidate.details)} />}
           <TemplateGallery
+            showcase={starter}
             eventDetails={event ? { hosts: event.hosts, date: formatDate(event.date), location: event.location } : undefined}
             value={value}
             defaultOccasion={new URLSearchParams(location.search).get("occasion") ||
               new URLSearchParams(location.search).get("category") || ""}
             onChoose={(next) => {
               if (!event) {
-                if (composition.unsaved) setCandidate(next);
+                if (composition.unsaved) setCandidate({ design: next });
                 else openDesign(next);
                 return;
               }
@@ -243,13 +254,18 @@ export function DesignStudio({
             onChange={next => { setValue(next); if (!event) composition.save(next); }}
             artUrl={designArtworkUrl(value, undefined, !!event)}
             allowGif={false}
-            nextAction={!event && kind === "card" && (
+            nextAction={!event && (kind === "card" ? (
               <Link className="primary" to="/send?from=studio" state={selectedDraft ? { draftId: selectedDraft } : undefined} onClick={transferDesign}>
-                Continue
+                <span className="studio-action-label">Continue</span>
               </Link>
-            )}
+            ) : (
+              <Link className="primary" onClick={transferDesign}
+                to={`${account ? "/workspace/new" : "/start"}?occasion=${encodeURIComponent(value.occasion)}&design=${selectedVariant || "invitation"}`}>
+                <span className="studio-action-label">Create card box</span>
+              </Link>
+            ))}
           />
-          {event ? (
+          {event && (
             <div className="stationery-save">
               {privateDrafts && (
                 <label>
@@ -272,14 +288,6 @@ export function DesignStudio({
                 {saving ? "Saving…" : "Save design"}
               </button>
             </div>
-          ) : kind !== "card" && (
-            <Link
-              className="primary"
-              onClick={transferDesign}
-              to={`${account ? "/workspace/new" : "/start"}?occasion=${encodeURIComponent(value.occasion)}&design=${selectedVariant || "invitation"}`}
-            >
-              Create card box
-            </Link>
           )}
         </>
       )}

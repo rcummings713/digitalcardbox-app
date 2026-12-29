@@ -1,11 +1,12 @@
 import { keepsakePriceMinor } from "../modules/billing/pricing";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { request } from "./api";
 import { Link, Heading } from "./shared";
 import { useStore } from "./state";
 
+const DesignerStudio = lazy(() => import("./artist/DesignerStudio"));
 type Factor = { id: string; name: string };
-type Access = { role: "owner" | "developer"; verified: boolean; factors: Factor[] };
+type Access = { role: "owner" | "developer" | "designer"; designer?:boolean; verified: boolean; factors: Factor[] };
 type Promotion = {
   code: string; name: string; kind: string; value: number; product: string; audience: string;
   starts_at: string; ends_at: string; max_uses: number; reserved: number; completed: number; gross_minor: number; enabled: number;
@@ -25,6 +26,7 @@ export function PromotionAdmin() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState<"promotions" | "access">("promotions");
+  const [studio,setStudio] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Record<string, boolean>>();
   const [kind, setKind] = useState("price");
   const [audience, setAudience] = useState("public");
@@ -72,6 +74,12 @@ export function PromotionAdmin() {
         <button className="primary" disabled={busy}>Verify</button>
       </form>}
     </section>}
+    {access?.verified && (access.role === "owner" || access.designer || access.role === "designer") &&
+      <section className="panel"><h2>Designer Studio</h2>
+        <p>{access.role === "owner" ? "Manage templates, artists, publication and earlier versions." : "Open your assigned collections and submit artwork for review."}</p>
+        <button className="primary" onClick={()=>setStudio(true)}>Open Designer Studio</button>
+        {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={access.role==="owner"} close={()=>setStudio(false)}/></Suspense>}
+      </section>}
     {access?.verified && access.role === "developer" && <section className="panel">
       <h2>Developer access</h2><p>Your account is authorized for internal complimentary checkout. Use the internal promotion code supplied by the owner when testing a purchase.</p>
       <Link to="/cards">Test a card</Link>

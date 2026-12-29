@@ -40,3 +40,13 @@ presentation and adds the separately enabled DEV keepsake export policy.
 [ADR 0029](0029-blank-design-controls-and-private-uploads.md) expands Create
 blank with custom styling, image layers and private photo uploads in the audit
 DEV preview, including flattened Canva image imports.
+
+## 28 December 2026 · Customer canvas rollout
+
+Port the DEV editor from e9b0652 onto the production application. Keep the gallery, template identifiers, recipient viewer, private uploads, pricing, promotions, checkout, delivery, event rules, Card Vault and Designer Studio permissions on the production path. Only the customer editing workspace uses the DEV layout. Use production navigation, footer, wordmark and theme tokens throughout. The canvas controls inherit the site typography while the artwork retains its own fonts and colors. ADR 0038 continues to govern private artwork and publication.
+
+The API exposes the server-selected `DCB_CANVAS_EDITOR` stage in public configuration. Hosted environments default to `classic`, including when the value is unrecognized. `personal` enables standalone cards, `cards` adds event guest cards and `all` also enables invitations, save-the-dates and host stationery. Local review uses the canvas. The isolated TEST preview enabled all groups for review. Following approval on 28 December, set `DCB_CANVAS_EDITOR` to `all` in PROD. Stable TEST keeps its existing configuration.
+
+Both workspaces read and write the same validated design document. Accept bounded optional typography, image adjustments and invitation decorations in the shared renderer and validator before enabling any stage. Keep the existing draft schema, ownership and revision checks. For rollback, redeploy with `classic` and refresh the session. Keep the updated reader and validator deployed so new work remains editable. Do not roll back the document support or rewrite saved designs.
+
+Viewing is a read-only canvas mode for the current editor session. Render the same design without edit callbacks, close the inspector and suppress editing commands. Keep page navigation and zoom available. Preview remains a separate recipient dialog. Mode changes do not modify drafts, create versions or change permissions.

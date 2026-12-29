@@ -1,6 +1,8 @@
+import { useEditorTemplates } from "./editorTemplates";
+import { SymbolIcon as Icon } from "./HomeArtwork";
+import { Link } from "./shared";
 import { detailLevels, mixDetails, templateDetail } from "../modules/media/template-detail";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { cardTemplates, templates } from "../modules/media/catalog";
 import { cardCategory } from "../modules/media/card-occasions";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { holidayNames, seasonalHolidays } from "../modules/media/holidays";
@@ -36,13 +38,14 @@ const recipientKeywords = new Set(["Turning 30", "Turning 40", "Turning 50", "Be
 const designCount = (total: number) => `${total} design${total === 1 ? "" : "s"}`;
 
 export function TemplateGallery({
-  value, onChoose, onVariant, heading = "Templates", defaultOccasion = "", guest = false, eventDetails,
+  value, onChoose, onVariant, heading = "Templates", defaultOccasion = "", guest = false, eventDetails, showcase = false,
 }: {
   value: DesignDocument;
   onChoose: (design: DesignDocument) => void;
   heading?: string;
   defaultOccasion?: string;
   guest?: boolean;
+  showcase?: boolean;
   eventDetails?: { hosts: string; date: string; location?: string };
   onVariant?: (variant?: DesignVariant) => void;
 }) {
@@ -62,12 +65,8 @@ export function TemplateGallery({
   const filterId = useId();
   const { upcoming } = seasonalHolidays();
   const seasons = new Set(upcoming.map(holiday => holiday.name));
-  const options = (card ? cardTemplates : templates).filter(item =>
-    item.id !== "blank" && (!("archived" in item) || !item.archived) &&
-    (card || "collection" in item || "artwork" in item) &&
-    (!("kinds" in item) || !item.kinds || (item.kinds as readonly string[]).includes(value.kind)) &&
-    !(guest && /baby|graduat|remembrance|sympathy/i.test(value.occasion) && "tone" in item && item.tone === "Cheeky"),
-  ).map(item => {
+  const { items, options: originals, catalogStatus, retry } = useEditorTemplates(value, guest);
+  const options = originals.map(item => {
     const concept = findCardConcept(item.id);
     const tone = "tone" in item ? item.tone : "Heartfelt";
     const mappedRecipients = new Set<string>();
@@ -114,9 +113,12 @@ export function TemplateGallery({
     if (older[i + 3]) ordered.push(older[i + 3]);
     if (recent[i]) ordered.push(recent[i]);
   }
-  const occasions = [...new Set(options.map(option => option.occasion))].sort();
+  const managed = items.map(item=>({item,detail:item.detail,concept:undefined,occasion:cardCategory(item.category),
+    tone:item.tone || "Heartfelt",recipients:[String(item.recipient || "Anyone")],keywords:[item.keywords]}));
+  const allOptions = [...managed,...ordered];
+  const occasions = [...new Set(allOptions.map(option => option.occasion))].sort();
   const actual = query.trim().toLowerCase();
-  const searchable = ordered.filter(({ item, concept, keywords, detail }) =>
+  const searchable = allOptions.filter(({ item, concept, keywords, detail }) =>
     [detail, item.name, item.description, item.category, concept?.voice, concept?.id, concept?.inside_right, concept?.front, ...keywords]
       .join(" ").toLowerCase().includes(actual));
   function results(selection: typeof filters, facet?: Facet, candidate?: string) {
@@ -132,7 +134,7 @@ export function TemplateGallery({
     });
   }
   const choices = mixDetails(results(filters));
-  const favoriteCount = options.filter(option => favorites.includes(option.item.id)).length;
+  const favoriteCount = allOptions.filter(option => favorites.includes(option.item.id)).length;
   const applied = facets.flatMap(facet => filters[facet].map(label => ({ facet, label })));
   const filterCount = applied.length + Number(filters.favorites);
   const summary = filterCount === 1 && filters.occasions.length === 1 && !actual
@@ -145,7 +147,7 @@ export function TemplateGallery({
     ["Holidays", occasions.filter(occasion => holidayNames.has(occasion))],
   ] as const;
   const recipientOptions = recipients.filter(name =>
-    options.some(option => option.recipients.includes(name)));
+    allOptions.some(option => option.recipients.includes(name)));
   const facetOptionsByName = { occasions, tones, recipients: recipientOptions, details: detailLevels };
   const facetVisibleCount = (facet: Facet) => {
     const names = facetOptionsByName[facet];
@@ -180,7 +182,8 @@ export function TemplateGallery({
     if (!popover || !panel || !bar || !panel.getClientRects().length) return;
 
     const viewportPadding = 16;
-    const header = document.querySelector(".site-header");
+    const siteHeader = document.querySelector(".site-header");
+    const header = siteHeader?.getClientRects().length ? siteHeader : document.querySelector(".studio-start-bar");
     const headerStyle = header && getComputedStyle(header);
     const pinnedHeader = headerStyle?.position === "fixed" || headerStyle?.position === "sticky";
     const headerBottom = pinnedHeader && header
@@ -223,7 +226,7 @@ export function TemplateGallery({
       } else window.scrollTo(0, initial.scrollY ?? 0);
     });
     return () => cancelAnimationFrame(frame);
-  }, [initial]);
+  }, [initial, catalogStatus]);
 
   function setFilter(patch: Partial<typeof filters>) {
     setFilters(current => ({ ...current, shown: batch, anchor: undefined, scrollY: undefined, ...patch }));
@@ -240,8 +243,10 @@ export function TemplateGallery({
     setFilter(freshFilters);
   }
 
-  function designFor(template: DesignDocument["template"], category: string) {
-    const design = createDesign(value.kind, category, template, value.variant);
+  function designFor(template: string, category: string) {
+    const edition = items.find(item=>item.id === template);
+    const design = edition ? {...edition.design,...(eventDetails?{occasion:value.occasion}:{})} :
+      createDesign(value.kind, category, template as DesignDocument["template"], value.variant);
     if (!eventDetails) return design;
     return {
       ...design,
@@ -253,7 +258,7 @@ export function TemplateGallery({
     };
   }
   function choose(design: DesignDocument) {
-    saveGallery({ ...filters, query, anchor: design.template, scrollY: Math.round(window.scrollY) });
+    saveGallery({ ...filters, query, anchor: design.edition || design.template, scrollY: Math.round(window.scrollY) });
     onChoose(design);
   }
   function checkboxes(facet: Facet, names: readonly string[]) {
@@ -286,11 +291,41 @@ export function TemplateGallery({
     <span>Favorites {favoriteCount}</span>
   </button>;
 
+  const search = <input type="search" aria-label="Search templates" placeholder="Try intricate, scenery or 3D" value={query}
+    onChange={event => { setQuery(event.target.value); setFilter({}); }} />;
+
+  if (catalogStatus === "loading") return <p role="status">Loading templates…</p>;
+  if (catalogStatus === "failed") return <section>
+    <p role="alert">The template gallery could not be loaded.</p>
+    <button type="button" onClick={retry}>Try again</button>
+    <button type="button" onClick={() => choose(designFor("blank",value.occasion))}>Create blank</button>
+  </section>;
   return (
-    <section className="template-browser" aria-label="Choose a template">
+    <section id={showcase ? "studio-templates" : undefined} className="template-browser" aria-label="Choose a template">
+      {showcase && <div className="milestone-library">
+        <b><Icon name="auto_awesome" />{allOptions.length} Templates</b>
+        <h2>Milestone Card &amp; Invite Templates</h2>
+        <p>Pick a card to open the full editor, or explore <Link to="/invitations">invitations</Link> and <Link to="/save-the-dates">save-the-dates</Link>.</p>
+        {search}
+        <div className="blank-callout">
+          <Icon name="edit" />
+          <div><h3>Create Your Own Card</h3><p>Start with a blank canvas. Upload a photo, add a headline and write your note.</p></div>
+          <button type="button" className="primary" onClick={() => choose(designFor("blank", value.occasion))}>Start Custom Card</button>
+        </div>
+        <details className="milestone-picker" open={window.matchMedia("(min-width: 768px)").matches}>
+          <summary>Browse by Milestone</summary>
+          <div className="sign-pills">
+            <button type="button" aria-pressed={!filters.occasions.length} onClick={() => setFilter({ occasions: [] })}>All Milestones</button>
+            {occasions.map(name => {
+              const count = results(filters, "occasions", name).length;
+              return <button type="button" key={name} aria-pressed={filters.occasions.includes(name)}
+                disabled={!count && !filters.occasions.includes(name)} onClick={() => toggle("occasions", name)}>{name} ({count})</button>;
+            })}
+          </div>
+        </details>
+      </div>}
       <h2>{heading}</h2>
-      <input type="search" aria-label="Search templates" placeholder="Try intricate, scenery or 3D" value={query}
-        onChange={event => { setQuery(event.target.value); setFilter({}); }} />
+      {!showcase && search}
       {!card ? <div className="template-filters gallery-filters">
         {onVariant && <select aria-label="Design category" value={value.variant || "invitation"}
           onChange={event => onVariant(event.target.value === "save-the-date" ? "save-the-date" : undefined)}>
@@ -382,8 +417,8 @@ export function TemplateGallery({
           aria-label="Create blank" data-gallery-anchor="blank" onClick={() => choose(designFor("blank", value.occasion))}>
           <span aria-hidden="true" className="blank-template-icon">＋</span>Create blank
         </button></li>
-        {choices.slice(0, filters.shown).map(({ item, detail }) => (
-          <li className="template-tile" key={item.id} data-detail={detail}>
+        {choices.slice(0, filters.shown).map(({ item, detail }) => {
+          const tile = <>
             <button type="button" className="template-choice" aria-label={item.name} aria-description={detail + " design"} data-gallery-anchor={item.id}
               onClick={() => choose(designFor(item.id, eventDetails ? value.occasion : item.category))}>
               <span className="template-thumbnail" aria-hidden="true" inert>
@@ -392,8 +427,16 @@ export function TemplateGallery({
               <span className="template-name-pill" aria-hidden="true">{item.name}</span>
             </button>
             <TemplateFavorite id={item.id} name={item.name} />
-          </li>
-        ))}
+          </>;
+          if (!showcase) return <li key={item.id} className="template-tile" data-detail={detail}>{tile}</li>;
+          return <li key={item.id} className="studio-tile">
+            <div className="template-tile" data-detail={detail}>{tile}</div>
+            <div className="tile-info">
+              <b>{item.name}</b><small>{item.category}</small>
+              <button type="button" aria-label={"Use " + item.name} onClick={() => choose(designFor(item.id, item.category))}>Use</button>
+            </div>
+          </li>;
+        })}
       </ul>
       {choices.length > 0 && <div className="gallery-pagination">
         <p>Showing {Math.min(filters.shown, choices.length)} of {choices.length}</p>

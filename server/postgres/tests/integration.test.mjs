@@ -213,14 +213,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql", "013-flat-keepsake.sql"])
+  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql", "013-flat-keepsake.sql", "014-designer-studio.sql"])
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "014-failing.sql"),
+    join(directory, "015-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -348,11 +348,14 @@ test("production photos stay in private encrypted storage, survive retries and k
   const orphan = await f.host.call("/api/studio/photos", "POST", { ...upload, requestKey: randomUUID() });
   assert.equal(orphan.status, 201, JSON.stringify(orphan.data));
   assert.equal(objects.size, 2);
+  const cover = await f.host.call("/api/studio/photos", "POST", { ...upload, kind: "cover", requestKey: randomUUID() });
+  assert.equal(cover.status, 201);
   const login = await f.host.call("/api/auth/login", "POST", { email: provider.initial.email, password: provider.initial.password });
   assert.equal(login.status, 200, JSON.stringify(login.data));
   const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const event = await f.host.call("/api/host/events", "POST", {
     title: "Private photo acceptance", hosts: "Production fixture", type: "Wedding", date, timezone: "UTC",
+    cover: "photo:" + cover.data.artId,
     invitation: {
       ...createDesign("invitation", "Wedding", "blank"), artId,
       images: [{ id: "image-photo", source: "upload", alt: "Fixture", x: 0, y: 0, width: 100, height: 100, fit: "contain" }],
@@ -363,13 +366,23 @@ test("production photos stay in private encrypted storage, survive retries and k
   await f.repo.run("UPDATE studio_sessions SET expires_at=? WHERE token_hash=?", "2000-01-01T00:00:00Z", studioSession);
   await f.repo.run("UPDATE studio_jobs SET created_at=? WHERE session_hash=?", "1999-01-01T00:00:00Z", studioSession);
   await f.production.studio.expirePhotos();
-  assert.equal(objects.size, 1);
+  assert.equal(objects.size, 2);
   assert.equal(await f.repo.one("SELECT id FROM studio_jobs WHERE id=?", orphan.data.artId), undefined);
   const cookie = [...f.host.jar.values()].map(value => value.pair).join("; ");
   const own = await fetch(f.base + "/api/host/studio-art/" + artId, { headers: { cookie } });
   assert.equal(own.status, 200);
   assert.equal(own.headers.get("cache-control"), "no-store");
   assert.deepEqual(Buffer.from(await own.arrayBuffer()), bytes);
+  const coverUrl = f.base + "/api/host/studio-art/" + cover.data.artId;
+  const photo = await fetch(coverUrl, { headers: { cookie } });
+  assert.equal(photo.status, 200);
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), bytes);
+  const stock = await f.host.call("/api/host/events/" + event.data.event.id, "PATCH",
+    { cover: "wedding" }, { "if-match": String(event.data.event.revision) });
+  assert.equal(stock.status, 200, JSON.stringify(stock.data));
+  assert.equal((await fetch(coverUrl, { headers: { cookie } })).status, 404);
+  await f.production.studio.expirePhotos();
+  assert.equal(objects.size, 1);
 });
 
 test("production account drafts are encrypted and invitation email uses the scheduled private outbox", async (t) => {

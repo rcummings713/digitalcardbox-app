@@ -226,7 +226,7 @@ function ReviewAdmin({ tab }: { tab: string }) {
 
 export function Admin({ tab }: { tab: string }) {
   const { mode, account } = useStore();
-  if (mode === "server" && (account?.registered || ["promotions", "access"].includes(tab))) return <PromotionAdmin />;
+  if (mode === "server" && (account?.registered || ["promotions", "access"].includes(tab))) return <PromotionAdmin key={account?.id} />;
   return mode === "server" ? (
     <ConnectedAdmin tab={tab} />
   ) : (

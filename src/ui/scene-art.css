@@ -84,7 +84,7 @@
     transform-origin: left;
     background: linear-gradient(100deg, #0002, transparent 16%, #fff2 94%, #0002), var(--design-paper);
     border: .42cqw double var(--metal);
-    animation: scene-open calc(var(--scene-duration) * .68) cubic-bezier(.32,.07,.16,1) both;
+    animation: scene-open calc(var(--scene-duration) * .68) ease-in-out both;
   }
   [data-unfold] .scene-right { left: auto; transform-origin: right; animation-name: scene-open-right; }
   [data-unfold] .scene-lustre {

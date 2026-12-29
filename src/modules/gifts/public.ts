@@ -6,6 +6,8 @@ export const paymentServices = [
 ] as const;
 export type PaymentService = (typeof paymentServices)[number];
 
+export const cashAppWebsite = "https://cash.app/send";
+
 export interface DisplayedDestination {
   service: PaymentService;
   recipient: string;

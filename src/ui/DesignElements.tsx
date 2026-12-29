@@ -1,8 +1,9 @@
 import { ElementArtwork } from "./ElementArtwork";
+import { createImageLayer, LibraryPhoto } from "./DesignImages";
 import { useId, useState } from "react";
-import { designPhotos, palettes } from "../modules/design/contracts";
+import { designPhotos, maxDesignImages, palettes, photoLibrary } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
-import { foldCard, pageTextures, paperFinish } from "../modules/design/folded-card";
+import { designPanel, withPanel, foldCard, pageTextures, paperFinish } from "../modules/design/folded-card";
 import type { CardPanel, PanelElement, PanelName } from "../modules/design/folded-card";
 
 const layouts = ["Photo on top", "Arch photo", "Full-bleed photo", "Centered type", "Border", "Photo collage"] as const;
@@ -11,25 +12,26 @@ const groups = [
   ["Shapes and lines", ["rectangle", "circle", "arch", "divider", "border", "scallop", "polaroid"]],
   ["Illustrations", ["botanical", "balloons", "rings", "stars", "graduation", "candle", "cupcake", "daisy", "crescent"]],
   ["Stickers and seals", ["seal", "ribbon", "stamp", "confetti", "heart", "gift", "sparkler", "clover", "sunglasses"]],
-  ["Photos", ["flowers", "celebration", "tea"]],
+  ["Photo decorations", ["flowers", "celebration", "tea"]],
 ] satisfies readonly [string, readonly PanelElement["style"][]][];
 
-export function DesignElements({ value, page, onChange, selectedId, onSelect, librarySearch }: {
+export function DesignElements({ value, page, onChange, selectedId, onSelect, onSelectPhoto }: {
   value: DesignDocument;
   page: PanelName;
   onChange: (next: DesignDocument) => void;
   selectedId: string;
   onSelect: (id: string) => void;
-  librarySearch?: string;
+  onSelectPhoto: (id: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const query = librarySearch ?? search;
+  const query = search.trim().toLowerCase();
+  const stockPhotos = Object.entries(photoLibrary).filter(([, photo]) => photo.label.toLowerCase().includes(query));
   const selectId = useId();
-  const card = foldCard(value);
-  const panel = card.pages[page];
+  const card = value;
+  const panel = designPanel(value, page);
   const selected = panel.elements.find(element => element.id === selectedId) || panel.elements.at(-1);
   function update(patch: Partial<CardPanel>) {
-    onChange({ ...card, pages: { ...card.pages, [page]: { ...panel, ...patch } } });
+    onChange(withPanel(card, page, { ...panel, ...patch }));
   }
   function layer(style: PanelElement["style"], patch: Partial<PanelElement> = {}): PanelElement {
     return { id: crypto.randomUUID(), style, x: 26, y: 22, width: 48, height: 32,
@@ -78,32 +80,49 @@ export function DesignElements({ value, page, onChange, selectedId, onSelect, li
       id:"heading", label:"Headline", text: typed?.text || headline, x: 12,
       y: index === 5 ? 72 : index < 3 ? 61 : 24,
       width: 76, height: 16, size: 28, align: "center", font: "script", color: index === 2 ? "#fffaf3" : undefined,
-    }], pages: { ...card.pages, front: { ...panel, paper, elements } } });
+    }], pages: { ...foldCard(card).pages, front: { ...panel, paper, elements } } });
   }
   return <div className="studio-elements">
-    {page === "front" && librarySearch === undefined && <fieldset><legend>Starter layouts</legend>
-      <div className="studio-elements-grid">{layouts.map((label, index) =>
-        <button key={label} type="button" className="secondary" onClick={() => starter(index)}>{label}</button>)}</div>
-    </fieldset>}
-    {librarySearch === undefined && <label>Search elements
-      <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
-    </label>}
-    {groups.map(([title, types]) => {
-      const matches = types.filter(type => type.includes(query.toLowerCase().trim()));
-      return matches.length ? <details key={title} open={query.trim() ? true : undefined}><summary>{title}</summary>
+    <label><span className="sr-only">Search elements</span>
+      <input type="search" placeholder="Search elements" value={search} onChange={event => setSearch(event.target.value)} />
+    </label>
+    {groups.map(([title, types], index) => {
+      const matches = types.filter(type => type.includes(query));
+      const showGroup = !!query || index === 0;
+      return matches.length ? <details key={title} open={showGroup}><summary>{title}</summary>
         <div className="studio-elements-grid">{matches.map(type => <button key={type} type="button"
           className="secondary" disabled={panel.elements.length >= 40} onClick={() => add(type)}>
           <span className="element-thumbnail" data-decoration={type} aria-hidden="true"><ElementArtwork type={type} /></span>
-          {type[0].toUpperCase() + type.slice(1)}
+          {type === "border" ? "Border shape" : type[0].toUpperCase() + type.slice(1)}
         </button>)}</div>
       </details> : null;
     })}
-    {librarySearch === undefined && <label>Paper texture
+    {stockPhotos.length > 0 && <details open={!!query}><summary>Stock photos</summary>
+      <div className="studio-image-library">
+        {stockPhotos.map(([key, photo]) => (
+          <button key={key} type="button" className="secondary"
+            disabled={(value.images?.length || 0) >= maxDesignImages}
+            onClick={() => {
+              const image = createImageLayer(key as keyof typeof photoLibrary);
+              if (value.kind === "card") image.panel = page;
+              onChange({ ...value, images: [...(value.images || []), image] });
+              onSelectPhoto(image.id);
+            }}>
+            <LibraryPhoto photo={photo} />{photo.label}
+          </button>
+        ))}
+      </div>
+    </details>}
+    {card.kind === "card" && page === "front" && <fieldset><legend>Starter layouts</legend>
+      <div className="studio-elements-grid">{layouts.map((label, index) =>
+        <button key={label} type="button" className="secondary" onClick={() => starter(index)}>{label}</button>)}</div>
+    </fieldset>}
+    {card.kind === "card" && <label>Paper texture
       <select value={panel.paper} onChange={event => update({ paper: event.target.value as CardPanel["paper"] })}>
         {pageTextures.map(paper => <option key={paper} value={paper}>{paperFinish(paper)?.label ?? paper[0].toUpperCase() + paper.slice(1)}</option>)}
       </select>
     </label>}
-    {selected && librarySearch === undefined && <fieldset>
+    {selected && <fieldset>
       <legend>Selected element</legend>
       <label htmlFor={selectId}>Layer</label>
       <select id={selectId} value={selected.id} onChange={event => onSelect(event.target.value)}>

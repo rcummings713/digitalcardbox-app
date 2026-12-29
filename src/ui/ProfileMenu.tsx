@@ -68,8 +68,9 @@ export function ProfileMenu({ route }: { route: string }) {
             <span>{account?.email || "Design workspace"}</span>
           </div>
           <Link to="/workspace">
-            My card boxes
+            Manage card boxes
           </Link>
+          <Link to="/workspace/card-boxes">My Card Boxes</Link>
           <Link to="/workspace/account">
             Account &amp; settings
           </Link>
