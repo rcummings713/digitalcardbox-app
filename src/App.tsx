@@ -32,6 +32,12 @@ const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ d
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
 const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: module.Admin })));
 
+const organizerRouteAliases: Partial<Record<string, string>> = {
+  "/card-vault": "/card-boxes",
+  "/card-vault/inbox": "/card-boxes/inbox",
+  "/workspace/vault": "/workspace/card-boxes",
+};
+
 function locationKey() {
   return location.pathname + location.search;
 }
@@ -54,14 +60,15 @@ function Shell() {
     window.addEventListener("popstate", change);
     return () => window.removeEventListener("popstate", change);
   }, []);
-  const path = route.split("?")[0].replace(/\/$/, "") || "/";
+  const rawPath = route.split("?")[0].replace(/\/$/, "") || "/";
+  const path = organizerRouteAliases[rawPath] ?? rawPath;
   const parts = path.split("/").filter(Boolean);
   const showcase = path === "/" || path === "/table-qr";
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
-  const standalone = parts[0] === "card" || path === "/card-vault" || path === "/card-vault/inbox" ||
-    (path === "/workspace/vault" && (mode === "review" || (ready && !!account)));
+  const standalone = parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox" ||
+    (path === "/workspace/card-boxes" && (mode === "review" || (ready && !!account)));
   useLayoutEffect(() => {
     let destination;
     if (path === "/prototype/index.html" || path === "/host") destination = "/workspace";
@@ -95,9 +102,9 @@ function Shell() {
   let content;
   if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
-  else if (path === "/card-vault") content = <Organizer key="sample" sample />;
-  else if (path === "/card-vault/inbox") content = <SampleRecipient />;
-  else if (path === "/workspace/vault") content = <Organizer key={account?.id ?? "review"} />;
+  else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
+  else if (path === "/card-boxes/inbox") content = <SampleRecipient />;
+  else if (path === "/workspace/card-boxes") content = <Organizer key={account?.id ?? "review"} />;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
@@ -236,7 +243,7 @@ function Shell() {
                   <Link to="/table-qr">Event QR Boxes</Link>
                   <Link to="/pricing">Pricing</Link>
                   <MoreLinks />
-                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "My card boxes" : "Sign in"}</Link>
+                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "Manage card boxes" : "Sign in"}</Link>
                 </div>
               </dialog>
             </div>

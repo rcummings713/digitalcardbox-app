@@ -1454,7 +1454,7 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
 }
 
 export function SampleRecipient() {
-  return <ReceivedView card={exampleRecipient()} vault="/card-vault" sample />;
+  return <ReceivedView card={exampleRecipient()} vault="/card-boxes" sample />;
 }
 
 function ReceivedView({ card, vault, sample, children }: {
@@ -1463,13 +1463,13 @@ function ReceivedView({ card, vault, sample, children }: {
   return <div className="direct-received received-view">
     <div className="received-heading">
       <HomeLink />
-      <Link to={vault}><Icon name="inventory_2" />Open Vault</Link>
+      <Link to={vault}><Icon name="inventory_2" />Open Card Box</Link>
     </div>
     <div className="received-body">
       <RecipientCard {...card} mode={sample ? "sample" : "received"} />
       <section className="received-reply">
         <h2>Send a thank you to {card.senderName}</h2>
-        <Link to={vault} className="secondary">View in My Card Vault →</Link>
+        <Link to={vault} className="secondary">View in Card Box →</Link>
         <Link to="/send" className="primary"><Icon name="send" />Send a Digital Card</Link>
       </section>
       {children}

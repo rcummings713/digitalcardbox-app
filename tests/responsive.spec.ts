@@ -3,7 +3,7 @@ import type { Locator } from "@playwright/test";
 
 test("sample card tiles open a body-level viewer whose artwork fills the face", async ({ page }) => {
   await page.goto("/sample-card-box");
-  await page.getByRole("button", { name: "Card Vault", exact: true }).click();
+  await page.getByRole("button", { name: "Card Box", exact: true }).click();
   const tile = page.getByRole("button", { name: "Open card from Jordan", exact: true });
   await expect(tile.locator(".design-canvas")).toBeVisible();
   await tile.focus();

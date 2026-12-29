@@ -304,7 +304,7 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await trigger.click();
   const menu = page.getByRole("navigation", { name: "Your account" });
   for (const name of [
-    "My card boxes",
+    "Manage card boxes",
     "Account & settings",
     "Help",
     "Feedback",
@@ -316,14 +316,14 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await page.goto("/");
   const more = page.getByRole("button", { name: "More", exact: true });
   await more.click();
-  await expect(page.locator(".home-header").getByRole("link", { name: "Card Vault" })).toHaveAttribute("href", "/workspace/vault");
+  await expect(page.locator(".home-header").getByRole("link", { name: "My Card Boxes" })).toHaveAttribute("href", "/workspace/card-boxes");
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeHidden();
   await trigger.click();
   await expect(menu).toHaveCSS("position", "absolute");
   await expect(menu).toBeInViewport({ ratio: 0.99 });
-  await menu.getByRole("link", { name: "My card boxes" }).click();
+  await menu.getByRole("link", { name: "Manage card boxes" }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await trigger.click();
   await menu.getByRole("link", { name: "Account & settings" }).click();

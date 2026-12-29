@@ -42,7 +42,7 @@ export function Workspace() {
         title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
         action={
           <div className="buttons">
-            <Link to="/workspace/vault" className="secondary">My Card Vault</Link>
+            <Link to="/workspace/card-boxes" className="secondary">My Card Boxes</Link>
             <Link to="/workspace/new" className="primary">Create a card box +</Link>
           </div>
         }
@@ -353,7 +353,7 @@ export function EventForm({ event, startWithoutAccount = false }: { event?: Occa
               (type === "Wedding"
                 ? "Wedding gifts can stay open for 12 months."
                 : "Gifts close with contributions.")}{" "}
-          Your Card Vault remains available to you.
+          Your card box remains available to you.
         </p>
         {error && (
           <p role="alert" className="field-error">
@@ -568,7 +568,7 @@ function Overview({ event }: { event: Occasion }) {
               </blockquote>
               <p className="small">— {entries[0].name}</p>
               <Link to={base + "/cards"} className="text-link">
-                Open your Card Vault
+                Read event cards
               </Link>
             </>
           ) : (
@@ -830,7 +830,7 @@ function CardsInbox({ event }: { event: Occasion }) {
       }
       const saved = await cardArchive(event.title, cards);
       download(
-        "TheDigitalCardBox-Card Vault.json",
+        "TheDigitalCardBox-Card-Box.json",
         JSON.stringify(saved, null, 2),
         "application/json",
       );
@@ -850,7 +850,7 @@ function CardsInbox({ event }: { event: Occasion }) {
   return (
     <>
       <Heading
-        title="Card Vault"
+        title="Event cards"
         action={payToKeep && !canExport ? (
           <Link className="secondary" to={`/workspace/events/${event.id}/book`}>Explore keepsake options</Link>
         ) : (

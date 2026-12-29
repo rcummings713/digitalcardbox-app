@@ -73,7 +73,7 @@ export function PriceRows() {
     <dl className="audit-price-rows">
       <div><dt>Invitations and save-the-dates</dt><dd>Free to send</dd></div>
       <div><dt>Guest cards and digital cards</dt><dd>$2.99 each</dd></div>
-      <div><dt><ResponsiveCopy full="Card box and private Card Vault" short="Private card box" /></dt><dd>Free to open</dd></div>
+      <div><dt>Private card box</dt><dd>Free to open</dd></div>
       <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>$15 / $30 / $79</dd></div>
     </dl>
   );
@@ -181,13 +181,13 @@ export function SampleCardBox() {
       <p className="eyebrow">Sample card box</p>
       <h1>Maya &amp; Alex</h1><p>June 12, 2027</p>
       <div className="audit-filters" role="group" aria-label="Sample view">
-        {["Guest view", "Card Vault", "Keepsake book"].map(item =>
+        {["Guest view", "Card Box", "Keepsake book"].map(item =>
           <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>{item}</button>
         )}
       </div>
-      {view === "Card Vault" ? <>
+      {view === "Card Box" ? <>
         <h2>12 cards</h2>
-        <Link to="/card-vault" className="secondary">Explore the sample organizer</Link>
+        <Link to="/card-boxes" className="secondary">Explore the sample organizer</Link>
         <SampleCards count={12} canOpen />
       </> : view === "Keepsake book" ? <>
         <h2>Maya &amp; Alex’s keepsake book</h2>

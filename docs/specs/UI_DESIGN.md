@@ -57,10 +57,10 @@ across the homepage, How It Works, and the standalone composer. Use
 **digital card** in descriptions and distinguish optional gifts from delivery.
 
 Show **More** in the wide header. On narrow screens, use the menu icon
-to open the full navigation. Include For guests, Card Vault,
-Invitations and Save-the-dates. Card Vault opens the visitor sample
-or the signed-in user's own vault. Keep the dropdown readable at phone
-widths and support Escape, outside taps and keyboard navigation.
+to open the full navigation. Include For guests, Card Boxes,
+Invitations and Save-the-dates. Card Boxes opens the visitor sample.
+My Card Boxes opens the signed-in host’s organizer. Keep the dropdown readable at
+phone widths and support Escape, outside taps and keyboard navigation.
 
 - Keep pricing rows and prices together. Phone users can expand pricing
   questions and switch between host, guest and direct card instructions.
@@ -90,14 +90,14 @@ widths and support Escape, outside taps and keyboard navigation.
 - A recipient sees the notification and the card cover. Open your card
   plays the envelope reveal. A gift note describes a separate arrangement.
   Only the external service can confirm a transfer.
-- The sample Card Vault at `/card-vault` uses four examples. Inbox opens
-  the sample birthday card. The private organizer at `/workspace/vault`
+- The sample card-box organizer at `/card-boxes` uses four examples. Inbox opens
+  the sample birthday card. The private organizer at `/workspace/card-boxes`
   uses the signed-in host’s event cards. Search and milestone filters work
   together. The reader opens the existing full-screen card viewer.
-- From a text, Open Vault displays only the linked card. Keep the original
+- From a text, Open Card Box displays only the linked card. Keep the original
   link to reopen it. This view does not copy the card to an account.
   Show sender notes and host confirmation status without totaling gifts.
-- The Card Vault uses a compact list below 640 px, two columns from
+- The organizer uses a compact list below 640 px, two columns from
   640 px and four from 1,024 px. Move the bottom navigation into the
   header at 800 px. Let milestone filters wrap and keep the complete
   front of each saved design visible. Show artwork beside the selected
@@ -240,7 +240,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/workspace/events/:id/overview` | Cards/photos/gifts counts and next actions |
 | `/workspace/events/:id/edit` | Editable details; date/type lock after contributions |
 | `/workspace/events/:id/share` | Publication, guest preview, copy invite, functional downloadable QR |
-| `/workspace/events/:id/cards` | Search/filter/read, host-only status, hide/remove, local CardVault export |
+| `/workspace/events/:id/cards` | Search/filter/read, host-only status, hide/remove, local card export |
 | `/workspace/events/:id/gifts` | Sender/payment alias/reference, receipt review and host-only confirmation |
 | `/workspace/events/:id/book` | Editorial/collage, consent filtering, text view, export/print |
 | `/workspace/events/:id/settings` | Pause/revoke invitation, per-service double entry and confirmation |

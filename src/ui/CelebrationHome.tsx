@@ -9,7 +9,7 @@ const journeys = [
     steps: [
       ["qr_code_2", "Create your Event Box & printable QR code", "Spin up a custom Event Box in seconds and download a printable QR code for reception tables, welcome signs, or e-invites."],
       ["redeem", "Guests scan to send cards + cash gifts", "Guests point their phone camera and send a personalized card with a cash gift—no paper envelopes, no last-minute ATM runs."],
-      ["inventory_2", "Save every card forever in your Vault", "Every photo, note, and gift lands neatly in your private Digital Card Vault so nothing gets lost during cleanup."],
+      ["inventory_2", "Keep your cards in your digital card box", "Find your photos, notes, and cards together in your private card box."],
     ],
   },
   {
@@ -49,7 +49,7 @@ function Artwork() {
         </div>
         <div className="between"><b>Maya &amp; Leo’s<br /> Wedding</b><small>Scan to<br /> Sign</small></div>
       </div>
-      <Link to="/card-vault" className="home-vault" aria-label="Explore the sample Digital Card Box">
+      <Link to="/card-boxes" className="home-vault" aria-label="Explore the sample Digital Card Box">
         <div className="between" aria-hidden="true"><b><span className="tile-full">Your Digital </span>Card Box</b><small>3 Events</small></div>
         <CardBoxTiles compact />
       </Link>
@@ -79,7 +79,7 @@ function TwoWays() {
   const [index, select] = useState(0);
   const active = journeys[index];
   const [step, setStep] = useState(0);
-  const labels = ["QR Sign", "Scan", "Vault"];
+  const labels = ["QR Sign", "Scan", "Card Box"];
   const photos = ["wedding", "friends", "birthday"];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">
@@ -142,8 +142,8 @@ function KeepsakeComparison() {
       </article>
       <article>
         <small><Icon name="check_circle" />With TheDigitalCardBox</small>
-        <h3>Your organized Digital Card Vault on your phone</h3>
-        <Link to="/card-vault" className="vault-example" aria-label="Search the sample Card Vault">
+        <h3>Your digital card box on your phone</h3>
+        <Link to="/card-boxes" className="vault-example" aria-label="Search the sample Digital Card Box">
           <span><Icon name="search" />Search “Wedding”, “Aunt Elena”, or “2026”...</span>
           <CardBoxTiles />
         </Link>
@@ -182,7 +182,7 @@ export function CelebrationHome() {
           <div><h3>Direct Cash Transfers</h3><p>Guests send gifts directly through the payment app you choose, such as Venmo, Zelle, or PayPal.</p></div>
         </article>
         <article><Icon name="lock" />
-          <div><h3>Private Card Access</h3><p>Your Card Vault is private. Share your event link only with the people you invite.</p></div>
+          <div><h3>Private Card Access</h3><p>Your card box is private. Share your event link only with the people you invite.</p></div>
         </article>
         <article><Icon name="payments" />
           <div><h3>Zero Recipient Fees</h3><p>TheDigitalCardBox takes no cut of cash gifts. Your payment service may charge its own fees.</p></div>

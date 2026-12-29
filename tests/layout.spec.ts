@@ -5,7 +5,7 @@ import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCor
 test("public layout respects card preview and field limits", async ({ page }) => {
   for (const path of [
     "/", "/how-it-works", "/pricing", "/for-guests", "/workspace", "/about", "/contact",
-    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box", "/card-vault", "/card-vault/inbox", "/workspace/vault",
+    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box", "/card-boxes", "/card-boxes/inbox", "/workspace/card-boxes",
     "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
     "/send?template=studio-black-tie-v1", "/send?template=card-xm-04-v1",
     "/cards?template=studio-black-tie-v1", "/bridal-shower-card-box", "/baby-shower-cards",
@@ -28,7 +28,7 @@ test("public layout respects card preview and field limits", async ({ page }) =>
       expect.soft(await overlappingCardText(page, "main"), path).toEqual([]);
     }
     if (path === "/sample-card-box") {
-      for (const view of ["Card Vault", "Keepsake book"]) {
+      for (const view of ["Card Box", "Keepsake book"]) {
         await page.getByRole("button", { name: view, exact: true }).click();
         expect(await sizeReport(page), view).toEqual([]);
       }
@@ -36,14 +36,14 @@ test("public layout respects card preview and field limits", async ({ page }) =>
   }
 });
 
-test("Card Vault uses the available width and keeps the selected card through reflow", async ({ page }) => {
+test("Card boxes use the available width and keeps the selected card through reflow", async ({ page }) => {
   const { width, height } = page.viewportSize()!;
   await page.goto("/card-vault");
   const cards = page.locator(".organizer-card");
   await expect(cards).toHaveCount(4);
   await page.evaluate(() => document.fonts.ready);
   const content = page.locator(".organizer-content");
-  const navigation = page.getByRole("navigation", { name: "Card Vault" });
+  const navigation = page.getByRole("navigation", { name: "Card box navigation" });
   const list = page.getByRole("region", { name: "Saved keepsake cards" });
   const firstRow = await cards.evaluateAll(items => {
     const tops = items.map(item => item.getBoundingClientRect().top);
@@ -67,7 +67,7 @@ test("Card Vault uses the available width and keeps the selected card through re
     expect(nav.height).toBe(44);
   }
   if (width >= 1024) {
-    const filters = (await page.getByRole("group", { name: "Vault milestones" }).boundingBox())!;
+    const filters = (await page.getByRole("group", { name: "Card box milestones" }).boundingBox())!;
     const input = (await search.boundingBox())!;
     expect(filters.height).toBeLessThanOrEqual(46);
     expect(filters.x).toBeGreaterThan(input.x + input.width);

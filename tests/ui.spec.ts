@@ -67,7 +67,7 @@ test("site headers and footers match Home and keep the wordmark visible on phone
   await page.goto("/");
   const home = await appearance();
   for (const route of ["/", "/table-qr", "/pricing", "/how-it-works", "/cards", "/cards?template=studio-black-tie-v1",
-    "/card-vault", "/card-vault/inbox", "/workspace", "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0", "/about"]) {
+    "/card-boxes", "/card-boxes/inbox", "/workspace", "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0", "/about"]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route);
     if (route.startsWith("/cards")) await expect(page.locator(route === "/cards" ? ".studio-title" : ".editor-brand")).toBeVisible();
@@ -123,6 +123,7 @@ test("shared typography follows the role of each heading, row and control", asyn
     for (const step of steps) expect(step).toEqual(width === 390
       ? [sans, "16px", "600", "22px", "normal"] : [sans, "18px", "700", "24px", "normal"]);
     await page.goto("/card-vault");
+    await expect(page.getByRole("heading", { name: "My Card Boxes" })).toBeVisible();
     await expect(page.locator(".organizer h1")).toHaveCSS("font-family", new RegExp(serif));
     await expect(page.locator(".organizer-list h2")).toHaveCSS("font-family", new RegExp(sans));
   }
@@ -153,7 +154,7 @@ test("More opens the same destinations on Home, Event QR and Card Studio", async
       expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     expect(await panel.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))))
-      .toEqual(["/how-it-works","/cards","/table-qr","/pricing","/for-guests","/card-vault","/invitations","/save-the-dates","/auth/sign-in"]);
+      .toEqual(["/how-it-works","/cards","/table-qr","/pricing","/for-guests","/card-boxes","/invitations","/save-the-dates","/auth/sign-in"]);
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
     await expect(panel).toBeHidden();
@@ -181,7 +182,7 @@ test("mobile and desktop navigation offer one card link and separate event stati
     for (const [name, path] of [
       ["Invitations", "/invitations"],
       ["Save-the-dates", "/save-the-dates"],
-      ["Card Vault", "/card-vault"],
+      ["Card Boxes", "/card-boxes"],
     ]) {
       await expect(menu.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
     }
@@ -389,7 +390,7 @@ test("the signed-out phone header and sample book fit on one screen width", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sample-card-box");
   expect((await page.locator("header.site-header").boundingBox())?.height).toBeLessThanOrEqual(64);
-  await page.getByRole("button", { name: "Card Vault", exact: true }).click();
+  await page.getByRole("button", { name: "Card Box", exact: true }).click();
   await expect(page.locator(".audit-sample-grid article")).toHaveCount(12);
   await page.getByRole("button", { name: "Keepsake book", exact: true }).click();
   await expect(page.locator(".audit-book-editorial")).toBeVisible();
@@ -727,8 +728,8 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
       await expect(home.locator(".step-panels article:visible")).toHaveCount(1);
       await home.getByRole("button", {name:"Next ›"}).click();
       await expect(home.locator(".step-panels article:visible")).toContainText("Guests scan");
-      await home.getByRole("button", {name:"3. Vault"}).click();
-      await expect(home.locator(".step-panels article:visible")).toContainText("Save every card");
+      await home.getByRole("button", {name:"3. Card Box"}).click();
+      await expect(home.locator(".step-panels article:visible")).toContainText("Keep your cards");
       await home.getByRole("button", {name:"‹ Prev"}).click();
       await expect(home.getByRole("button", {name:"2. Scan"})).toHaveAttribute("aria-pressed","true");
     } else {
@@ -812,7 +813,7 @@ test("homepage Studio previews stay local and footer links open the existing too
   await example.locator(".audio-row").click();
   await (await chooser).setFiles([]);
   expect(writes).toEqual([]);
-  await expect(page.locator(".vault-example")).toHaveAttribute("href", "/card-vault");
+  await expect(page.locator(".vault-example")).toHaveAttribute("href", "/card-boxes");
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "Security & Fees" })).toHaveAttribute("href", "/pricing");
   await expect(footer.getByRole("button", { name: "Share TheDigitalCardBox" })).toBeVisible();
@@ -1002,7 +1003,7 @@ test("the sample organizer combines search and milestones, opens the reader and 
   await page.getByRole("link", { name: "Inbox", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Jennifer Carlson");
   await expect(page.getByText("Text-message preferences")).toHaveCount(0);
-  await page.getByRole("link", { name: "Open Vault" }).click();
+  await page.getByRole("link", { name: "Open Card Box" }).click();
   await page.getByRole("link", { name: "QR Sign" }).click();
   await expect(page.getByLabel("QR destination")).toHaveValue(/\/sample-card-box$/);
 });

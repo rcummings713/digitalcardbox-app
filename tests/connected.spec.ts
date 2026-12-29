@@ -162,12 +162,12 @@ test("host creates and publishes, separate guests send real cards, and the host 
       "For the host’s eyes alone.",
       false,
     );
-    await page.goto("/workspace/vault");
+    await page.goto("/workspace/card-boxes");
     await page.getByRole("searchbox").fill("Private Guest Only");
     await expect(page.locator(".organizer-card")).toHaveCount(1);
     await page.locator(".organizer-card").click();
     await expect(page.locator("#vault-reader")).toContainText("For the host’s eyes alone.");
-    await privateGuest.goto("/workspace/vault");
+    await privateGuest.goto("/workspace/card-boxes");
     await expect(privateGuest.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await expect(privateGuest.locator(".organizer-card")).toHaveCount(0);
     await expect(privateGuest.locator("main")).not.toContainText("Private Guest Only");
@@ -365,7 +365,7 @@ test("public pages reflow on phones, explain external gifts and retain Instagram
   await expect(aboutStory.getByRole("heading", { name: "Why We Built It" })).toBeVisible();
   await expect(aboutStory.getByRole("heading", { name: "How It’s Different" })).toBeVisible();
   await expect(aboutStory.getByRole("listitem")).toHaveCount(3);
-  await expect(aboutStory.getByText(/private CardVault after the event/)).toBeVisible();
+  await expect(aboutStory.getByText(/private card box after the event/)).toBeVisible();
   await expect(aboutStory.getByText(/Any transfer takes place in the chosen payment service/)).toBeVisible();
   const menu = page.getByRole("button", { name: "More", exact: true });
   await menu.click();
@@ -639,7 +639,7 @@ test("all four example cards open with matching GIFs and support carousel keyboa
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("img", { name: "A box full of greeting card envelopes" })).toBeVisible();
-  await expect(page.getByRole("dialog").getByText("Card Vault")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Digital Card Box", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });

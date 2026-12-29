@@ -30,7 +30,7 @@ Twilio activation or real charge occurred. See [free recovery commands](BACKUP_R
 | Gate | Evidence to collect before release |
 | --- | --- |
 | Persistent database | DCB-E18 migrations install DATA_MODEL.md in an empty PostgreSQL environment and rerun safely; failed-migration recovery is documented. Tests reject orphan/cross-event references and duplicate writes. Accepted data survives session expiry and ordinary event closure. Future financial ledgers are not claimed live. |
-| Host access | Unauthenticated user cannot create/edit an event or see another host's CardVault. Recent authentication required for destination changes and export. |
+| Host access | Unauthenticated user cannot create/edit an event or see another host's private card box. Recent authentication required for destination changes and export. |
 | Event lifecycle | Test six-month opening, event timezone, day-90 close, wedding gift-only through month 12, undated close, revocation and closed landing for both URL and QR. Writes are rejected by the server, not just hidden in the UI. |
 | Manual content | Note and editable card work with AI disabled; one bounded photo uses private storage, consent is persisted and moderation can hide an entry. |
 | Guided AI | Three editable choices avoid invented memories; request caps, moderation, input limits and fallback work. No key appears in the browser bundle. |

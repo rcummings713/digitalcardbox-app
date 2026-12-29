@@ -6,7 +6,7 @@ export function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { account } = useStore();
   return <>
     <Link to="/for-guests" onClick={onNavigate}>For guests</Link>
-    <Link to={account ? "/workspace/vault" : "/card-vault"} onClick={onNavigate}>Card Vault</Link>
+    <Link to={account ? "/workspace/card-boxes" : "/card-boxes"} onClick={onNavigate}>{account ? "My Card Boxes" : "Card Boxes"}</Link>
     <Link to="/invitations" onClick={onNavigate}>Invitations</Link>
     <Link to="/save-the-dates" onClick={onNavigate}>Save-the-dates</Link>
   </>;

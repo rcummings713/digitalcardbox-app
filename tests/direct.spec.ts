@@ -128,7 +128,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
     }),
   ).toBeVisible();
   await expect(recipient.locator(".site-header, .site-footer")).toHaveCount(0);
-  await recipient.getByRole("link", { name: "Open Vault" }).click();
+  await recipient.getByRole("link", { name: "Open Card Box" }).click();
   await expect(recipient.locator(".organizer-card")).toHaveCount(1);
   await expect(recipient.locator(".organizer-card")).toContainText("Alex Rivera");
   await expect(recipient.locator("main")).not.toContainText("Jennifer Carlson");

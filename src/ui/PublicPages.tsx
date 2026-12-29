@@ -138,7 +138,7 @@ export function Informational({ page }: { page: string }) {
         <PriceRows />
         <details className="audit-included">
           <summary>Keepsake tiers</summary>
-          <p>Share a private link or print a QR sign. Read guests’ cards in your private Card Vault.</p>
+          <p>Share a private link or print a QR sign. Read guests’ cards in your private card box.</p>
           <p>Digital keepsake books cost $15 for 0–99 cards, $30 for 100–299, or $79 for 300 or more.</p>
         </details>
         <div className="audit-desktop"><GiftFaq /></div>
@@ -158,7 +158,7 @@ export function Informational({ page }: { page: string }) {
           </div>
           <ol className="audit-steps">
             {(audience === "Host"
-              ? ["Create your card box", "Share the private link or QR", "Read cards in your Card Vault"]
+              ? ["Create your card box", "Share the private link or QR", "Read cards in your card box"]
               : audience === "Guest"
                 ? ["Open your host’s link", "Write a card for $2.99", "Pay and send"]
                 : ["Pick a design", "Write your card", "Send a private link for $2.99"]).map(step => <li key={step}>{step}</li>)}
@@ -170,7 +170,7 @@ export function Informational({ page }: { page: string }) {
           </Link></div>
         </div>
         <div className="steps-grid audit-desktop">
-          <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your Card Vault.</p><Link to="/start">Create a card box</Link></section>
+          <section className="panel"><h2>Host an event</h2><p>Create a card box. Share the private link or print the QR sign, then read cards in your card box.</p><Link to="/start">Create a card box</Link></section>
           <section className="panel"><h2>Leave a card</h2><p>Open your host’s link, write your card and send it for $2.99. If gifts are enabled, complete any transfer in the selected payment app.</p><Link to="/sample-card-box">See a sample card box</Link></section>
           <section className="panel"><h2>Send a Digital Card</h2><p>Choose a design, write a message, and send a private link for $2.99.</p><Link to="/send">Send a Digital Card</Link></section>
         </div>

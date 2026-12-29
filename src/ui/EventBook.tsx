@@ -35,7 +35,7 @@ export function EventBook({ event }: { event: Occasion }) {
   if (!data.flags.books)
     return (
       <Empty title="Event books are taking a little pause">
-        <p>Your cards remain in your Card Vault.</p>
+        <p>Your cards remain in your card box.</p>
       </Empty>
     );
   return (

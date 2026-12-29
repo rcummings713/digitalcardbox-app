@@ -14,6 +14,10 @@ Gift setup is optional. Guest gift actions appear only during the permitted wind
 
 Use **Send a Digital Card** for the standalone card feature in DEV customer copy. Refer to the product as a **digital card** in descriptions, pricing and delivery copy.
 
+## 28 December 2026 organizer naming
+
+Use **The Digital Card Box** for the site name, **My Card Boxes** for the private organizer, and **card box** in descriptions. Public navigation uses **Card Boxes** for the sample. Earlier organizer URLs continue to open the same pages.
+
 ## Implementation
 
 `DCB_PAY_TO_KEEP=true` activates the new host policy. It disables provisional book quotes, uses the existing `event-book` product and tier prices, and checks server-side entitlement, ownership, fresh authentication, the cards cutoff and feature switches for export. A previously verified and still active book purchase also unlocks downloads once cards close. A full refund or dispute revokes export access. Private Card Vault reading remains available.

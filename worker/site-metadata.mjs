@@ -1,7 +1,7 @@
 const canonicalOrigin = "https://thedigitalcardbox.com";
 const brand = "TheDigitalCardBox";
 export const publicPages = {
-  "/": ["The card box, reimagined for your phone", "Guests scan, write and send cards. Read them in your private Card Vault."],
+  "/": ["The card box, reimagined for your phone", "Guests scan, write and send cards. Read them in your private card box."],
   "/how-it-works": ["How it works", "Share a private link or QR sign, collect cards and keep them in one place."],
   "/pricing": ["Pricing", "Invitations are free to send. Cards cost $2.99. Hosts can unlock card downloads and a keepsake book after the event."],
   "/send": ["Send a Digital Card", "Choose a design, write a message, and send a private link for $2.99."],
@@ -14,7 +14,7 @@ export const publicPages = {
   "/accessibility": ["Accessibility", "Read our accessibility statement and contact us for assistance."],
   "/privacy": ["Privacy", "Read how TheDigitalCardBox uses and protects your information."],
   "/terms": ["Terms", "Read the terms for using TheDigitalCardBox."],
-  "/sample-card-box": ["Sample card box", "Explore Maya and Alex’s sample wedding card box and Card Vault."],
+  "/sample-card-box": ["Sample card box", "Explore Maya and Alex’s sample wedding card box."],
   "/wedding-card-box": ["Wedding card boxes", "Collect cards from wedding guests with a private link or QR sign."],
   "/bridal-shower-card-box": ["Bridal shower card boxes", "Collect cards from bridal shower guests in a private card box."],
   "/baby-shower-cards": ["Baby shower cards", "Find cards and create a private card box for a baby shower."],

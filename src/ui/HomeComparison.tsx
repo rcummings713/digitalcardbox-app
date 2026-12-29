@@ -10,7 +10,7 @@ function ComparisonArtwork({ panel }: { panel: "before" | "after" }) {
     <img src="/images/paper-card-box.webp" loading="lazy" width="496" height="530" alt="A box full of greeting card envelopes" />
   ) : (
     <span className="comparison-digital-preview">
-      <strong>Card Vault</strong>
+      <strong>Digital Card Box</strong>
       <span>Maya &amp; Alex · 12 cards</span>
       <DesignCanvas face="front" value={keepsake} />
     </span>
