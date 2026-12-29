@@ -294,8 +294,9 @@ test("a picture added on desktop is available only to the originating editor ses
   }
 });
 
-test("a browser without canvas WebP encoding can upload a photo to an inside panel", async ({ page }) => {
+test("a browser without bitmap decoding or canvas WebP encoding can upload to an inside panel", async ({ page }) => {
   await page.addInitScript(() => {
+    Object.defineProperty(window, "createImageBitmap", { value: undefined, configurable: true });
     const toBlob = HTMLCanvasElement.prototype.toBlob;
     HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
       return toBlob.call(this, callback, type === "image/webp" ? "image/png" : type, quality);
