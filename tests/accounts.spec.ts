@@ -4,6 +4,39 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
+import jsQR from "jsqr";
+
+test("DEV Studio authenticator QR code uses the product name for the account", async ({ page, context }) => {
+  await seedHostSession(context);
+  await page.route("**/api/session", async (route) => {
+    const response = await route.fetch();
+    const session = await response.json();
+    await route.fulfill({ json: { ...session, account: { ...session.account, adminRole: "studio-admin" } } });
+  });
+  const secret = "JBSWY3DPEHPK3PXP";
+  await page.route("**/api/admin/mfa", (route) => route.fulfill({
+    json: route.request().method() === "POST"
+      ? { factorId: "fixture-factor", secret }
+      : { role: "studio-admin", verified: false, factors: [] },
+  }));
+
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Set up an authenticator" }).click();
+  const qr = page.getByAltText("Authenticator setup for DEV Studio");
+  await expect(qr).toBeVisible();
+  const pixels = await qr.evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 220;
+    const drawing = canvas.getContext("2d")!;
+    drawing.drawImage(image, 0, 0);
+    return Array.from(drawing.getImageData(0, 0, 220, 220).data);
+  });
+  const decoded = jsQR(new Uint8ClampedArray(pixels), 220, 220)?.data;
+  expect(decoded).toBe(`otpauth://totp/TheDigitalCardBox%20DEV:TheDigitalCardBox?issuer=TheDigitalCardBox%20DEV&secret=${secret}`);
+  await page.getByText("Enter the setup key manually").click();
+  await expect(page.getByText("Add a time-based account named TheDigitalCardBox.", { exact: true })).toBeVisible();
+});
 
 // Presentation fixtures only. auth.test.mjs verifies the real backend's managed
 // credentials, cookies, identity scope, PKCE, recovery and revocation handling.

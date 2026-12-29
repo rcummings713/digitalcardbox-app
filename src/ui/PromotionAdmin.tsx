@@ -9,12 +9,16 @@ type Access = { role: "owner" | "developer" | "designer" | "studio-admin"; studi
 type Grant = { host_id: string; email: string; expires_at: string; revoked_at: string | null };
 const localDate = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
+const studioAuthenticatorAccount = "TheDigitalCardBox";
+const studioAuthenticatorIssuer = "TheDigitalCardBox DEV";
+
 function StudioSetup({ secret }: { secret: string }) {
   const [qr, setQr] = useState("");
   useEffect(() => {
     let active = true;
-    const uri = "otpauth://totp/TheDigitalCardBox%20DEV:Studio?issuer=TheDigitalCardBox%20DEV&secret=" +
-      encodeURIComponent(secret);
+    const issuer = encodeURIComponent(studioAuthenticatorIssuer);
+    const account = encodeURIComponent(studioAuthenticatorAccount);
+    const uri = `otpauth://totp/${issuer}:${account}?issuer=${issuer}&secret=${encodeURIComponent(secret)}`;
     void import("qrcode").then(module => module.default.toDataURL(uri, { width: 220, margin: 4 }))
       .then(value => { if (active) setQr(value); }).catch(() => {});
     return () => { active = false; };
@@ -23,7 +27,7 @@ function StudioSetup({ secret }: { secret: string }) {
     {qr && <><p>Scan this code in your authenticator app.</p>
       <img width={220} height={220} src={qr} alt="Authenticator setup for DEV Studio" /></>}
     <details><summary>Enter the setup key manually</summary>
-      <p>Add a time-based account named TheDigitalCardBox DEV.</p>
+      <p>Add a time-based account named {studioAuthenticatorAccount}.</p>
       <strong style={{ overflowWrap: "anywhere" }}>{secret}</strong>
     </details>
     <p>Keep the setup key and QR code private. Enter the current code below.</p>
