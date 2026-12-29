@@ -250,7 +250,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/privacy`, `/terms` | Workspace disclosures and use guidance |
 | `/accessibility` | Accessibility guidance and a direct email link to `info@digitalcardbox.com` |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |
-| `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover |
+| `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover photo picker and preview |
 | `/workspace/events/:id/overview` | Cards/photos/gifts counts and next actions |
 | `/workspace/events/:id/edit` | Editable details; date/type lock after contributions |
 | `/workspace/events/:id/share` | Publication, guest preview, copy invite, functional downloadable QR |

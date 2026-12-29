@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { previewStudioPhoto } from "./DesignImages";
+import { previewStudioPhoto } from "./photoUpload";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 import { useReducedMotion } from "./KeepsakeCard";
 import { Link } from "./shared";

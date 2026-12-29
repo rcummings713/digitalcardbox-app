@@ -285,9 +285,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   .workspace-content :is(a, button, summary, select, input) { font-size: max(14px, .875rem); }
   .workspace-content :is(button, .text-link, summary, select, input:not([type="checkbox"])) { min-height: 44px; }
 }
-.audit-mood-swatches { display: flex; gap: 12px; border: 0; padding: 0; margin: 12px 0; }
-.audit-mood-swatches label { width: min(30%, 150px); display: grid; gap: 4px; cursor: pointer; }
-.audit-mood-swatches img { width: 100%; height: 55px; object-fit: cover; border-radius: 6px; }
 .audit-create-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: 20px; align-items: start; }
 .audit-create-layout .form-panel { margin: 0; }
 .audit-create-preview img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }

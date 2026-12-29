@@ -4,7 +4,7 @@ import { palettes, type DesignBlock } from "../../modules/design/contracts";
 import { panelNames, panelLabels, type PanelName } from "../../modules/design/folded-card";
 import { DesignCanvas } from "../DesignEditor";
 import { EnvelopeFace } from "../EnvelopeFace";
-import { normalizePhoto } from "../DesignImages";
+import { normalizePhoto } from "../photoUpload";
 import { studioPost, type Project } from "./DesignerStudio";
 import { Color, Inspector, Paper, Publishing } from "./Inspector";
 import {

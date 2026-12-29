@@ -239,3 +239,15 @@ Verify that the design and selected face remain visible, editing controls and
 shortcuts are unavailable, and the sealed Preview closes back to Viewing.
 Verify that Undo and Redo still work after returning to Editing. Check the
 compact File entry and return to Editing after rotating a phone viewport.
+
+## Card box covers
+
+Check three suggestions for each occasion, the full library, keyboard and
+touch selection, a changing preview, saved choices after reload and the
+original three covers. Test valid and invalid files, cancellation before
+upload, upload failure and retry, and a disabled upload switch. Verify the
+saved cover in All card boxes and on a separate guest browser. Check that
+a custom invitation takes precedence, a scheduled or inactive link cannot
+retrieve the photo, and a different host or event cannot claim or read it.
+Replace an upload with a library cover and verify access to the previous
+image ends immediately. Exercise private storage cleanup separately.

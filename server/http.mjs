@@ -69,6 +69,7 @@ export function createApiHandler(
 ) {
   const media = services.media ?? new MediaService(repository);
   const studio = new StudioService(repository, media);
+  const allowStudioUploads = studioUploads && !production;
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
@@ -109,6 +110,8 @@ export function createApiHandler(
     {
       paidCards: billing.baseCardPriceMinor <= 299,
       includeNewCards,
+      replaceCover: (eventId, previous, next, token) =>
+        studio.replaceCover(eventId, previous, next, token, allowStudioUploads),
       claimArtwork: (design, context, token) =>
         studio.authorize(design, context, token),
     },
@@ -230,7 +233,7 @@ export function createApiHandler(
         hosted,
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
-        studioUploads: studioUploads && !production,
+        studioUploads: allowStudioUploads,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -361,7 +364,7 @@ export function createApiHandler(
         return send(200, { csrfToken: value.csrfToken });
       }
       if (path === "/api/studio/photos" && method === "POST") {
-        if (!studioUploads || production) fail(404, "Photo uploads are unavailable.");
+        if (!allowStudioUploads) fail(404, "Photo uploads are unavailable.");
         const value = studio.upload(
           jar.dcb_studio,
           request.headers["x-csrf-token"] || "",

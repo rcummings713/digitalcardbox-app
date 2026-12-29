@@ -318,3 +318,13 @@ The existing grant scope array can include reserved allow:hide and allow:delete 
 ## Flat digital keepsake price
 
 [ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep their original base amount, provider price ID and entitlement. Snapshot membership and count still describe the purchased edition.
+
+## Event covers
+
+The existing event `cover` field holds an allowlisted library key or
+`photo:<UUID>`. Existing keys remain valid. The private photo service stores
+the latter under the invitation kind with a server-generated `photo:cover:`
+prefix on its fingerprint. Claiming binds the upload to exactly one event.
+Replacement blocks and detaches the old photo for normal expiry. No migration,
+image bytes in event records, new media store or guest submission is required.
+See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).

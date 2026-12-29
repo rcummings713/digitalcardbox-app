@@ -190,3 +190,15 @@ Signed-in customers can reopen their designs using their account. See
 The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md). In DEV only, a managed developer grant also permits creating and copying templates in all collections with MFA. Existing assignments from the owner require a separate artist grant. Production developer permissions remain unchanged.
 
 A listing is one editable collection entry. Count shared original artwork once across formats and keep every page and layer together. Authorized contributors can inspect project history. Customers see the approved artist credit. The owner can separately delegate hiding and moving assigned templates to owner-only Trash. Both options default off. Existing cards, invitations and save-the-dates keep working.
+
+## Card box cover photos
+
+Hosts choose a cover when creating a card box or editing Event details. The
+picker shows three suggestions for the occasion, a full library and a live
+preview. An explicit choice survives an occasion change. When private uploads
+are enabled, hosts can preview a JPG, PNG or WebP on their device and upload it
+on save. Selecting a library photo and saving replaces an uploaded cover.
+
+The cover appears in All card boxes. Guests see the cover on the standard
+landing page. A custom invitation takes its place there. The selection leaves
+the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
