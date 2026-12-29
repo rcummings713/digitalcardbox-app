@@ -100,10 +100,9 @@ export function DesignImages({
       {allowUpload ? (
         <fieldset disabled={busy}>
           <legend>Add an image</legend>
-          <p>Your upload appears on {page ? "the selected panel" : "the design"}. Select the image to move or resize it. Each design holds one uploaded picture.</p>
           <div className="studio-upload-fields">
             <label htmlFor={id + "-photo"}>{hasUpload ? "Replace uploaded picture" : "Upload a picture"}</label>
-            <input id={id + "-photo"} type="file" accept="image/jpeg,image/png,image/webp"
+            <input id={id + "-photo"} aria-describedby={id + "-photo-help"} type="file" accept="image/jpeg,image/png,image/webp"
               disabled={!hasUpload && (value.images?.length || 0) >= maxDesignImages}
               onChange={e => {
                 const file = e.currentTarget.files?.[0];
@@ -124,6 +123,7 @@ export function DesignImages({
                 }} />
             </details>
           </div>
+          <p id={id + "-photo-help"}>Your upload appears on {page ? "the selected panel" : "the design"}. Select the image to move or resize it. Each design holds one uploaded picture.</p>
         </fieldset>
       ) : <p>Photo uploads are unavailable here.</p>}
       {busy && <p role="status">Preparing your image…</p>}

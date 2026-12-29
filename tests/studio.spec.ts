@@ -302,12 +302,15 @@ test("a browser without bitmap decoding or canvas WebP encoding can upload to an
       return toBlob.call(this, callback, type === "image/webp" ? "image/png" : type, quality);
     };
   });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 385, height: 571 });
   await page.goto("/cards?template=card-bd-08-v1");
   const editor = page.getByRole("region", { name: "Personalize your design" });
   await editor.getByRole("button", { name: "Inside left", exact: true }).click();
   await editor.getByRole("button", { name: "Uploads", exact: true }).click();
-  await editor.getByLabel("Upload a picture", { exact: true }).setInputFiles("public/images/flowers.jpg");
+  const chooser = editor.getByLabel("Upload a picture", { exact: true });
+  await expect(chooser).toBeInViewport({ ratio: 0.98 });
+  await expect(chooser).toHaveAccessibleDescription(/Your upload appears on the selected panel/);
+  await chooser.setInputFiles("public/images/flowers.jpg");
   const picture = editor.locator('.editor-stage .studio-image-layer img[src^="/api/studio/art/"]');
   await expect(picture).toBeVisible();
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
