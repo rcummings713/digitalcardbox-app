@@ -233,7 +233,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/` | Occasion-led creation, card collection, product story |
 | `/start?occasion=Wedding` | Account choices, account-free continuation |
 | `/how-it-works`, `/cards`, `/pricing`, `/about` | Product discovery, art collection, book tiers |
-| `/contact` | Support/info addresses and a local email draft; no silent sending |
+| `/contact` | General inquiries and support share `info@digitalcardbox.com`. The local email draft keeps the selected topic in the subject. |
 | `/privacy`, `/terms`, `/accessibility` | Accurate workspace disclosures, use guidance and accessibility contact |
 | `/workspace` | Host card-box directory with open, draft and closed occasions |
 | `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover |

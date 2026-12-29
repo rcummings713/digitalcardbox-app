@@ -54,6 +54,32 @@ test("public pages show the current wordmark and private event navigation", asyn
   }
 });
 
+test("contact drafts use the shared inbox and keep the selected topic", async ({ page }) => {
+  const address = "info@digitalcardbox.com";
+  await page.goto("/contact");
+  const details = page.getByRole("complementary", { name: "Contact details" });
+  const emailLink = details.locator('a[href^="mailto:"]');
+  await expect(emailLink).toHaveAttribute("href", `mailto:${address}`);
+  await expect(details).toContainText("General information and support");
+
+  const form = page.getByRole("form", { name: "Contact form" });
+  await form.getByLabel("Your name").fill("Jordan Review");
+  await form.getByLabel("Email address").fill("jordan@example.com");
+  await form.getByLabel("Your message").fill("Can you help with a card?");
+  const openDraft = page.getByRole("link", { name: "Open email app" });
+  for (const topic of ["General question", "Support", "Hosting", "Feedback"]) {
+    await form.getByLabel("What’s on your mind?").selectOption(topic);
+    await form.getByRole("button", { name: "Review email draft" }).click();
+    const draft = new URL((await openDraft.getAttribute("href"))!);
+    expect(draft.pathname).toBe(address);
+    expect(draft.searchParams.get("subject")).toBe(`TheDigitalCardBox · ${topic}`);
+    await expect(page.getByText(`To: ${address}`, { exact: false })).toBeVisible();
+  }
+
+  await page.goto("/accessibility");
+  await expect(page.getByText(`email ${address}`, { exact: false })).toBeVisible();
+});
+
 test("site headers and footers match Home and keep the wordmark visible on phones", async ({ page }) => {
   const brand = page.locator(":is(header, .studio-title, .editor-brand, .received-heading) .site-brand:visible");
   const footer = page.locator(".site-footer .site-brand");

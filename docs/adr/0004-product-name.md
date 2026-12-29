@@ -1,6 +1,6 @@
 # ADR 0004 Product name and project identifiers
 
-**Status:** Accepted. **Updated:** 13 October 2026. **Owner:** founder.
+**Status:** Accepted. **Updated:** 28 December 2026. **Owner:** founder.
 
 ## Decision
 
@@ -8,7 +8,7 @@ Use **TheDigitalCardBox** as the customer-facing product name. Page titles, visi
 
 Retain `digitalcardbox-app` for the repository, local folder and npm package, existing Cloudflare Worker names and URLs, `DCB-E##` / `DCB-E##-S##` backlog identifiers, and the `digitalcardbox-backlog` importer marker. These internal identities do not need another migration for the display-name change.
 
-Keep the founder-supplied `support@digitalcardbox.com` and `info@digitalcardbox.com` contact addresses. A brand change does not provision replacement domains or mailboxes.
+As of 28 December 2026, use the founder-supplied `info@digitalcardbox.com` for both general inquiries and support.
 
 Update the existing logo's main lettering using the founder's artwork as the edit target. Preserve the original HEIC source. The header and footer use the updated asset, a new brand query string to refresh cached logos, and alternative text with the current name.
 

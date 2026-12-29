@@ -10,6 +10,8 @@ import { GiftFaq, PriceRows } from "./AuditMarketing";
 import { ProviderButton } from "./ProviderButton";
 import about from "./about-copy.json";
 
+const contactEmail = "info@digitalcardbox.com";
+
 export { TableQr } from "./EventQr";
 
 export function Start() {
@@ -235,7 +237,7 @@ export function Informational({ page }: { page: string }) {
       [
         "We are building toward WCAG 2.2 Level AA with keyboard navigation, visible focus, text alternatives, sufficient contrast, labeled controls and layouts that adapt to zoom and small screens.",
         "Cards have a readable text version. Composer GIFs stay still until you press Play. The home card has a brief opening preview; reduced-motion settings keep it still. You can also reduce motion in Account settings.",
-        "If something gets in your way, email support@digitalcardbox.com with the page and what you were trying to do. Please leave out private guest or payment information.",
+        `If something gets in your way, email ${contactEmail} with the page and what you were trying to do. Please leave out private guest or payment information.`,
       ],
     ],
   };
@@ -275,7 +277,6 @@ export function Informational({ page }: { page: string }) {
 export function Contact() {
   const { notify } = useStore();
   const [draft, setDraft] = useState<{
-    to: string;
     subject: string;
     body: string;
   } | null>(null);
@@ -284,10 +285,6 @@ export function Contact() {
     const f = new FormData(e.currentTarget);
     const topic = String(f.get("topic"));
     setDraft({
-      to:
-        topic === "Support"
-          ? "support@digitalcardbox.com"
-          : "info@digitalcardbox.com",
       subject: "TheDigitalCardBox · " + topic,
       body: `${f.get("message")}\n\nFrom: ${f.get("name")}\nReply to: ${f.get("email")}`,
     });
@@ -355,7 +352,7 @@ export function Contact() {
             <div className="draft-preview">
               <h3>Your email draft</h3>
               <p>
-                To: {draft.to}
+                To: {contactEmail}
                 <br />
                 Subject: {draft.subject}
               </p>
@@ -371,7 +368,7 @@ export function Contact() {
                 </button>
                 <a
                   className="primary"
-                  href={`mailto:${draft.to}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`}
+                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`}
                 >
                   Open email app
                 </a>
@@ -384,18 +381,9 @@ export function Contact() {
           <h2>We’re a note away.</h2>
           <div className="contact-addresses">
             <p>
-              Support
+              General information and support
               <br />
-              <a href="mailto:support@digitalcardbox.com">
-                support@<wbr />digitalcardbox.com
-              </a>
-            </p>
-            <p>
-              General information
-              <br />
-              <a href="mailto:info@digitalcardbox.com">
-                info@<wbr />digitalcardbox.com
-              </a>
+              <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </p>
           </div>
           <details data-accordion>
