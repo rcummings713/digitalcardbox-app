@@ -754,7 +754,6 @@ export function DesignEditor({
   const value = folded || source;
   const latest = useRef(value);
   latest.current = value;
-  const [assetSearch, setAssetSearch] = useState("");
   const [imageSelection, setImageSelection] = useState("");
   const [elementSelection, setElementSelection] = useState("");
   const [page, setPage] = useState<PanelName>("front");
@@ -1253,7 +1252,7 @@ export function DesignEditor({
               {leftPhotoAvailable &&
                 <button type="button" className="secondary" onClick={event => {
                   activeTool.current = event.currentTarget;
-                  setTool("Images");
+                  setTool(configuration.studioUploads ? "Images" : "Elements");
                   setToolsOpen(true);
                 }}>Add a photo on this page</button>}
             </div>}
@@ -1377,24 +1376,19 @@ export function DesignEditor({
             else if (layer.kind === "Photos") { selectPhoto(layer.id); setTool("Images"); }
             else { selectDecor(layer.id); setTool("Elements"); }
           }} />}
-          {tool === "Elements" && <DesignElements value={value} page={page} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
+          {tool === "Elements" && <DesignElements value={value} page={page} onChange={commit}
+            selectedId={elementSelection} onSelect={selectDecor} onSelectPhoto={selectPhoto} />}
           {folded && showEnvelope && <EnvelopeOptions tool={tool} value={folded.envelope} recipient={recipient} colors={selectedPalette}
             onChange={patch => commit({ ...folded, envelope: { ...folded.envelope, ...patch } })} />}
           <div hidden={tool !== "Images"}>
-              <label><span className="sr-only">Search the asset library</span>
-                <input type="search" placeholder="Search the asset library" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} />
-              </label>
-              <DesignImages
-                value={value}
-                page={folded ? page : undefined}
-                search={assetSearch}
-                allowUpload={!!configuration.studioUploads}
-                selectedId={imageSelection}
-                onSelect={selectPhoto}
-                onChange={update => commit(update(latest.current))}
-              />
-            {folded && tool === "Images" && <DesignElements value={folded} page={page}
-                librarySearch={assetSearch} onChange={commit} selectedId={elementSelection} onSelect={selectDecor} />}
+            <DesignImages
+              value={value}
+              page={folded ? page : undefined}
+              allowUpload={!!configuration.studioUploads}
+              selectedId={imageSelection}
+              onSelect={selectPhoto}
+              onChange={update => commit(update(latest.current))}
+            />
           </div>
           <div hidden={tool !== "Styles" && tool !== "Color"}>
             {folded && tool !== "Color" && <fieldset className="design-paper-options">

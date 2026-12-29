@@ -79,3 +79,10 @@ The owner enabled the existing private picture and Canva export imports on
 stable DEV. Both use the same session, size limits and access checks as the DEV
 preview. Test with a separate browser session to verify that an unclaimed
 image stays private. The production and TEST settings stay unchanged.
+
+## Elements and Uploads, 28 December 2026
+
+Elements is the single tab for adding built-in artwork, including stock
+photos. Its search covers the decorative elements and the stock photo
+library. Uploads accepts personal photos and imported backgrounds when
+enabled. Existing image layers retain their placement and editing controls.

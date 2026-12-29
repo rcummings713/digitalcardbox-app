@@ -137,10 +137,11 @@ test("editor previews stay centered and keep their size across different label l
 
   await inspector.getByRole("searchbox").fill("a");
   await checkTiles(inspector.locator("details[open] .element-thumbnail"));
+  await inspector.getByRole("searchbox").fill("");
+  await inspector.getByText("Stock photos", { exact: true }).click();
+  await checkTiles(inspector.locator(".studio-image-library img"));
   await openTool("Templates");
   await checkTiles(inspector.locator(".studio-templates .sheet-proof"));
-  await openTool("Uploads");
-  await checkTiles(inspector.locator(".studio-image-library img"));
   await openTool("Animate");
   await checkTiles(inspector.locator(".studio-motion-tile"));
 });
