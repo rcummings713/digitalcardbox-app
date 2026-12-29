@@ -27,10 +27,10 @@ import "./ui/studio-start.css";
 import "./ui/info-layout.css";
 import "./ui/template-editor.css";
 
-function renderApp() {
+function renderApp(failedTemplateRoute?: string) {
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <App failedTemplateRoute={failedTemplateRoute} />
     </React.StrictMode>,
   );
 }
@@ -55,18 +55,8 @@ async function openTemplate(id: string) {
   }
 }
 if (edition) {
-  void openTemplate(edition).then(renderApp, () => {
-    const url = new URL(location.href);
-    url.searchParams.delete("template");
-    createRoot(document.getElementById("root")!).render(
-      <main className="panel">
-        <h1>We couldn’t open this template</h1>
-        <p>Try again or choose another design from the gallery.</p>
-        <button type="button" onClick={() => location.reload()}>
-          Try again
-        </button>
-        <a href={url.pathname + url.search + url.hash}>Browse templates</a>
-      </main>,
-    );
-  });
+  void openTemplate(edition).then(
+    () => renderApp(),
+    () => renderApp(location.pathname + location.search),
+  );
 } else renderApp();

@@ -178,7 +178,7 @@ export function spacingReport(page: Page, scope: string) {
       smallTargets: innerWidth < 768 ? namedControls.filter(element => {
         if (element.closest(".studio-board")) {
           // The tool labels are 16px high, color swatches and pills at least 24px.
-          const label = element.matches(".studio-title a,.canvas-label,.studio-delivery h2 button");
+          const label = element.matches(".canvas-label,.studio-delivery h2 button");
           return element.getBoundingClientRect().height < (label ? 15.75 : 23.75) * scale;
         }
         const hit = element.matches(".qr-controls :is(.sign-pills,.sign-url) button")

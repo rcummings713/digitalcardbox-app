@@ -245,12 +245,7 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
   margin: var(--space-4) auto;
 }
 @media (max-width: 767px) {
-  .audit-home .audit-header-actions { display: none; }
   .audit-pricing .audit-price-rows { margin-top: 0; }
-}
-@media (max-width: 767px) {
-  .shell:has(.audit-home) .audit-header-actions,
-  .shell:has(.audit-pricing) .audit-header-actions { display: none; }
 }
 .design-canvas .studio-image-layer {
   position: absolute;
@@ -698,8 +693,8 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .public-shell .footer-redesign .footer-layout { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) {
   .shell .site-footer.footer-redesign { padding: 36px max(32px, calc((100vw - 1200px) / 2)) 20px; }
-  .shell .footer-redesign .footer-layout { grid-template-columns: minmax(165px, 1fr) 3fr; }
-  .shell .footer-redesign .footer-layout .footer-wordmark { display: block; }
+  .shell .footer-redesign .footer-layout { grid-template-columns: minmax(232px, 1fr) 3fr; }
+  .shell .footer-redesign .footer-layout .footer-wordmark { display: inline-flex; }
   .shell .footer-redesign .footer-layout nav { justify-self: stretch; width: 100%; }
 }
 .guest-relationship { display: grid; gap: 4px; }

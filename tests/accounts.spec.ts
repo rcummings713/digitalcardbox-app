@@ -337,7 +337,7 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await page.goto("/");
   const more = page.getByRole("button", { name: "More", exact: true });
   await more.click();
-  await expect(page.locator(".home-header").getByRole("link", { name: "My Card Boxes" })).toHaveAttribute("href", "/workspace/card-boxes");
+  await expect(page.locator(".site-header").getByRole("link", { name: "My Card Boxes" })).toHaveAttribute("href", "/workspace/card-boxes");
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeHidden();

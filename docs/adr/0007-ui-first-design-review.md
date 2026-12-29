@@ -35,3 +35,16 @@ Keep the existing October estimate at 180 hours; the added UI design review is
 unscheduled separately and does not promise an October release or waive any
 production gate. All worked stories stay open/In Progress for the owner's review.
 See UI_DESIGN.md and planning/UI_REVIEW.md for scope, decisions and issue links.
+
+### Shared navigation on DEV, 28 December 2026
+
+Card Studio hid the desktop site header and put a second logo and More
+menu in its toolbar. Use the Home header and footer on all standard pages
+(#85). Keep card controls in the page below the header at every width.
+Desktop navigation and the mobile menu share their main links. The footer
+always shares the public homepage so private addresses stay private.
+
+This supersedes the separate Studio start menu and Home-only footer links.
+Invitation pages keep their reduced navigation. The organizer, private
+cards and full-screen editor keep their task controls and shared brand.
+Printed signs and saved artwork remain independent of site navigation.

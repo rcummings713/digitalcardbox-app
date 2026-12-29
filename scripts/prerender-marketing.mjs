@@ -34,6 +34,12 @@ const aboutContent = `<h1>${escape(about.title)}</h1><p>${escape(about.tagline)}
 </article>`;
 const root = new URL("../dist/", import.meta.url);
 const shell = await readFile(new URL("index.html", root), "utf8");
+// Keep the full attribution available even without JavaScript.
+const credits = await readFile(new URL("../src/ui/media-credits.html", import.meta.url), "utf8");
+await writeFile(new URL("media-credits.html", root), shell
+  .replace(/<title>.*?<\/title>/, "<title>Animation credits · TheDigitalCardBox</title>")
+  .replace('<div id="root"></div>', `<div id="root"><main class="audit-section audit-reading">${credits}</main></div>`));
+
 for (const [path, [title, description]] of Object.entries(publicPages)) {
   // Policy and contact pages render from the app’s canonical copy.
   if (["/privacy", "/terms", "/contact", "/accessibility"].includes(path)) continue;

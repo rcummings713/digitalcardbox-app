@@ -24,7 +24,7 @@ function ShareHome() {
   );
 }
 
-export function SiteFooter({ home }: { home: boolean }) {
+export function SiteFooter() {
   return (
     <footer className="site-footer footer-redesign">
       <div className="footer-layout">
@@ -32,25 +32,25 @@ export function SiteFooter({ home }: { home: boolean }) {
         <nav aria-label="Footer navigation">
           <div>
             <strong>Explore</strong>
-            <Link to="/how-it-works">How it works</Link>
+            <Link to="/how-it-works">How It Works</Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/about">About</Link>
             <Link to="/designs">Designs</Link>
-            {home && <Link to="/cards#studio-templates">Templates</Link>}
+            <Link to="/cards#studio-templates">Templates</Link>
           </div>
           <div>
             <strong>Support</strong>
             <Link to="/contact">Contact</Link>
             <Link to="/feedback">Feedback</Link>
             <Link to="/accessibility">Accessibility</Link>
-            {home && <ShareHome />}
+            <ShareHome />
           </div>
           <div>
             <strong>Information</strong>
             <Link to="/privacy">Privacy</Link>
             <Link to="/terms">Terms</Link>
             <InstagramLink />
-            {home && <Link to="/pricing">Security &amp; Fees</Link>}
+            <Link to="/pricing">Security &amp; Fees</Link>
           </div>
         </nav>
       </div>

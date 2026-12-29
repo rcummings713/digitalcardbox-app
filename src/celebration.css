@@ -11,8 +11,7 @@
 }
 .dcb-symbol::before { content: attr(data-symbol); }
 
-/* The fitted boards scale the whole header. Native headers can also shrink
-   the entire mark together when other controls need the space. */
+/* Scale the envelope and wordmark as one unit in every logo container. */
 .site-brand {
   display: inline-flex; flex: none; align-items: center; gap: calc(8em / 19);
   font: 700 19px/calc(24 / 19) var(--font-heading); color: var(--ink);
@@ -24,9 +23,10 @@
   font-variation-settings: "FILL" 1; background: var(--pastel-blush); color: var(--brand);
 }
 a:has(> .site-brand) { text-decoration: none; }
-.footer-wordmark { container: brand / inline-size; width: min(232px, 100%); }
-.navigation-logo, .received-heading a:first-child, .organizer > header > a:first-child {
-  container: brand / inline-size; width: 232px; min-width: 0;
+.site-logo { container: brand / inline-size; width: 232px; min-width: 0; max-width: 100%; }
+@media screen and (width < 768px) {
+  .shell .site-logo { width: 204px; }
+  .shell .site-logo .site-brand { font-size: min(8.55cqi, 17px); }
 }
 @container brand (width < 232px) {
   .site-brand { font-size: 8cqi; }
@@ -101,7 +101,7 @@ a:has(> .site-brand) { text-decoration: none; }
   display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: white; color: var(--brand); padding: 4px 10px;
 }
 #studio-templates, .studio-page:has(.studio-start) > .composition-drafts {
-  max-width: 1280px; width: 100%; margin-inline: auto; padding: 24px 24px 64px; border-top: 1px solid var(--line); scroll-margin-top: 12px;
+  max-width: 1248px; width: 100%; margin-inline: auto; padding: 24px 24px 64px; border-top: 1px solid var(--line); scroll-margin-top: 12px;
 }
 #studio-templates .milestone-library { display: grid; gap: 12px; padding: 0; margin: 0 0 24px; }
 .milestone-library input[type="search"] { height: 44px; padding: 10px 16px; }
@@ -155,7 +155,7 @@ a:has(> .site-brand) { text-decoration: none; }
 .shell .direct-received.received-view { width: min(100%,480px); margin-inline: auto; padding: 0; overflow-wrap: anywhere; }
 .received-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: white; border-bottom: 1px solid var(--line); padding: 8px 16px; }
 .shell .received-heading a { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); }
-.received-heading a:last-child { flex: none; background: #f7f3ec; padding-inline: 10px; border: 1px solid var(--line); border-radius: 999px; }
+.received-heading a + a { flex: none; background: #f7f3ec; padding-inline: 10px; border: 1px solid var(--line); border-radius: 999px; }
 .received-body { padding: 16px 16px 32px; display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
 .received-body > section { border-radius: 24px; border: 1px solid var(--line); padding: 16px; display: grid; gap: 12px; background: white; }
 .received-body .sms-bubble { border-radius: 20px; background: var(--pastel-sky); grid-template-columns: auto 1fr; gap: 8px; }
@@ -177,7 +177,7 @@ a:has(> .site-brand) { text-decoration: none; }
 .received-view details button { min-height: 44px; }
 @media (width < 360px) {
   .received-heading { padding-inline: 8px; }
-  .received-heading a:last-child .dcb-symbol { display: none; }
+  .received-heading a + a .dcb-symbol { display: none; }
 }
 
 /* The compact starter and recipient check are separate from the full editor. */

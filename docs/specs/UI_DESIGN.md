@@ -309,3 +309,10 @@ contains built-in artwork and stock photos. Uploads accepts personal photos
 and flattened image exports when enabled. Use numbered page thumbnails with
 full accessible names in the compact tray. Preserve the full labels in grid
 view. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+
+Use the shared Home header, logo and footer across standard pages and Card
+Studio. Retain the Designs directory and its eight occasion links. Keep
+invitation navigation reduced. Sharing always uses the public home URL.
+Private photos appear on the selected panel. Each design holds one uploaded
+photo. Browsers without native WebP encoding use the same-origin fallback
+worker described in ADR 0029.

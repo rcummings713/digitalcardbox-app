@@ -21,6 +21,7 @@
     "pretest:worker": "npm run build:backend"
   },
   "dependencies": {
+    "@jsquash/webp": "1.5.0",
     "fflate": "0.8.4",
     "libphonenumber-js": "1.13.19",
     "pg": "8.23.1",

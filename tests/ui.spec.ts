@@ -17,6 +17,10 @@ test("public pages show the current wordmark and private event navigation", asyn
     "/",
     "/how-it-works",
     "/table-qr",
+    "/cards",
+    "/invitations",
+    "/save-the-dates",
+    "/media-credits.html",
     "/pricing",
     "/about",
     "/contact",
@@ -25,7 +29,13 @@ test("public pages show the current wordmark and private event navigation", asyn
     "/accessibility",
   ]) {
     await page.goto(route);
-    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const header = page.getByRole("banner");
+    await expect(header).toBeVisible();
+    await expect(header.getByRole("navigation", { name: "Main navigation" }).getByRole("link"))
+      .toHaveText(["How It Works", "Event QR Boxes", "Send a Digital Card", "Pricing"]);
+    await expect(header.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/auth/sign-in");
+    await expect(header.getByRole("link", { name: "Create Free Card Box" })).toBeVisible();
     const logo = page.locator("header").getByRole("link", {
       name: "TheDigitalCardBox home",
       exact: true,
@@ -42,17 +52,120 @@ test("public pages show the current wordmark and private event navigation", asyn
     await expect(footer.locator(".copyright")).toHaveText("© 2026 TheDigitalCardBox");
     const links = footer.getByRole("navigation", { name: "Footer navigation" });
     expect(await links.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href"))))
-      .toEqual(expect.arrayContaining(["/how-it-works", "/pricing", "/about", "/contact", "/feedback",
-        "/accessibility", "/privacy", "/terms", "https://www.instagram.com/thedigitalcardbox/"]));
-    if (route === "/" || route === "/table-qr") {
-      await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"))
-        .toHaveText(["How It Works", "Event QR Boxes", "Send a Digital Card", "Pricing"]);
-      await expect(page.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/auth/sign-in");
-    } else {
-      const horizontalPadding = (element: Element) => getComputedStyle(element).paddingInline;
-      expect(await footer.evaluate(horizontalPadding)).toBe(
-        await page.locator(".site-header .navigation-bar").evaluate(horizontalPadding),
-      );
+      .toEqual(["/how-it-works", "/pricing", "/about", "/designs", "/cards#studio-templates", "/contact", "/feedback",
+        "/accessibility", "/privacy", "/terms", "https://www.instagram.com/thedigitalcardbox/", "/pricing"]);
+    await expect(links.getByRole("button", { name: "Share TheDigitalCardBox" })).toBeVisible();
+    const horizontalPadding = (element: Element) => getComputedStyle(element).paddingInline;
+    expect(await footer.evaluate(horizontalPadding)).toBe(
+      await header.locator(".navigation-bar").evaluate(horizontalPadding),
+    );
+  }
+});
+
+test("Card Studio keeps the site navigation separate from card controls", async ({ page }) => {
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const header = page.getByRole("banner");
+    const footer = page.getByRole("contentinfo");
+    const measurements = async () => {
+      const mark = header.locator(".site-brand");
+      return [await header.boundingBox(), await mark.boundingBox(), (await footer.boundingBox())!.height];
+    };
+    const home = await measurements();
+    await page.goto("/cards");
+    await expect(page.locator(".studio-title")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await measurements(), String(width)).toEqual(home);
+    await expect(page.locator(".studio-start-bar .site-brand, .studio-start-bar .audit-design-nav")).toHaveCount(0);
+    expect((await page.locator(".studio-start-bar").boundingBox())!.y).toBeGreaterThanOrEqual((await header.boundingBox())!.height);
+    if (width >= 768) {
+      await expect(header.getByRole("link", { name: "Send a Digital Card" })).toHaveAttribute("aria-current", "page");
+      const more = header.getByText("More", { exact: true });
+      await more.click();
+      await expect(header.getByRole("link", { name: "Invitations" })).toBeInViewport();
+      await page.keyboard.press("Escape");
+      await expect(more).toBeFocused();
+    }
+    await footer.getByRole("link", { name: "Templates" }).click();
+    await expect(page.locator("#studio-templates")).toBeInViewport();
+  }
+});
+
+test("the footer jumps to a filtered gallery without losing the search or card", async ({ page }) => {
+  await page.goto("/cards");
+  await page.getByLabel("Personal Note").fill("Congratulations!");
+  const search = page.getByLabel("Search templates", { exact: true });
+  await search.fill("wedding");
+  await expect(page).toHaveURL(/q=wedding/);
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("contentinfo").getByRole("link", { name: "Templates" }).click();
+    await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
+    await expect(page).toHaveURL(/q=wedding.*#studio-templates$/);
+    await expect(search).toHaveValue("wedding");
+    await expect(page.getByLabel("Personal Note")).toHaveValue("Congratulations!");
+  }
+});
+
+test("footer sharing never includes the current invitation address", async ({ page }) => {
+  await page.goto("/g/private-invitation?example=1");
+  await page.evaluate(() => Object.defineProperty(navigator, "share", {
+    value: ({ url }: ShareData) => document.body.dataset.shared = url,
+  }));
+  await page.getByRole("contentinfo").getByRole("button", { name: "Share TheDigitalCardBox" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-shared", new URL("/", page.url()).href);
+});
+
+test("an unavailable template keeps site navigation and the gallery recovery link", async ({ page }) => {
+  await page.route("**/api/templates/edition/*", route => route.fulfill({ status: 404, json: {} }));
+  await page.goto("/cards?template=99999999-9999-9999-9999-999999999999");
+  await expect(page.getByRole("heading", { name: "We couldn’t open this template" })).toBeVisible();
+  await expect(page.getByRole("banner").locator(".site-brand")).toBeVisible();
+  await expect(page.getByRole("contentinfo").locator(".site-brand")).toBeVisible();
+  await page.getByRole("link", { name: "Browse templates" }).click();
+  await expect(page.locator(".studio-title")).toBeVisible();
+});
+
+test("site headers and footers match Home and keep the wordmark visible on phones", async ({ page }) => {
+  const brand = page.locator(":is(header, .editor-brand, .received-heading) .site-brand:visible");
+  const footer = page.locator(".site-footer .site-brand");
+  const appearance = (logo = brand) => logo.evaluate(mark => {
+    const text = getComputedStyle(mark);
+    const symbol = getComputedStyle(mark.querySelector('[data-symbol="mail"]')!);
+    return [text.fontFamily, text.fontWeight, text.color, text.letterSpacing,
+      symbol.fontFamily, symbol.fontVariationSettings, symbol.color, symbol.backgroundColor];
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const home = await appearance();
+  for (const route of ["/", "/table-qr", "/pricing", "/how-it-works", "/cards", "/cards?template=studio-black-tie-v1",
+    "/card-boxes", "/card-boxes/inbox", "/workspace", "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0", "/about"]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(route);
+    if (route.startsWith("/cards")) await expect(page.locator(route === "/cards" ? ".studio-title" : ".site-header .navigation-logo")).toBeVisible();
+    await expect(brand).toHaveText("TheDigitalCardBox");
+    expect(await appearance(), route).toEqual(home);
+    await expect(brand).toHaveCSS("font-size", "19px");
+    await expect(brand.locator(".dcb-symbol")).toHaveCSS("width", "36px");
+    if (await page.locator(".site-footer:visible").count()) {
+      await expect(footer).toBeVisible();
+      expect(await appearance(footer), route).toEqual(home);
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
+    // The production editor reserves the shortest screens for its canvas and controls.
+    if (route.startsWith("/cards?template=")) {
+      await expect(page.locator(".editor-toolbar")).toBeInViewport();
+      await expect(page.locator(".editor-stage .design-canvas")).toBeInViewport();
+      await page.setViewportSize({ width: 320, height: 650 });
+    }
+    await page.evaluate(() => document.fonts.ready);
+    await expect(brand.getByText("TheDigitalCardBox", { exact: true })).toBeInViewport({ ratio: 0.99 });
+    expect(await brand.evaluate(mark => mark.scrollWidth <= mark.parentElement!.clientWidth + 1), route).toBe(true);
+    if (await page.locator(".site-footer:visible").count()) {
+      await expect(footer).toBeVisible();
+      expect(await appearance(footer), route).toEqual(await appearance());
+      expect(await footer.evaluate(mark => mark.scrollWidth <= mark.parentElement!.clientWidth + 1), route).toBe(true);
     }
   }
 });
@@ -952,7 +1065,7 @@ test("More opens the same destinations on Home, Event QR and Card Studio", async
       expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     expect(await panel.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))))
-      .toEqual(["/how-it-works","/cards","/table-qr","/pricing","/for-guests","/card-boxes","/invitations","/save-the-dates","/auth/sign-in"]);
+      .toEqual(["/how-it-works","/table-qr","/cards","/pricing","/for-guests","/card-boxes","/invitations","/save-the-dates","/auth/sign-in"]);
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
     await expect(panel).toBeHidden();
@@ -996,7 +1109,7 @@ test("mobile and desktop navigation offer one card link and separate event stati
     await expect(page).toHaveURL("/cards");
     if (mobile) await expect(menu).toBeHidden();
     await expect(page.getByLabel("Card Headline")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "Templates", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Send a Digital Card", exact: true })).toBeVisible();
   }
 });
@@ -1171,7 +1284,7 @@ test("home tabs support keyboard navigation and Send a Digital Card leads to the
   await expect(page.getByRole("tabpanel")).toContainText("Digital Card Box & QR Code");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Send a Digital Card" }).press("Enter");
   await expect(page).toHaveURL("/cards");
-  await page.getByRole("link", { name: "Templates", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "Templates", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
 });
 

@@ -12,7 +12,7 @@ test("Templates scrolls to the gallery when its catalog finishes after the click
   await page.goto("/cards");
   try {
     await expect(page.getByText("Loading templates…")).toBeVisible();
-    await page.getByRole("link", { name: "Templates", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "Templates", exact: true }).click();
     await expect(page).toHaveURL(/#studio-templates$/);
   } finally {
     release();
@@ -434,4 +434,30 @@ test("changing the editor stage preserves a styled invitation and subsequent cla
   await expect(page.locator(".studio-surface")).toBeVisible();
   await expect(title).toHaveText("Classic title");
   await expect(title).not.toHaveCSS("text-shadow", "none");
+});
+
+test("a browser without bitmap decoding or canvas WebP encoding can upload to an inside panel", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "createImageBitmap", { value: undefined, configurable: true });
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      return toBlob.call(this, callback, type === "image/webp" ? "image/png" : type, quality);
+    };
+  });
+  await page.setViewportSize({ width: 385, height: 571 });
+  await page.goto("/cards?template=card-bd-08-v1");
+  const editor = page.getByRole("region", { name: "Personalize your design" });
+  await editor.getByRole("button", { name: "Inside left", exact: true }).click();
+  await editor.getByRole("button", { name: "Uploads", exact: true }).click();
+  const chooser = editor.getByLabel("Upload a picture", { exact: true });
+  await expect(chooser).toBeInViewport({ ratio: .98 });
+  await chooser.setInputFiles("public/images/flowers.jpg");
+  const picture = editor.locator('.editor-stage .studio-image-layer img[src^="/api/studio/art/"]');
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
+  await editor.getByRole("button", { name: "Front", exact: true }).click();
+  await expect(picture).toHaveCount(0);
+  await editor.getByRole("button", { name: "Inside left", exact: true }).click();
+  await expect(picture).toBeVisible();
 });
