@@ -205,7 +205,7 @@ export function SampleCardBox() {
         <p>Leave us a few words to read after the wedding.</p>
         <p>Cards are $2.99 each. No account needed.</p>
         <SampleCards />
-        <p className="audit-sample-gift"><strong>Optional gift.</strong> Maya and Alex have enabled Venmo. Guests would complete any transfer in Venmo. This sample accepts no payments.</p>
+        <p className="audit-sample-gift"><strong>Optional gift.</strong> Guests can choose Cash App, Venmo, Zelle, or PayPal when the host enables them. This sample accepts no payments.</p>
         <Link to="/cards?category=Wedding" className="secondary">Browse wedding card designs</Link>
       </>}
     </section>

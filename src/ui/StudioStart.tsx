@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createDesign, photoLibrary, motionChoices, type DesignDocument, type DesignMotion } from "../modules/design/contracts";
 import { foldCard } from "../modules/design/folded-card";
-import type { PaymentService } from "../modules/gifts/public";
+import { paymentServices, type PaymentService } from "../modules/gifts/public";
 import { textLimits } from "../modules/limits";
 import { RecipientCard } from "./RecipientCard";
 import { CardViewer } from "./CardViewer";
@@ -227,7 +227,7 @@ export function StudioStart({ onEdit }: {
                 <button key={value} type="button" aria-pressed={value === delivery.amount} data-example={sample && value === amount}
                   onClick={() => chooseAmount(value)}>${value}</button>)}</div>
               <span className="method-label">Payment Method</span>
-              <div className="sign-pills services">{(["Zelle", "Venmo", "PayPal"] as const).map(value =>
+              <div className="sign-pills services">{paymentServices.map(value =>
                 <button key={value} type="button" aria-pressed={value === service} onClick={() => chooseService(value)}>{value}</button>)}</div>
               {!sample && <p>Gifts are sent separately in your payment app. <button type="button" onClick={openOptions}>More options</button></p>}
             </div>
@@ -257,7 +257,6 @@ export function StudioStart({ onEdit }: {
       <p>Choose an amount to include a gift note. Gifts are sent separately in your payment app.</p>
       <div className="sign-pills">
         <button type="button" aria-pressed={delivery.amount === 200} onClick={() => chooseAmount(200)}>$200</button>
-        <button type="button" aria-pressed={service === "Cash App"} onClick={() => chooseService("Cash App")}>Cash App</button>
         <button type="button" onClick={() => chooseAmount(delivery.amount)}>No gift</button>
       </div>
     </dialog>

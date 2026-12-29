@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
 import type { FormEvent, ReactNode } from "react";
 import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
+import { cashAppWebsite, paymentServices } from "../modules/gifts/public";
 import type {
   DirectCard,
   DirectSession,
@@ -387,20 +388,30 @@ function GiftReview({
           {handoff.fictional ? (
             <p>This is a DEV preview. No payment app was opened.</p>
           ) : (
-            <p>
-              <a
-                className="secondary"
-                href={handoff.url!}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open{" "}
-                {gift.service === "Zelle"
-                  ? "Zelle bank guidance"
-                  : gift.service}{" "}
-                ↗
-              </a>
-            </p>
+            <>
+              <p>
+                <a
+                  className="secondary"
+                  href={handoff.url!}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open{" "}
+                  {gift.service === "Zelle"
+                    ? "Zelle bank guidance"
+                    : gift.service === "Cash App" && handoff.requiresRecipientSearch
+                      ? "Cash App website"
+                      : gift.service}{" "}
+                  ↗
+                </a>
+              </p>
+              {gift.service === "Cash App" && !handoff.requiresRecipientSearch && (
+                <p>
+                  If the profile does not open, copy the $Cashtag and search for
+                  it in Cash App. <a href={cashAppWebsite} target="_blank" rel="noreferrer">Visit the Cash App website ↗</a>
+                </p>
+              )}
+            </>
           )}
           <p>
             Gift status: unconfirmed. A link click or card text does not verify
@@ -1270,7 +1281,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                                 setIdentifier("");
                               }}
                             >
-                              {["PayPal", "Cash App", "Venmo", "Zelle"].map(
+                              {paymentServices.map(
                                 (v) => (
                                   <option key={v}>{v}</option>
                                 ),

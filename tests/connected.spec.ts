@@ -559,6 +559,7 @@ test("all three seeded gift handoffs stay private previews and appear unconfirme
       await expect(
         guest.getByText("Test recipient · Preview only.", { exact: false }),
       ).toBeVisible();
+      await expect(guest.getByRole("link", { name: /Cash App website/ })).toHaveCount(0);
       const axe = await new AxeBuilder({ page: guest }).analyze();
       expect(axe.violations).toEqual([]);
       expect(

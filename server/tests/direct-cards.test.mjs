@@ -387,6 +387,31 @@ test("phone/handle gifts require an exact review and never create or imply a tra
     liveService.handoff(session, real.id, { revision: 1 }).url,
     "https://venmo.com/u/Known-Recipient",
   );
+  for (const [kind, identifier, expectedUrl] of [
+    ["handle", "$OwnerCashApp", "https://cash.app/$OwnerCashApp"],
+    ["phone", "+12025551234", "https://cash.app/send"],
+  ]) {
+    const card = await create(
+      f.host,
+      payload({
+        recipient: { name: "Reviewed recipient", phone: "+12025551234" },
+        gift: { ...g, kind, identifier },
+      }),
+    );
+    await f.host.call(`/api/direct/cards/${card.id}/review-gift`, "POST", {
+      revision: 1,
+      confirmed: true,
+    });
+    assert.deepEqual(liveService.handoff(session, card.id, { revision: 1 }), {
+      service: "Cash App",
+      identifier,
+      amountMinor: 5000,
+      fictional: false,
+      url: expectedUrl,
+      requiresRecipientSearch: kind === "phone",
+      status: "unconfirmed",
+    });
+  }
   const fakeHandle = await create(
     f.host,
     payload({

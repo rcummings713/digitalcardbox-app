@@ -912,6 +912,40 @@ test("home tabs support keyboard navigation and Send a Digital Card leads to the
   await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
 });
 
+test("reviewed Cash App gifts open the exact profile and offer the official website", async ({ page, context }) => {
+  const cashtag = "$OwnerCashApp";
+  await page.goto("/workspace/events/alex-maya/settings");
+  await page.getByText("Cash App settings", { exact: true }).click();
+  const cashApp = page.locator("form.destination-form").filter({
+    has: page.getByRole("heading", { name: "Cash App", exact: true }),
+  });
+  await cashApp.getByLabel("Exact account identifier").fill(cashtag);
+  await cashApp.getByLabel("Enter it again").fill(cashtag);
+  await cashApp.getByLabel("Preview only for fictional recipients.").uncheck();
+  await cashApp.getByLabel(/I checked this exact recipient/).check();
+  await cashApp.getByRole("button", { name: "Save & confirm service" }).click();
+  await expect(page.getByText("Cash App details saved and host confirmed.")).toBeVisible();
+
+  await page.goto("/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0/gift");
+  await page.getByRole("button", { name: "Cash App", exact: true }).click();
+  await page.getByLabel("The name your host knows you by").fill("Cash App browser test");
+  await page.getByRole("checkbox", { name: /I will check the exact recipient/ }).check();
+  await page.getByRole("button", { name: "Save gift details" }).click();
+
+  const website = "https://cash.app/send";
+  const profile = "https://cash.app/" + cashtag;
+  await context.route("https://cash.app/**", route => route.fulfill({ body: "Cash App destination" }));
+  const fallback = page.getByRole("link", { name: /Visit the Cash App website/ });
+  await expect(fallback).toHaveAttribute("href", website);
+  const tab = context.waitForEvent("page");
+  await fallback.click();
+  const cashAppSite = await tab;
+  await expect(cashAppSite).toHaveURL(website);
+  await cashAppSite.close();
+  await page.getByRole("button", { name: /Open Cash App/ }).click();
+  await expect(page).toHaveURL(profile);
+});
+
 test("the QR sign designer updates the preview and keeps the destination scannable", async ({ page }) => {
   await page.goto("/table-qr");
   await expect(page.getByRole("link", { name: "Create Free Card Box" })).toHaveAttribute("href", "/start");
@@ -923,6 +957,14 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   await page.getByRole("button", { name: "Mint", exact: true }).click();
   await page.getByRole("button", { name: /^Venmo/ }).click();
   const preview = page.getByRole("region", { name: "Live QR Sign Preview" });
+  const methods = page.getByRole("group", { name: "Show on sign" });
+  const cashApp = methods.getByRole("button", { name: /^Cash App/ });
+  await expect(cashApp).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toContainText("Cash App");
+  await cashApp.click();
+  await expect(preview).not.toContainText("Cash App");
+  await cashApp.click();
+  await expect(preview).toContainText("Cash App");
   await expect(preview).toContainText("Class of 2027");
   await expect(preview).toContainText("8 × 10");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -963,6 +1005,10 @@ test("homepage opens the QR designer for event boxes and Card Studio for digital
   await page.locator(".celebration-actions").getByRole("link", { name: "Send a Digital Card", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
   await expect(page.getByLabel("Card Headline")).toBeVisible();
+  const gift = page.getByRole("complementary", { name: "Gift and delivery" });
+  const cashApp = gift.getByRole("button", { name: "Cash App", exact: true });
+  await cashApp.click();
+  await expect(cashApp).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the sample organizer combines search and milestones, opens the reader and returns to the selected card", async ({ page }) => {

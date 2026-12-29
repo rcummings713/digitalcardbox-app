@@ -179,7 +179,7 @@ export function CelebrationHome() {
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M2 9h20L12 3 2 9ZM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20" />
           </svg>
-          <div><h3>Direct Cash Transfers</h3><p>Guests send gifts directly through the payment app you choose, such as Venmo, Zelle, or PayPal.</p></div>
+          <div><h3>Direct Cash Transfers</h3><p>Guests can send gifts through the services you enable: Cash App, Venmo, Zelle, or PayPal.</p></div>
         </article>
         <article><Icon name="lock" />
           <div><h3>Private Card Access</h3><p>Your card box is private. Share your event link only with the people you invite.</p></div>

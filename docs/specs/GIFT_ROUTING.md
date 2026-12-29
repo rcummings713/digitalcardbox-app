@@ -21,8 +21,11 @@ SDK, bank credentials, transaction feed or automatic receipt verification exists
 5. Fictional recipients show an internal handoff preview. For real recipients,
    Cash App opens `https://cash.app/$Cashtag`; Venmo opens
    `https://venmo.com/u/username`. Mobile app handoff depends on OS/app settings.
-   Copyable identifiers provide the fallback. No `pay` command, amount, memo,
-   guest/card data or invitation token is put into an outbound link.
+   For Cash App, the handoff also links to Cash App’s website. If the profile
+   does not open, copy the reviewed `$Cashtag` and search in Cash App. Standalone
+   Cash App gifts by phone use the same site link and search guidance.
+   No `pay` command, amount, memo, guest/card data or invitation token is put
+   into an outbound link.
 6. Zelle is used through the guest’s own banking app. The UI provides copyable
    recipient/memo and instructions, plus `https://www.zellepay.com/get-started`.
    It does not invent a universal recipient deep link or store bank logins.
@@ -54,3 +57,5 @@ Official references checked for the implementation:
 ## PayPal · 5 November 2026
 
 PayPal.Me joins host-confirmed external services. Store a handle of 1–20 ASCII letters/numbers, not an arbitrary URL/email. Double-entry and recipient review are required. The fixed profile URL is `https://paypal.me/HANDLE`, with no amount, memo, guest/private-card data or invitation token. Fictional CardBoxPreview remains internal; real navigation requires the existing host/guest review and latest route version. No PayPal API key/SDK or payment execution is needed. Current/snapshotted identifiers are now encrypted with the adapter’s unchanged key. See STATIONERY_EDITOR.md, ADR 0011, and [PayPal.Me help](https://www.paypal.com/us/cshelp/article/paypalme-frequently-asked-questions-help432).
+
+The sample Event QR sign and Card Studio list Cash App with the other gift services. Live signs and guest card boxes display the event’s enabled, host-confirmed routes.

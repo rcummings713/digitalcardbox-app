@@ -14,7 +14,8 @@ import {
   cardDesignWithNote,
 } from "../src/modules/design/contracts.ts";
 import { SmsProvider } from "./sms-provider.mjs";
-import { fictionalIdentifier } from "../src/modules/gifts/routing.ts";
+import { cashAppWebsite } from "../src/modules/gifts/public.ts";
+import { fictionalIdentifier, providerRoute } from "../src/modules/gifts/routing.ts";
 export function usPhone(value) {
   const raw = String(value || "").trim();
   if (!/^\+?[\d ()-]{10,24}$/.test(raw))
@@ -526,12 +527,12 @@ export class DirectService {
           : fictionalIdentifier(g.identifier));
       let url =
         g.service === "Cash App"
-          ? "https://cash.app/"
+          ? cashAppWebsite
           : g.service === "Venmo"
             ? "https://venmo.com/"
             : "https://www.zelle.com/get-started";
       if (g.kind === "handle" && g.service === "Cash App")
-        url = "https://cash.app/" + g.identifier;
+        url = providerRoute({ service: g.service, identifier: g.identifier });
       if (g.kind === "handle" && g.service === "Venmo")
         url = "https://venmo.com/u/" + encodeURIComponent(g.identifier);
       if (g.kind === "handle" && g.service === "PayPal")

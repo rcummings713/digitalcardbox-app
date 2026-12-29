@@ -17,7 +17,6 @@ const formats = [
   ["circle", "Welcome Easel", "8 × 10", 8, 10],
   ["mail", "E-Invite Card", "4 × 6", 4, 6],
 ] as const;
-const sampleServices = ["Zelle", "Venmo", "PayPal"] as const;
 const themes = { Blush: "#fce9ee", Mint: "#e6f4ec", Sky: "#e6f1fc", Butter: "#faf1c8" };
 
 export function TableQr() {
@@ -66,12 +65,12 @@ function SignDesigner({ event }: { event?: Occasion }) {
   const [message, setMessage] = useState(event ? "Scan to sign our digital card box" : "Scan to sign our digital card box & send a gift");
   const [format, setFormat] = useState(0);
   const [theme, setTheme] = useState(themes.Blush);
-  const [hidden, setHidden] = useState<string[]>(event ? [] : ["Cash App"]);
+  const [hidden, setHidden] = useState<string[]>([]);
   const url = event ? (configuration.publicSiteUrl || location.origin) + "/g/" + event.token : location.origin + "/sample-card-box";
   const services = event ? paymentServices.filter(service => data.flags.gifts && event.destinations.some(
     d => d.service === service && d.enabled && d.confirmed
-  )) : sampleServices;
-  const visible = (event ? services : [...sampleServices, "Cash App"]).filter(service => !hidden.includes(service));
+  )) : paymentServices;
+  const visible = services.filter(service => !hidden.includes(service));
   const toggle = (service: string) => setHidden(current => current.includes(service)
     ? current.filter(s => s !== service) : [...current, service]);
   const [,formatName,dimensions,w,h] = formats[format];
@@ -120,8 +119,6 @@ function SignDesigner({ event }: { event?: Occasion }) {
             <h3>How to print your sign</h3>
             <p>Publish your card box, select the event here and check the code on your phone before printing. Use actual size and turn off browser headers and footers. Changes here affect the sign only.</p>
             <p>Tap the QR code to download it.</p>
-            {!event && <label><input type="checkbox" checked={!hidden.includes("Cash App")}
-              onChange={() => toggle("Cash App")} />Show Cash App on the sample sign</label>}
             <Link to="/workspace">Open my card boxes</Link>
             {account && data.events.length > 0 && <nav aria-label="Invite and share">
               {data.events.map(item => <Link key={item.id} to={`/workspace/events/${item.id}/share`}>{item.title}</Link>)}
