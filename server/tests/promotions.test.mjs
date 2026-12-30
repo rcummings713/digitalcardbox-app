@@ -97,6 +97,8 @@ test("managed owner enrolls MFA, creates promotions and grants or revokes an ind
     return login.data.account.id;
   };
   await signIn(f.operator,auth.initial);
+  const bulk="/api/admin/bulk-discounts";
+  assert.equal((await f.operator.call(bulk)).status,403);
   assert.equal((await f.operator.call("/api/admin/promotions","POST",terms("UNVERIFIED"))).status,403);
   const verify = async agent => {
     const enroll = await agent.call("/api/admin/mfa","POST",{action:"enroll"});
@@ -106,6 +108,12 @@ test("managed owner enrolls MFA, creates promotions and grants or revokes an ind
     assert.equal((await agent.call("/api/admin/mfa","POST",{action:"verify",factorId,code:"123456"})).status,200);
   };
   await verify(f.operator);
+  const offer={label:"Party",steps:[{minQuantity:10,kind:"percent",value:10}],startsAt:instant.toISOString()};
+  assert.equal((await f.operator.call(bulk,"POST",offer,{"x-csrf-token":"wrong"})).status,403);
+  const saved=await f.operator.call(bulk,"POST",offer);
+  assert.equal(saved.status,200,JSON.stringify(saved.data));
+  const paused=await f.operator.call(bulk,"PATCH",{id:saved.data.discounts[0].id,enabled:false});
+  assert.equal(paused.data.discounts[0].enabled,0);
   assert.equal((await f.operator.call("/api/admin/promotions","POST",terms("HOLIDAY2026"),{"x-csrf-token":"wrong"})).status,403);
   assert.equal((await f.operator.call("/api/admin/promotions","POST",terms("INTERNAL100",{kind:"percent",value:100,audience:"internal"}))).status,200);
   const dev = auth.add("new-developer@example.invalid");
@@ -115,6 +123,7 @@ test("managed owner enrolls MFA, creates promotions and grants or revokes an ind
   assert.equal((await f.operator.call("/api/admin/access","POST",{action:"grant",accountId:devId,expectedEmail:dev.email,expiresAt:new Date(instant.getTime()+60000).toISOString()})).status,200);
   assert.equal((await f.other.call("/api/admin/mfa")).data.role,"developer");
   await verify(f.other);
+  assert.equal((await f.other.call(bulk,"POST",offer)).status,403);
   assert.equal((await f.other.call("/api/admin/promotions","POST",terms("FORBIDDEN"))).status,403);
   assert.equal((await f.other.call("/api/admin/access","POST",{action:"grant",accountId:devId,expectedEmail:dev.email,expiresAt:new Date(instant.getTime()+60000).toISOString()})).status,403);
   await f.other.call(inv.path);

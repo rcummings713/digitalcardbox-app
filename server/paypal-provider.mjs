@@ -268,6 +268,10 @@ export class PayPalProvider {
         amount: {
           currency_code: "USD",
           value: (order.amount_minor / 100).toFixed(2),
+          ...(order.discount_minor>0 ? {breakdown:{
+            item_total:{currency_code:"USD",value:(order.subtotal_minor/100).toFixed(2)},
+            discount:{currency_code:"USD",value:(order.discount_minor/100).toFixed(2)},
+          }} : {}),
         },
       }],
       payment_source: { paypal: { experience_context: {

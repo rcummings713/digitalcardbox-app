@@ -207,3 +207,7 @@ Cart reads use the direct session. Mutations require the existing request header
 ## Cart checkout · TASK-05
 
 See ADR 0041. Require exact provider amount, quantity and price. Keep authorization and consent separate from settlement. Verify PayPal capture explicitly and expire Stripe checkout before allowing changes. Refund the selected items at their original paid amount.
+
+## Bulk discounts · TASK-12
+
+Only the owner with an active authenticator can enable or disable quantity pricing. Verify role and factor before the write and recheck the role in the transaction. Create a new schedule for every edit. Round to cents per card before multiplication. Reserve a code only when it beats the quantity price. A minimum total of 50 cents applies to a paid checkout.

@@ -737,3 +737,14 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - PayPal passes the same cases with an explicit capture.
   - A promotion code applies to each card and counts one use per card.
   - **Blocked by:** DCB-E21-S14
+- **DCB-E21-S16 TASK-12 Bulk discounts set by the account owner** — Post-MVP. As the owner, I want to schedule quantity discounts, preview price changes and protect every checkout’s original total and refunds.
+  - The owner sets 10% off at 10 cards. 9 cards cost $26.91, 10 cost $26.90 and 12 cost $32.28, on screen, in the database, and at Stripe and PayPal in the sandbox.
+  - The saving shows on People, Cart, Check, Checkout, Stripe, receipt and order page. With no live discount, none of them mention one.
+  - Developer and designer roles get 403. An owner without a verified authenticator gets 403.
+  - Changing the discount while a checkout is open does not change that payment. A cart that is not in checkout shows the new price and asks the customer to confirm it.
+  - A promotion code and a bulk discount never add up. The lower total wins, and an unused code is not counted as used.
+  - Refunding 1 of 12 returns $2.69 and leaves the other 11 as they were.
+  - The form warns about 20% at 10 cards. A second step that is not cheaper than the first is refused.
+  - Every change is in the audit log.
+  - The admin tab passes at all 21 sizes in 5.10.
+  - **Blocked by:** DCB-E21-S15

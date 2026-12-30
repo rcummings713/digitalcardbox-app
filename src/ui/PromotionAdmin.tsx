@@ -1,3 +1,4 @@
+import { BulkDiscountAdmin } from "./BulkDiscountAdmin";
 import { keepsakePriceMinor } from "../modules/billing/pricing";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { request } from "./api";
@@ -52,7 +53,7 @@ export function PromotionAdmin() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [page, setPage] = useState<"promotions" | "access">("promotions");
+  const [page, setPage] = useState<"promotions" | "bulk" | "access">("promotions");
   const [studio,setStudio] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Record<string, boolean>>();
   const [kind, setKind] = useState("price");
@@ -126,8 +127,8 @@ export function PromotionAdmin() {
         {pauses?.length===0&&<p>No active pauses.</p>}
         {pauses?.map(p=><p key={p.id}>{p.scope==="site"?"Whole site":"Sender"} · {new Date(p.created_at).toLocaleString()} · {p.reason} <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await mutate<Pauses>("/api/admin/sending",{id:p.id},"PATCH")).pauses))}>Clear pause</button></p>)}
       </details>
-      <nav className="admin-tabs" aria-label="Management"><button aria-current={page === "promotions" ? "page" : undefined} onClick={() => setPage("promotions")}>Promotions</button><button aria-current={page === "access" ? "page" : undefined} onClick={() => setPage("access")}>Developer access</button></nav>
-      {page === "promotions" ? <>
+      <nav className="admin-tabs" aria-label="Management"><button aria-current={page === "promotions" ? "page" : undefined} onClick={() => setPage("promotions")}>Promotions</button><button aria-current={page === "bulk" ? "page" : undefined} onClick={() => setPage("bulk")}>Bulk discounts</button><button aria-current={page === "access" ? "page" : undefined} onClick={() => setPage("access")}>Developer access</button></nav>
+      {page === "bulk" ? <BulkDiscountAdmin mutate={mutate}/> : page === "promotions" ? <>
         <section className="panel"><h2>Create a promotion</h2>
           <form className="form-grid" onSubmit={event => {
             event.preventDefault(); const f = new FormData(event.currentTarget);
@@ -153,7 +154,7 @@ export function PromotionAdmin() {
             <label>Maximum reserved orders<input name="limit" type="number" min="1" max="100000" defaultValue="100" required /></label>
             <button className="primary" disabled={busy}>Create promotion</button>
           </form>
-          <p className="small">Each order reserves one use when its price is quoted. Pausing a promotion prevents new quotes.</p>
+          <p className="small">Each purchased card uses one redemption. The better of a promotion or a bulk discount applies. The code stays unused when the bulk price wins. Pausing a promotion prevents new quotes.</p>
         </section>
         <section className="panel"><h2>Promotions</h2>
           {promotions.length === 0 && <p>No promotions have been created.</p>}
