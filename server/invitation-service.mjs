@@ -221,7 +221,7 @@ export class InvitationService {
         email = text(recipient.email || "", "email", 254, false).toLowerCase(),
         raw = text(recipient.phone || "", "phone", 28, false),
         source = recipient.source ?? "typed",
-        phoneOrigin = recipient.phoneOrigin ?? "typed",
+        phoneOrigin = recipient.phoneOrigin ?? (source === "typed" ? "typed" : null),
         phone = raw ? normalizePhone(raw).phone : "";
       if (
         !["typed", "csv", "device", "vcard", "google","saved"].includes(source) ||
