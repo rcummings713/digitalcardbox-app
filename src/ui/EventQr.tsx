@@ -28,7 +28,10 @@ export function TableQr() {
       <div className="qr-design home-board">
         <div className="qr-main">
           <div className="qr-intro">
-            <Link to="/"><Icon name="arrow_back" />Back to TheDigitalCardBox Home</Link>
+            <Link to={event ? `/workspace/events/${event.id}/share` : "/"}>
+              <Icon name="arrow_back" />
+              {event ? "Back to Invite & share" : "Back to TheDigitalCardBox Home"}
+            </Link>
             <h1>Event QR Code Generator</h1>
             <div className="between">
               <p>Customize a scannable QR sign for restaurant tables, welcome easels, or digital e-invites so guests can send cards &amp; cash gifts ahead of time.</p>

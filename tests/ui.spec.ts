@@ -1125,6 +1125,7 @@ test("reviewed Cash App gifts open the exact profile and offer the official webs
 
 test("the QR sign designer updates the preview and keeps the destination scannable", async ({ page }) => {
   await page.goto("/table-qr");
+  await expect(page.getByRole("link", { name: "Back to TheDigitalCardBox Home" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("link", { name: "Create Free Card Box" })).toHaveAttribute("href", "/start");
   await expect(page.getByRole("link", { name: "Event QR Boxes" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Download QR code" })).toHaveAttribute("download", /QR.png$/);

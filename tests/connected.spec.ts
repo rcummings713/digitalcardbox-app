@@ -126,7 +126,16 @@ test("host creates and publishes, separate guests send real cards, and the host 
   await expect(page.getByLabel("Event Title")).toHaveValue("Our end-to-end little star");
   await page.getByLabel("Event Title").fill("Only on the table sign");
   expect(await decodeQr("QR code for your private card box")).toBe(invitation);
-  await page.getByRole("link", { name: "Back to Invite & share" }).click();
+  const backToShare = page.locator(".qr-intro").getByRole("link", { name: "Back to Invite & share" });
+  await expect(backToShare).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await backToShare.click();
+  await expect(page).toHaveURL(eventBase + "/share");
+  await expect(page.getByLabel("Guest invitation link")).toHaveValue(invitation);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("link", { name: "Customize QR sign" }).click();
+  await page.getByRole("region", { name: "Live QR Sign Preview" })
+    .getByRole("link", { name: "Back to Invite & share" }).click();
   await expect(page.getByLabel("Guest invitation link")).toHaveValue(invitation);
   await page.goto(eventBase + "/overview");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our end-to-end little star");
