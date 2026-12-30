@@ -83,6 +83,7 @@ export function createApiHandler(
   const media = services.media ?? new MediaService(repository);
   const studio = new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && !production;
+  const reviewEnabled = developerStudio && !production && environment === "dev";
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
@@ -217,6 +218,13 @@ export function createApiHandler(
         response.setHeader("Content-Type", "image/webp");
         response.end(Buffer.from(bytes));
       };
+      const download = (name, bytes) => {
+        const encoded = encodeURIComponent(name).replace(/['()*]/g, char => "%" + char.charCodeAt(0).toString(16));
+        response.statusCode = 200;
+        response.setHeader("Content-Type", "application/octet-stream");
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+        response.end(bytes);
+      };
       if (read && path.startsWith("/api/templates") && await publicTemplates(repository, path, send, image)) return;
       const jar = cookies(request);
       const resolvedSession =
@@ -230,7 +238,7 @@ export function createApiHandler(
         auth.origin && auth.origin === (secureCookies ? "https://" : "http://") + request.headers.host
         ? devStudioAdmin : "";
       const session = path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
-        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant)
+        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant, reviewEnabled)
         : resolvedSession;
       const accountAccess = () => session.adminRole
         ? { adminRole: session.adminRole, access: session.access }
@@ -246,7 +254,7 @@ export function createApiHandler(
       if (await adminHttp({
         repo: repository, auth, app, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
-        requireCsrf, throttle, ownerSubject, send, image, production, studioGrant, developerStudio: developerStudio && !production,
+        requireCsrf, throttle, ownerSubject, send, image, download, production, studioGrant, reviewEnabled, developerStudio: developerStudio && !production,
       })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({

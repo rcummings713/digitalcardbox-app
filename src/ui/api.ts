@@ -11,7 +11,7 @@ export type AccountAccess =
   | { role: "studio-admin"; expiresAt: string }
   | { role: "developer"; studio: boolean; expiresAt: string }
   | { role: "designer"; scopes: import("../modules/design/artist").Collection[];
-      canHide: boolean; canDelete: boolean; expiresAt: string };
+      canHide: boolean; canDelete: boolean; canReview?: boolean; expiresAt: string };
 export interface HostAccount {
   id: string;
   name: string;
