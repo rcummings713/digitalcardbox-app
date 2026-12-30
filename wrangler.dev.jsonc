@@ -15,6 +15,8 @@
   "migrations": [{ "tag": "review-v1", "new_sqlite_classes": ["ReviewStore"] }],
   "vars": {
     "DCB_ENV": "dev",
+    "DCB_CARD_PRICE_MINOR": "299",
+    "DCB_PAY_TO_KEEP": "true",
     "DCB_STUDIO_UPLOADS": "true",
     "DCB_AUTH_ORIGIN": "https://digitalcardbox-app-dev.rcummings71300.workers.dev",
     "AI_CARDS_ENABLED": "true",

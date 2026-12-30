@@ -2071,6 +2071,22 @@
           "target_date": null,
           "estimate_hours": null,
           "depends_on": []
+        },
+        {
+          "id": "DCB-E21-S09",
+          "title": "TASK-02 Set the shared DEV card price to $2.99",
+          "story": "As a card sender, I want the DEV price shown on the form to match the server quote and to require payment before sending.",
+          "acceptance": [
+            "Set DCB_CARD_PRICE_MINOR to \"299\" on the main DEV Worker. Leave other environments unchanged.",
+            "Check that /api/config reports a 299-cent premium card, the send form shows $2.99 and an unpaid card cannot be sent. Use fixtures only for messaging and payments.",
+            "Before merging, confirm with the owner that STRIPE_PRICE_CARD_299 points to a DEV sandbox price of exactly 299 USD cents. Ask separately about DCB_PAY_TO_KEEP and preserve the existing setting without explicit approval.",
+            "Run the seven checks in section 10. Record the difference between local acceptance and the shared DEV deployment."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": []
         }
       ]
     }
