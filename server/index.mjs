@@ -26,6 +26,7 @@ const server = createApiServer(repo, {
   environment: process.env.DCB_ENV,
   developerStudio: dev,
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
+  bulkCart: process.env.DCB_BULK_CART === "true",
   studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
     bulk:bulkOptions(process.env),

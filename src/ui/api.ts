@@ -193,6 +193,7 @@ export interface PublicConfiguration {
   publicSiteUrl: string;
   reviewSessions: boolean;
   studioUploads?: boolean;
+  bulkCart?:boolean;
   bulkDiscount?: {label:string;steps:import("../modules/billing/cart-pricing").Step[]}|null;
   gifCount: number;
   ai: { available: boolean; dailyLimit: number; perGuest: number };

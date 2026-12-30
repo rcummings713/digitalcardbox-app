@@ -141,6 +141,7 @@ export class CartService {
     const unitMinor = this.direct.billing.cardPriceMinor;
     return {
       id: row?.id || null,
+      orderId: row?.status==="checkout"?this.repo.one("SELECT id FROM billing_cart_orders WHERE cart_id=? AND cart_revision=?",row.id,row.revision)?.id:null,
       status: row?.status || "open",
       revision: row?.revision || 0,
       sender: this.decode(row?.sender_ciphertext),
@@ -436,6 +437,21 @@ export class CartService {
       JSON.stringify(result),
     );
     return result;
+  }
+  // The picker submits a single reviewed list. Replace it atomically so that
+  // failures and stale tabs cannot silently drop a previous recipient.
+  replacePeople(s,id,input){
+    keys(input,["revision","recipients","requestKey"]);
+    const row=this.current(s,true),line=this.line(row,id);
+    revision(line,input.revision);
+    if(!Array.isArray(input.recipients))fail(422,"Choose your recipients.");
+    this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?",id);
+    if(input.recipients.length){
+      const result=this.add(s,id,input);
+      if(result.rejected.length||result.duplicates||this.line(row,id).revision===line.revision)
+        fail(422,result.rejected[0]?.message||"Check for a repeated address or request.");
+    }else this.changedPeople(row,line);
+    return this.view(s);
   }
   editRecipient(s, id, input, remove = false) {
     const row = this.current(s, true),

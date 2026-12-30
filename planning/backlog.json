@@ -2226,6 +2226,33 @@
           "depends_on": [
             "DCB-E21-S15"
           ]
+        },
+        {
+          "id": "DCB-E21-S17",
+          "title": "TASK-06 Cart, checkout and picker screens for cards",
+          "story": "As a sender, I want to choose people for each card, proof their messages, verify my contact details and pay once on any screen.",
+          "acceptance": [
+            "One card to one person takes no more screens than today, and can still be sent by text.",
+            "\"Continue to checkout\" stays disabled until every \"Must fix\" item is cleared, and the server refuses checkout too.",
+            "The sender can move through every person and see their name on the envelope and in the message.",
+            "Checkout works without giving a phone number. No box is ticked in advance.",
+            "Screenshots at 390, 1280 and the five Duo sizes match the mockups. New CSS has no hex colors, font names or raw pixel spacing outside the block in 5.10.",
+            "Playwright: one card to 10 people, 10 different cards to 10 people, and a mix, each paid once in the sandbox.",
+            "Refreshing at any step keeps the cart.",
+            "A Playwright test runs every new screen at all 21 sizes in 5.10, with normal and very long content, and checks every item listed there. Add 344×882, 402×874, 744×1133, 820×1180 and 1366×768 to the 16 sizes already in `playwright.config.ts`.",
+            "Checked by eye on a real iPhone Duo or Apple's simulator (Xcode 27.1 or later): closed, open, turned both ways, two windows side by side, and unfolding halfway through checkout without losing anything typed. Screenshots in the pull request.",
+            "Checked on a real iPhone, an Android phone and an iPad, with the keyboard open and with large text turned on.",
+            "axe reports no violations.",
+            "With the flag off, the current tests pass unchanged."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S15",
+            "DCB-E21-S16"
+          ]
         }
       ]
     }

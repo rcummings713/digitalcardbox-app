@@ -79,6 +79,7 @@ async function setup(t, options = {}) {
   const auth = new AuthService(repo, authOptions);
   const server = createApiServer(repo, {
     rateLimit: false,
+    bulkCart: options.bulkCart ?? true,
     services: { media, billing, auth, smsOptions },
     ...httpOptions,
   });

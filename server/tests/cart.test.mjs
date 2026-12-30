@@ -78,3 +78,10 @@ test("one approved job is pinned for two lines and ten people until abandonment"
     null,
   );
 });
+test("the cart switch leaves single sends enabled and blocks cart creation",async t=>{
+ const f=await setup(t,{bulkCart:false});
+ assert.equal((await f.host.call("/api/config")).data.bulkCart,false);
+ assert.equal((await f.host.call("/api/direct/session")).status,200);
+ assert.equal((await f.host.call(base)).status,404);
+ assert.equal((await f.host.call(base+"/lines","POST",{requestKey:randomUUID(),design:directPayload().design})).status,404);
+});

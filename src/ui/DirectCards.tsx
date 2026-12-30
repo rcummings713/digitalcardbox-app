@@ -1,3 +1,4 @@
+import {directRequest,openSession} from "./directRequest";
 import { usePublishedCatalog } from "./editorTemplates";
 import { RecipientCard } from "./RecipientCard";
 import type { DeliveryPreview } from "./StudioStart";
@@ -46,33 +47,6 @@ const verified = (session: DirectSession, channel: DirectDeliveryChannel, email?
 const recipientAddress = (card: DirectCard) => card.deliveryChannel === "email" ? card.recipient.email || "" : card.recipient.phone;
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Please try again.";
-async function directRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  csrf?: string,
-): Promise<T> {
-  const r = await fetch("/api/direct" + path, {
-    method,
-    credentials: "same-origin",
-    headers: {
-      "x-dcb-request": "1",
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-      ...(csrf ? { "x-csrf-token": csrf } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const value = await r.json();
-  if (!r.ok)
-    throw Error(value.error?.message || "This action could not be completed.");
-  return value;
-}
-let opening: Promise<DirectSession> | null = null;
-function openSession() {
-  return (opening ??= directRequest<DirectSession>("/session").finally(() => {
-    opening = null;
-  }));
-}
 async function copy(value: string) {
   await navigator.clipboard.writeText(value);
 }
@@ -127,9 +101,9 @@ function DevTexts({
           </strong>
           <p>{m.to}</p>
           <p className="direct-message-body">{m.body}</p>
-          {m.body.match(/\/(card|sent)\/[A-Za-z0-9_-]{43}/)?.[0] && (
+          {m.body.match(/\/(card|sent|order)\/[A-Za-z0-9_-]{43}/)?.[0] && (
             <a
-              href={m.body.match(/\/(card|sent)\/[A-Za-z0-9_-]{43}/)![0]}
+              href={m.body.match(/\/(card|sent|order)\/[A-Za-z0-9_-]{43}/)![0]}
               target="_blank"
               rel="noreferrer"
             >
@@ -141,7 +115,7 @@ function DevTexts({
     </details>
   );
 }
-function VerifySender({
+export function VerifySender({
   session,
   onVerified,
   initialPhone = "",

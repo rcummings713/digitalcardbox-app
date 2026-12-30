@@ -27,6 +27,7 @@ type Props = {
   card?: boolean;
   onContinue: (consent: Consent) => void;
   consent?: boolean;
+  combined?: boolean;
 };
 export const emptyConsent = {
   confirmed: false,
@@ -81,7 +82,9 @@ export function CheckEverything({
   card = false,
   onContinue,
   consent = true,
+  combined = false,
 }: Props) {
+  const SectionHeading = card ? "h2" : "h3";
   const [index, setIndex] = useState(0),
     [value, setValue] = useState(emptyConsent);
   const i = Math.min(index, people.length - 1),
@@ -112,10 +115,10 @@ export function CheckEverything({
         <div className="bulk-stack">
           {problems.length > 0 && (
             <section className="direct-panel">
-              <h3>
+              <SectionHeading>
                 Fix {problems.length}{" "}
                 {problems.length === 1 ? "thing" : "things"} to continue
-              </h3>
+              </SectionHeading>
               <ul className="bulk-fixes">
                 {problems.map((item, j) => (
                   <li className="bulk-person" key={j}>
@@ -130,7 +133,7 @@ export function CheckEverything({
           )}
           {p && (
             <section className="direct-panel">
-              <h3>{title}</h3>
+              <SectionHeading>{title}</SectionHeading>
               <div className="bulk-proof">
                 <div>{render(i)}</div>
                 <div>
@@ -177,7 +180,7 @@ export function CheckEverything({
           ))}
           {!problems.length && (
             <section className="direct-panel">
-              <h3>We checked</h3>
+              <SectionHeading>We checked</SectionHeading>
               <ul className="bulk-checks">
                 <li>
                   ✓ <span>Everyone has a delivery address.</span>
@@ -221,21 +224,23 @@ export function CheckEverything({
           {consent && (
             <Permissions sms={sms} value={value} onChange={setValue} />
           )}
-          <button
-            type="button"
-            className="primary bulk-submit"
-            disabled={
-              busy ||
-              !!problems.length ||
-              (consent &&
-                (!value.terms ||
-                  !value.confirmed ||
-                  (sms && !value.smsConsent)))
-            }
-            onClick={() => onContinue(value)}
-          >
-            {action}
-          </button>
+          {!combined && (
+            <button
+              type="button"
+              className="primary bulk-submit"
+              disabled={
+                busy ||
+                !!problems.length ||
+                (consent &&
+                  (!value.terms ||
+                    !value.confirmed ||
+                    (sms && !value.smsConsent)))
+              }
+              onClick={() => onContinue(value)}
+            >
+              {action}
+            </button>
+          )}
         </aside>
       </div>
     </div>

@@ -71,6 +71,7 @@ export async function cartHttp({
     if (match) {
       const [, collection, id, add] = match;
       if (collection === "lines") {
+        if (add && method === "PATCH") return cart.replacePeople(s,id,input);
         if (add && method === "POST") return cart.add(s, id, input);
         if (!add && method === "PATCH")
           return cart.saveLine(s, id, input, jar.dcb_studio);

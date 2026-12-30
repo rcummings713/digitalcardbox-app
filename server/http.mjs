@@ -77,6 +77,7 @@ export function createApiHandler(
     developerStudio = false,
     devStudioAdmin = "",
     studioUploads = false,
+    bulkCart = false,
     includeNewCards = false,
     publicSiteUrl = "",
   } = {},
@@ -288,6 +289,7 @@ export function createApiHandler(
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
         studioUploads: allowStudioUploads,
+        bulkCart,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -317,7 +319,7 @@ export function createApiHandler(
         return;
       if (
         await directHttp({
-          direct,cart,
+          direct,cart,bulkCart,
           app,
           hostSession: session,
           jar,

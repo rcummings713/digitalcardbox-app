@@ -211,3 +211,7 @@ See ADR 0041. Require exact provider amount, quantity and price. Keep authorizat
 ## Bulk discounts · TASK-12
 
 Only the owner with an active authenticator can enable or disable quantity pricing. Verify role and factor before the write and recheck the role in the transaction. Create a new schedule for every edit. Round to cents per card before multiplication. Reserve a code only when it beats the quantity price. A minimum total of 50 cents applies to a paid checkout.
+
+## Card screens · TASK-06
+
+The recipient editor replaces a reviewed list atomically with a PATCH to the line recipients route. Reject stale revisions before removing any previous recipients. Lock edits after checkout starts. Keep access to payment status and cancellation for outstanding orders when new cart creation is paused.
