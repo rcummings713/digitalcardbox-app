@@ -15,13 +15,15 @@ if (process.env.NODE_ENV === "production" || process.env.DCB_ENV === "prod")
     "The local test identity/database adapters cannot run in production.",
   );
 const port = Number(process.env.DCB_API_PORT || 8787);
+const dev = process.env.DCB_ENV === "dev";
 const repo = new SqliteReviewRepository(
   resolve(process.env.DCB_DATABASE_PATH || ".data/review.sqlite"),
+  { templateReview: dev },
 );
 const server = createApiServer(repo, {
   ownerSubject: process.env.DCB_ADMIN_OWNER_SUBJECT || "",
   environment: process.env.DCB_ENV,
-  developerStudio: process.env.DCB_ENV === "dev",
+  developerStudio: dev,
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
   studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
