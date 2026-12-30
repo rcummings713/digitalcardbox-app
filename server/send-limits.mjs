@@ -5,15 +5,17 @@ export const bulkOptions = (env = {}) => ({
   plan: env.DCB_EMAIL_PLAN === "paid" ? "paid" : "free",
   paidLimit: Number(env.DCB_EMAIL_PAID_DAILY_LIMIT) || 2000,
   secret: env.RESEND_WEBHOOK_SECRET || "",
-  address: env.DCB_BUSINESS_ADDRESS || "",
+  address: (env.DCB_BUSINESS_ADDRESS || "").trim(),
   owner: env.DCB_OWNER_ALERT_EMAIL || "",
   origin: env.DCB_AUTH_ORIGIN || env.BILLING_RETURN_ORIGIN || "",
 });
 export function bulkReady(options) {
+  return Boolean(options.address?.trim()) && deliveryReportsReady(options);
+}
+export function deliveryReportsReady(options) {
   try {
     return Boolean(
       options.secret &&
-      options.address &&
       options.owner &&
       new URL(options.origin).protocol === "https:" &&
       new URL(options.origin).origin === options.origin,

@@ -6,6 +6,7 @@ import { quietUntil, segments } from "./delivery.mjs";
 import {
   bulkOptions,
   bulkReady,
+  deliveryReportsReady,
   reserveEmail,
   finishEmail,
   unsubscribeMail,
@@ -65,7 +66,7 @@ export class InvitationService {
       emailMode: this.emailMode,
       emailReady:
         emailReady(this.emailMode, this.emailKey, this.from) &&
-        (this.emailMode === "outbox" || bulkReady(this.bulk)),
+        (this.emailMode === "outbox" || deliveryReportsReady(this.bulk)),
       smsMode: this.sms.mode,
       smsReady:
         this.sms.configured && (this.sms.mode === "outbox" || this.liveSms),
@@ -418,6 +419,11 @@ export class InvitationService {
         ]),
       );
     }
+    if (config.emailMode === "resend" && emails.size > 1 && !bulkReady(this.bulk))
+      fail(
+        503,
+        "Group email is unavailable. You can still share the invitation link.",
+      );
     const count = contacts.size;
     const remaining =
       500 -
@@ -707,6 +713,19 @@ export class InvitationService {
       return { received: true };
     });
   }
+  deliveryFilter() {
+    const ready = this.configuration();
+    // Count the entire original batch, including completed deliveries. A retry
+    // or a change to the address setting must never reclassify a group send.
+    const individualOnly = ready.emailMode === "resend" && !bulkReady(this.bulk);
+    const restriction = individualOnly
+      ? " AND batch_id NOT IN (SELECT batch_id FROM invitation_messages WHERE channel='email' GROUP BY batch_id HAVING count(*)>1)"
+      : "";
+    return {
+      condition: "(channel='email' AND ?=1" + restriction + ") OR (channel='sms' AND ?=1)",
+      flags: [Number(ready.emailReady), Number(ready.smsReady)],
+    };
+  }
   async flush(direct) {
     if (this.flushing) return;
     this.flushing = true;
@@ -717,14 +736,14 @@ export class InvitationService {
         this.repo.now(),
         new Date(this.repo.clock().getTime() - 120000).toISOString(),
       );
-      const ready = this.configuration();
+      const ready = this.deliveryFilter();
       await drain(
         async () => {
           const row = this.repo.one(
-            "SELECT * FROM invitation_messages WHERE state='pending' AND (not_before IS NULL OR not_before<=?) AND ((channel='email' AND ?=1) OR (channel='sms' AND ?=1)) ORDER BY created_at,id LIMIT 1",
+            "SELECT * FROM invitation_messages WHERE state='pending' AND (not_before IS NULL OR not_before<=?) AND (" +
+              ready.condition + ") ORDER BY created_at,id LIMIT 1",
             this.repo.now(),
-            Number(ready.emailReady),
-            Number(ready.smsReady),
+            ...ready.flags,
           );
           if (!row) return false;
           const work = this.repo.transaction(() => {
@@ -882,13 +901,12 @@ export class InvitationService {
     } finally {
       this.flushing = false;
     }
-    const config = this.configuration();
+    const filter = this.deliveryFilter();
     const next = nextDelivery(
       this.repo,
       "invitation_messages",
-      "(channel='email' AND ?=1) OR (channel='sms' AND ?=1)",
-      Number(config.emailReady),
-      Number(config.smsReady),
+      filter.condition,
+      ...filter.flags,
     );
     if (Number.isFinite(next))
       await this.wake(Math.max(2000, next - this.repo.clock().getTime()));
