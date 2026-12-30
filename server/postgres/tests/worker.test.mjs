@@ -137,7 +137,7 @@ test(
     }
     const status = await response.json();
     assert.equal(status.driver, "postgres");
-    assert.equal(status.schemaVersion, 17);
+    assert.equal(status.schemaVersion, 18);
     assert.equal(status.recoveryProfile, "free_pilot");
     assert.equal(status.recoveryReady, true);
     assert.equal(status.intakeEnabled, true);

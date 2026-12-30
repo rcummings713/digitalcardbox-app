@@ -94,7 +94,8 @@ export async function fixture(t, options = {}) {
   const server = createServer(
     production?.handler ?? createApiHandler(repo, {
       rateLimit: false,
-    bulkCart: options.bulkCart ?? true,
+      googleContacts:options.googleContacts,
+      bulkCart: options.bulkCart ?? true,
       ownerSubject: options.ownerSubject,
       services: { billing, auth, media, smsOptions: options.smsOptions },
     }),

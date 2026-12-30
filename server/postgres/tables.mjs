@@ -1,5 +1,6 @@
 // Logical repository names map to private, module-owned PostgreSQL tables.
 export const tables = {
+  google_contact_imports: "identity.google_contact_imports",
   contacts: "identity.contacts",
   contact_requests: "identity.contact_requests",
   direct_carts: "cards.direct_carts",

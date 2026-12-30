@@ -1,3 +1,4 @@
+import { googleChecks } from "../../tests/google-fixture.mjs";
 import {contactChecks} from "../../tests/contacts-fixture.mjs";
 import {orderChecks} from "../../tests/cart-order-fixture.mjs";
 import {paymentChecks} from "../../tests/cart-payment-fixture.mjs";
@@ -774,3 +775,5 @@ for(const provider of ["stripe","paypal"])test("PostgreSQL cart purchase and sel
 test("PostgreSQL cart limited receipt and corrections",t=>orderChecks(t,fixture));
 
 test("PostgreSQL contacts verify origin and ownership",async t=>contactChecks(await fixture(t)));
+
+test("PostgreSQL Google contacts scopes, ownership, replay and expiry",t=>googleChecks(t,fixture));

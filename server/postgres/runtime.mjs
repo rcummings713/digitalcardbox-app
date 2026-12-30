@@ -1,3 +1,4 @@
+import { googleOptions } from "../postgres-runtime/google-contacts.mjs";
 import {bulkOptions} from "../send-limits.mjs";
 import { createHash } from "node:crypto";
 import { ReviewRepository } from "../postgres-runtime/adapters/repository.mjs";
@@ -85,6 +86,8 @@ export async function postgresRuntime(
   let direct, flushInvitations;
   const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
+    googleContacts: googleOptions(env),
+    bulkCart: env.DCB_BULK_CART === "true",
     ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
     developerStudio: env.DCB_ENV === "dev",
     hosted,

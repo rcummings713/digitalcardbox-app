@@ -1,3 +1,4 @@
+import { googleFixture } from "../server/tests/google-fixture.mjs";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { setup } from "../server/tests/helpers.mjs";
@@ -12,13 +13,14 @@ const cleanup: Array<() => Promise<void>> = [];
 test.afterEach(async () => {
   while (cleanup.length) await cleanup.pop()!();
 });
-async function browserCart(page: Page, baseURL: string) {
+async function browserCart(page: Page, baseURL: string, google = false) {
   page.setDefaultTimeout(12000);
   const stripe = stripeFixture({ cardPriceMinor: 299 }),
     paypal = paypalFixture();
   const f = await setup(
     { after: (action: () => Promise<void>) => cleanup.push(action) },
     {
+      googleContacts: google ? googleFixture(baseURL) : null,
       bulkCart: true,
       smsOptions: { mode: "outbox" },
       billingOptions: {
@@ -41,7 +43,7 @@ async function browserCart(page: Page, baseURL: string) {
     },
     "POST",
   );
-  await page.route("**/api/**", async (route) => {
+  await page.context().route("**/api/**", async (route) => {
     const url = new URL(route.request().url());
     const result = await route.fetch({
       url: f.base + url.pathname + url.search,
@@ -462,4 +464,44 @@ test("assign cards to ten people with ten different designs and one payment", as
       "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
     ).n,
   ).toBe(10);
+});
+test("Google picker returns to the original card, adds only selected email and drops the import", async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  test.setTimeout(90000);
+  const { seed, f } = await browserCart(page, baseURL!, true);
+  const line = await seed([0]);
+  await signInForCart(page, baseURL!, f);
+  await context.route("https://accounts.google.com/**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const result =
+      params.get("redirect_uri") +
+      "?code=test-only&state=" +
+      params.get("state");
+    await route.fulfill({ status: 302, headers: { location: result } });
+  });
+  await page.goto("/cart/people?line=" + line);
+  await btn(page, "Google Contacts").click();
+  const chooser = page.getByRole("dialog", { name: "Choose people" });
+  await expect(chooser).toBeVisible({ timeout: 25000 });
+  await expect(chooser.locator(":checked")).toHaveCount(0);
+  await chooser.getByRole("checkbox", { name: /Maya Lee/ }).check();
+  await btn(page, "Add selected").click();
+  await expect
+    .poll(
+      async () =>
+        (await f.host.call("/api/direct/cart")).data.lines[0].recipients.length,
+    )
+    .toBe(1);
+  const saved = (await f.host.call("/api/direct/cart")).data.lines[0]
+    .recipients[0];
+  expect([saved.email, saved.channel, saved.phone]).toEqual([
+    "maya@example.test",
+    "email",
+    "",
+  ]);
+  expect(f.repo.one("SELECT count(*) n FROM google_contact_imports").n).toBe(0);
+  expect(f.repo.one("SELECT count(*) n FROM contacts").n).toBe(0);
 });

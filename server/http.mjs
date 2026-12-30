@@ -1,3 +1,4 @@
+import { googleHttp,expireImports } from "./google-contacts.mjs";
 import {contactsHttp} from "./contacts-http.mjs";
 import {liveDiscount} from "./bulk-discounts.mjs";
 import {CartBillingService} from "./cart-billing.mjs";
@@ -78,6 +79,7 @@ export function createApiHandler(
     developerStudio = false,
     devStudioAdmin = "",
     studioUploads = false,
+    googleContacts = null,
     bulkCart = false,
     includeNewCards = false,
     publicSiteUrl = "",
@@ -90,6 +92,7 @@ export function createApiHandler(
   const media = services.media ?? new MediaService(repository);
   const studio = new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && !production;
+  const google=production?null:googleContacts;
   const sentHistory = environment === "dev" && !production;
   const reviewEnabled = developerStudio && !production && environment === "dev";
   const auth = services.auth ?? new AuthService(repository);
@@ -158,6 +161,10 @@ export function createApiHandler(
   });
   services.registerInvitations?.(async () => {
     if (!services.smsWake) await direct.flushDelivery();
+    if(google){
+      const due=expireImports(repository);
+      if(due)await services.invitationWake?.(Math.max(1,Date.parse(due)-repository.clock().getTime()));
+    }
     if(Date.now() >= (cart.nextExpiryCheck || 0)){
       repository.transaction(()=>cart.expire());
       cart.nextExpiryCheck=Date.now()+3600000;
@@ -281,6 +288,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
+      if(path.startsWith("/api/contacts/google/"))return await googleHttp({repo:repository,config:google,request,session,method,path,send,readBody:body,requireCsrf,throttle,wake:services.invitationWake});
       if(path.startsWith("/api/contacts")&&await contactsHttp({repo:repository,direct,session,requireCsrf,method,path,request,readBody:body,send}))return;
       if (await adminHttp({ wake:services.smsWake,
         repo: repository, auth, app, billing, session, method, path,
@@ -297,6 +305,7 @@ export function createApiHandler(
         studioUploads: allowStudioUploads,
         ...(sentHistory ? { sentHistory: true } : {}),
         bulkCart,
+        googleContacts:!!google,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,

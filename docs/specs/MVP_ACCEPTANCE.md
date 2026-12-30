@@ -341,3 +341,7 @@ Verify cross-account denial, request replay, revision conflicts, account deletio
 ## Individual designs · TASK-09
 
 Choose ten recipients on one screen. Review shared and distinct notes and check one copy per recipient after repeated requests.
+
+## One-time Google Contacts import · TASK-10
+
+Check state expiry, replay, cross-session denial, primary addresses, no default selections and discarded import rows on both databases. Exercise the same-origin browser callback with a synthetic provider.

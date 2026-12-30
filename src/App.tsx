@@ -31,6 +31,7 @@ import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
 const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
+const GoogleContactsCallback=lazy(()=>import("./ui/GoogleContactsCallback"));
 const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
 const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
@@ -121,6 +122,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   } else if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
+  else if (path === "/contacts/google/callback") content=<GoogleContactsCallback/>;
   else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
   else if (path === "/card-boxes/inbox") content = <SampleRecipient />;
   else if (path === "/workspace/inbox")

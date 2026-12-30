@@ -390,3 +390,7 @@ SQLite 025 and 026 supersede the provisional migration numbers in the handoff. E
 ## Contacts · TASK-08
 
 SQLite 027 and PostgreSQL 017 add contacts and contact_requests. Contact details are encrypted. A per-owner partial unique index on the email digest, revisions and idempotent batches of 100 keep the 2,000-person address book separate from snapshots used for delivery. Both tables cascade on account deletion.
+
+## One-time Google Contacts import · TASK-10
+
+SQLite 028 and PostgreSQL 018 store the single-use hashed reference, session binding, account, expiry and encrypted verifier or pending email list. The first read deletes the import. No Google access or refresh token is retained.

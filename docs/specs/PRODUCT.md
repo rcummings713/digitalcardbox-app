@@ -282,3 +282,7 @@ A signed-in sender can create, edit, search, select, export and erase private co
 ## Individual designs · TASK-09
 
 Senders can start with the people, choose designs and notes in one list and fill only unassigned rows from a chosen card. Identical designs and notes share a cart line.
+
+## One-time Google Contacts import · TASK-10
+
+With a configured DEV connection, a signed-in sender can import names and email from Google. Selection starts empty and expires after 30 minutes. Phone numbers are excluded.

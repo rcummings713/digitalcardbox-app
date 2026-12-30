@@ -1,8 +1,10 @@
+import { googleOptions } from "../server/google-contacts.mjs";
 import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration24 from "../server/migrations/024-sent-cards.sql";
 import migration23 from "../server/migrations/023-template-review.sql";
+import migration28 from "../server/migrations/028-google-contacts.sql";
 import migration27 from "../server/migrations/027-contacts.sql";
 import migration26 from "../server/migrations/026-bulk-cart.sql";
 import migration25 from "../server/migrations/025-delivery-retry.sql";
@@ -124,6 +126,7 @@ export class ReviewStore extends DurableObject {
           { version: 25, sql: migration25 },
           { version: 26, sql: migration26 },
           { version: 27, sql: migration27 },
+          { version: 28, sql: migration28 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -159,6 +162,7 @@ export class ReviewStore extends DurableObject {
         devStudioAdmin: env.DCB_ENV === "dev" && !env.DCB_PREVIEW_BASE_ORIGIN
           ? env.DCB_DEV_STUDIO_ADMIN : undefined,
         includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
+        googleContacts: googleOptions(env),
         bulkCart: env.DCB_BULK_CART === "true",
         studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
@@ -497,7 +501,7 @@ export default {
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");
-    if (/^\/(card|sent|cart|order)(?:\/|$)/.test(new URL(request.url).pathname)) {
+    if (/^\/(card|sent|cart|order|contacts)(?:\/|$)/.test(new URL(request.url).pathname)) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
       response.headers.set("Cache-Control", "private, no-store");
     }

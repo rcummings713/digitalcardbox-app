@@ -1,3 +1,4 @@
+import { googleOptions } from "./google-contacts.mjs";
 import {bulkOptions} from "./send-limits.mjs";
 import { invitationOptions } from "./invitation-service.mjs";
 import { smsOptions } from "./sms-provider.mjs";
@@ -26,7 +27,8 @@ const server = createApiServer(repo, {
   environment: process.env.DCB_ENV,
   developerStudio: dev,
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
-  bulkCart: process.env.DCB_BULK_CART === "true",
+  googleContacts: googleOptions(process.env),
+        bulkCart: process.env.DCB_BULK_CART === "true",
   studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
     bulk:bulkOptions(process.env),

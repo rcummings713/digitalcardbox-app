@@ -228,3 +228,7 @@ The recipient editor replaces a reviewed list atomically with a PATCH to the lin
 ## Private orders · TASK-07
 
 The private order link grants a 30-minute HttpOnly, SameSite=Strict session, scoped to one order and independent of the sender cart. Corrections require CSRF protection, current entitlement and a confirmed failure. Replace the card secret before queueing a corrected delivery. Never resend an uncertain message. Operator lookup and selected refunds require recent authentication.
+
+## One-time Google Contacts import · TASK-10
+
+A dedicated Google project, session-bound state and PKCE protect the one-time import. Production is disabled. See ADR 0043.

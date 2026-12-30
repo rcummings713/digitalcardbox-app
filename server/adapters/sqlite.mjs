@@ -51,6 +51,7 @@ export class SqliteReviewRepository extends ReviewRepository {
       "025-delivery-retry.sql",
       "026-bulk-cart.sql",
       "027-contacts.sql",
+      "028-google-contacts.sql",
     ].map((name) => ({
       version: Number(name.slice(0, 3)),
       sql: readFileSync(
