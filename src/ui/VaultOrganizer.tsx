@@ -9,6 +9,7 @@ import { HomeLink, Link } from "./shared";
 import { useStore } from "./state";
 
 export interface ReceivedCard {
+  deliveryChannel?: "email" | "sms";
   senderName: string;
   recipientName: string;
   design: DesignDocument;
@@ -57,7 +58,7 @@ function fromMessage(card: ReceivedCard): Keepsake {
   const text = (id: string) => card.design.blocks.find(block => block.id === id)?.text.trim();
   return {
     id: "message", sender: card.senderName, recipient: card.recipientName, sentAt: card.sentAt,
-    design: card.design, artUrl: card.artUrl, occasion: card.design.occasion, channel: "SMS",
+    design: card.design, artUrl: card.artUrl, occasion: card.design.occasion, channel: card.deliveryChannel === "email" ? "Email" : "SMS",
     title: text("cover-greeting") || card.design.occasion + " card",
     note: text("message") || card.design.pages?.insideRight.text || "",
     giftNote: card.gift ? card.gift.service + " note" : undefined,

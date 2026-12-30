@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { fail } from "./domain/events.mjs";
 export function smsOptions(env = {}, hosted = false) {
   const mode =
@@ -66,6 +67,16 @@ export class SmsProvider {
         this.viralApproved)
     );
   }
+  allowsDestination(to) {
+    if (this.mode !== "twilio") return true;
+    const phone = parsePhoneNumberFromString(to, { extract: false });
+    return (
+      phone?.country === "US" &&
+      ["FIXED_LINE", "MOBILE", "FIXED_LINE_OR_MOBILE", "VOIP"].includes(
+        phone.getType(),
+      )
+    );
+  }
   async send(to, body, id, callbackPath = "/api/direct/sms/status/" + id) {
     if (!this.configured)
       fail(
@@ -75,6 +86,8 @@ export class SmsProvider {
       );
     if (this.mode === "outbox")
       return { sid: "OUTBOX_" + id.replaceAll("-", ""), state: "accepted" };
+    if (!this.allowsDestination(to))
+      return { state: "failed", errorCode: "sms_destination_unsupported" };
     let response;
     try {
       response = await this.fetcher(

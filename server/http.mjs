@@ -92,6 +92,7 @@ export function createApiHandler(
       mode: hosted ? "off" : "outbox",
       publicOrigin: publicSiteUrl,
     },
+    emailDelivery: services.directEmailOptions ?? { mode: production ? "off" : "outbox", publicOrigin: publicSiteUrl, testRecipientsOnly: hosted },
     wake: services.smsWake,
   });
   direct.billing = new DirectBillingService(
@@ -178,7 +179,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access"].includes(path))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -222,16 +223,22 @@ export function createApiHandler(
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
+          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote)$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
       const studioGrant = hosted && environment === "dev" && !production && developerStudio &&
         auth.origin && auth.origin === (secureCookies ? "https://" : "http://") + request.headers.host
         ? devStudioAdmin : "";
-      const session = path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
+      const isPurchase = method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path);
+      const session = isPurchase || path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
         ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant)
         : resolvedSession;
+      if (isPurchase && session?.adminMfa) {
+        const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
+        const user = await auth.provider.verifiedUser(JSON.parse(repository.decrypt(bridge.tokens_ciphertext)).access_token);
+        session.adminMfa = user.id === bridge.subject && !!user.factors?.some(f => f.factor_type === "totp" && f.status === "verified");
+      }
       const accountAccess = () => session.adminRole
         ? { adminRole: session.adminRole, access: session.access }
         : { adminRole: null };
@@ -244,7 +251,7 @@ export function createApiHandler(
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
       if (await adminHttp({
-        repo: repository, auth, app, session, method, path,
+        repo: repository, auth, app, billing, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
         requireCsrf, throttle, ownerSubject, send, image, production, studioGrant, developerStudio: developerStudio && !production,
       })) return;

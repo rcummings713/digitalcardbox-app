@@ -265,3 +265,15 @@ Compare unedited stills at two sizes, reduced motion and timed playback with the
 Verify that the SQLite query plan uses the Studio history index for a current-revision Trash check with thousands of unrelated uploads. Verify that a daily database limit stops a DEV transfer with reset guidance and that retrying the same files preserves earlier editions.
 
 After a large import, check that the workspace still shows only the signed-in host’s latest 50 actions. Verify that the query uses the actor and time index and avoids a full scan and sort. Include a host with no activity.
+
+## DEV email and promotions — TASK-01
+
+- Verify a sender using the session's test outbox. Send a single card to a
+  `.test` address. Open the private link in a separate browser and check that
+  sender contact details stay private. Check opt-out and revocation.
+- Reject non-test addresses on hosted DEV. Check that switching delivery
+  channels clears consent. Reopen a text card created before SQLite 017.
+- Check promotion limits, restricted accounts, revocation, role boundaries,
+  payment totals, complimentary completion and explicit Send with fixtures.
+- Fetch `/terms` without running scripts. Both email and SMS terms must be
+  present in the initial HTML.

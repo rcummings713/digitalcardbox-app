@@ -1,3 +1,4 @@
+import { TermsOfService } from "./TermsOfService";
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { designContinuation } from "../modules/design/contracts";
 import { useState } from "react";
@@ -129,6 +130,7 @@ export function Informational({ page }: { page: string }) {
   const [audience, setAudience] = useState("Host");
   const { mode } = useStore();
 
+  if (page === "terms") return <TermsOfService />;
   if (page === "pricing")
     return (
       <div className="audit-reading audit-pricing">
@@ -208,20 +210,8 @@ export function Informational({ page }: { page: string }) {
         mode === "server"
           ? "Anonymous studio drafts are saved on this device for up to seven days. Signed-in studio drafts stay in this tab until sign-out; event designs are saved to the owned card box. Unsent guest names, messages and basic design choices can stay in this browser for up to seven days. Photos and checkout details stay out of that backup. Premium card drafts are also saved privately on the server before Send. Accepted cards and retained server drafts remain stored with the card box; host removal hides a card but does not immediately erase its stored text or artwork. Clearing browser storage does not erase server records. Contact support about deletion to ask about stored records. Private photo uploads are not connected yet. Downloads remain on the device where you save them."
           : "Uploaded photos stay on this device. You can remove your card, clear your browser data, or reset the design workspace in Account settings. An exported file stays on the device where you download it.",
-        "When you send a digital card directly, we save your name, email, verified mobile number, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. Configured text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
+        "When you send a digital card directly, we save your name, email, verified mobile number for text delivery, recipient details, note, consent record and purchase reference to deliver the card and handle customer support or refunds. Private receipt links expose sender details: keep them to yourself. A private recipient link shows the card, without the sender’s contact or payment details. We verify the sender’s address for email delivery. When configured, email delivery uses Resend and text delivery uses Twilio. These records persist until an authorized retention or deletion procedure removes them.",
         "Contact drafts open in your own email app. Nothing is sent until you choose to send it there. This site does not load advertising trackers.",
-      ],
-    ],
-    terms: [
-      "Using TheDigitalCardBox",
-      "A thoughtful place, used thoughtfully.",
-      [
-        "Share only words and images that you have permission to use. Keep payment credentials, financial documents and sensitive personal information out of notes.",
-        "Send digital cards directly only as personal, one-time messages to people you know and have permission to contact. A sender verification code authorizes transactional texts to that sender; it does not subscribe a recipient to marketing. Recipients can stop future card texts through the card’s opt-out control or, when supported, by replying STOP. A premium-card refund covers the platform purchase; gift money stays with the external payment service and its own refund process.",
-        "External gift activity is separate from a card. A guest report or an app handoff does not verify receipt. The host checks their own payment service before marking a gift as received.",
-        mode === "server"
-          ? "The price and currency appear at checkout. If you need help with a card or keepsake purchase, contact support with your purchase reference. Complete optional gifts in your chosen payment service."
-          : "This account-free design workspace does not process payments or purchases. Features that require connected accounts will be available after the corresponding services are implemented.",
       ],
     ],
     accessibility: [
@@ -234,31 +224,11 @@ export function Informational({ page }: { page: string }) {
     ],
   };
   const content = copyByPage[page];
-  const textCardTerms =
-    page === "terms"
-      ? content[2].filter(
-          (p) =>
-            p.startsWith("Send digital cards directly") ||
-            p.startsWith("External gift activity"),
-        )
-      : [];
   return (
     <>
       <Heading eyebrow={content[0]} title={content[1]} />
       <article className="panel reading-width">
-        {content[2]
-          .filter((p) => !textCardTerms.includes(p))
-          .map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        {textCardTerms.length > 0 && (
-          <details data-accordion>
-            <summary>Card texts, gift services and refunds</summary>
-            {textCardTerms.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-          </details>
-        )}
+        {content[2].map((p) => <p key={p}>{p}</p>)}
         {page === "accessibility" && (
           <p>
             If something gets in your way, email{" "}

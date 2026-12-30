@@ -684,3 +684,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Record the sender pool, registration and consent, coverage of each use, opt-out and geographic controls, 30-day health, throughput and cost, and both PROD flags in docs/specs/TWILIO_ACCOUNT_REVIEW.md. Identify anything inaccessible.
   - Draft the seven support questions for owner review. Omit credentials, phone numbers and message contents. Update the historical setup status.
   - Use read-only checks. No texts, support submissions, account changes or secret changes.
+- **DCB-E21-S08 TASK-01 Port personal card email, promotions and Terms to DEV** — Post-MVP. As a sender, I want to verify and send a private card by email or US text on DEV and use eligible promotions.
+  - Port the relevant origin/develop changes, including the unchanged SQLite 017 and PostgreSQL 011 migrations, promotion administration and styles, checkout options and first-response Terms HTML. Preserve the DEV design.
+  - Verify email delivery to a .test address in the DEV outbox and continued access to existing text cards. Keep explicit Send and the existing payment and consent protections.
+  - Run the build, planning checks and API, PostgreSQL, Worker, UI and connected tests, including the ported cases. Use test data and simulated providers only.

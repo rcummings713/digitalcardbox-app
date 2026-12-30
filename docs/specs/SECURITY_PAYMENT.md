@@ -172,3 +172,16 @@ On shared DEV, the owner and one temporary Studio administrator may stage and pu
 The test role permits publication and reversible hiding of the tester’s own projects. Only the confirmed gallery operation can hide built-in originals. Preserve the owner’s exclusive control of roles, assignments and Trash. Do not release another contributor’s private media. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.
 
 An intact rendition is public artwork. Require explicit review of every word, photo and frame before including it. Keep raw movie files and audio out of the gallery. Recheck access to every referenced image, including optional posters and sheets. DEV corrections bind the preview to the operator, prior editions, revisions and corrected drafts. Restrict them to the operator’s own published imports with unchanged source, collection, credit and rights. Groups of up to ten images share the existing single request byte limit and upload throttle.
+
+## Personal Card email and promotion access — 29 December 2026
+
+Verify the exact sender address for email delivery. Keep sender receipts,
+verification codes and recipient links separate. Hosted DEV limits sender
+verification and email recipients to `.test` and scopes the outbox to the
+sender. An opt-out suppresses future recipient messages on that channel.
+Production email requires explicit configuration and a matching HTTPS origin.
+
+The owner manages codes after multi-factor authentication. Billing checks the
+eligible account at quote and checkout. Internal discounts require verified
+TOTP and a current owner or developer grant. Studio access alone grants no
+promotion or checkout administration rights. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).

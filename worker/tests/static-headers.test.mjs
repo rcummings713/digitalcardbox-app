@@ -54,7 +54,7 @@ test("the static production configuration applies browser security headers to ro
       assert(sitemap.includes(path + "</loc>"));
     }
   });
-  for (const path of ["/", "/workspace/account", "/g/closed-link"]) {
+  for (const path of ["/", "/workspace/account", "/g/closed-link", "/terms"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
@@ -64,6 +64,15 @@ test("the static production configuration applies browser security headers to ro
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000");
     assert.match(response.headers.get("permissions-policy"), /camera=\(\)/);
+    if (path === "/terms") {
+      const html = await response.text();
+      assert.match(html, /<title>Terms · TheDigitalCardBox<\/title>/);
+      assert.match(html, /property="og:title" content="Terms · TheDigitalCardBox"/);
+      assert.match(html, /<h1>Terms of Service<\/h1>/);
+      assert.match(html, /<h2>Personal Card email terms<\/h2>/);
+      assert.match(html, /<h2>SMS Terms<\/h2>/);
+      assert.match(html, /Message and data rates may apply\./);
+    }
   }
   const recognition = await fetch(base + "/assets/ocr/worker.min.js");
   assert.equal(recognition.status,200);
