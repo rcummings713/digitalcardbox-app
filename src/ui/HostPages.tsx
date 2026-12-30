@@ -2,7 +2,7 @@ import { coverPhotoUrl } from "../modules/events/covers";
 import { CoverPicker, useCoverPhoto } from "./CoverPicker";
 import { CardViewer } from "./CardViewer";
 import { reconstructStoredCard } from "../modules/design/contracts";
-import { TableSign } from "./TableSign";
+import { SignDesigner } from "./EventQr";
 import { EventStationery } from "./EventStationery";
 import { paymentServices } from "../modules/gifts/public";
 import { DesignStudio } from "./DesignStudio";
@@ -654,16 +654,14 @@ function Share({ event }: { event: Occasion }) {
               </button>
             </div>
             <div className="share-qr">
-              <QR url={url} />
-              <div>
-                <h3>Table sign</h3>
+              <SignDesigner event={event} share />
+              <div className="share-sign-details">
+                <h3>Event QR code</h3>
                 <div className="sign-actions">
-                  <TableSign event={event} url={url} />
                   {eventWindow(event) === "open" && <Link className="text-link qr-customize" to="/table-qr" state={{ signEvent: event.id }}>Customize QR sign</Link>}
                 </div>
                 <p className="audit-desktop">
-                  Download your QR for a place card or event sign. It opens the
-                  same guest invitation as your link.
+                  Print or download the design shown here. It opens the same guest invitation as your link.
                 </p>
                 <p className="small audit-desktop">
                   {mode === "server"

@@ -140,55 +140,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 }
 
 .streamlined-guest .audit-bottom-action { margin-top: var(--space-4); }
-.table-sign-dialog {
-  width: min(calc(100% - 24px), 520px);
-  max-height: 95dvh;
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sheet);
-}
-.table-sign-dialog::backdrop { background: #2228; }
-.table-sign-controls { margin-bottom: var(--space-3); }
-.table-sign {
-  display: grid;
-  gap: .4rem;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-  background: var(--surface-tint);
-  color: var(--ink);
-  border: var(--space-3) solid var(--brand);
-  padding: var(--space-4);
-}
-.table-sign-quiet { background: var(--surface); border-color: var(--line); }
-.table-sign-celebration { background: var(--canvas); border-color: var(--accent); }
-.table-sign h2 { margin: 0; }
-.table-sign p { margin: 0; }
-.table-sign img { width: 48%; height: auto; }
-@media print {
-  body:has(.table-sign-dialog[open]) * { visibility: hidden; }
-  body:has(.table-sign-dialog[open]) .table-sign-dialog {
-    visibility: visible;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    overflow: hidden;
-  }
-  .table-sign-dialog[open] .table-sign-controls { display: none; }
-  .table-sign-dialog[open] .table-sign,
-  .table-sign-dialog[open] .table-sign * { visibility: visible; }
-  .table-sign-dialog[open] .table-sign {
-    height: 100%;
-    border-width: .125in;
-    print-color-adjust: exact;
-  }
-}
 .recipient-preview-dialog {
   width: 100vw;
   height: 100dvh;
@@ -316,9 +267,6 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .audit-home .comparison-switch button { min-height: 44px; min-width: 44px; font-size: .875rem; }
 .direct-details-preview { position: sticky; top: 6rem; }
 .direct-details-preview > p { display: flex; justify-content: space-between; }
-.table-price-option { display: flex; gap: .5rem; align-items: center; }
-.table-guide .table-sign img { width: 100%; height: auto; max-width: 220px; margin: auto; }
-.table-guide .table-sign .text-link { display: none; }
 @media (min-width: 768px) {
   .direct-details { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 1.5rem; }
 }
@@ -333,13 +281,8 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 .comparison-digital-preview { display: grid; width: min(100%, 330px); gap: .5rem; border: 1px solid #cfbdab; border-radius: 1rem; padding: 1rem; text-align: left; }
 .home-comparison .comparison-reading-copy { text-align: center; }
 .audit-comparison-dialog { max-width: min(92vw, 760px); }
-.table-sign { position: relative; isolation: isolate; overflow: hidden; }
-.table-sign-art { position: absolute; inset: 0; z-index: -1; opacity: .16; pointer-events: none; }
-.table-sign .table-sign-art :is(img, svg) { width: 100%; height: 100%; object-fit: cover; }
-.table-sign img[alt^="QR code"] { background: white; }
 .book-page blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
 .table-guide .audit-included { margin-bottom: 1rem; }
-.table-guide .table-sign { min-width: 0; }
 @media (max-width: 767px) {
   .workspace-content .book-style-option { min-height: 44px; }
   .workspace-content .book-style-option > strong { font: inherit; }

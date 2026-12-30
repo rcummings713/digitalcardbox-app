@@ -95,10 +95,15 @@ phone widths and support Escape, outside taps and keyboard navigation.
 - Keep the generator at `/table-qr` in two columns when there is room.
   On small screens, stack the controls and live sign with links between
   them. Keep the footer and controls off the printed sign.
-- The QR image downloads the same code shown on the sign. Keep the sample
-  clearly labeled. Hosts can select an open event to use its Invite & share
-  link and confirmed gift methods. Sign edits only change the sign. Print
-  one sheet at the chosen physical size, independent of screen scaling.
+- Show the generator’s sign below the guest link on Invite & share. Both
+  screens print one sheet at the selected size and download the same PNG
+  as the preview. Default to the 5 × 7 table tent. Offer the 8 × 10 easel,
+  4 × 6 e-invite, 3.5 × 5 insert and a plain 4 × 4 black and white QR code.
+  The plain option hides all copy, ornament and branding. Choosing a sign
+  again restores the host’s edits, including the optional price line.
+- Keep samples distinct from published events. Only show confirmed, enabled
+  gift methods for an open event. Sign edits follow each event in the current
+  tab until reload or sign-out. Always use the current guest link.
 - At `/cards`, put the Studio title, Front & Media, Inside Note, preview
   and send controls below the site header. Keep a single header logo and
   More menu. Place the live card above the tools and delivery options on

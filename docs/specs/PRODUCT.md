@@ -261,3 +261,7 @@ The owner may schedule up to three pricing steps. Customers receive the best app
 ## Card screens · TASK-06
 
 DCB_BULK_CART enables the new Personal Card screens in DEV. It defaults off elsewhere. The cart follows the private browser session and remains separate from existing card receipts. A single card combines proof and checkout. For multiple people, check the names and final messages before paying. A sender can remove a design and undo within eight seconds.
+
+## Private orders · TASK-07
+
+A receipt shows delivery per person. The sender can share a working link or fix a failed address twice. Refunds use the amount actually charged for the selected cards. Support tools do not expose the private links.

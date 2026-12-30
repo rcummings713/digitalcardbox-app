@@ -1,3 +1,4 @@
+import {orderHttp} from "./order-http.mjs";
 import {cartHttp} from "./cart-http.mjs";
 import { fail, keys } from "./domain/events.mjs";
 export async function providerForm(request) {
@@ -158,6 +159,7 @@ export async function directHttp({
     fail(405, "Use the supported card action.");
   }
   if(!bulkCart && /^\/api\/direct\/cart(?:\/|$)/.test(path))fail(404,"Cart not found.");
+  if(await orderHttp({cart,direct,app,hostSession,jar,path,method,request,response,readBody,cookie,secureCookies,output}))return true;
   const refund=path.match(/^\/api\/admin\/direct-cards\/cart-orders\/([a-f0-9-]{36})\/refund$/);
   if(refund&&method==="POST"){
     app.requireOperator(hostSession);

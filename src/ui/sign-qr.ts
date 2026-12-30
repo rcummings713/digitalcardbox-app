@@ -2,12 +2,13 @@ import QRCode from "qrcode";
 
 /** Recolor the finder centers without changing their geometry or the quiet zone.
  * Leave the center clear of branding on larger codes with alignment patterns. */
-export async function signQr(url: string) {
+export async function signQr(url: string, plain = false) {
   const options = {
     width: 1280, margin: 4, errorCorrectionLevel: "Q" as const,
-    color: { dark: "#1c1917", light: "#ffffff" },
+    color: { dark: plain ? "#000000" : "#1c1917", light: "#ffffff" },
   };
   const canvas = await QRCode.toCanvas(url, options);
+  if (plain) return canvas;
   const ctx = canvas.getContext("2d")!;
   const { modules, version } = QRCode.create(url, options);
   const unit = canvas.width / (modules.size + 2 * options.margin);
@@ -37,5 +38,5 @@ export async function signQr(url: string) {
     ctx.strokeStyle = "white";
     ctx.stroke();
   }
-  return canvas.toDataURL();
+  return canvas;
 }

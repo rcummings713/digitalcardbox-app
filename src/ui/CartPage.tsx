@@ -375,7 +375,14 @@ function CartReturn({ store, id }: { store: Store; id: string }) {
   const { run, call, busy, cart, session } = store;
   const [order, set] = useState<Order>();
   const path = "-orders/" + id;
-  const refresh = async () => set((await call<{ order: Order }>(path)).order);
+  const refresh = async () => {
+    const result = await call<{ order: Order; receiptPath?: string }>(path);
+    if (result.receiptPath) {
+      go(result.receiptPath);
+      return;
+    }
+    set(result.order);
+  };
   useEffect(() => {
     void run(refresh);
   }, [id]);
@@ -397,6 +404,7 @@ function CartReturn({ store, id }: { store: Store; id: string }) {
                   set(
                     (await call<{ order: Order }>(path + "/capture", {})).order,
                   );
+                  await refresh();
                 })
               }
             >

@@ -9,7 +9,6 @@ import { templates } from "../modules/media/catalog";
 import { useEffect, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import QRCode from "qrcode";
-import { signQr } from "./sign-qr";
 import type { CardStyle, Entry } from "./model";
 import { gifCollection } from "./model";
 import { KeepsakeCard } from "./KeepsakeCard";
@@ -375,11 +374,9 @@ function CardContent({
 }
 export function QR({
   url,
-  sign = false,
   label = "QR code for this event’s guest link",
 }: {
   url: string;
-  sign?: boolean;
   label?: string;
 }) {
   const [src, setSrc] = useState("");
@@ -388,7 +385,7 @@ export function QR({
     let active = true;
     setError(false);
     setSrc("");
-    const image = sign ? signQr(url) : QRCode.toDataURL(url, {
+    const image = QRCode.toDataURL(url, {
       width: 1280,
       margin: 4,
       errorCorrectionLevel: "M",
@@ -404,12 +401,7 @@ export function QR({
     return () => {
       active = false;
     };
-  }, [url, sign]);
-  if (sign && src) return (
-    <a className="qr-panel" href={src} download="TheDigitalCardBox-event-QR.png" aria-label="Download QR code" title="Download QR code">
-      <img src={src} width="200" height="200" alt={label} />
-    </a>
-  );
+  }, [url]);
   return (
     <div className="qr-panel">
       {src ? (
