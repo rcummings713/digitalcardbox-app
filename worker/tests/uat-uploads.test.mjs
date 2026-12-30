@@ -67,7 +67,17 @@ for (const target of ["TEST", "DEV"]) test("native " + target + " enables privat
     assert.equal(created.status, 201);
     const invitation = "/api/invitations/" + created.data.event.token;
     assert.equal((await guest.call(invitation)).status, 200);
-    const unpaid = await guest.call(invitation + "/cards", "POST", card());
+    const selection = card();
+    if (target === "TEST") {
+      const retired = await guest.call(invitation + "/cards", "POST", card(randomUUID()));
+      assert.equal(retired.status, 422);
+      assert.match(retired.data.error.message, /no longer available/);
+      const {data} = await guest.call("/api/templates");
+      const {design} = data.editions.find(e => e.kind === "card" && e.category === "Baby shower");
+      design.blocks.find(block => block.id === "message").text = selection.note;
+      Object.assign(selection, {style: design.template, gif: design.gif, design});
+    }
+    const unpaid = await guest.call(invitation + "/cards", "POST", selection);
     assert.equal(unpaid.status, 402);
     assert.equal(unpaid.data.error.code, "premium_payment_required");
     assert.equal((await host.call("/api/host/workspace")).data.entries.length, 0);
