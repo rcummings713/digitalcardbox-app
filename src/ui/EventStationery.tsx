@@ -1,3 +1,4 @@
+import { DetailLink } from "./GuestDetails";
 import { SavePeople } from "./ContactForm";
 import {
   CheckEverything,
@@ -188,6 +189,7 @@ export function EventStationery({ event }: { event: Occasion }) {
         email: p.channel === "email" ? p.email : "",
         phone: p.channel === "sms" ? p.phone : "",
         source: p.source,
+        guestContactId: p.source === "guest" ? p.guestContactId : undefined,
         contactId: p.source === "saved" ? p.contactId : undefined,
         phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
         smsSelected: p.channel === "sms",
@@ -256,7 +258,7 @@ export function EventStationery({ event }: { event: Occasion }) {
         },
       );
       requestKey.current = "";
-      setSentPeople(recipients);
+      setSentPeople(recipients.filter((p) => p.source !== "guest"));
       setRecipients([]);
 
       setReview(false);
@@ -273,6 +275,19 @@ export function EventStationery({ event }: { event: Occasion }) {
   return (
     <section className="panel stationery-delivery">
       <h2>Send invitations</h2>
+      {configuration.guestDetails &&
+        event.status === "published" &&
+        !review && (
+          <DetailLink
+            eventId={event.id}
+            people={recipients}
+            canAdd={!!selected && !busy}
+            onChange={(people) => {
+              setRecipients(people);
+              requestKey.current = "";
+            }}
+          />
+        )}
       <div className="stationery-types" role="group" aria-label="Stationery">
         {(["invitation", "save-the-date"] as const).map((k) => (
           <button

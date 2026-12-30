@@ -1,3 +1,4 @@
+import {detailsHttp} from "./guest-details.mjs";
 import { googleHttp,expireImports } from "./google-contacts.mjs";
 import {contactsHttp} from "./contacts-http.mjs";
 import {liveDiscount} from "./bulk-discounts.mjs";
@@ -167,7 +168,7 @@ export function createApiHandler(
       if(due)await services.invitationWake?.(Math.max(1,Date.parse(due)-repository.clock().getTime()));
     }
     if(Date.now() >= (cart.nextExpiryCheck || 0)){
-      repository.transaction(()=>cart.expire());
+      repository.transaction(()=>{cart.expire();repository.run("DELETE FROM detail_submissions WHERE created_at<=?",new Date(repository.clock().getTime()-3600000).toISOString())});
       cart.nextExpiryCheck=Date.now()+3600000;
     }
     await invitations.flush(direct);
@@ -289,6 +290,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
+      if(!production&&path.includes("/details")&&await detailsHttp({repo:repository,app,direct,session,requireCsrf,method,request,response,path,readBody:body,send,testing:hosted,sms:invitations.sms.mode==="outbox"}))return;
       if(path.startsWith("/api/contacts/google/"))return await googleHttp({repo:repository,config:google,request,session,method,path,send,readBody:body,requireCsrf,throttle,wake:services.invitationWake});
       if(path.startsWith("/api/contacts")&&await contactsHttp({repo:repository,direct,session,requireCsrf,method,path,request,readBody:body,send}))return;
       if (await adminHttp({ wake:services.smsWake,
@@ -307,6 +309,7 @@ export function createApiHandler(
         ...(sentHistory ? { sentHistory: true } : {}),
         bulkCart,
         googleContacts:!!google,
+        guestDetails: !production,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,

@@ -1,3 +1,4 @@
+import {detailsChecks} from "../../tests/guest-details-fixture.mjs";
 import {mixedChecks} from "../../tests/mixed-fixture.mjs";
 import { googleChecks } from "../../tests/google-fixture.mjs";
 import {contactChecks} from "../../tests/contacts-fixture.mjs";
@@ -780,3 +781,5 @@ test("PostgreSQL contacts verify origin and ownership",async t=>contactChecks(aw
 test("PostgreSQL Google contacts scopes, ownership, replay and expiry",t=>googleChecks(t,fixture));
 
 for(const mode of ["open","closed","free"])test("PostgreSQL mixed invitations "+mode,t=>mixedChecks(t,fixture,mode));
+
+test("PostgreSQL guest details are private and respect consent",t=>detailsChecks(t,fixture));

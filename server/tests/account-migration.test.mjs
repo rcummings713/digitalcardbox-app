@@ -5,7 +5,7 @@ import { stripeFixture } from "./billing-fixture.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
 import { BillingService } from "../billing-service.mjs";
 
-test("migrations 007–029 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
+test("migrations 007–030 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
   const stripe = stripeFixture(),
     f = await setup(t, {
       billingOptions: { ...stripe.options, fetcher: stripe.fetcher },
@@ -49,6 +49,7 @@ test("migrations 007–029 preserve version-6 cards, purchases, destinations, se
     ),
     key: Buffer.from(f.repo.key),
   };
+  f.repo.db.exec("DROP TABLE detail_submissions; DROP TABLE event_text_counts; DROP TABLE event_contacts; DROP TABLE event_detail_links;");
   f.repo.db.exec("DROP TABLE cart_invitation_holds;");
   f.repo.db.exec("DROP TABLE google_contact_imports;");
   f.repo.db.exec("DROP TABLE contact_requests; DROP TABLE contacts;");
@@ -66,7 +67,7 @@ test("migrations 007–029 preserve version-6 cards, purchases, destinations, se
     try {
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        29,
+        30,
       );
       assert.deepEqual(
         reopened.all(

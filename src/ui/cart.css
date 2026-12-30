@@ -99,11 +99,20 @@
   .shell .cart-page :is(.bulk-aside .bulk-cta, .bulk-review .bulk-submit) {
     display: none;
   }
-  .shell .cart-page:has(:is(input, textarea, select):focus) .cart-bottom {
+  /* Keep the inline action in place as a tap moves focus out of the editor. */
+  .shell
+    .cart-page:has(
+      :is(input, textarea, select):focus,
+      .bulk-aside .bulk-cta:is(:active, :focus)
+    )
+    .cart-bottom {
     display: none;
   }
   .shell
-    .cart-page:has(:is(input, textarea, select):focus)
+    .cart-page:has(
+      :is(input, textarea, select):focus,
+      .bulk-aside .bulk-cta:is(:active, :focus)
+    )
     .bulk-aside
     .bulk-cta {
     display: inline-flex;
@@ -149,8 +158,29 @@
 .assign-cards .assign-line {
   grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
 }
-@media (width < 400px) {
+@media (width < 25rem) {
   .assign-cards .assign-line {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.shell .guest-details {
+  max-inline-size: 38rem;
+  margin-block: var(--space-6);
+}
+.detail-link {
+  margin-block: var(--space-3);
+}
+.detail-link > summary {
+  min-block-size: 2.75rem;
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-weight: 600;
+}
+.detail-link .bulk-person {
+  grid-template-columns: minmax(0, 1fr);
+}
+.guest-details .direct-check span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }

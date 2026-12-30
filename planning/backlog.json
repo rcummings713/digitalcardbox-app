@@ -2338,6 +2338,22 @@
           "depends_on": [
             "DCB-E21-S18"
           ]
+        },
+        {
+          "id": "DCB-E21-S23",
+          "title": "TASK-13 Ask people for their details",
+          "story": "As a host, I want a revocable private link for guest details and a way to review new responses before sending invitations.",
+          "acceptance": [
+            "A guest who ticks the text box is stored as `opted_in` with the wording and time. One who does not can only be emailed.",
+            "A guest can never see another guest's details or the host's list."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S13"
+          ]
         }
       ]
     }

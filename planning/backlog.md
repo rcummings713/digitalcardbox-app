@@ -788,3 +788,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - A cart with 5 cards and 40 save-the-dates charges for 5 cards and sends all 45 once.
   - If the card box is closed before payment settles, the cards still send and the host is told the invitations did not.
   - **Blocked by:** DCB-E21-S18
+- **DCB-E21-S23 TASK-13 Ask people for their details** — Post-MVP. As a host, I want a revocable private link for guest details and a way to review new responses before sending invitations.
+  - A guest who ticks the text box is stored as `opted_in` with the wording and time. One who does not can only be emailed.
+  - A guest can never see another guest's details or the host's list.
+  - **Blocked by:** DCB-E21-S13

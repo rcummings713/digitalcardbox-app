@@ -398,3 +398,7 @@ SQLite 028 and PostgreSQL 018 store the single-use hashed reference, session bin
 ## Invitations in the cart · TASK-11
 
 SQLite 029 and PostgreSQL 019 add cart_invitation_holds under Events. Checkout reserves the event batch with a unique event and request key. Release or closure clears its encrypted payload. Cancellation removes the hold and restores the host quota.
+
+## Private guest details · TASK-13
+
+SQLite 030 and PostgreSQL 020 add event_contacts, event_detail_links, detail_submissions and event_text_counts. An event contact is a proposed recipient. It is kept separate from an anonymous identity, personal address book and RSVP. See ADR 0045.

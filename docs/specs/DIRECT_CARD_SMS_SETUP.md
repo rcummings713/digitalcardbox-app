@@ -220,3 +220,7 @@ Cards and invitations use one daily allowance of 1,500 segments by default. DCB_
 ## Invitation review · TASK-03d
 
 Event texts stay in the outbox until the live invitation gate and sender approval cover this use. Defer delivery outside 9 am to 9 pm local time. Never import a number from a contact list.
+
+## Private guest details · TASK-13
+
+The details form uses an initially unticked permission for up to three texts about one event. Test with outbox mode and fictional numbers. Guest opt-in cannot enable delivery to live numbers. Document any approved change to the 10DLC campaign before enabling live event SMS.

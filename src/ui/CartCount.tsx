@@ -27,7 +27,7 @@ export function CartCount({ route }: { route: string }) {
     <Link
       className="cart-count"
       to="/cart"
-      aria-label={"Cart, " + n + " cards"}
+      aria-label={"Cart, " + n + (n === 1 ? " card" : " cards")}
     >
       <svg
         width="21"

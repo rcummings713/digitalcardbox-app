@@ -293,6 +293,14 @@ test(
         );
       },
     );
+    await t.test("Private guest links and import callbacks never enter caches or search",async()=>{
+      for(const path of ["/details/"+ "A".repeat(43),"/contacts/google/callback"]){
+        const page=await fetch(base+path);
+        assert.equal(page.headers.get("x-robots-tag"),"noindex, nofollow, noarchive");
+        assert.match(page.headers.get("cache-control"),/no-store/);
+        assert.equal(page.headers.get("referrer-policy"),"no-referrer");
+      }
+    });
     await t.test("DEV email uses only .test addresses and a private sender outbox", async () => {
       const sender = new Agent(base);
       const session = await sender.call("/api/direct/session");

@@ -1,6 +1,6 @@
 import { makeInvitations } from "../server/tests/mixed-fixture.mjs";
 import { googleFixture } from "../server/tests/google-fixture.mjs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { setup } from "../server/tests/helpers.mjs";
 import { stripeFixture } from "../server/tests/billing-fixture.mjs";
@@ -14,6 +14,18 @@ const cleanup: Array<() => Promise<void>> = [];
 test.afterEach(async () => {
   while (cleanup.length) await cleanup.pop()!();
 });
+async function providerReturn(route: Route, url: string, status = 303) {
+  // WebKit cannot fulfill intercepted requests with 3xx status codes.
+  if (test.info().project.use.browserName === "webkit") {
+    expect(new URL(url).origin).toBe(test.info().project.use.baseURL);
+    await route.fulfill({
+      contentType: "text/html",
+      body: "<script>location.replace(" + JSON.stringify(url) + ")</script>",
+    });
+    return;
+  }
+  await route.fulfill({ status, headers: { location: url } });
+}
 async function browserCart(page: Page, baseURL: string, google = false) {
   page.setDefaultTimeout(12000);
   const stripe = stripeFixture({ cardPriceMinor: 299 }),
@@ -60,12 +72,10 @@ async function browserCart(page: Page, baseURL: string, google = false) {
     const v = stripe.pay();
     const paid = await stripe.webhook(f.base, "checkout.session.completed", v);
     expect(paid.status).toBe(200);
-    await route.fulfill({
-      status: 303,
-      headers: {
-        location: baseURL + "/cart/checkout?order=" + v.client_reference_id,
-      },
-    });
+    await providerReturn(
+      route,
+      baseURL + "/cart/checkout?order=" + v.client_reference_id,
+    );
   });
   page.setDefaultTimeout(12000);
   page.on("pageerror", (e) => console.error(e.message));
@@ -114,9 +124,9 @@ async function browserCart(page: Page, baseURL: string, google = false) {
     ]);
     return id;
   }
-  return { f, stripe, seed };
+  return { f, stripe, paypal, seed };
 }
-const btn = (page: Page, name: string) =>
+const btn = (page: Page, name: string | RegExp) =>
   page
     .getByRole("button", { name, exact: true })
     .filter({ visible: true })
@@ -155,7 +165,7 @@ for (const groups of [[10], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [2, 3, 5]]) {
       await expect(page.locator(".cart-note")).toContainText("Dear Friend1,");
       await btn(page, "Next").click();
       await expect(page.locator(".cart-note")).toContainText("Dear Friend2,");
-      await btn(page, "Continue to checkout").click();
+      await btn(page, /^(Continue to checkout|Checkout)$/).click();
       await expect(page.locator("#checkout-details")).toBeVisible();
       await page.reload();
       await verify(page);
@@ -199,6 +209,7 @@ test("cart browser designs a card and adds a typed text without a sender phone",
 }) => {
   test.setTimeout(90000);
   const { f } = await browserCart(page, baseURL!);
+  await page.setViewportSize({ width: 382, height: 580 });
   await page.goto("/send?template=studio-cherry-v1");
   await btn(page, "Continue").click();
   const box = page.getByLabel(/Type or paste names/);
@@ -207,6 +218,9 @@ test("cart browser designs a card and adds a typed text without a sender phone",
   await page
     .getByLabel("Message", { exact: true })
     .fill("Dear {{first_name}}, have a great day!");
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toBeFocused();
   await btn(page, "Check everything").click();
   await expect(page.locator(".cart-note")).toHaveText(
     "Dear Maya, have a great day!",
@@ -329,6 +343,7 @@ test("contact book from new entry to saved picks, email only selection and delet
   await btn(page, "New contact").click();
   await fill("Sam", "", "2025550102");
   await checkBulkLayout(page, ".contacts-page");
+  await assertAccessible(page, ".contacts-page");
   await btn(page, "Save contact").click();
   await expect(page.getByText("Sam saved.")).toBeVisible();
   await page.goto("/cart/people?line=" + line);
@@ -402,6 +417,7 @@ test("assign cards in one screen and group matching designs and notes", async ({
     .click();
   await expect(page.getByText("10 of 10 chosen")).toBeVisible();
   await checkBulkLayout(page, ".assign-cards");
+  await assertAccessible(page, ".assign-cards");
   await btn(page, "Add cards to cart").click();
   await expect(page.locator(".bulk-line")).toHaveCount(3);
   expect(
@@ -455,7 +471,7 @@ test("assign cards to ten people with ten different designs and one payment", as
     );
     if (i !== 9) await btn(page, "Next").click();
   }
-  await btn(page, "Continue to checkout").click();
+  await btn(page, /^(Continue to checkout|Checkout)$/).click();
   await verify(page);
   await btn(page, "Pay $26.90 and send").click();
   await expect(page.getByText(/· paid ·/)).toBeVisible();
@@ -481,7 +497,7 @@ test("Google picker returns to the original card, adds only selected email and d
       params.get("redirect_uri") +
       "?code=test-only&state=" +
       params.get("state");
-    await route.fulfill({ status: 302, headers: { location: result } });
+    await providerReturn(route, result, 302);
   });
   await page.goto("/cart/people?line=" + line);
   await btn(page, "Google Contacts").click();
@@ -544,7 +560,7 @@ for (const paid of [true, false])
       await expect(page.getByText("40 guests · $0.00")).toBeVisible();
       if (paid) {
         await btn(page, "Check everything").click();
-        await btn(page, "Continue to checkout").click();
+        await btn(page, /^(Continue to checkout|Checkout)$/).click();
         await verify(page);
         await btn(page, "Pay $14.95 and send").click();
         await expect(
@@ -563,3 +579,129 @@ for (const paid of [true, false])
       );
     },
   );
+test("guest details private submission, revocation and explicit host selection", async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  test.setTimeout(160000);
+  const { f } = await browserCart(page, baseURL!);
+  const { event } = await makeInvitations(f.host, "invitation");
+  await signInForCart(page, baseURL!, f);
+  await page.goto("/workspace/events/" + event.id + "/share");
+  await page.getByText("Ask people for their details", { exact: true }).click();
+  await btn(page, "Create private link").click();
+  const field = page.getByLabel("Private details link");
+  await expect(field).toBeVisible();
+  const url = await field.inputValue();
+  const guest = await context.newPage();
+  await guest.goto(url);
+  await expect(guest.getByLabel("Your name")).toBeVisible();
+  await guest.getByLabel("Your name").fill("Maya");
+  await guest.getByLabel("Email address").fill("maya@example.test");
+  await guest.getByLabel("US mobile number (optional)").fill("2025550101");
+  const box = guest.getByRole("checkbox", { name: /Text me about this event/ });
+  await expect(box).not.toBeChecked();
+  await checkBulkLayout(guest, ".guest-details");
+  await assertAccessible(guest, ".guest-details");
+  await box.check();
+  await btn(guest, "Share my details").click();
+  await expect(
+    guest.getByText("Your host will review your response."),
+  ).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByLabel("Your name")).toHaveValue("");
+  await expect(guest.getByText("maya@example.test")).toHaveCount(0);
+  await btn(page, "Refresh responses").click();
+  await expect(page.getByText("Maya · New")).toBeVisible();
+  await checkBulkLayout(page, ".detail-link");
+  await assertAccessible(page, ".detail-link");
+  await btn(page, "Add for text").click();
+  await expect(page.getByText("Maya · Added")).toBeVisible();
+  expect(f.repo.one("SELECT count(*) n FROM invitation_messages").n).toBe(0);
+  page.once("dialog", (d) => d.accept());
+  await btn(page, "Replace link").click();
+  await expect(field).not.toHaveValue(url);
+  await guest.goto(url);
+  await expect(guest.getByText(/no longer available/)).toBeVisible();
+  await guest.close();
+  await btn(page, "Check everything").click();
+  const panel = page.locator(".stationery-delivery");
+  const permissions = panel.getByRole("checkbox");
+  await expect(permissions).toHaveCount(3);
+  for (const box of await permissions.all()) await box.check();
+  await btn(page, "Send free").click();
+  await expect
+    .poll(
+      () =>
+        f.repo.one(
+          "SELECT count(*) n FROM invitation_messages WHERE source='guest' AND phone_origin='opted_in'",
+        ).n,
+    )
+    .toBe(1);
+});
+
+test("PayPal cart return requires capture and permits one failed guest address correction", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180000);
+  const { seed, f, paypal } = await browserCart(page, baseURL!);
+  await seed([12]);
+  await page.route("https://www.sandbox.paypal.com/**", async (route) => {
+    const session = paypal.sessions.get(
+      new URL(route.request().url()).searchParams.get("token"),
+    );
+    expect(session.purchase_units[0].amount.value).toBe("32.28");
+    session.status = "APPROVED";
+    await providerReturn(
+      route,
+      baseURL +
+        "/cart/checkout?order=" +
+        session.purchase_units[0].reference_id,
+    );
+  });
+  await page.goto("/cart/checkout");
+  await verify(page);
+  await page.locator('input[name="cart-payment"][value="paypal"]').check();
+  await btn(page, "Pay $32.28 and send").click();
+  const confirm = btn(page, "Confirm PayPal payment and send");
+  await expect(confirm).toBeVisible();
+  const emails = () =>
+    f.repo.one(
+      "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
+    ).n;
+  expect(emails()).toBe(0);
+  await page.reload();
+  await confirm.click();
+  await expect(page.getByText(/· paid ·/)).toBeVisible();
+  expect(emails()).toBe(12);
+  const recipient = f.repo.one(
+    "SELECT c.id,c.recipient_token_ciphertext FROM direct_cards c JOIN billing_cart_order_items i ON c.id=i.card_id LIMIT 1",
+  );
+  const token = f.repo.decrypt(recipient.recipient_token_ciphertext);
+  f.repo.run(
+    "UPDATE direct_email_outbox SET state='failed' WHERE card_id=? AND kind='recipient'",
+    recipient.id,
+  );
+  await page.reload();
+  await page.getByRole("button", { name: /Fix and resend for/ }).click();
+  await page.getByLabel("Corrected email").fill("updated@example.test");
+  await checkBulkLayout(page, ".cart-page");
+  await btn(page, "Send new link").click();
+  await expect(page.getByText(/New private link queued/)).toBeVisible();
+  expect((await f.guest.call("/api/direct/received/" + token)).status).toBe(
+    404,
+  );
+  expect(paypal.sessions.size).toBe(1);
+});
+
+async function assertAccessible(page: Page, selector: string) {
+  const result = await new AxeBuilder({ page }).include(selector).analyze();
+  expect(
+    result.violations.map((v) => [
+      v.id,
+      v.nodes.slice(0, 3).map((n) => n.target),
+    ]),
+  ).toEqual([]);
+}
