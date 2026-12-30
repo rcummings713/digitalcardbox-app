@@ -642,7 +642,7 @@ Release: UI design review. Prospective hosts can design invitations before creat
   - Allowlisted finite fade/rise/zoom/stagger/float effects can be selected at page, text and artwork levels, previewed and persisted with cards/invitations/save-the-dates.
   - Native editable text stays readable and independent of decorative art. Pause shows the complete still design; reduced motion and print show static content. No flashing or infinite automatic motion.
   - Verify direct text editing, movement/resize, mixed typography, formatting, layers and undo/redo remain usable on touch and keyboard.
-  - Persist Standard/Slow/Very slow preview speed, default Slow (3.2-second effects); use finite timing proportional to the selected speed and preserve Stop/reduced-motion/print behavior.
+  - Persist the selected Quick (1.6 seconds), Standard (2.6 seconds), Slow (4.4 seconds) or Very slow (7.2 seconds) speed. Use proportional stagger, keep effects finite, and preserve Stop, reduced motion and print behavior.
 
 ### DCB-E21 Standalone cards and text delivery
 
@@ -680,3 +680,115 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Check phone/keyboard/reduced-motion accessibility and offer an account only after the transaction.
   - Update specs, ADR, reference documents and project stories; owner closes stories manually.
   - **Blocked by:** DCB-E21-S03, DCB-E21-S04, DCB-E21-S05
+- **DCB-E21-S07 TASK-00 Review Twilio account coverage for personal cards and invitations** — Post-MVP. As the owner, I want to know which uses our current SMS registration covers before expanding delivery.
+  - Record the sender pool, registration and consent, coverage of each use, opt-out and geographic controls, 30-day health, throughput and cost, and both PROD flags in docs/specs/TWILIO_ACCOUNT_REVIEW.md. Identify anything inaccessible.
+  - Draft the seven support questions for owner review. Omit credentials, phone numbers and message contents. Update the historical setup status.
+  - Use read-only checks. No texts, support submissions, account changes or secret changes.
+- **DCB-E21-S08 TASK-01 Port personal card email, promotions and Terms to DEV** — Post-MVP. As a sender, I want to verify and send a private card by email or US text on DEV and use eligible promotions.
+  - Port the relevant origin/develop changes, including the unchanged SQLite 017 and PostgreSQL 011 migrations, promotion administration and styles, checkout options and first-response Terms HTML. Preserve the DEV design.
+  - Verify email delivery to a .test address in the DEV outbox and continued access to existing text cards. Keep explicit Send and the existing payment and consent protections.
+  - Run the build, planning checks and API, PostgreSQL, Worker, UI and connected tests, including the ported cases. Use test data and simulated providers only.
+- **DCB-E21-S09 TASK-02 Set the shared DEV card price to $2.99** — Post-MVP. As a card sender, I want the DEV price shown on the form to match the server quote and to require payment before sending.
+  - Set DCB_CARD_PRICE_MINOR to "299" on the main DEV Worker. Leave other environments unchanged.
+  - Check that /api/config reports a 299-cent premium card, the send form shows $2.99 and an unpaid card cannot be sent. Use fixtures only for messaging and payments.
+  - Before merging, confirm with the owner that STRIPE_PRICE_CARD_299 points to a DEV sandbox price of exactly 299 USD cents. Ask separately about DCB_PAY_TO_KEEP and preserve the existing setting without explicit approval.
+  - Run the seven checks in section 10. Record the difference between local acceptance and the shared DEV deployment.
+- **DCB-E21-S10 TASK-03a Read contacts safely and retry rate-limited messages** — Post-MVP. As a host, I want to import real contact exports without losing valid people and have rate-limited deliveries retry safely.
+  - Unit tests cover every example in 6.2, and a Google export, an Outlook export, a semicolon file, a "Mobile" column, and a file with one bad row in three. No good row is lost.
+  - `(202) 555-0123` works for invitations when typed or pasted.
+  - A simulated 429 returns to `pending` and sends later. A simulated network failure stays `uncertain` and is not resent.
+  - The standard invitation text is 2 segments or less.
+  - **Blocked by:** DCB-E21-S08
+- **DCB-E21-S11 TASK-03b Protect bulk email with caps, bounces and unsubscribe** — Post-MVP. As an account owner, I want bulk email to slow down or pause on troubled lists, with signed delivery reports and an opt-out across invitations and cards.
+  - In free mode the 81st bulk email of the day waits until tomorrow, and a sign-in code still goes out.
+  - Five bounces in the first 50 hold the rest. A repeated webhook event is counted once.
+  - **Blocked by:** DCB-E21-S10
+- **DCB-E21-S12 TASK-03c Choose invitation recipients and import contacts** — Post-MVP. As a host, I want to select specific people from a file, my device or pasted text and correct their details before sending invitations.
+  - On a real iPhone: export a list from Contacts, choose the file, tick people, and see their names filled in. The four on-screen steps match the phone's labels exactly. Photos in the pull request.
+  - Also checked on real devices: the Android contact picker, and a CSV from Google.
+  - A contacts file opens with nobody ticked. People who are not ticked never reach the server.
+  - A person from a file, the phone's contacts or Google has no Text choice, and the API and database refuse it. Typing a number by hand for that person makes Text available.
+  - A file with a phone column says the numbers were not used. People with no email are listed, not lost.
+  - **Blocked by:** DCB-E21-S11
+- **DCB-E21-S13 TASK-03d Check and deliver up to 500 invitations** — Post-MVP. As a host, I want to check everyone, confirm separate permissions and follow the delivery of up to 500 invitations or save-the-dates.
+  - 150 hand-entered numbers in one send are all accepted and texted once each in the DEV outbox.
+  - A 300-person CSV sends once in the DEV outbox. Repeating the request sends nothing more.
+  - "Check everything" blocks each "Must fix" item in 5.5 that applies to invitations.
+  - The people list, import and Check screens pass at all 21 sizes in 5.10, with normal and very long content.
+  - **Blocked by:** DCB-E21-S12
+- **DCB-E21-S14 TASK-04 Cart data and API** — Post-MVP. As a sender, I want my private cart to save each design, its recipients, optional personal notes and approved photos so that I can review them before checkout.
+  - One session cannot read or change another session's cart.
+  - Adding the same person twice to a line keeps one. The same person on two different lines keeps both.
+  - A bad address is reported by index and the rest are saved.
+  - A stale `revision` returns 409.
+  - `{{first_name}}` is filled in on each person's own card. A missing name uses the stand-in word. Names containing `{{`, HTML or emoji are shown as plain text.
+  - One uploaded photo works on a line with 10 people and on two lines.
+  - Tests pass on SQLite and PostgreSQL.
+  - **Blocked by:** DCB-E21-S13
+- **DCB-E21-S15 TASK-05 One payment for the whole cart** — Post-MVP. As a sender, I want one verified Stripe or PayPal purchase to release exactly the authorized cards and one receipt, with item-level refunds.
+  - 12 cards make one Stripe session: one line, quantity 12, total 3588.
+  - After payment, exactly 12 recipient messages and 1 receipt are queued. Replaying the webhook adds none.
+  - An order with 60 typed numbers and 40 emails sends 60 texts and 40 emails once each. If it passes today's text capacity, the buyer is told before paying.
+  - Cancel, edit and pay again charges only the new total. The old session cannot be paid.
+  - A changed quantity, price or total from Stripe is rejected with `payment_mismatch`.
+  - Someone who opts out after checkout gets no message, and their item is flagged for refund.
+  - Refunding 2 of 12 leaves the other 10 working and sends nothing again.
+  - A dispute or full refund behaves as single cards do today.
+  - PayPal passes the same cases with an explicit capture.
+  - A promotion code applies to each card and counts one use per card.
+  - **Blocked by:** DCB-E21-S14
+- **DCB-E21-S16 TASK-12 Bulk discounts set by the account owner** — Post-MVP. As the owner, I want to schedule quantity discounts, preview price changes and protect every checkout’s original total and refunds.
+  - The owner sets 10% off at 10 cards. 9 cards cost $26.91, 10 cost $26.90 and 12 cost $32.28, on screen, in the database, and at Stripe and PayPal in the sandbox.
+  - The saving shows on People, Cart, Check, Checkout, Stripe, receipt and order page. With no live discount, none of them mention one.
+  - Developer and designer roles get 403. An owner without a verified authenticator gets 403.
+  - Changing the discount while a checkout is open does not change that payment. A cart that is not in checkout shows the new price and asks the customer to confirm it.
+  - A promotion code and a bulk discount never add up. The lower total wins, and an unused code is not counted as used.
+  - Refunding 1 of 12 returns $2.69 and leaves the other 11 as they were.
+  - The form warns about 20% at 10 cards. A second step that is not cheaper than the first is refused.
+  - Every change is in the audit log.
+  - The admin tab passes at all 21 sizes in 5.10.
+  - **Blocked by:** DCB-E21-S15
+- **DCB-E21-S17 TASK-06 Cart, checkout and picker screens for cards** — Post-MVP. As a sender, I want to choose people for each card, proof their messages, verify my contact details and pay once on any screen.
+  - One card to one person takes no more screens than today, and can still be sent by text.
+  - "Continue to checkout" stays disabled until every "Must fix" item is cleared, and the server refuses checkout too.
+  - The sender can move through every person and see their name on the envelope and in the message.
+  - Checkout works without giving a phone number. No box is ticked in advance.
+  - Screenshots at 390, 1280 and the five Duo sizes match the mockups. New CSS has no hex colors, font names or raw pixel spacing outside the block in 5.10.
+  - Playwright: one card to 10 people, 10 different cards to 10 people, and a mix, each paid once in the sandbox.
+  - Refreshing at any step keeps the cart.
+  - A Playwright test runs every new screen at all 21 sizes in 5.10, with normal and very long content, and checks every item listed there. Add 344×882, 402×874, 744×1133, 820×1180 and 1366×768 to the 16 sizes already in `playwright.config.ts`.
+  - Checked by eye on a real iPhone Duo or Apple's simulator (Xcode 27.1 or later): closed, open, turned both ways, two windows side by side, and unfolding halfway through checkout without losing anything typed. Screenshots in the pull request.
+  - Checked on a real iPhone, an Android phone and an iPad, with the keyboard open and with large text turned on.
+  - axe reports no violations.
+  - With the flag off, the current tests pass unchanged.
+  - **Blocked by:** DCB-E21-S16
+- **DCB-E21-S18 TASK-07 Order page, fix and resend, support tools** — Post-MVP. As a sender, I want a private order receipt and a safe way to correct failed deliveries. Support staff need to locate purchases and refund only the selected items.
+  - The private order link shows only that order.
+  - Fix and resend works from `failed` only, twice at most, and the old card link stops working.
+  - An operator can find a cart order by reference, email or phone and refund chosen cards.
+  - **Blocked by:** DCB-E21-S17
+- **DCB-E21-S19 TASK-08 Contacts, saved and created** — Post-MVP. As an account holder, I want to create, import, save and manage contacts while retaining control over every message.
+  - A signed-in user creates a contact, picks it for a card, and sees the name on the envelope.
+  - After an order, "Save people" stores them once. Doing it again adds nobody twice. "No thanks" stores nothing.
+  - A contact with a typed number can be texted. A contact imported from a file has no number and can only be emailed.
+  - "Select all" never ticks someone who would get a text.
+  - One account cannot see or change another's contacts. "Delete all contacts" removes every row.
+  - Sent cards and invitations do not change when a contact is edited or deleted.
+  - Deleting an account deletes its contacts.
+  - The Contacts page and form pass at all 21 sizes in 5.10.
+  - **Blocked by:** DCB-E21-S13
+- **DCB-E21-S20 TASK-09 A different card for each person** — Post-MVP. As a sender, I want to choose different designs and personal notes for every person in one place.
+  - 10 people get 10 cards without leaving the screen, except to edit a design.
+  - **Blocked by:** DCB-E21-S17
+- **DCB-E21-S21 TASK-10 Google Contacts** — Post-MVP. As a sender, I want to select Google email contacts without storing a token or retaining unselected contacts.
+  - No token is stored. Unpicked contacts are gone after 30 minutes. A reused or expired `state` is refused.
+  - The CSP is unchanged.
+  - **Blocked by:** DCB-E21-S13
+- **DCB-E21-S22 TASK-11 Invitations and cards in one order** — Post-MVP. As a host, I want to send published invitations with paid cards and pay only for the cards.
+  - A cart with 5 cards and 40 save-the-dates charges for 5 cards and sends all 45 once.
+  - If the card box is closed before payment settles, the cards still send and the host is told the invitations did not.
+  - **Blocked by:** DCB-E21-S18
+- **DCB-E21-S23 TASK-13 Ask people for their details** — Post-MVP. As a host, I want a revocable private link for guest details and a way to review new responses before sending invitations.
+  - A guest who ticks the text box is stored as `opted_in` with the wording and time. One who does not can only be emailed.
+  - A guest can never see another guest's details or the host's list.
+  - **Blocked by:** DCB-E21-S13

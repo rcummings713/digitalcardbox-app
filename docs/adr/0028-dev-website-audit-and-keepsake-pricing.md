@@ -10,6 +10,14 @@ Hosts can open, publish and read a card box for free. After cards close, a singl
 
 Gift setup is optional. Guest gift actions appear only during the permitted window and when an enabled, host-confirmed destination exists. An external transfer remains unconfirmed until the host checks their own app.
 
+## 27 December 2026 feature naming
+
+Use **Send a Digital Card** for the standalone card feature in DEV customer copy. Refer to the product as a **digital card** in descriptions, pricing and delivery copy.
+
+## 28 December 2026 organizer naming
+
+Use **The Digital Card Box** for the site name, **My Card Boxes** for the private organizer, and **card box** in descriptions. Public navigation uses **Card Boxes** for the sample. Earlier organizer URLs continue to open the same pages.
+
 ## Implementation
 
 `DCB_PAY_TO_KEEP=true` activates the new host policy. It disables provisional book quotes, uses the existing `event-book` product and tier prices, and checks server-side entitlement, ownership, fresh authentication, the cards cutoff and feature switches for export. A previously verified and still active book purchase also unlocks downloads once cards close. A full refund or dispute revokes export access. Private Card Vault reading remains available.
@@ -17,10 +25,6 @@ Gift setup is optional. Guest gift actions appear only during the permitted wind
 The existing `DCB_CARD_PRICE_MINOR=299` collection requires checkout for every guest submission, including a legacy-shaped note request without a design. An exact retry of a previously delivered card retains its existing idempotency semantics. The browser cannot mark a draft paid. Payment verification and explicit Send remain separate actions.
 
 No table or provider change is required. The existing billable order fixes the tier amount and existing consented snapshot records freeze the book membership. Preview checkout needs the DEV sandbox bindings already documented for cards and books. This preview does not change the stable DEV, TEST or PROD deployment.
-
-The Round 22 production candidate sets `DCB_PAY_TO_KEEP=true`. It uses the
-same book tiers and existing entitlements. Guest book inclusion in production
-continues to use explicit consent and host moderation.
 
 ## Sixth website review
 

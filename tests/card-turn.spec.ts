@@ -6,7 +6,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await page.goto("/cards?template=studio-black-tie-v1");
     await page.getByRole("button", { name: "Preview as recipient" }).click();
     const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
-    await viewer.getByRole("button", { name: /Tap to open/ }).click();
+    await viewer.getByRole("button", { name: "Skip opening" }).click();
     const card = viewer.locator(".card3d");
     await expect(card.locator(".card3d-face")).toHaveCount(4);
     const stamp = await card.evaluate(node => {
@@ -18,6 +18,13 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     expect(stamp).toBe(4);
     for (const action of ["Next", "Previous", "Back, page 4", "Front, page 1"]) {
       await viewer.getByRole("button", { name: action === "Back, page 4" ? /^Back, page [34]$/ : action, exact: true }).click();
+      if (action === "Back, page 4") {
+        const credit = viewer.locator(".card-colophon-brand");
+        await expect(credit).toHaveAttribute("href", "/");
+        await expect(credit.getByRole("img", { name: "TheDigitalCardBox" })).toBeVisible();
+        await expect(credit.locator('[data-symbol="mail"]')).toHaveCSS("color", "rgb(200, 40, 72)");
+        expect(await credit.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      }
       expect(await card.evaluate(node => node.querySelectorAll("[hidden]").length)).toBe(0);
       expect(await page.evaluate(() => (window as typeof window & { sameFaces?: () => boolean }).sameFaces?.())).toBe(true);
     }
@@ -33,7 +40,7 @@ test("the slow opening frame stays on the cover before the spine moves", async (
   await page.goto("/cards?template=studio-black-tie-v1");
   await page.getByRole("button", { name: "Preview as recipient" }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   const stage = viewer.locator(".card-viewer-scroll");
   const next = viewer.getByRole("button", { name: "Next", exact: true });
   await expect(next).toBeEnabled();
@@ -74,7 +81,7 @@ test("opening finishes play once and respect reduced motion", async ({ page }) =
   await page.goto("/cards?template=card-bd-06-v1");
   await page.getByRole("button", { name: "Preview as recipient" }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await expect(viewer.locator('[data-foil="gold"][data-card-face="front"]')).toHaveCount(1);
   await viewer.getByRole("button", { name: "Next", exact: true }).click();
   const effect = viewer.locator(".card-open-effect");
@@ -87,7 +94,7 @@ test("opening finishes play once and respect reduced motion", async ({ page }) =
   await viewer.getByRole("button", { name: "Close", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Preview as recipient" }).click();
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await viewer.getByRole("button", { name: "Next", exact: true }).click();
   await expect(viewer.locator(".card3d-leaf").first()).toHaveCSS("transition-duration", "0s");
   await expect(effect).toHaveCount(0);
@@ -100,7 +107,7 @@ test("phone previews skip blank left panels and retain a sender's left note", as
   const preview = page.getByRole("button", { name: "Preview as recipient" });
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
   await preview.click();
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await viewer.getByRole("button", { name: "Next", exact: true }).click();
   await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toContainText("Good news:");
   await expect(viewer.getByRole("article", { name: "Inside left", exact: true })).toHaveCount(0);
@@ -131,7 +138,7 @@ test("phone previews skip blank left panels and retain a sender's left note", as
   await note.fill("See you at the party!");
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await preview.click();
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await viewer.getByRole("button", { name: "Next", exact: true }).click();
   await expect(viewer.getByRole("article", { name: "Inside left", exact: true })).toContainText("See you at the party!");
 });

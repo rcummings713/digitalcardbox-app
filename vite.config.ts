@@ -1,12 +1,39 @@
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TermsOfService } from "./src/ui/TermsOfService";
 
+// Keep recognition on the artist's device. Serve only the pinned worker, core and model.
+function localRecognition(): Plugin {
+  const assets = new Map([
+    ["assets/ocr/worker.min.js", "tesseract.js/dist/worker.min.js"],
+    ["assets/ocr/core.js", "tesseract.js-core/tesseract-core-lstm.wasm.js"],
+    ["assets/ocr/eng.traineddata.gz", "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"],
+  ]);
+  return {
+    name: "local-recognition",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const file = assets.get(req.url?.slice(1) ?? "");
+        if (!file) return next();
+        res.setHeader("Content-Type", file.endsWith(".js") ? "application/javascript" : "application/gzip");
+        res.end(readFileSync("node_modules/" + file));
+      });
+    },
+    generateBundle() {
+      for (const [fileName, file] of assets)
+        this.emitFile({ type: "asset", fileName, source: readFileSync("node_modules/" + file) });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    localRecognition(),
     {
       name: "public-terms-html",
       apply: "build",
@@ -29,6 +56,10 @@ export default defineConfig({
             type: "asset",
             fileName: "terms.html",
             source: index.source
+              .replace(
+                /<title>.*?<\/title>/,
+                "<title>Terms of Service · TheDigitalCardBox</title>",
+              )
               .replace(/\s*<meta name="robots"[^>]*>/, "")
               .replace(root, () => `<div id="root">${terms}</div>`),
           });

@@ -143,3 +143,33 @@ test("template controls round trip only bounded formatting and native graphics",
   expect(() => validateDesign({ ...design, elements: [{ ...design.elements[0], style: "unknown" }] })).toThrow();
   expect(() => validateDesign({ ...createDesign("card"), elements: design.elements })).toThrow();
 });
+
+test("Studio matches lettering from the source and respects ink and typeface overrides", async ({ page }) => {
+  await page.goto("/cards");
+  const result = await page.evaluate(async () => {
+    const modulePath = "/src/ui/artist/lettering.ts";
+    const { samplePrint, fitLettering, loadTypefaces } = await import(modulePath);
+    const fonts = await loadTypefaces();
+    const sheet = { x:0,y:0,width:100,height:100 };
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 1120;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#610618";
+    ctx.fillRect(0,0,800,1120);
+    const box = {x:10,y:84,width:55,height:6};
+    const empty = samplePrint(canvas,box);
+    const text = "FROM THE FAMILY";
+    ctx.font = '700 24px "Montserrat"';
+    ctx.fillStyle = "#da9659";
+    ctx.letterSpacing = "4px";
+    ctx.fillText(text,100,990);
+    const auto = fitLettering(canvas,box,sheet,text,fonts);
+    const custom = fitLettering(canvas,box,sheet,text,fonts,[{font:"nunito"}],"#aabbcc","left");
+    return { empty,auto,custom };
+  });
+  expect(result.empty).toBeUndefined();
+  expect(result.auto).toMatchObject({color:"#da9659",uppercase:true,font:"montserrat",bold:true});
+  expect(result.auto.tracking).toBeGreaterThan(.08);
+  expect(result.custom).toMatchObject({color:"#aabbcc",font:"nunito",align:"left"});
+});

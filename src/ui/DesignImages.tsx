@@ -1,13 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { designPhotos, maxDesignImages, photoFrames, photoLibrary } from "../modules/design/contracts";
+import { photoAsset, maxDesignImages, photoFrames, photoLibrary } from "../modules/design/contracts";
 import type { DesignDocument, DesignImage } from "../modules/design/contracts";
 import type { PanelName } from "../modules/design/folded-card";
 import { normalizePhoto, uploadPhoto } from "./photoUpload";
 
+export async function uploadStudioPhoto(file: File, kind: DesignDocument["kind"], active: () => boolean) {
+  const { image, lowResolution } = await normalizePhoto(file);
+  if (!active()) return;
+  const artId = await uploadPhoto(kind, image, crypto.randomUUID(), active);
+  if (artId && active()) return { artId, lowResolution };
+}
+
 export const createImageLayer = (source: DesignImage["source"], background = false): DesignImage => ({
   id: "image-" + crypto.randomUUID().slice(0, 12),
   source,
-  alt: source === "upload" ? "" : designPhotos[source].label,
+  alt: source === "upload" ? "" : photoAsset(source).label,
   x: background ? 0 : 20,
   y: background ? 0 : 12,
   width: background ? 100 : 60,
@@ -58,10 +65,9 @@ export function DesignImages({
     setWarning("");
     setBusy(true);
     try {
-      const { image, lowResolution } = await normalizePhoto(file);
-      if (!active.current) return;
-      const artId = await uploadPhoto(value.kind, image, undefined, () => active.current);
-      if (!artId || !active.current) return;
+      const result = await uploadStudioPhoto(file, value.kind, () => active.current);
+      if (!result) return;
+      const { artId, lowResolution } = result;
       const layer = { ...createImageLayer("upload", asBackground), ...(page ? { panel: page } : {}) };
       onChangeRef.current(current => {
         const other = (current.images || []).filter(image => image.source !== "upload");
@@ -130,7 +136,7 @@ export function DesignImages({
           <select id={id + "-layer"} value={selected.id} onChange={e => onSelect(e.target.value)}>
             {images.map((image, index) => (
               <option value={image.id} key={image.id}>
-                {index + 1}. {image.source === "upload" ? "Uploaded picture" : designPhotos[image.source].label}
+                {index + 1}. {image.source === "upload" ? "Uploaded picture" : photoAsset(image.source).label}
               </option>
             ))}
           </select>

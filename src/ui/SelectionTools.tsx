@@ -1,4 +1,4 @@
-import { designPhotos, photoFilters, photoLibrary } from "../modules/design/contracts";
+import { importedType, photoAsset, photoFilters, photoLibrary } from "../modules/design/contracts";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -49,8 +49,9 @@ export function textAppearance(block: DesignBlock): CSSProperties {
   };
 }
 
-export function SelectionTools({ block, image, uploadUrl, element, font, ink, changeText, changeImage, changeElement,
+export function SelectionTools({ imported, block, image, uploadUrl, element, font, ink, changeText, changeImage, changeElement,
   openPanel, close, typing, edit, arrangement, textLimit, anchor, copy, setCopy, canDuplicate, duplicate, canDelete, remove, lock }: {
+  imported?: boolean;
   typing: boolean;
   edit: () => void;
   arrangement: Array<{ label: string; disabled: boolean; run: () => void }>;
@@ -87,14 +88,8 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   }, []);
   const item = block ?? image ?? element;
   if (!item) return null;
-  const [showTouchHint, setShowTouchHint] = useState(() => {
-    try { return sessionStorage.getItem("dcb:typing-hint-seen") !== "yes"; }
-    catch { return true; }
-  });
-  useEffect(() => {
-    if (typing) setShowTouchHint(false);
-  }, [typing]);
-  const max = block?.id.startsWith("lettering-") ? 120 : 40;
+  const min = imported ? importedType.min : 12;
+  const max = block?.id.startsWith("lettering-") ? 120 : imported ? importedType.max : 40;
   const actions = image ? "Images" : element ? "Elements" : "Text";
   const toggle = (name: string) => setPopover(popover === name ? "" : name);
   const open = (name: string) => { setPopover(""); openPanel(name); };
@@ -104,12 +99,12 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
     <button type="button" aria-label={name} title={name} aria-pressed={active} onClick={action} disabled={disabled}>
       <StudioIcon name={icon} /><span className="touch-label">{name}</span>
     </button>;
-  const size = (n: number) => changeText({ size: Math.min(max, Math.max(12, n)) });
+  const size = (n: number) => changeText({ size: Math.min(max, Math.max(min, n)) });
   const sizeControl = block && <span className="selection-size">
-            <button type="button" aria-label="Decrease font size" disabled={block.size <= 12} onClick={() => size(block.size - 1)}>−</button>
-            <input key={block.size} aria-label="Font size" type="number" min={12} max={max} defaultValue={block.size}
+            <button type="button" aria-label="Decrease font size" disabled={block.size <= min} onClick={() => size(block.size - 1)}>−</button>
+            <input key={block.size} aria-label="Font size" type="number" min={min} max={max} step={imported ? .01 : 1} defaultValue={block.size}
               onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
-              onBlur={e => { if (e.target.value) size(e.target.valueAsNumber); e.target.value = String(e.target.value ? Math.min(max, Math.max(12, e.target.valueAsNumber)) : block.size); }} />
+              onBlur={e => { if (e.target.value) size(e.target.valueAsNumber); e.target.value = String(e.target.value ? Math.min(max, Math.max(min, e.target.valueAsNumber)) : block.size); }} />
             <button type="button" aria-label="Increase font size" disabled={block.size >= max} onClick={() => size(block.size + 1)}>+</button>
           </span>;
   const color = (block?.color || element?.color || ink);
@@ -119,7 +114,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   </label>;
   const applyStyle = () => {
     if (!block) return;
-    if (copy) { changeText({ ...copy, size: Math.min(copy.size, max) }); setCopy(); }
+    if (copy) { changeText({ ...copy, size: Math.max(min, Math.min(copy.size, max)) }); setCopy(); }
     else {
       const { font, size, align, bold, italic, underline, strike, uppercase, tracking, leading, effect, color } = block;
       setCopy({ font, size, align, bold, italic, underline, strike, uppercase, tracking, leading, effect, color });
@@ -136,7 +131,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   const styleButton = panelButton("Text styles");
   const advanced = panelButton("Advanced", "Advanced settings", "Spacing");
   const fontSize = panelButton("Font size");
-  const sizeRange = block && <input aria-label="Font size slider" type="range" min={12} max={max}
+  const sizeRange = block && <input aria-label="Font size slider" type="range" min={min} max={max} step={imported ? .01 : 1}
     value={block.size} onChange={e => size(+e.target.value)} />;
   const emphasis = block && ([["bold","Bold",<b>B</b>],["italic","Italics",<i>I</i>],["underline","Underline",<u>U</u>],
     ["strike","Strikethrough",<s>S</s>],["uppercase","Uppercase","aA"]] as const).map(([field,name,label]) =>
@@ -318,7 +313,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
       {popover === "Filters" && image && <div className="filter-options">
         {photoFilters.map(filter => <button type="button" key={filter} aria-pressed={(image.filter || "Natural") === filter}
           onClick={() => changeImage({ filter: filter === "Natural" ? undefined : filter })}>
-          <img alt="" src={image.source === "upload" ? uploadUrl : designPhotos[image.source].url} style={{ filter:photoLooks[filter] }}/>{filter}</button>)}
+          <img alt="" src={image.source === "upload" ? uploadUrl : photoAsset(image.source).url} style={{ filter:photoLooks[filter] }}/>{filter}</button>)}
       </div>}
       {popover === "Transparency" && <label>Opacity · {Math.round((item.opacity ?? 1)*100)}%
         <input type="range" min={0} max={100} value={Math.round((item.opacity ?? 1) * 100)}
@@ -326,7 +321,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
       {popover === "Replace" && image && <div className="replacement-photos">
         {(Object.keys(photoLibrary) as (keyof typeof photoLibrary)[]).map(source =>
           <button key={source} type="button" aria-pressed={image.source === source} onClick={() => {
-            changeImage({ source, alt: designPhotos[source].label });
+            changeImage({ source, alt: photoAsset(source).label });
             setPopover("");
           }}>
             <LibraryPhoto photo={photoLibrary[source]} />{photoLibrary[source].label}
@@ -349,7 +344,6 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
     </div>}
     {anchor && !item.locked && !popover && createPortal(<div className="selection-actions" data-below={item.y < 19 && item.y + item.height < 78} role="toolbar" aria-label="Object actions"
       style={{ "--target-x": (item.x + item.width / 2) + "%", "--target-y": item.y + "%", "--target-bottom": (item.y + item.height) + "%" } as CSSProperties}>
-      {mobile && block && showTouchHint && !typing && <span className="selection-tip">Tap again to type</span>}
       {!mobile && button("Lock", "Lock", lock)}
       {button("Duplicate selection", "Duplicate", duplicate, !canDuplicate)}
       {button("Delete selection", "Delete", remove, !canDelete)}

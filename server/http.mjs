@@ -1,3 +1,11 @@
+import {detailsHttp} from "./guest-details.mjs";
+import { googleHttp,expireImports } from "./google-contacts.mjs";
+import {contactsHttp} from "./contacts-http.mjs";
+import {liveDiscount} from "./bulk-discounts.mjs";
+import {CartBillingService} from "./cart-billing.mjs";
+import { CartService } from "./cart-service.mjs";
+import {emailStatusHttp} from "./email-status-http.mjs";
+import {bulkOptions} from "./send-limits.mjs";
 import { publicTemplates, studioPath } from "./designer-studio.mjs";
 import { maxStudioUploadRequest } from "./studio-upload.mjs";
 import { DirectService } from "./direct-service.mjs";
@@ -20,6 +28,13 @@ import { publicHost, hash } from "./domain/identity.mjs";
 import { LocalTestIdentity } from "./adapters/test-identity.mjs";
 import { Problem, fail, keys } from "./domain/events.mjs";
 const HOST_COOKIE = "dcb_host";
+
+// Storage can refuse a running query or the Worker can fail to open the
+// object. Distinguish a daily DEV allowance from the short upload throttle.
+export function devStorageLimit(error) {
+  if (!/Exceeded allowed rows (?:read|written) in Durable Objects free tier/i.test(error?.message ?? "")) return;
+  return { code: "daily_storage_limit", message: "DEV has reached its daily database limit. Try again after 00:00 UTC." };
+}
 function cookies(request) {
   return Object.fromEntries(
     (request.headers.cookie || "")
@@ -63,7 +78,10 @@ export function createApiHandler(
     production = false,
     ownerSubject = "",
     developerStudio = false,
+    devStudioAdmin = "",
     studioUploads = false,
+    googleContacts = null,
+    bulkCart = false,
     compositionDrafts = !production,
     canvasEditor = production || hosted ? "classic" : "all",
     includeNewCards = false,
@@ -77,9 +95,13 @@ export function createApiHandler(
   const media = services.media ?? new MediaService(repository);
   const studio = services.studio ?? new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && (!production || !!repository.artworkStore);
+  const sentHistory = ["dev", "test"].includes(environment) && !production;
+  const reviewEnabled = developerStudio && !production && environment === "dev";
+  const google=production?null:googleContacts;
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
+    bulk: services.bulk ?? bulkOptions(),
     dailySessionLimit: sessionLimits.direct,
     studio,
     sms: services.smsOptions ?? {
@@ -126,18 +148,33 @@ export function createApiHandler(
         studio.authorize(design, context, token),
     },
   );
+  const cart=new CartService(repository,direct,studio);
+  cart.billing=new CartBillingService(repository,direct,cart);
   const composition = new CompositionDrafts(repository);
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
   );
   const vault = new VaultService(repository);
   const invitations = new InvitationService(repository, {
+    bulk:direct.bulk,
     emailMode: production ? "off" : "outbox",
     ...services.invitationOptions,
     sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
     wake: services.invitationWake,
   });
-  services.registerInvitations?.(() => invitations.flush(direct));
+  Object.assign(cart,{app,invitations});
+  services.registerInvitations?.(async () => {
+    if (!services.smsWake) await direct.flushDelivery();
+    if(google){
+      const due=expireImports(repository);
+      if(due)await services.invitationWake?.(Math.max(1,Date.parse(due)-repository.clock().getTime()));
+    }
+    if(Date.now() >= (cart.nextExpiryCheck || 0)){
+      repository.transaction(()=>{cart.expire();repository.run("DELETE FROM detail_submissions WHERE created_at<=?",new Date(repository.clock().getTime()-3600000).toISOString())});
+      cart.nextExpiryCheck=Date.now()+3600000;
+    }
+    await invitations.flush(direct);
+  });
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
@@ -173,7 +210,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && !studioPath(path) && path.startsWith("/api/admin/") && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -181,9 +218,10 @@ export function createApiHandler(
       const method = request.method;
       const read = method === "GET";
       if (!path.startsWith("/api/")) fail(404, "Endpoint not found.");
-      if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
+      if (!["GET", "POST", "PATCH", "DELETE"].includes(method) && !(method==="PUT" && path==="/api/direct/cart/sender"))
         fail(405, "This method is not supported.");
       throttle(`all:${request.socket.remoteAddress}`, 600);
+      if(path.startsWith("/api/email/") && await emailStatusHttp(repository,direct,request,response,path,send))return;
       if (
         !read &&
         ![
@@ -212,20 +250,40 @@ export function createApiHandler(
         response.setHeader("Content-Type","image/webp");
         response.end(Buffer.from(bytes));
       };
-      if (read && path.startsWith("/api/templates") && await publicTemplates(repository,path,send,image)) return;
+      const download = (name, bytes) => {
+        const encoded = encodeURIComponent(name).replace(/['()*]/g, char => "%" + char.charCodeAt(0).toString(16));
+        response.statusCode = 200;
+        response.setHeader("Content-Type", "application/octet-stream");
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+        response.end(bytes);
+      };
+      if (read && path.startsWith("/api/templates") && await publicTemplates(repository, path, send, image)) return;
       const jar = cookies(request);
+      const historyPath = sentHistory && path.match(/^\/api\/direct\/history(?:\/([a-f0-9-]{36})(\/art)?)?$/);
+      const accountSend = sentHistory && method === "POST" && /^\/api\/direct\/cards\/[a-f0-9-]{36}\/send$/.test(path)
+        && request.headers["x-dcb-account-csrf"];
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote)$/.test(path)
+          : path.startsWith("/api/direct/") && !historyPath && !accountSend && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout|invitations|send-free|lines\/[^/]+\/recipients))$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
-      const session = adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production);
-      if (session?.adminMfa && method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path)) {
+      // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
+      const studioGrant = hosted && environment === "dev" && !production && developerStudio &&
+        auth.origin && auth.origin === (secureCookies ? "https://" : "http://") + request.headers.host
+        ? devStudioAdmin : "";
+      const isPurchase = method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path);
+      const session = isPurchase || path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
+        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant, reviewEnabled)
+        : resolvedSession;
+      if (isPurchase && session?.adminMfa) {
         const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
         const user = await auth.provider.verifiedUser(JSON.parse(repository.decrypt(bridge.tokens_ciphertext)).access_token);
         session.adminMfa = user.id === bridge.subject && !!user.factors?.some(f => f.factor_type === "totp" && f.status === "verified");
       }
+      const accountAccess = () => session.adminRole
+        ? { adminRole: session.adminRole, access: session.access }
+        : { adminRole: null };
       const requireCsrf = () => {
         app.requireHost(session);
         if (
@@ -234,7 +292,14 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
-      if (await adminHttp({ repo: repository, auth, app, billing, session, method, path, readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined), requireCsrf, throttle, ownerSubject, send, image, production, developerStudio: developerStudio && !production })) return;
+      if(!production&&path.includes("/details")&&await detailsHttp({repo:repository,app,direct,session,requireCsrf,method,request,response,path,readBody:body,send,testing:hosted,sms:invitations.sms.mode==="outbox"}))return;
+      if(path.startsWith("/api/contacts/google/"))return await googleHttp({repo:repository,config:google,request,session,method,path,send,readBody:body,requireCsrf,throttle,wake:services.invitationWake});
+      if(path.startsWith("/api/contacts")&&await contactsHttp({repo:repository,direct,session,requireCsrf,method,path,request,readBody:body,send}))return;
+      if (await adminHttp({ wake:services.smsWake,
+        repo: repository, auth, app, billing, session, method, path,
+        readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
+        requireCsrf, throttle, ownerSubject, send, image, download, production, studioGrant, reviewEnabled, developerStudio: developerStudio && !production,
+      })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({
         auth: await auth.provider.settings(),
@@ -243,6 +308,10 @@ export function createApiHandler(
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
         studioUploads: allowStudioUploads,
+        ...(sentHistory ? { sentHistory: true } : {}),
+        bulkCart,
+        googleContacts:!!google,
+        guestDetails: !production,
         compositionDrafts,
         canvasEditor: ["personal", "cards", "all"].includes(canvasEditor) ? canvasEditor : "classic",
         gifCount: media.gifs().length,
@@ -253,6 +322,7 @@ export function createApiHandler(
         },
         feedback: true,
         billing: billing.configuration(),
+        bulkDiscount: liveDiscount(repository,billing.cardPriceMinor),
       });
       if (
         await authHttp({
@@ -271,9 +341,33 @@ export function createApiHandler(
         })
       )
         return;
+      if (historyPath) {
+        const host = app.requireHost(session);
+        if (!host.registered) fail(403, "Sign in with a verified account to see sent cards.");
+        const [, id, art] = historyPath;
+        if (read && id) {
+          if (!art) return send(200, direct.historyCard(host.id, id));
+          const source = direct.historyArt(host.id, id);
+          response.setHeader("Content-Type", source.mime);
+          response.end(await repository.readArtwork(source.image));
+          return;
+        }
+        if (read) {
+          const before = new URL(request.url, "http://local.invalid").searchParams.get("before");
+          return send(200, direct.history(host.id, before));
+        }
+        if (method !== "POST" || id) fail(405, "Unsupported history action.");
+        requireCsrf();
+        throttle("history:" + host.id, 60);
+        const input = await body(request);
+        return send(200, direct.linkHistory(host, jar.dcb_direct, input));
+      }
+      if (accountSend && (!session?.host.registered || accountSend !== session.csrf_token))
+        fail(403, "Your account changed. Refresh before sending.", "csrf_failed");
       if (
         await directHttp({
-          direct,
+          senderAccountId: accountSend ? session.host.id : null,
+          direct,cart,bulkCart,
           app,
           hostSession: session,
           jar,
@@ -309,17 +403,21 @@ export function createApiHandler(
         }
         fail(405, "Choose a draft to update.");
       }
-      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);
+      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|check|send))?$/);
       if (stationery) {
         const [, eventId, operation] = stationery;
         if (read && !operation) return send(200, invitations.list(app, session, eventId));
         if (method !== "POST") fail(405, "Use POST to update stationery.");
         requireCsrf();
-        const input = await body(request, operation === "send" ? 65536 : 32768);
+        const input = await body(request, ["send","check"].includes(operation) ? 262144 : 32768);
         if (operation === "select") return send(200, invitations.select(app, session, eventId, input, jar.dcb_studio));
+        if(operation==="check"){
+          throttle("stationery-check:"+session.host.id,30);
+          return send(200,invitations.queue(app,session,eventId,input,publicSiteUrl||origin,direct,true));
+        }
         if (operation === "send") {
           throttle("stationery:" + session.host.id, 10);
-          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin);
+          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin,direct);
           if (services.invitationWake) await invitations.wake(1000);
           else await invitations.flush(direct);
           return send(result.repeated ? 200 : 202, result);
@@ -328,7 +426,7 @@ export function createApiHandler(
       }
       const purchase = await billingHttp({
         billing,
-        directBilling: direct.billing,
+        directBilling: direct.billing,cartBilling:cart.billing,
         app,
         session,
         jar,
@@ -419,10 +517,10 @@ export function createApiHandler(
       if (path === "/api/gifs" && read) {
         const query = new URL(request.url, "http://local.invalid").searchParams;
         if ([...query.keys()].some((k) => k !== "q"))
-          fail(422, "Use the GIF search field.");
+          fail(422, "Use the animation search field.");
         return send(200, {
           gifs: media.gifs(query.get("q") || ""),
-          source: "TheDigitalCardBox curated GIF store",
+          source: "TheDigitalCardBox animation collection",
         });
       }
       if (path === "/api/review/session" && method === "POST") {
@@ -557,7 +655,7 @@ export function createApiHandler(
         });
       if (path === "/api/session" && read)
         return send(200, {
-          account: session ? {...publicHost(session.host), adminRole: session.adminRole || null} : null,
+          account: session ? { ...publicHost(session.host), ...accountAccess() } : null,
           csrfToken: session?.csrf_token ?? null,
           flags: repository.flags(),
           configuration: await configuration(),
@@ -604,7 +702,7 @@ export function createApiHandler(
       if (path === "/api/host/profile" && method === "PATCH") {
         requireCsrf();
         return send(200, {
-          account: app.saveProfile(session, await body(request)),
+          account: { ...app.saveProfile(session, await body(request)), ...accountAccess() },
         });
       }
       if (path === "/api/host/events" && method === "POST") {
@@ -788,6 +886,8 @@ export function createApiHandler(
       }
       fail(404, "Endpoint not found.");
     } catch (error) {
+      const limit = hosted && !production && environment === "dev" && devStorageLimit(error);
+      if (limit) return send(503, { error: limit });
       if (error instanceof Problem) {
         if (error.status === 429) response.setHeader("Retry-After", "60");
         send(error.status, {

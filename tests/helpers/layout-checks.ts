@@ -113,8 +113,8 @@ export function sizeReport(page: Page) {
     if (innerWidth >= 768) {
       for (const button of document.querySelectorAll("main button, main a.primary, main a.secondary")) {
         if (!visible(button) || button.closest(".design-canvas, .editor-inspector, .design-bottom-tools, .studio-page-strip")) continue;
-        // The two interactive media rows span the Studio card's 449px content area.
-        const max = button.matches(".studio-board :is(.audio-row,.studio-photo-frame)") ? 450 : 420;
+        // The photo spans the Studio card's 449px content area.
+        const max = button.matches(".studio-board .studio-photo-frame") ? 450 : 420;
         const width = button.closest(".studio-board") ? button.clientWidth : button.getBoundingClientRect().width;
         if (width > max + 2) issues.push(`Button wider than ${max}px: ${label(button)}`);
       }

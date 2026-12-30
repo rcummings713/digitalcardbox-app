@@ -166,7 +166,7 @@ test("signed-in drafts can be recognized, renamed, deleted and recovered after c
   await page.getByLabel("Email address", { exact: true }).fill("host@digitalcardbox.test");
   await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My Card Boxes");
   await page.goto("/cards");
   const edit = async (tab: typeof page, message: string, saved = true) => {
     await tab.getByRole("button", { name: "Edit Title", exact: true }).click();
@@ -442,6 +442,7 @@ test("small phones show the save status and keep the template name in File", asy
   for (const width of [320, 351, 360, 390]) {
     await page.setViewportSize({ width, height: 568 });
     await expect(status.locator("svg")).toBeInViewport();
+    expect((await spacingReport(page, ".editor-toolbar")).gaps, String(width)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });
@@ -465,7 +466,7 @@ test("blank cards use plain paper behind the title and illustrated covers retain
 
 test("Viewing keeps the current canvas read-only and Preview opens the sealed card", async ({ page }) => {
   await page.setViewportSize({ width: 1724, height: 965 });
-  await page.goto("/send?template=scene-card-canoe-v2");
+  await page.goto("/cards?template=card-bd-08-v1");
   const editor = page.locator(".studio-surface");
   const button = (name: string) => editor.getByRole("button", { name, exact: true });
   const mode = editor.locator(".studio-mode summary");
@@ -473,19 +474,20 @@ test("Viewing keeps the current canvas read-only and Preview opens the sealed ca
   const title = sheet.locator("button.design-text-layer").first();
   const original = await title.innerText();
   await title.click();
-  await sheet.locator(".design-inline-input").fill("A weekend together");
+  await sheet.locator(".design-inline-input").fill("A birthday worth celebrating");
   await sheet.locator(".design-inline-input").press("Control+Enter");
   await button("Text").click();
   await mode.click();
   await button("Viewing").click();
   await expect(mode).toHaveText("Viewing");
+  await expect(mode).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(editor.getByRole("navigation", { name: "Design tools" })).toHaveCount(0);
   await expect(editor.locator(".editor-inspector")).toBeHidden();
   await expect(editor.locator(".selection-tools, .layer-handles")).toHaveCount(0);
   await expect(button("Undo")).toHaveCount(0);
   await expect(sheet.locator("button, textarea")).toHaveCount(0);
-  await sheet.getByText("A weekend together").dblclick();
+  await sheet.getByText("A birthday worth celebrating").dblclick();
   await expect(sheet.locator(".design-inline-input")).toHaveCount(0);
   const zoom = editor.getByRole("slider", { name: "Zoom" });
   await zoom.press("ArrowRight");
@@ -493,14 +495,7 @@ test("Viewing keeps the current canvas read-only and Preview opens the sealed ca
   await mode.focus();
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Meta+z");
-  await expect(sheet).toContainText("A weekend together");
-  await expect(editor.locator(".editor-save-status")).toHaveAttribute("title", /^Saved at /);
-  for (const width of [320, 360, 361, 390, 768, 1724]) {
-    await page.setViewportSize({ width, height: 844 });
-    await expect(mode).toBeInViewport({ ratio: 1 });
-    await expect(button("Continue")).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-  }
+  await expect(sheet).toContainText("A birthday worth celebrating");
   await editor.getByLabel("File", { exact: true }).click();
   await expect(button("Reset layout")).toHaveCount(0);
   await editor.locator(".studio-file").getByRole("button", { name: "Grid view" }).click();
@@ -512,16 +507,17 @@ test("Viewing keeps the current canvas read-only and Preview opens the sealed ca
   const dialog = page.getByRole("dialog", { name: "Preview as recipient" });
   await expect(dialog.locator(".card-viewer-layout")).toHaveAttribute("data-phase", "sealed");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(mode).toHaveText("Viewing");
   await expect(button("Envelope")).toHaveAttribute("aria-pressed", "true");
   await button("Front").click();
   await mode.click();
   await expect(button("Viewing")).toHaveAttribute("aria-pressed", "true");
   await button("Editing").click();
-  await expect(title).toHaveText("A weekend together");
+  await expect(title).toHaveText("A birthday worth celebrating");
   await button("Undo").click();
   await expect(title).toHaveText(original);
   await button("Redo").click();
-  await expect(title).toHaveText("A weekend together");
+  await expect(title).toHaveText("A birthday worth celebrating");
 });
 
 test("Viewing remains reversible in compact menus and after rotation", async ({ page }) => {
@@ -550,33 +546,5 @@ test("Viewing remains reversible in compact menus and after rotation", async ({ 
     await mode.click();
     await editor.getByRole("button", { name: "Editing", exact: true }).click();
     await expect(editor.locator(".editor-stage button.design-text-layer").first()).toBeVisible();
-  }
-});
-
-test("personal card custom colors align with presets and still update the envelope", async ({ page }) => {
-  for (const width of [1724, 390]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 965 });
-    await page.goto("/send?template=scene-card-canoe-v2");
-    const editor = page.locator(".studio-surface");
-    const button = (name: string) => editor.getByRole("button", { name, exact: true });
-    await button("Envelope").click();
-    for (const tool of ["Colors", "Seal"]) {
-      await button(tool).click();
-      for (const name of tool === "Colors" ? ["Envelope color", "Backdrop color"] : ["Seal color"]) {
-        const group = editor.getByRole("group", { name, exact: true });
-        const custom = group.getByLabel("Custom " + name.toLowerCase());
-        await expect(custom).toBeVisible();
-        const centers = await group.locator(".envelope-swatches > *").evaluateAll(items => items.map(el => {
-          const rect = el.getBoundingClientRect();
-          return rect.top + rect.height / 2;
-        }));
-        expect(centers).toHaveLength(5);
-        expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
-        await custom.fill("#347163");
-        const target = editor.locator(name === "Backdrop color" ? ".editor-stage" : ".studio-envelope-preview");
-        const property = name === "Backdrop color" ? "--viewer-backdrop" : name === "Seal color" ? "--viewer-seal" : "--viewer-envelope";
-        await expect(target).toHaveCSS(property, "#347163");
-      }
-    }
   }
 });

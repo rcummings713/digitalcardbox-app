@@ -574,12 +574,15 @@ export class BillingService {
         value.id !== attempt.provider_session_id) ||
       !this.provider.validSessionId(value.id) ||
       value.amount_total !== order.amount_minor ||
-      (order.promotion_code && (value.amount_subtotal !== order.base_amount_minor || value.total_details?.amount_discount !== order.base_amount_minor - order.amount_minor ||
+      ((order.promotion_code || order.quantity) && (value.amount_subtotal !== order.base_amount_minor || value.total_details?.amount_discount !== order.base_amount_minor - order.amount_minor ||
         (order.amount_minor > 0 && value.payment_status === "paid" && !value.payment_intent))) ||
       value.currency !== order.currency ||
       value.line_items?.has_more !== false ||
       value.line_items?.data?.length !== 1 ||
-      item?.quantity !== 1 ||
+      item?.quantity !== (order.quantity ?? 1) ||
+      (order.quantity && (item.price?.unit_amount !== order.unit_amount_minor ||
+        (attempt.payment_intent_id && value.payment_intent !== attempt.payment_intent_id) ||
+        (order.customer_id && value.customer !== order.customer_id))) ||
       item.amount_total !== order.amount_minor ||
       item.price?.id !== order.price_id ||
       (value.payment_intent &&
@@ -600,6 +603,8 @@ export class BillingService {
       this.repo.now(),
       attempt.id,
     );
+    if (order.quantity && typeof value.customer === "string")
+      this.repo.run("UPDATE billing_cart_orders SET customer_id=coalesce(customer_id,?) WHERE id=?",value.customer,order.id);
     const complimentary = !!order.promotion_code && order.amount_minor === 0 && !value.payment_intent && ["no_payment_required", "paid"].includes(value.payment_status);
     if ((value.payment_status === "paid" && order.amount_minor > 0 || complimentary) && value.status === "complete") {
       this.repo.run(
@@ -805,7 +810,7 @@ export class BillingService {
         }
         if (refund) {
           this.repo.run(
-            `INSERT INTO ${this.tables.refunds} VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id)
+            `INSERT INTO ${this.tables.refunds}(provider_refund_id,attempt_id,amount_minor,currency,status,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id)
             DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at`,
             refund.id,
             attempt.id,
@@ -814,6 +819,7 @@ export class BillingService {
             refund.status,
             this.repo.now(),
           );
+          if (order.quantity) this.records.reconcileItems(order.id);
           const amount = this.records.refundTotal(order.id);
           if (amount > order.amount_minor)
             fail(409, "Refund total exceeds the purchase.");

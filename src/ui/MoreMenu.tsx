@@ -1,18 +1,18 @@
 import { useEffect, useRef } from "react";
 import { Link } from "./shared";
-import { useStore } from "./state";
 
-export function MoreLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const { account } = useStore();
+export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?: () => void }) {
   return <>
-    <Link to="/for-guests" onClick={onNavigate}>For guests</Link>
-    <Link to={account ? "/workspace/card-boxes" : "/card-boxes"} onClick={onNavigate}>{account ? "My Card Boxes" : "Card Boxes"}</Link>
+    {!signedIn && <>
+      <Link to="/for-guests" onClick={onNavigate}>For guests</Link>
+      <Link to="/card-boxes" onClick={onNavigate}>Card Boxes</Link>
+    </>}
     <Link to="/invitations" onClick={onNavigate}>Invitations</Link>
     <Link to="/save-the-dates" onClick={onNavigate}>Save-the-dates</Link>
   </>;
 }
 
-export function MoreMenu() {
+export function MoreMenu({ signedIn }: { signedIn: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const root = menu.current!;
@@ -41,9 +41,9 @@ export function MoreMenu() {
 
   return (
     <details className="audit-design-nav" ref={menu}>
-      <summary>More</summary>
+      <summary>{signedIn ? "Invitations" : "More"}</summary>
       <div className="audit-design-dropdown">
-        <MoreLinks onNavigate={() => { menu.current!.open = false; }} />
+        <MoreLinks signedIn={signedIn} onNavigate={() => { menu.current!.open = false; }} />
       </div>
     </details>
   );

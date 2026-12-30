@@ -58,7 +58,7 @@ export function KeepsakeBox({ event, entries }: { event: Occasion; entries: Entr
       {visible.map(entry => <article key={entry.id} className="keepsake-envelope-card" data-opened={!!entry.openedAt}>
         <CardViewer design={cardDesign(entry, event)} artUrl={artwork(entry)} note={entry.note}
           sender={entry.name} recipient={entry.design?.envelope?.to ?? event.hosts} sentAt={entry.createdAt} sealed
-          label={`Open card from ${entry.name}`} onOpen={() => { if (!entry.openedAt) void actions.moderateCard(entry.id, "open"); }} />
+          label={`Open card from ${entry.name}`} onViewing={open => { if (open && !entry.openedAt) void actions.moderateCard(entry.id, "open"); }} />
         <p>{entry.openedAt ? "Opened" : "Sealed"}{entry.hidden ? " · Kept out of the book" : entry.consent ? "" : " · Host only"}</p>
         <div className="keepsake-card-options">
           <button type="button" className="secondary" disabled={busy} aria-pressed={!!entry.favorite}

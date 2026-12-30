@@ -5,8 +5,8 @@ import { fixedBarReport, overlappingCardText, sizeReport, spacingReport, tileCor
 test("public layout respects card preview and field limits", async ({ page }) => {
   for (const path of [
     "/", "/how-it-works", "/pricing", "/for-guests", "/workspace", "/about", "/contact",
-    "/feedback", "/accessibility", "/privacy", "/terms", "/start", "/sample-card-box", "/card-boxes", "/card-boxes/inbox", "/workspace/card-boxes",
-    "/designs", "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
+    "/feedback", "/accessibility", "/privacy", "/terms", "/media-credits", "/start", "/sample-card-box", "/card-boxes", "/card-boxes/inbox", "/workspace/card-boxes",
+    "/cards?category=Wedding", "/wedding-card-box", "/birthday-cards", "/send",
     "/send?template=studio-black-tie-v1", "/send?template=card-xm-04-v1",
     "/cards?template=studio-black-tie-v1", "/bridal-shower-card-box", "/baby-shower-cards",
     "/graduation-cards", "/milestone-birthday-cards", "/retirement-cards", "/sympathy-cards",
@@ -28,6 +28,9 @@ test("public layout respects card preview and field limits", async ({ page }) =>
       expect.soft(await overlappingCardText(page, "main"), path).toEqual([]);
     }
     if (path === "/sample-card-box") {
+      const filters = await page.getByRole("group", { name: "Sample view" }).boundingBox();
+      const intro = await page.getByText(/Leave us a few words/).boundingBox();
+      expect(intro!.y - filters!.y - filters!.height).toBeGreaterThanOrEqual(8);
       for (const view of ["Card Box", "Keepsake book"]) {
         await page.getByRole("button", { name: view, exact: true }).click();
         expect(await sizeReport(page), view).toEqual([]);
@@ -105,6 +108,12 @@ test("editor previews stay centered and keep their size across different label l
   const openTool = (name: string) => tools.getByRole("button", { name, exact: true }).click();
   await openTool("Elements");
   await page.evaluate(() => document.fonts.ready);
+  for (const scope of [".editor-toolbar-actions", ".studio-footer"]) {
+    if (await page.locator(scope).isVisible()) {
+      expect((await spacingReport(page, scope)).gaps, scope).toEqual([]);
+      expect(await page.locator(scope).evaluate(el => el.scrollWidth <= el.clientWidth + 1), scope).toBe(true);
+    }
+  }
 
   async function checkTiles(previews: Locator) {
     await expect(previews.first()).toBeVisible();
@@ -341,6 +350,7 @@ test("host panels, navigation and disclosures leave space for the last action", 
   const occasion = page.locator("#event-type");
   await expect(occasion).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  expect((await spacingReport(page, ".cover-actions")).smallTargets).toEqual([]);
   for (const field of [occasion, page.locator("#event-timezone")]) {
     const box = await field.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -365,7 +375,7 @@ test("host panels, navigation and disclosures leave space for the last action", 
   expect((await spacingReport(page, width < 1024 ? ".audit-workspace-tabs" : ".workspace-sidebar")).gaps).toEqual([]);
   if (width < 1024) {
     await expect(page.locator(".audit-host-tools summary")).toBeVisible();
-    await expect(navigation).toHaveCSS("position", height > (width < 768 ? 650 : 500) ? "fixed" : "static");
+    await expect(navigation).toHaveCSS("position", height > 500 ? "fixed" : "static");
   }
   await page.goto(event + "settings");
   await page.locator(".audit-destination > summary").last().click();
@@ -380,19 +390,36 @@ test("host panels, navigation and disclosures leave space for the last action", 
   expect(await sizeReport(page)).toEqual([]);
 });
 
+test("verification and password recovery keep both actions aligned and separated", async ({ page }) => {
+  for (const path of ["/auth/verify", "/auth/recover"]) {
+    await page.goto(path);
+    const submit = page.getByRole("button", { name: /Confirm my email|Save new password/ });
+    const back = page.getByRole("link", { name: "Back to sign in" });
+    await expect(submit).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const primary = (await submit.boundingBox())!;
+    const secondary = (await back.boundingBox())!;
+    expect(secondary.x, path).toBeCloseTo(primary.x, 0);
+    expect(secondary.width, path).toBeCloseTo(primary.width, 0);
+    expect(secondary.y - primary.y - primary.height, path).toBeGreaterThanOrEqual(12);
+    expect(Math.min(primary.height, secondary.height), path).toBeGreaterThanOrEqual(44);
+    await submit.focus();
+    await page.keyboard.press("Tab");
+    await expect(back).toBeFocused();
+  }
+});
+
 test("guest actions, sign-in and the table guide keep their spacing", async ({ page }) => {
   const { width } = page.viewportSize()!;
   test.skip(![320, 390, 768, 1440].includes(width));
   const guest = "/g/7a9c0e78-2da1-4dc8-a13e-68c422b479a0";
   await page.clock.setFixedTime(new Date("2026-12-16T16:00:00Z"));
-  for (const path of ["/auth/sign-in", "/auth/register", "/table-qr", guest + "/gift", "/how-it-works"]) {
+  for (const path of ["/auth/sign-in", "/auth/register", "/auth/confirmed", "/auth/callback", "/table-qr", guest + "/gift", "/how-it-works"]) {
     await page.goto(path);
     await expect(page.locator("main h1").first()).toBeVisible();
-    if (path === "/how-it-works") {
-      await page.getByRole("button", { name: "Explore card examples" }).click();
-    }
     await page.evaluate(() => document.fonts.ready);
     const report = await spacingReport(page, "main");
+    expect(report.gaps, path).toEqual([]);
     expect(report.clipped, path).toEqual([]);
     expect(report.smallTargets, path).toEqual([]);
     expect(report.sidewaysScroll, path).toBe(false);
@@ -477,7 +504,7 @@ test("event QR editing reflows beside or above the live sign and prints the sign
   await expect(page.locator(".site-footer")).toBeHidden();
   await expect(page.locator(".site-header")).toBeHidden();
   await expect(page.locator(".qr-controls")).toBeHidden();
-  await expect(sign).toBeVisible();
+  await expect(page.locator(".qr-print-sheet img")).toBeVisible();
 });
 
 test("Card Studio offers readable live controls and preserves changes on resize", async ({ page }) => {
@@ -494,6 +521,7 @@ test("Card Studio offers readable live controls and preserves changes on resize"
   if (width < 1200) expect(delivery.y).toBeGreaterThan(toolbox.y + toolbox.height);
   else expect(delivery.x).toBeGreaterThan(live.x + live.width);
   await checkControls(page.locator(".studio-board"));
+  expect((await spacingReport(page, ".studio-live")).gaps).toEqual([]);
   await page.getByRole("button", { name: "1996 Birthday" }).click();
   await expect(page.locator(".photo-caption")).toHaveText("1996 Birthday");
   await page.getByRole("button", { name: "Mint paper" }).click();
@@ -519,7 +547,9 @@ test("Pricing and How It Works reflow at native size, including expanded content
     await page.evaluate(() => document.fonts.ready);
     if (path === "/pricing") {
       await expect(board.locator(".audit-price-rows dd")).toHaveText(["Free to send", "$2.99 each", "Free to open", "$14.99"]);
-      await expect(board.locator(".audit-price-rows dt span:visible")).toHaveCount(3);
+      await expect(board.getByText("Private card box", { exact: true })).toBeVisible();
+      await expect(board.locator(".audit-price-rows dt span:visible"))
+        .toHaveText(/^(Downloads and keepsake|Download cards and keepsake book)$/);
       if (width < 768) await board.getByText("Pricing questions", { exact: true }).click();
       const questions = board.locator("main .audit-faq:visible summary");
       await expect(questions).toHaveCount(3);
@@ -532,11 +562,8 @@ test("Pricing and How It Works reflow at native size, including expanded content
         if (width < 768) await board.getByRole("button", {name, exact:true}).click();
         await expect(board.locator('main a[href="' + href + '"]:visible')).toBeVisible();
       }
-      await board.getByRole("button", { name: "Explore card examples" }).click();
-      await board.getByRole("button", { name: "Before", exact: true }).click();
-      await expect(board.locator(".comparison-feature > img")).toBeVisible();
-      await board.getByRole("button", { name: "After", exact: true }).click();
-      await expect(board.locator(".comparison-feature .design-canvas")).toBeVisible();
+      await expect(board.getByText("Explore card examples", { exact: true })).toHaveCount(0);
+      await expect(board.locator(".card-carousel, .home-comparison")).toHaveCount(0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

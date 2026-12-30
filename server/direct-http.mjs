@@ -1,3 +1,5 @@
+import {orderHttp} from "./order-http.mjs";
+import {cartHttp} from "./cart-http.mjs";
 import { fail, keys } from "./domain/events.mjs";
 export async function providerForm(request) {
   if (
@@ -23,7 +25,8 @@ export async function providerForm(request) {
   return params;
 }
 export async function directHttp({
-  direct,
+  senderAccountId,
+  cart,direct,bulkCart,
   app,
   hostSession,
   jar,
@@ -156,6 +159,15 @@ export async function directHttp({
       );
     fail(405, "Use the supported card action.");
   }
+  if(!bulkCart && /^\/api\/direct\/cart(?:\/|$)/.test(path))fail(404,"Cart not found.");
+  if(await orderHttp({cart,direct,app,hostSession,jar,path,method,request,response,readBody,cookie,secureCookies,output}))return true;
+  const refund=path.match(/^\/api\/admin\/direct-cards\/cart-orders\/([a-f0-9-]{36})\/refund$/);
+  if(refund&&method==="POST"){
+    app.requireOperator(hostSession);
+    if(request.headers["x-csrf-token"]!==hostSession.csrf_token)fail(403,"Refresh your operator session.","csrf_failed");
+    const input=await readBody(request);
+    return output({order:await cart.billing.refundItems(app,hostSession,refund[1],input.itemIds)});
+  }
   const existing = direct.session(jar.dcb_direct);
   if (path === "/api/direct/session" && method === "GET")
     return output(direct.start(jar.dcb_direct, request.socket.remoteAddress));
@@ -183,6 +195,7 @@ export async function directHttp({
     path === "/api/direct/verification"
   )
     fail(503, "Text delivery is not configured for this website address.");
+  if(/^\/api\/direct\/cart(?:-orders\/|\/|$)/.test(path))return cartHttp({cart,direct,s,path,method,request,readBody,jar,output,hostSession});
   if (path === "/api/direct/session/new" && method === "POST") {
     keys(await readBody(request), []);
     return output(direct.newSession(request.socket.remoteAddress));
@@ -233,7 +246,7 @@ export async function directHttp({
     if (card[2] === "send") {
       if (c.delivery_channel !== "email" && direct.sms.mode === "twilio" && direct.sms.origin !== deploymentOrigin) fail(503, "Text delivery is not configured for this website address.");
       if (c.delivery_channel === "email" && direct.emailDelivery.mode === "resend" && direct.emailDelivery.publicOrigin !== deploymentOrigin) fail(503, "Email delivery is not configured for this website address.");
-      return output({ card: await direct.send(s, c.id, input) });
+      return output({ card: await direct.send(s, c.id, input, senderAccountId) });
     }
     if (card[2] === "refund-request")
       return output({ card: direct.refundRequest(s, c.id, input) });

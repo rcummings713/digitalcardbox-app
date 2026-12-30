@@ -51,7 +51,7 @@ export async function designerWorkflow(t, setup) {
     (await artist.call(endpoint, "POST", { action: "create" }, { "x-csrf-token": "bad" })).status,
     403,
   );
-  for (const path of ["diagnostics", "promotions", "access"])
+  for (const path of ["summary", "media", "access"])
     assert.equal((await artist.call("/api/admin/" + path)).status, 403);
   await post(artist, "grant", grant, 403);
   const second = auth.add("another@example.invalid");

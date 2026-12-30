@@ -1,6 +1,5 @@
 import { maxStudioImageBytes, maxStudioImageSide } from "../modules/design/contracts";
 import { request } from "./api";
-
 import type { PhotoWebpRequest, PhotoWebpResult } from "./photo-webp.worker";
 
 const photoQualities = [85, 68, 50, 34];
@@ -19,7 +18,7 @@ function drawPhoto(image: CanvasImageSource, width: number, height: number, maxS
   return { context, lowResolution: Math.min(width, height) < 1500 };
 }
 
-async function photoCanvas(file: File, maxSide: number) {
+export async function photoCanvas(file: File, maxSide: number) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024)
     throw new Error("Choose a JPG, PNG or WebP image up to 15 MB.");
   const bitmap = await globalThis.createImageBitmap?.(file).catch(() => null);
@@ -50,7 +49,7 @@ export async function previewStudioPhoto(file: File) {
   return context.canvas.toDataURL();
 }
 
-async function encodePhotoInWorker(context: CanvasRenderingContext2D) {
+async function encodePhotoInWorker(context: CanvasRenderingContext2D, qualities: number[]) {
   const { width, height } = context.canvas;
   const pixels = context.getImageData(0, 0, width, height);
   const worker = new Worker(new URL("./photo-webp.worker.ts", import.meta.url), { type: "module" });
@@ -63,18 +62,19 @@ async function encodePhotoInWorker(context: CanvasRenderingContext2D) {
         if (data.error) failed();
         else resolve(data.image);
       };
-      worker.postMessage({ pixels, qualities: photoQualities, maxBytes: maxStudioImageBytes } satisfies PhotoWebpRequest, [pixels.data.buffer]);
+      worker.postMessage({ pixels, qualities, maxBytes: maxStudioImageBytes } satisfies PhotoWebpRequest, [pixels.data.buffer]);
     });
   } finally {
     worker.terminate();
   }
 }
 
-async function encodePhoto(context: CanvasRenderingContext2D) {
-  if (typeof context.canvas.toBlob !== "function") return encodePhotoInWorker(context);
-  for (const quality of photoQualities) {
+async function encodePhoto(context: CanvasRenderingContext2D, detailed = false) {
+  const qualities = detailed ? [96, 91, ...photoQualities] : photoQualities;
+  if (typeof context.canvas.toBlob !== "function") return encodePhotoInWorker(context, qualities);
+  for (const quality of qualities) {
     const blob = await new Promise<Blob | null>(resolve => context.canvas.toBlob(resolve, "image/webp", quality / 100));
-    if (blob?.type !== "image/webp") return encodePhotoInWorker(context);
+    if (blob?.type !== "image/webp") return encodePhotoInWorker(context, qualities);
     if (blob.size <= maxStudioImageBytes) return blob.arrayBuffer();
   }
   return null;
@@ -82,13 +82,17 @@ async function encodePhoto(context: CanvasRenderingContext2D) {
 
 export async function normalizePhoto(file: File) {
   const { context, lowResolution } = await photoCanvas(file, maxStudioImageSide);
-  const encoded = await encodePhoto(context);
+  return { image: await encodeCanvas(context), lowResolution };
+}
+
+export async function encodeCanvas(context: CanvasRenderingContext2D, detailed = false) {
+  const encoded = await encodePhoto(context, detailed);
   if (!encoded) throw new Error("This image is too detailed for the preview. Try a smaller image.");
   const bytes = new Uint8Array(encoded);
   let binary = "";
   for (let index = 0; index < bytes.length; index += 8192)
     binary += String.fromCharCode(...bytes.subarray(index, index + 8192));
-  return { image: btoa(binary), lowResolution };
+  return btoa(binary);
 }
 
 export async function uploadPhoto(

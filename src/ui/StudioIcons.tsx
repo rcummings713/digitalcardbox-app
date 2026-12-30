@@ -25,6 +25,7 @@ const paths: Record<string, string> = {
   Rotate: "M3 10A9 9 0 0 1 20 8L21 3M20 8L15 7M21 14A9 9 0 0 1 4 16L3 21M4 16L9 17",
   Move: "M2 12H22M5 9L2 12L5 15M19 9L22 12L19 15M12 2V22M9 5L12 2L15 5M9 19L12 22L15 19",
   Home: "M3 11Q3 9 5 7L10 3Q12 1 14 3L19 7Q21 9 21 11V18Q21 21 18 21H6Q3 21 3 18ZM10 17V13A2 2 0 0 1 14 13V17Z",
+  Send: "M3 4l18 8-18 8z M3 12h10",
   Templates: "M6 2.8H18Q21 2.8 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 2.8 6 2.8M14 3V21M14 10H21",
   Elements: "M7 4C3 -1 0 6 7 10C14 6 11 -1 7 4M15 3V10L21 6.5ZM4 19V14L10 12V18M4 19A1.3 1.3 0 1 1 3.99 18.9M10 18A1.3 1.3 0 1 1 9.99 17.9M21 17A4 4 0 1 1 13 17A4 4 0 1 1 21 17",
   Text: "M4 7V4H20V7M12 4V20M9 20H15",
@@ -64,6 +65,6 @@ const paths: Record<string, string> = {
 export function StudioIcon({ name }: { name: string }) {
   return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth={name === "More" ? 3 : 1.75} strokeLinecap="round" strokeLinejoin="round">
-    <path d={paths[name === "Colors" ? "Styles" : name]} />
+    <path d={paths[name]} />
   </svg>;
 }

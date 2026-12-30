@@ -11,6 +11,7 @@ import type { PanelName } from "../modules/design/folded-card";
 import { FoldedCard3D } from "./FoldedCard3D";
 import { EnvelopeFace } from "./EnvelopeFace";
 import { fontFamily } from "../modules/design/fonts";
+import { useEdition } from "./EditionArt";
 import { DesignCanvas } from "./DesignEditor";
 import { useReducedMotion } from "./KeepsakeCard";
 
@@ -58,6 +59,8 @@ export function CardViewer({
   const [phase, setPhase] = useState<"sealed" | "opening" | "pages">("sealed");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [poster, setPoster] = useState(false);
+  const edition = useEdition(design.edition);
   const [ready, setReady] = useState(false);
   const [settledPage, setSettledPage] = useState(-1);
   const [showEffect, setShowEffect] = useState(false);
@@ -65,7 +68,7 @@ export function CardViewer({
   const concept = findCardConcept(design.template);
   const effect = concept && "on_open" in concept ? concept.on_open : "";
 
-  const [spread, setSpread] = useState(false);
+  const [wide, setSpread] = useState(false);
   const reduced = useReducedMotion();
   const card = foldCard(design);
   const palette = palettes[design.palette];
@@ -83,7 +86,9 @@ export function CardViewer({
   const previewOnly = label.startsWith("Preview");
   const message = note ?? card.pages.insideRight.text;
   const pieces = splitCardNote(message);
-  const skipLeft = !spread && !card.edition && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
+  const embedded = !!edition?.layers.some(l => l.panel === "front" && l.sequence?.envelopeReveal);
+  const spread = wide && !embedded;
+  const skipLeft = !embedded && !spread && !card.edition && !card.blocks.some(block => block.panel === "insideLeft" && !block.hidden && block.text.trim()) &&
     !card.images?.some(image => image.panel === "insideLeft" && !image.hidden);
   const currentNumber = (index: number) => index + 1 - (skipLeft && index > 1 ? 1 : 0);
   const panels: { face: PanelName; label: string; content?: string }[] = [
@@ -93,6 +98,23 @@ export function CardViewer({
     ...pieces.slice(1).map(content => ({ face: "insideRight" as const, label: "Message continued", content })),
     { face: "back", label: panelLabels.back },
   ];
+  if (embedded) {
+    // Keep any content the sender added, including message continuations.
+    for (let i = panels.length - 1; i > 0; i--) {
+      const { face, content } = panels[i];
+      if (!content?.trim() && !card.pages[face].elements.length &&
+          !edition?.layers.some(l => l.panel === face) &&
+          !card.images?.some(image => image.panel === face && !image.hidden) &&
+          !card.blocks.some(b => b.panel === face && b.id !== "message" && !b.hidden && b.text.trim()) &&
+          !(face === "insideRight" && (senderName || sentAt || popup?.length)))
+        panels.splice(i, 1);
+    }
+  }
+  const displayPage = Math.min(page,panels.length-1);
+  useEffect(() => {
+    if (page !== displayPage) showPage(displayPage);
+    if (embedded && phase !== "pages") { interrupt(); setPhase("pages"); }
+  }, [embedded, phase, displayPage, page]);
   useEffect(() => {
     const stage = scrollArea.current;
     if (!active || !stage) return;
@@ -170,19 +192,24 @@ export function CardViewer({
     effectPlayed.current = false;
     setShowEffect(false);
     setReady(false);
-    setSettledPage(-1);
-    if (!sealed) onOpen?.();
+    if (!sealed || embedded) onOpen?.();
     showPage(0);
-    setPhase(sealed ? "sealed" : "pages");
+    setSettledPage(embedded ? 0 : -1);
+    setPhase(sealed && !embedded ? "sealed" : "pages");
     dialog.current?.showModal();
     setActive(true);
     onViewing?.(true);
+  }
+  function skip() {
+    interrupt();
+    if (phase === "sealed") onOpen?.();
+    setPhase("pages");
   }
   async function reveal(openInside = false) {
     if (phase !== "sealed" || transition.current) return;
     const leaf = stack.current;
     const pocket = envelope.current;
-    if (!leaf || !pocket) return;
+    if (!leaf || !pocket) return skip();
     const opening = ++sequence.current;
     const element = dialog.current;
     if (nativeFullscreen && element?.requestFullscreen && document.fullscreenEnabled)
@@ -223,13 +250,13 @@ export function CardViewer({
     finally { if (opening === sequence.current) transition.current = null; }
   }
   useEffect(() => {
-    if (!active || !sealed || !openFromTile) return;
+    if (!active || !sealed || embedded || !(openFromTile || envelopeTile)) return;
     let begin = 0;
     const paint = requestAnimationFrame(() => {
       begin = requestAnimationFrame(() => void reveal(true));
     });
     return () => { cancelAnimationFrame(paint); cancelAnimationFrame(begin); };
-  }, [active, sealed, openFromTile]);
+  }, [active, sealed, openFromTile, embedded, envelopeTile]);
   function close() {
     interrupt();
     if (document.fullscreenElement === dialog.current) void document.exitFullscreen().catch(() => {});
@@ -328,6 +355,7 @@ export function CardViewer({
             <EnvelopeFace envelope={card.envelope} recipient={recipient ?? card.envelope.to} sender={senderName} preview />
           </button>
           </div>
+          <button type="button" className="secondary viewer-skip" onClick={skip}>Skip opening</button>
         </div>}
           <div ref={scrollArea} inert={phase !== "pages"} className="card-viewer-scroll" data-zoom={zoom} onDoubleClick={() => setZoom(!zoom)}
             onPointerDown={event => {
@@ -343,33 +371,37 @@ export function CardViewer({
               else if (fraction > 2 / 3) step(1);
             }}>
             <div ref={stack} className="card-viewer-pages" data-wide={spread}>
-              <FoldedCard3D page={page} wide={spread} faces={panels.map((panel, index) => ({
+              <FoldedCard3D page={displayPage} wide={spread} faces={panels.map((panel, index) => ({
                 label: panel.label,
                 className: index === 0 ? "card-viewer-front" : "card-viewer-face",
                 content: <>
                   <DesignCanvas value={card} face={panel.face}
-                    still={phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
+                    still={poster || phase !== "pages" || settledPage !== page || !visibleAtRest(index)}
                     animate={phase === "pages" && visibleAtRest(index)} artUrl={artUrl} fallbackArtUrl={fallbackArtUrl}
                     noteOverride={panel.content} sender={senderName} sentAt={sentAt} label={panel.label} />
-                  {index === 2 && popup && <PopUpLayers layers={popup}
+                  {(embedded ? panel.face === "insideRight" && panels[index-1]?.face !== "insideRight" : index === 2) && popup && <PopUpLayers layers={popup}
                     open={phase === "pages" && visibleAtRest(index)} />}
                 </>,
               }))} />
               {showEffect && !reduced && phase === "pages" && page > 0 && page < panels.length - 1 && <OpenEffect description={effect} />}
             </div>
           </div>
-          <nav inert={phase !== "pages"} className="card-viewer-navigation" aria-label="Card pages">
+          <nav hidden={panels.length === 1} style={panels.length === 1 ? { visibility: "hidden" } : undefined} inert={phase !== "pages"} className="card-viewer-navigation" aria-label="Card pages">
             <button type="button" className="secondary" disabled={!ready || page === 0} onClick={() => step(-1)}>Previous</button>
             <div className="card-viewer-dots">{panels.map((panel, index) => skipLeft && index === 1 ? null : <button key={index} type="button"
               disabled={!ready} aria-label={panel.label + ", page " + currentNumber(index)} aria-current={page === index ? "page" : undefined}
               onClick={() => go(index)} />)}</div>
             <button type="button" className="secondary" disabled={!ready || page === panels.length - 1} onClick={() => step(1)}>Next</button>
           </nav>
-          <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[page]!.label}, page ${currentNumber(page)} of ${currentNumber(last)}`}</p>
+          <p className="sr-only" aria-live="polite">{insideSpread ? "Inside spread, page " + (page + 1) : `${panels[displayPage].label}, page ${currentNumber(page)} of ${currentNumber(last)}`}</p>
           <div inert={phase !== "pages"} className="card-viewer-actions">
-            {!previewOnly && <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>}
+            {!reduced && edition?.layers.some(l => l.sequence && l.panel === panels[page]?.face) &&
+              <button type="button" className="text-link" aria-pressed={poster} onClick={() => setPoster(!poster)}>
+                {poster ? "Replay animation" : "Show still design"}
+              </button>}
+            <button type="button" className="text-link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom"}</button>
             {actions}
-            {sealed && !previewOnly && page === panels.length - 1 && <>
+            {sealed && !embedded && page === panels.length - 1 && <>
               <button type="button" className="text-link" onClick={() => { interrupt(); showPage(0); setPhase("sealed"); }}>Replay</button>
               {children}
             </>}

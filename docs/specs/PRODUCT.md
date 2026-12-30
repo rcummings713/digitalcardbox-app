@@ -2,15 +2,6 @@
 
 12 December 2026 account-verification correction: Google and Apple customers confirm sensitive actions through their sign-in provider, without creating an app password. The same-account, session/CSRF-bound provider flow preserves the pending form and fifteen-minute security window. Ordinary login callbacks and token refresh do not extend it. See [ADR 0025](../adr/0025-provider-account-verification.md).
 
-**Deployment policy — 12 December 2026:** at the owner's explicit request,
-checked `master` builds now deploy to PROD automatically, with no required
-reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
-per-deployment approval references. Master PR/Build checks, the master-only
-PROD environment rule, separate credentials/data, and feature/provider/recovery
-acceptance remain required. Restore deployment reviewers only on a later owner
-request.
-
-
 
 ## Owner free-tier verification stage — 9 December 2026
 
@@ -23,7 +14,7 @@ fills full `recovery_verified_at`. The actual 41-table PROD export/isolated loca
 PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
 unchanged. Auth/media/deletion-aware full recovery and scheduled independent
 exports remain unverified. Preserve keys, data, authorization, fixed live
-prices, signed callbacks, explicit Send and required deployment checks.
+prices, signed callbacks, explicit Send and the owner's deployment approval.
 Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
 Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
 
@@ -40,15 +31,15 @@ The product name is **TheDigitalCardBox**. See [ADR 0004](../adr/0004-product-na
 
 ## Product promise
 
-The host creates an event or occasion page and shares a single link or QR. Guests leave a note or card, may attach one bounded photo, and can choose a host-enabled external gift service. The host keeps a private CardVault and basic export. Words and gifts are independent: a note needs no gift, a gift needs no note, and an AI failure cannot prevent manual writing.
+The host creates an event or occasion page and shares a single link or QR. Guests leave a note or card, may attach one bounded photo, and can choose a host-enabled external gift service. The host keeps cards in a private card box and has basic export. Words and gifts are independent: a note needs no gift, a gift needs no note, and an AI failure cannot prevent manual writing.
 
 ## October scope
 
 1. Managed host sign-in with verified email, server-side event ownership and fresh authentication for publishing or changing gift destinations.
 2. Dated event or bounded undated occasion; stable, unguessable and revocable guest link; QR points to the same link.
-3. Server checks opening, contribution and final gift deadlines on every write. For dated events, open no earlier than six months before the event; cards, notes and photos close 90 days after. A wedding may remain gift-only until 12 months after; other events close at day 90. An undated page closes within 90 days of publication. Closed links show a closed page. The host retains private CardVault access and export.
+3. Server checks opening, contribution and final gift deadlines on every write. For dated events, open no earlier than six months before the event; cards, notes and photos close 90 days after. A wedding may remain gift-only until 12 months after; other events close at day 90. An undated page closes within 90 days of publication. Closed links show a closed page. The host retains private card box access and export.
 4. Manual note, editable card templates, optional bounded photo and explicit book visibility consent. Guided AI offers three editable text choices and card copy/layout suggestions. The server caps and moderates requests. Static templates work without AI. The owner brought a bounded image-generation experiment forward for isolated DEV on 21 October; see ADR 0009. Production image-generation acceptance remains separate.
-5. During card box creation, hosts can open optional gift setup after saving the draft. They can configure any combination of Cash App, Venmo, Zelle and PayPal, including none, and manage services later from the box overview or settings. Each service has one exact destination, entered twice and explicitly confirmed by the host after checking that service. A change pauses only that service until fresh confirmation; other confirmed services remain active. Keep an audit record and alert the host.
+5. Host may enable any subset of Cash App, Venmo, Zelle and PayPal (5 November DEV extension). Each service has one exact destination, entered twice and explicitly confirmed by the host after checking that service. A change pauses only that service until fresh confirmation; other confirmed services remain active. Keep an audit record and alert the host.
 6. Guest selects an enabled service, sees the host-supplied recipient and full identifier, confirms they will check the recipient inside that service, and then receives an allowlisted server-generated handoff. Switching services or a destination version invalidates that acknowledgment. Never trust a host-supplied arbitrary redirect.
 7. The app labels a handoff as **unconfirmed**. Only the host can mark a gift **host confirmed** after checking their own account. A click, return URL or guest report is not proof of receipt.
 8. Private host dashboard, consented event-book view, moderation and basic export. Guests are never blocked at premium book entry thresholds.
@@ -88,7 +79,7 @@ The $500 developer payment is a one-time, indefinitely fixed arrangement for pla
 
 ## Deployment environments
 
-[ADR 0006](../adr/0006-deployment-environments.md) separates the static UI's DEV feature previews, TEST develop/release deployments and automatic checked PROD deployments from master. The owner temporarily removed required PROD deployment reviewers on 12 December; the existing master PR/Build checks remain. Each GitHub environment holds a distinct account-owned token with Editor access only to its matching existing Cloudflare Worker. No account-wide or domain-route access is required for the current static UI. Environment setup does not implement the production backend or waive the MVP release gates.
+[ADR 0006](../adr/0006-deployment-environments.md) separates the static UI's DEV feature previews, TEST develop/release deployments and owner-approved PROD deployments from master. The sole contributor can approve their own production deployment; no second-person review is required by this workflow. Each GitHub environment holds a distinct account-owned token with Editor access only to its matching existing Cloudflare Worker. No account-wide or domain-route access is required for the current static UI. Environment setup does not implement the production backend or waive the MVP release gates.
 
 ## UI-first design review
 
@@ -178,11 +169,11 @@ standalone receipts remain separate. See [ADR 0026](../adr/0026-account-billing-
 ## Website audit DEV preview
 
 [ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md) records the
-owner’s approved preview policy. Each guest card and Personal Card costs $2.99
+owner’s approved preview policy. Each guest card and each digital card sent directly costs $2.99
 before any configured promotion. Invitations and save-the-dates are free to send.
 Hosts open, publish and read their card box for free. Once cards close, they pay
-$15, $30 or $79 based on the visible delivered card count to unlock private
-exports and both keepsake book layouts. Gift setup is optional. Guests see gift
+$14.99 once per card box to unlock private exports and both keepsake book layouts.
+Card count has no effect on the quote. See [ADR 0037](../adr/0037-flat-keepsake.md). Gift setup is optional. Guests see gift
 actions only for enabled, host-confirmed services during the applicable window.
 
 For the December 15 website-audit DEV preview, new guest cards go into the host's private keepsake by default. Guests see this notice before sending, and hosts can keep a card out of the book without losing it from their private card box. Previously sent cards retain their recorded visibility. See [ADR 0028](../adr/0028-dev-website-audit-and-keepsake-pricing.md).
@@ -194,35 +185,9 @@ of the last successful save. Anonymous drafts can reopen in the same browser.
 Signed-in customers can reopen their designs using their account. See
 [ADR 0030](../adr/0030-private-composition-drafts.md).
 
-## Round 22 production implementation
-
-The production candidate uses the reviewed $2.99 card collection and the
-post-close keepsake policy. The private PostgreSQL runtime supports scheduled
-Resend invitation delivery, opted-in account drafts, and opted-in private
-photo uploads through encrypted object storage. Stripe, invitation email, and
-AI artwork require their environment's provider configuration. Production
-data retention and acceptance apply before activating the new draft and photo
-switches.
-
-## 18 December 2026 — beta core delivery and checkout
-
-The owner requests Personal Card email delivery while Twilio provisioning remains pending, and activates the existing separate product PayPal checkout alongside Stripe once the live business app and webhook are verified. Standalone cards retain account-free, channel-specific sender verification, one explicit Send after a verified purchase, and private receipt/recipient links. Email uses the verified business Resend domain and a six-digit expiring verification code. A sender must verify the same email used for their receipt; recipient email delivery is one-time, explicitly authorized, rate-limited and suppressible. The recipient can stop future Personal Card emails using the received-card preferences. Live PayPal remains subject to its own merchant/app credentials, signed settlement, original-method refunds, and controlled acceptance. External gift transfers remain separately reviewed and unconfirmed. See ADR 0030 and the existing checkout and delivery setup guides.
-
-## 18 December 2026 — promotions and administration
-
-The owner requests a $1 holiday card code, recurring owner-created marketing and selected-customer promotions, and private complimentary checkout for the owner and approved developers. A managed administrator can create, pause and review codes. The owner chooses fixed price, amount or percentage, eligible products, audience, date range and usage cap. The owner manages named, time-limited developer grants using verified customer accounts and an authenticator. UAT remains the environment for payment-method simulation. See [ADR 0036](../adr/0036-promotions-and-managed-access.md) and [owner setup](PROMOTIONS_AND_ADMIN_SETUP.md).
-
-## 21 December 2026 — digital keepsake price
-
-A host can read the Card Vault for free. After cards close, a single $14.99 purchase per card box unlocks private downloads and both digital book layouts, regardless of card count. Eligible promotions apply to that base price. [ADR 0037](../adr/0037-flat-keepsake.md) supersedes earlier entry-based book prices for new orders. Greeting cards remain $2.99 in the current collection.
-
-## Artist workflow · 21 December 2026
-
-[Designer Studio](DESIGNER_STUDIO.md) gives commissioned artists a responsive workspace for greeting cards, invitations and save-the-dates. The owner grants temporary collection access and assigns individual projects. A designer can create, duplicate, rename, edit and submit work. The owner can request changes, publish the reviewed revision, restore a published version as a draft or retire a listing. Customers retain the simpler personal editor, including on phones. Saved designs keep their edition. See [ADR 0038](../adr/0038-designer-studio.md).
-
 ## Designer Studio assignments · 27 December 2026
 
-The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md).
+The owner may grant verified artists time-limited access and assign existing designs one by one or in bulk. The owner reviews and publishes each submission. Saved customer designs preserve their edition and artwork. See [Designer Studio](DESIGNER_STUDIO.md). In DEV only, a managed developer grant also permits creating and copying templates in all collections with MFA. Existing assignments from the owner require a separate artist grant. Production developer permissions remain unchanged.
 
 A listing is one editable collection entry. Count shared original artwork once across formats and keep every page and layer together. Authorized contributors can inspect project history. Customers see the approved artist credit. The owner can separately delegate hiding and moving assigned templates to owner-only Trash. Both options default off. Existing cards, invitations and save-the-dates keep working.
 
@@ -234,12 +199,98 @@ preview. An explicit choice survives an occasion change. When private uploads
 are enabled, hosts can preview a JPG, PNG or WebP on their device and upload it
 on save. Selecting a library photo and saving replaces an uploaded cover.
 
-The cover appears in All card boxes and in the organizer’s featured card box. Guests see the cover on the standard
+The cover appears in All card boxes. Guests see the cover on the standard
 landing page. A custom invitation takes its place there. The selection leaves
 the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
 
-## 28 December 2026 · Customer editor
+## Artist imports · 28 December 2026
 
-Production uses the canvas editor for personal and guest cards, invitations, save-the-dates and host stationery. Use the production header, footer, wordmark, palette and typography around the canvas. Keep the production galleries, recipient journey, account and anonymous drafts, private uploads, $2.99 cards, flat $14.99 keepsakes, promotions, checkout and delivery options. Keep the Card Vault viewer and authorized PDF, ZIP and CSV downloads. No customer editing route grants Designer Studio access. See ADR 0025 and STATIONERY_EDITOR.md for controls, scope and rollback.
+Artists can turn finished stills and silent renditions of MP4 or GIF designs into private drafts. They check detected text, mark photos, choose fixed artwork and confirm the collection. Customers can edit native text while keeping the reviewed typeface, ink and spacing, and remove approved photos from their own copies. The owner reviews the complete artwork and rights before publication. See [Designer Studio](DESIGNER_STUDIO.md).
 
-Customers can switch between Editing and Viewing on the same canvas. Viewing lets them inspect each page without accidental edits. Preview shows the design as the recipient will see it. Closing Preview returns to the previous mode.
+All Designer Studio users can open the upload guide in the library, during import and in the editor. Its sample artwork and typeface controls leave the current import and draft unchanged.
+
+## DEV gallery replacement
+
+The DEV owner can publish a reviewed collection and hide the built-in listings together. A separate DEV Studio administrator can test this workflow with their own imports for 30 days using their own authenticator. The business owner retains control over account access. Saved designs keep working. A greeting movie with its own envelope can open directly onto a single page. The reader keeps any additional content the sender supplies.
+
+Artists may approve a complete rendition of the original for previews and recipients. Unchanged fields retain the artist’s lettering. Personalization uses the editable layers over repaired artwork. Customers must be able to remove an approved photo without it returning during playback or export.
+
+## Published artist collection · 29 December 2026
+
+DEV uses the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
+
+## DEV workspace and Sent Cards, 29 December 2026
+
+My Card Boxes brings together all hosted occasions and their combined Inbox.
+From the account menu, Sent Cards shows personal digital cards sent directly,
+the intended recipient and when the sender chose Send. A send time
+does not establish delivery. Earlier guest cards can join the account under
+[ADR 0017](../adr/0017-standalone-cards-sms.md). Event guest submissions,
+invitations and payment history stay separate.
+
+## Personal Cards on DEV — 29 December 2026
+
+Choose email or US text for a single private card. Verify the matching sender
+contact, check the recipient and confirm permission. Apply an eligible promotion
+before checkout. The sender still chooses Send after any required purchase.
+The recipient can stop future card notifications on that channel.
+
+See [Personal Card email](../adr/0030-personal-card-email-and-paypal-beta.md)
+and [managed promotions](../adr/0036-promotions-and-managed-access.md). DEV
+keeps its existing price configuration and Studio roles.
+
+## Recipient imports and delivery · TASK-03a
+
+Invitation imports use email only. The browser can read local Google and Outlook CSV files, pasted addresses and contact cards. US numbers accept normal punctuation when entered directly.
+
+## Email limits · TASK-03b
+
+DCB_EMAIL_PLAN defaults to free. Bulk delivery allows up to 80 emails per UTC day and 2,400 per month. Codes and receipts have priority. Paid mode follows the seven-step ramp in the bulk spec and DCB_EMAIL_PAID_DAILY_LIMIT. Review the first 50 for 15 minutes before continuing a large send. The sender and site stops apply across batches. An owner can review pauses in administration.
+
+## Choosing people · TASK-03c
+
+Invite & share accepts pasted entries, CSV and vCard files. A supported device can provide names and emails through its native picker. Choose people starts with no contacts selected. A host can explicitly preselect an event spreadsheet within the limit. An imported phone is only a local hint when email is missing. To text that person, enter the number by hand. The only saved preference is that an import has happened.
+
+## Invitation review · TASK-03d
+
+Invite & share lets hosts select a saved invitation or save-the-date and review up to 500 people. The free review shows each destination and the expected split over delivery days. Waiting, sent, unsuccessful and uncertain deliveries have separate totals.
+
+## Private cart · TASK-04
+
+A private cart belongs to one direct session and can include 100 paid recipients across different cards. The same address may appear on separate lines. An optional greeting uses the given name or the chosen stand-in. A gift requires one person and a separate review.
+
+## Cart checkout · TASK-05
+
+One confirmed payment sends all reviewed Personal Cards. The buyer can verify by email. A single receipt shows the order total. A separate gift service handoff never confirms a transfer.
+
+## Bulk discounts · TASK-12
+
+The owner may schedule up to three pricing steps. Customers receive the best applicable price on every card in one checkout. Invitations do not affect the price. The owner sees a warning when buying a larger quantity costs less overall.
+
+## Card screens · TASK-06
+
+DCB_BULK_CART enables the new Personal Card screens in DEV. It defaults off elsewhere. The cart follows the private browser session and remains separate from existing card receipts. A single card combines proof and checkout. For multiple people, check the names and final messages before paying. A sender can remove a design and undo within eight seconds.
+
+## Private orders · TASK-07
+
+A receipt shows delivery per person. The sender can share a working link or fix a failed address twice. Refunds use the amount actually charged for the selected cards. Support tools do not expose the private links.
+
+## Contacts · TASK-08
+
+A signed-in sender can create, edit, search, select, export and erase private contacts. Saving after delivery requires an explicit choice. Only typed phone numbers can be used for texts. File and device imports keep names and email only.
+
+## Individual designs · TASK-09
+
+Senders can start with the people, choose designs and notes in one list and fill only unassigned rows from a chosen card. Identical designs and notes share a cart line.
+
+## One-time Google Contacts import · TASK-10
+
+With a configured DEV connection, a signed-in sender can import names and email from Google. Selection starts empty and expires after 30 minutes. Phone numbers are excluded.
+
+## Invitations in the cart · TASK-11
+
+Send free from an event or choose Add to cart. Invitation-only carts skip payment. Mixed orders pay only for cards. A closed event leaves card delivery intact and is identified on the receipt.
+
+## Private guest details · TASK-13
+
+A host can collect names and email addresses on a private, revocable event link. Every answer starts as New and requires a host action before inclusion. The separate text permission is optional. Without it, the phone number is discarded. Collecting an answer never initiates delivery.

@@ -2,6 +2,13 @@
 
 The management portal supports the holiday customer offer, targeted codes and internal complimentary checkout. UAT remains available for simulated card details, wallet testing and refunds.
 
+## DEV scope for TASK-01
+
+Use the existing DEV roles and simulated providers for testing. A Studio-only
+administrator cannot create promotions or run checkout diagnostics. The port
+changes no provider credentials, grants, campaign settings or base prices.
+The following deployment notes describe the original rollout.
+
 ## First owner
 
 18 December 2026 deployment preparation. The business owner’s email-confirmed PROD account and managed application link were verified with a read-only lookup. The owner approved a configuration-only Worker deployment. The exact UID binding is installed privately on the current PROD release, the other secret binding names were preserved, and the health endpoint returned HTTP 200. The owner will enroll MFA when the administration release is available.

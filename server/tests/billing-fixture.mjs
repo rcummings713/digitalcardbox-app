@@ -110,6 +110,7 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
             (liveMode ? "live" : "test") +
             "_review" +
             (++serial).toString().padStart(5, "0"),
+          quantity = Number(params.get("line_items[0][quantity]")),
           price = params.get("line_items[0][price]"),
           discount = coupons.get(params.get("discounts[0][coupon]"))?.amount_off || 0;
         result = {
@@ -120,8 +121,8 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
           payment_status: "unpaid",
           payment_intent: null,
           payment_method_types: methods,
-          amount_subtotal: amounts[price],
-          amount_total: amounts[price] - discount,
+          amount_subtotal: quantity * amounts[price],
+          amount_total: quantity * amounts[price] - discount,
           total_details: { amount_discount: discount },
           currency: "usd",
           url: "https://checkout.stripe.com/c/pay/" + id,
@@ -136,15 +137,24 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
             has_more: false,
             data: [
               {
-                quantity: 1,
-                amount_total: amounts[price] - discount,
-                price: { id: price },
+                quantity,
+                amount_total: quantity * amounts[price] - discount,
+                price: { id: price, unit_amount: amounts[price] },
               },
             ],
           },
         };
         sessions.set(id, result);
       }
+    } else if (path.endsWith("/expire")) {
+      result = sessions.get(path.split("/")[2]);
+      if (result.status !== "open") return Response.json({error:"closed"},{status:400});
+      result.status="expired";
+    } else if (path === "refunds" && init.method === "POST") {
+      const q=new URLSearchParams(init.body);
+      const id="re_fixture_"+(++serial);
+      result={id,payment_intent:q.get("payment_intent"),amount:Number(q.get("amount")),currency:"usd",status:"succeeded"};
+      refunds.set(id,result);
     } else if (path.startsWith("checkout/sessions/"))
       result = sessions.get(path.slice(18));
     else if (path.startsWith("refunds/")) result = refunds.get(path.slice(8));
@@ -161,6 +171,7 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
   };
   function pay(id = [...sessions.keys()][0]) {
     const row = sessions.get(id);
+    if (row.status==="expired") throw new Error("Checkout expired");
     row.payment_status = row.amount_total === 0 ? "no_payment_required" : "paid";
     row.status = "complete";
     row.payment_intent = row.amount_total === 0 ? null : "pi_" + id;

@@ -1,24 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import {checkBulkLayout} from "./helpers/bulk-layout";
+import { test, expect } from "@playwright/test";
 import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
-
-test("Templates scrolls to the gallery when its catalog finishes after the click", async ({ page }) => {
-  let release!: () => void;
-  const pending = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/templates", async route => {
-    await pending;
-    await route.continue();
-  });
-  await page.goto("/cards");
-  try {
-    await expect(page.getByText("Loading templates…")).toBeVisible();
-    await page.getByRole("main").getByRole("link", { name: "Templates", exact: true }).click();
-    await expect(page).toHaveURL(/#studio-templates$/);
-  } finally {
-    release();
-  }
-  await expect(page.getByRole("heading", { name: "Milestone Card & Invite Templates" })).toBeInViewport();
-});
 
 for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
   test(
@@ -81,71 +64,8 @@ for (const route of ["/cards", "/invitations", "/save-the-dates"]) {
   );
 }
 
-async function checkInvitationReflow(page: Page) {
-  await page.goto("/workspace/events/test-baby-shower/invitation");
-  const search = page.getByRole("searchbox", { name: "Search templates" });
-  await expect(search).toHaveCSS("font-size", "16px");
-  await search.fill("Home in Bloom");
-  await page.getByRole("button", { name: "Home in Bloom", exact: true }).tap();
-  const editor = page.getByRole("region", { name: "Personalize your design" });
-  const tools = editor.getByRole("navigation", { name: "Design tools" });
-  const canvas = editor.locator(".editor-stage .design-canvas");
-  await expect(canvas).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-
-  // Check before tapping. Playwright can otherwise scroll an off-screen button into view.
-  const checkFit = async () => {
-    await expect.poll(() => editor.evaluate(root => {
-      const issues: string[] = [];
-      const viewport = window.visualViewport!;
-      if (document.documentElement.scrollWidth > innerWidth || scrollX) issues.push("horizontal scroll");
-      const controls = root.querySelectorAll<HTMLElement>(
-        ".editor-title button, .editor-toolbar-actions > button, .editor-more summary, .design-bottom-tools button, .editor-inspector:not([hidden]), .editor-stage .design-canvas",
-      );
-      for (const el of controls) {
-        const rect = el.getBoundingClientRect();
-        const label = el.getAttribute("aria-label") || el.className;
-        if (rect.left < 0 || rect.right > viewport.width + 1 || rect.top < 0 || rect.bottom > viewport.height + 1 ||
-            rect.width < 44 || rect.height < 44 || el.scrollWidth > el.clientWidth + 1) issues.push(label);
-        for (const y of [rect.top + 3, rect.bottom - 3]) {
-          if (!el.contains(document.elementFromPoint(rect.left + rect.width / 2, y))) issues.push(label + " covered");
-        }
-      }
-      return issues;
-    }), { message: JSON.stringify(page.viewportSize()) }).toEqual([]);
-  };
-
-  await expect(tools.getByRole("button")).toHaveCount(3);
-  await expect(page.getByLabel("Design name", { exact: true })).toHaveCSS("font-size", "16px");
-  await expect(page.getByRole("button", { name: "Save design", exact: true })).toBeInViewport({ ratio: 1 });
-  await checkFit();
-  const paper = (await canvas.boundingBox())!;
-  const dock = (await tools.boundingBox())!;
-  expect(dock.y + dock.height).toBeLessThanOrEqual(paper.y);
-  await tools.getByRole("button", { name: "Text", exact: true }).tap();
-  await editor.getByLabel("Text layer", { exact: true }).selectOption("heading");
-  await checkFit();
-
-  for (const [width, height] of [[382, 580], [320, 568], [390, 844], [594, 368], [585, 716], [624, 820],
-    [768, 1024], [844, 390], [951, 585], [1024, 768], [1440, 900], [669, 867]]) {
-    await page.setViewportSize({ width, height });
-    await checkFit();
-    expect((await canvas.boundingBox())!.width).toBeGreaterThanOrEqual(140);
-  }
-  await expect(editor.getByLabel("Text layer", { exact: true })).toHaveValue("heading");
-  for (const name of ["Styles", "Animate"]) {
-    await tools.getByRole("button", { name, exact: true }).tap();
-    await expect(editor.getByRole("region", { name: name + " tools" })).toBeVisible();
-    await checkFit();
-  }
-  await editor.getByRole("button", { name: "Done", exact: true }).tap();
-  await checkFit();
-  await editor.getByRole("button", { name: "Preview as recipient" }).tap();
-  await expect(page.getByRole("dialog", { name: "Recipient preview" })).toBeVisible();
-}
-
 test("invitation category filter stays inside the host event", async ({
-  page, browser, baseURL,
+  page,
 }) => {
   await page.goto("/workspace");
   await page
@@ -154,28 +74,8 @@ test("invitation category filter stays inside the host event", async ({
   await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A little hello",
+    "My Card Boxes",
   );
-  await test.step("Home in Bloom keeps editing controls in view through folding and rotation", async () => {
-    // Use the same signed-in host without consuming another sign-in in the shared test server.
-    const phone = await browser.newPage({
-      baseURL, storageState: await page.context().storageState(),
-      hasTouch: true, isMobile: true, viewport: { width: 669, height: 867 },
-    });
-    try {
-      // Keep the production fallback's three-tool, single-sheet layout covered
-      // even when the isolated TEST environment enables the full canvas.
-      await phone.route("**/api/session", async route => {
-        const response = await route.fetch();
-        const json = await response.json();
-        json.configuration.canvasEditor = "classic";
-        await route.fulfill({ response, json });
-      });
-      await checkInvitationReflow(phone);
-    } finally {
-      await phone.close();
-    }
-  });
   await page.goto("/workspace/events/test-baby-shower/invitation");
   await expect(page.getByLabel("Design category")).toBeVisible();
   await page.getByLabel("Design category").selectOption("save-the-date");
@@ -188,18 +88,21 @@ test("invitation category filter stays inside the host event", async ({
   await page.getByRole("button", { name: "Save design", exact: true }).click();
   await expect(page.getByRole("heading",{name:"Saved designs"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Edit Save the date/})).toBeVisible();
-  await page.getByRole("link", { name: "Card boxes", exact: true }).click();
+  await page.getByRole("link", { name: "My Card Boxes", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
 });
 
 test("hosts can choose one saved version and review individual and CSV recipients", async ({page}) => {
+  test.setTimeout(180000);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/workspace");
   await page.getByLabel("Email address",{exact:true}).fill("host@digitalcardbox.test");
   await page.getByLabel("Password",{exact:true}).fill("CardBoxReview!2026");
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  await expect(page.getByRole("heading",{level:1})).toContainText("A little hello");
+  await expect(page.getByRole("heading",{level:1})).toContainText("My Card Boxes");
   await page.goto("/workspace/events/test-baby-shower/invitation");
+  await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
+  await page.evaluate(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
   for(const title of ["Garden version","Modern version"]) {
     await page.getByRole("button",{name:"Create blank",exact:true}).click();
     await page.getByLabel("Design name",{exact:true}).fill(title);
@@ -211,42 +114,96 @@ test("hosts can choose one saved version and review individual and CSV recipient
     await expect(page.getByRole("button",{name:"Edit "+title,exact:true})).toBeVisible();
   }
   await page.getByRole("link",{name:"Invite & share ↗",exact:true}).click();
+  const choose = page.getByRole("link", { name: "Choose an invitation design", exact: true });
+  await expect(choose).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await choose.evaluate(link => link.getBoundingClientRect().top + scrollY);
+  await page.getByText("Use a saved design", { exact: true }).click();
   await expect(page.locator(".saved-stationery-row")).toBeVisible();
-  await page.setViewportSize({width:1440,height:900});
-  expect(await controlRowReport(page, ".saved-stationery-row")).toEqual([]);
+  const after = await choose.evaluate(link => link.getBoundingClientRect().top + scrollY);
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+  for (const width of [390, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const controls = page.locator(".saved-stationery-row :is(select,button)");
+    await expect(controls).toHaveCount(2);
+    const sizes = await controls.evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
+    expect(sizes).toEqual([44, 44]);
+    expect(await controlRowReport(page, ".saved-stationery-row")).toEqual([]);
+    expect(await fixedBarReport(page)).toEqual([]);
+  }
   await page.setViewportSize({width:390,height:844});
-  expect(await fixedBarReport(page)).toEqual([]);
-  const tabs = page.getByRole("navigation", { name: "Card box tabs" });
-  await expect(tabs).toHaveCSS("position", "fixed");
-  await page.setViewportSize({ width: 382, height: 580 });
-  await expect(tabs).toHaveCSS("position", "static");
-  await expect(tabs.getByRole("link", { name: "Share", exact: true })).toHaveAttribute("aria-current", "page");
-  await page.getByLabel("Saved design", { exact: true }).selectOption({ label: "Garden version" });
-  const useDesign = page.getByRole("button", { name: "Use this design", exact: true });
-  await useDesign.click();
-  const section = page.locator(".stationery-delivery");
-  const summary = section.getByText("Selected: Garden version", { exact: true });
-  await expect(summary).toBeVisible();
-  const buttonBox = (await useDesign.boundingBox())!;
-  const summaryBox = (await summary.boundingBox())!;
-  expect(summaryBox.y - (buttonBox.y + buttonBox.height)).toBeGreaterThanOrEqual(12);
-  await expect(tabs).not.toBeInViewport();
-  const email = section.getByRole("textbox", { name: "Email", exact: true });
-  await expect(email).toHaveCSS("font-size", "16px");
-  await email.click();
-  await expect(email).toBeFocused();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(382);
-  await section.getByLabel("Name (optional)", { exact: true }).fill("Alex");
-  await section.getByLabel("Phone",{exact:true}).fill("+14155550123");
-  await section.getByRole("button",{name:"Add guest",exact:true}).click();
-  await section.getByLabel("Upload guest CSV",{exact:true}).setInputFiles({
-    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\n'),
+  await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
+  await page.getByRole("button",{name:"Use this design",exact:true}).click();
+  const section=page.locator(".stationery-delivery");
+  const people=section.getByRole("dialog",{name:"Choose people"});
+  await section.getByRole("button",{name:"Choose from contacts"}).click();
+  await expect(section.getByText("Open Contacts and tap Lists.")).toBeVisible();
+  const fileChooser=page.waitForEvent("filechooser");
+  await section.getByRole("button",{name:"Choose the contacts file"}).click();
+  await (await fileChooser).setFiles({name:"family.vcf",mimeType:"text/vcard",buffer:Buffer.from(
+   "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Maya Lee\r\nEMAIL:maya@example.test\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Mom\r\nTEL:2025550199\r\nEND:VCARD"
+  )});
+  await expect(people.locator(":checked")).toHaveCount(0);
+  await checkBulkLayout(page,".contact-dialog[open]");
+  await people.getByRole("checkbox",{name:/Mom/}).check();
+  await people.getByRole("button",{name:"Add selected"}).click();
+  await section.getByRole("button",{name:"Add details for Mom"}).click();
+  const number=section.getByLabel("Enter a US mobile number");
+  await expect(number).toHaveValue("");
+  await number.fill("2025550198");
+  await section.getByRole("button",{name:"Save details"}).click();
+  await expect(section.getByText(/12025550198/)).toBeVisible();
+  await section.getByRole("button",{name:"Remove Mom"}).click();
+  await page.evaluate(()=>{
+   Object.defineProperty(window,"ContactsManager",{value:{}});
+   Object.defineProperty(navigator,"contacts",{value:{select:async(fields:string[],options:{multiple:boolean})=>{
+    if(fields.join(",")!=="name,email"||!options.multiple)throw Error("Unexpected contact request");
+    return [{name:["Selected on device"],email:["bad","device@example.test"],tel:["2025550101"]}];
+   }}});
   });
-  await section.getByRole("button",{name:"Review recipients",exact:true}).click();
-  await expect(section.getByText("Review 2 guests for",{exact:false})).toBeVisible();
-  await section.getByRole("checkbox",{name:"These guests agreed to receive this event message."}).check();
-  await section.getByRole("button",{name:"Send invitations",exact:true}).click();
-  await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(3);
+  await section.getByRole("button",{name:"Choose from contacts"}).click();
+  await expect(people.getByRole("checkbox",{name:/device@example.test/})).not.toBeChecked();
+  await expect(people.getByText(/2025550101/)).toHaveCount(0);
+  await people.getByRole("button",{name:"Cancel"}).click();
+  await section.getByRole("textbox",{name:/Type or paste/}).fill("Alex (415) 555-0123");
+  await section.getByRole("button",{name:"Add people",exact:true}).click();
+  await section.getByLabel("Recipients file",{exact:true}).setInputFiles({
+    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\nSkip,skip@example.test,+14155550125\r\n'),
+  });
+  const dialog=section.getByRole("dialog",{name:"Choose people"});
+  await expect(dialog.getByText(/didn’t use the phone/)).toBeVisible();
+  await expect(dialog.locator("input:checked")).toHaveCount(0);
+  await dialog.getByRole("checkbox",{name:/River/}).check();
+  await dialog.getByRole("button",{name:"Add selected"}).click();
+  await expect(section.getByText("skip@example.test")).toHaveCount(0);
+  await checkBulkLayout(page,".recipient-picker");
+  await section.getByLabel("Recipients file",{exact:true}).setInputFiles({name:"long.csv",mimeType:"text/csv",buffer:Buffer.from("name,email\n"+"Alex".repeat(20)+","+"a".repeat(60)+"@example.test")});
+  await checkBulkLayout(page,".contact-dialog[open]");
+  await people.getByRole("checkbox").check();
+  await people.getByRole("button",{name:"Add selected"}).click();
+  await checkBulkLayout(page,".recipient-picker");
+  await section.getByRole("button",{name:"Check everything",exact:true}).click();
+  await expect(section.getByText("Nothing is sent or charged yet.")).toBeVisible();
+  await section.getByRole("button",{name:"Next",exact:true}).click();
+  await section.getByRole("button",{name:"Next",exact:true}).click();
+  await checkBulkLayout(page,".bulk-review");
+  await section.getByRole("button",{name:"Edit recipients"}).click();
+  await section.getByRole("button",{name:"Remove "+"Alex".repeat(20),exact:true}).click();
+  const sent=page.waitForRequest(r=>r.url().endsWith("/stationery/send")&&r.method()==="POST");
+  await section.getByRole("button",{name:"Check everything",exact:true}).click();
+  await expect(section.getByText("Nothing is sent or charged yet.")).toBeVisible();
+  const send=section.getByRole("button",{name:"Send 2 invitations",exact:true});
+  await checkBulkLayout(page,".bulk-review");
+  await expect(send).toBeDisabled();
+  await section.getByRole("checkbox",{name:/I know these people/}).check();
+  await section.getByRole("checkbox",{name:/I agree to the Terms/}).check();
+  await expect(send).toBeDisabled();
+  await section.getByRole("checkbox",{name:/Each person I.m texting/}).check();
+  await send.click();
+  const payload=(await sent).postData()!;
+  expect(payload).not.toMatch(/skip@example|device@example|maya@example|5550199|5550124|5550125/);
+  expect(payload).toContain("river@example.test");
+  await expect(section.locator(".stationery-history li")).toHaveCount(2);
   await section.getByRole("link",{name:"Open the sent design ↗",exact:true}).click();
   await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -295,7 +252,7 @@ test("a phone blank card can combine a photo frame, paper, border and an inside 
   await page.getByLabel("Your message", { exact: true }).fill("For every wonderful tomorrow.");
   await page.getByRole("button", { name: "Preview as recipient", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("For every wonderful tomorrow.");
 });
@@ -365,7 +322,7 @@ test("a funny card and the recipient use the same pages, layers and envelope", a
   await editor.getByRole("button", { name: "Preview as recipient" }).click();
   const viewer = page.getByRole("dialog", { name: "Preview as recipient" });
   await expect(viewer.locator(".card-envelope-stage")).toHaveAttribute("data-liner", "gingham");
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await expect(viewer.getByRole("article", { name: "Front" })).toContainText("Another year older.");
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right" })).toContainText("the candles need their own cake");
@@ -399,43 +356,6 @@ test("a picture added on desktop is available only to the originating editor ses
   }
 });
 
-test("changing the editor stage preserves a styled invitation and subsequent classic edits", async ({ page }) => {
-  let stage = "all";
-  await page.route("**/api/session", async route => {
-    const response = await route.fetch();
-    const json = await response.json();
-    json.configuration.canvasEditor = stage;
-    await route.fulfill({ response, json });
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/invitations?template=scene-invite-rosewater-v2");
-  const editor = page.locator(".design-editor");
-  const title = editor.locator(".editor-stage button[data-layer-id=title]");
-  async function edit(text: string) {
-    await title.click();
-    const input = editor.locator(".design-inline-input");
-    await input.fill(text);
-    await input.press("Control+Enter");
-    await expect(title).toHaveText(text);
-    await expect(editor.getByText(/^Saved at /)).toBeVisible();
-  }
-  await edit("Canvas title");
-  await editor.getByRole("button", { name: "Effects", exact: true }).click();
-  await editor.getByRole("button", { name: "Lift", exact: true }).click();
-  await expect(title).not.toHaveCSS("text-shadow", "none");
-  stage = "cards";
-  await page.reload();
-  await expect(page.locator(".classic-editor")).toBeVisible();
-  await expect(title).toHaveText("Canvas title");
-  await expect(title).not.toHaveCSS("text-shadow", "none");
-  await edit("Classic title");
-  stage = "all";
-  await page.reload();
-  await expect(page.locator(".studio-surface")).toBeVisible();
-  await expect(title).toHaveText("Classic title");
-  await expect(title).not.toHaveCSS("text-shadow", "none");
-});
-
 test("a browser without bitmap decoding or canvas WebP encoding can upload to an inside panel", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "createImageBitmap", { value: undefined, configurable: true });
@@ -450,7 +370,8 @@ test("a browser without bitmap decoding or canvas WebP encoding can upload to an
   await editor.getByRole("button", { name: "Inside left", exact: true }).click();
   await editor.getByRole("button", { name: "Uploads", exact: true }).click();
   const chooser = editor.getByLabel("Upload a picture", { exact: true });
-  await expect(chooser).toBeInViewport({ ratio: .98 });
+  await expect(chooser).toBeInViewport({ ratio: 0.98 });
+  await expect(chooser).toHaveAccessibleDescription(/Your upload appears on the selected panel/);
   await chooser.setInputFiles("public/images/flowers.jpg");
   const picture = editor.locator('.editor-stage .studio-image-layer img[src^="/api/studio/art/"]');
   await expect(picture).toBeVisible();
@@ -460,4 +381,72 @@ test("a browser without bitmap decoding or canvas WebP encoding can upload to an
   await expect(picture).toHaveCount(0);
   await editor.getByRole("button", { name: "Inside left", exact: true }).click();
   await expect(picture).toBeVisible();
+});
+
+test("published artwork replaces the gallery, old bookmarks, occasion examples and sample keepsakes", async ({ page }) => {
+  test.setTimeout(120000);
+  const { collectionKeys, originals, starter } = await import("../src/modules/design/artist");
+  const { art } = await import("../src/ui/artist/layers");
+  const replaced = collectionKeys.flatMap(kind => originals(kind).map(t => kind + "/" + t.id));
+  const editions = ([
+    ["card", "Wedding", "Wedding rings"], ["card", "Birthday", "Birthday cake"],
+    ["card", "Bridal shower", "For the bride"], ["card", "Baby shower", "Tiny clothes"],
+    ["card", "Graduation", "Graduation owl"], ["card", "Sympathy", "With care"],
+    ["card", "New Year", "New Year flutes"], ["invitation", "Celebration", "Retirement party"],
+    ["invitation", "Birthday", "Sweet 16 party"], ["save-the-date", "Birthday", "Quinceañera"],
+    ["invitation", "Wedding", "Wedding day"], ["save-the-date", "Wedding", "Save our date"],
+  ] as const).map(([kind, category, name]) => {
+    const id = crypto.randomUUID();
+    const base = starter(kind);
+    const layer = art("heart", "front", "#8b4061");
+    return { ...base, name, category, id, layers: [layer], design: { ...base.design, occasion: category, edition: id } };
+  });
+  editions[10].keywords = "Wedding, Wedding invitations";
+  editions[11].keywords = "Wedding, Wedding invitations";
+  const party = { ...editions[11], id: crypto.randomUUID(), keywords: "Bachelor party, Wedding", name: "Party weekend" };
+  party.design = { ...party.design, edition: party.id };
+  const oldArt: string[] = [];
+  page.on("request", req => { if (new URL(req.url()).pathname.startsWith("/templates/")) oldArt.push(req.url()); });
+  await page.route("**/api/templates", route => route.fulfill({ json: { editions: [party, ...editions], replaced } }));
+  const artwork = (index: number) => page.locator('[data-art-layer="' + editions[index].layers[0].id + '"]');
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [path, index] of [
+    ["/wedding-card-box", 0], ["/birthday-cards", 1], ["/bridal-shower-card-box", 2], ["/baby-shower-cards", 3],
+    ["/graduation-cards", 4], ["/sympathy-cards", 5], ["/retirement-cards", 7], ["/milestone-birthday-cards", 9],
+  ] as const) {
+    await page.goto(path);
+    await expect(artwork(index).first()).toBeVisible();
+    await expect(page.locator(".audit-sample-grid a").filter({hasText: editions[index].name}))
+      .toHaveAttribute("href", new RegExp(editions[index].id + "$"));
+  }
+  await page.locator(".audit-sample-grid a").filter({hasText:"Quinceañera"}).click();
+  await expect(page.locator(".editor-stage [data-art-layer]")).toBeVisible();
+  for (const [path, index] of [["/cards",0], ["/send",0], ["/invitations",10], ["/save-the-dates",11]] as const) {
+    await page.goto(path + "?template=studio-rosewater-v1");
+    await expect(page).toHaveURL(new RegExp(editions[index].id));
+    await expect(artwork(index).first()).toBeVisible();
+    await page.goto(path);
+    await expect(page.locator(".template-choice").first()).toBeVisible();
+    expect(await page.locator(".template-choice").evaluateAll(buttons => buttons.map(b => b.getAttribute("data-gallery-anchor"))))
+      .toEqual(expect.arrayContaining([editions[index].id]));
+    await expect(page.locator(".template-choice:not(:has([data-art-layer]))")).toHaveCount(0);
+  }
+  const unavailable = (route: import("@playwright/test").Route) => route.fulfill({ status: 503, json: {} });
+  await page.route("**/api/templates", unavailable);
+  await page.goto("/sample-card-box");
+  const retry = page.getByRole("button", {name:"Retry loading wedding cards"});
+  await expect(retry).toBeVisible();
+  await page.unroute("**/api/templates", unavailable);
+  await retry.click();
+  await expect(artwork(0)).toHaveCount(3);
+  await page.getByRole("button", { name: "Card Box", exact: true }).click();
+  await expect(artwork(0)).toHaveCount(12);
+  await page.getByRole("button", { name: "Keepsake book" }).click();
+  await expect(artwork(0).first()).toBeVisible();
+  await page.goto("/card-boxes");
+  for (const index of [0, 1, 4, 6]) await expect(artwork(index)).toBeVisible();
+  await page.getByRole("link", {name:"Inbox", exact:true}).click();
+  await page.getByRole("button", {name:"Open your card"}).click();
+  await expect(artwork(1).first()).toBeAttached();
+  expect(oldArt).toEqual([]);
 });

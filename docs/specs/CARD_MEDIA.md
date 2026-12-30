@@ -109,7 +109,7 @@ for local development; it is not a hosted secret installation. Never set
 | Control | Server behavior |
 | --- | --- |
 | Card-only input | Exactly four allowlisted design choices plus retry reference. No freeform prompt, model/size/quality/count overrides, URLs, uploaded images or tool instructions. The server builds the family-friendly stationery prompt; private notes are never sent. |
-| Provider request | Fixed `gpt-image-2.6-flare`, `low`, 1024×1536, one opaque WebP, compression 80, moderation `auto`; never an automatic paid retry. |
+| Provider request | Fixed `gpt-image-2-2026-04-21`, `low`, 1024×1536, one opaque WebP, compression 80, moderation `auto`; never an automatic paid retry. |
 | Access | Published, currently open invitation; scoped guest cookie, same origin, custom header and CSRF; one in-flight job per guest. Recheck access before publishing an asset. |
 | Daily caps | 2 attempts per guest, 10 per event, 4 per hashed IP and 20 across the application. Atomic persistent reservations, America/New_York day reset. Failed, blocked, timed-out and ambiguous attempts remain counted. |
 | Retry | An identical approved reference returns its original artwork without another charge. Reusing a reference for changed choices conflicts. Processing/failed references do not automatically retry a paid call. |
@@ -157,9 +157,3 @@ For artwork testing on the stable `https://digitalcardbox-app-dev.rcummings71300
 
 
 11 November: artwork generation uses the existing fixed gpt-image-2-2026-04-21 request and shared moderation/budget pipeline, with Worker-supported manual redirects and all redirects rejected. Server-only key installation on the stable main DEV Worker is documented in ACCOUNT_AND_AI_SETUP.md. Tests use provider fixtures; no real image request is claimed until owner configuration and a successful provider response.
-
-17 December 2026. The fixed image request now uses GPT Image 2.6 Flare. OpenAI
-schedules the previous GPT Image 2 snapshot to retire on 10 February 2027. The
-request still generates one low-quality portrait WebP with pre- and post-moderation.
-See the [OpenAI deprecation notice](https://developers.openai.com/api/docs/deprecations)
-and [PROD setup](AI_ARTWORK_PROD_SETUP.md).

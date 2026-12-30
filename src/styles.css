@@ -258,12 +258,6 @@ nav a[aria-current="page"]::after {
   min-height: 44px;
   line-height: 0;
 }
-.brand-logo {
-  width: min(320px, calc(100vw - 48px));
-}
-.brand-logo-compact {
-  width: min(210px, calc(100vw - 64px));
-}
 .app-shell .masthead,
 .guest-shell .masthead {
   padding: 14px 20px;
@@ -759,8 +753,10 @@ nav a[aria-current="page"]::after {
 }
 .or-rule > span {
   position: absolute;
-  top: -14px;
-  left: calc(50% - 20px);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
   background: #fff;
   padding: 0 12px;
   color: var(--muted);
@@ -1397,38 +1393,6 @@ nav a[aria-current="page"]::after {
   text-align: left;
   justify-content: flex-start;
 }
-.gif-library {
-  background: #f6f0ec;
-  padding: 20px;
-  margin: 20px -12px;
-}
-.gif-library label {
-  margin-top: 0;
-}
-.gif-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.gif-grid > button {
-  background: #fff;
-  border: 1px solid #c7b6ac;
-  padding: 8px 6px;
-  min-width: 0;
-}
-.gif-grid > button[aria-pressed="true"] {
-  border: 2px solid #6c574c;
-}
-.gif-grid span {
-  font-size: 11px;
-  line-height: 1.4;
-  display: block;
-}
-.gif-grid .motion-sticker {
-  width: 85px;
-  height: 85px;
-  margin-bottom: 8px;
-}
 .review-panel {
   padding: 40px;
 }
@@ -1916,12 +1880,6 @@ nav a[aria-current="page"]::after {
   .masthead {
     padding: 20px 15px 12px;
   }
-  .brand-logo {
-    width: min(280px, calc(100vw - 48px));
-  }
-  .brand-logo-compact {
-    width: 190px;
-  }
   .home-hero {
     grid-template-columns: 1fr;
     gap: 30px;
@@ -2402,9 +2360,6 @@ nav a[aria-current="page"]::after {
   }
   .flag-row {
     flex-wrap: wrap;
-  }
-  .gif-grid {
-    grid-template-columns: 1fr 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

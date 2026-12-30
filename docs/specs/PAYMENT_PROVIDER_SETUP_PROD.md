@@ -1,24 +1,5 @@
 # PROD payment-provider preparation and release
 
-**21 December 2026 pricing decision.** New digital keepsake quotes use a single $14.99 one-time USD Stripe Price per environment in `STRIPE_PRICE_BOOK_1499`. Retain earlier prices for existing orders. Older provisioning records below describe the previous catalog. Verify the matching Price, schema and recovery status before release. See [ADR 0037](../adr/0037-flat-keepsake.md).
-
-## Round 22 production candidate
-
-The candidate uses an active, one-time $2.99 USD Stripe price for guest and
-Personal Cards. Install its live Price ID as `STRIPE_PRICE_CARD_299` on the
-production Worker and use the separate sandbox Price ID in TEST. Preserve the
-$4.99 price and historical order references for prior purchases and refunds.
-The new price needs a completed checkout and refund exercise before cutover.
-
-**Deployment policy — 12 December 2026:** at the owner's explicit request,
-checked `master` builds now deploy to PROD automatically, with no required
-reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
-per-deployment approval references. Master PR/Build checks, the master-only
-PROD environment rule, separate credentials/data, and feature/provider/recovery
-acceptance remain required. Restore deployment reviewers only on a later owner
-request.
-
-
 <!-- dcb-prod-hosted-progress-2026-12-09 -->
 ## Current hosted progress — 9 December 2026
 
@@ -73,7 +54,7 @@ DEV/UAT acceptance exposed and fixed the actual Stripe Refund shape (`livemode` 
 | Canonical customer origin (DNS connection pending) | `https://thedigitalcardbox.com` |
 | Branch / GitHub environment | `master` / `PROD` |
 | Worker / configuration | `digitalcardbox-app` / `wrangler.jsonc`, `env.prod` |
-| Code deployment | Checked master build deploys automatically under the owner's 12 December policy (ADR 0006); provider/feature acceptance remains separate |
+| Release approval | Owner approves the GitHub PROD deployment after required checks |
 | Merchant accounts | Activated US Stripe live account and verified US PayPal Business account/live REST app |
 
 The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it consistently in application returns, Supabase Site URL/redirects and new provider webhooks. [Connect the production domain](PRODUCTION_DOMAIN_SETUP.md) before live acceptance; editing a Supabase URL does not attach DNS or deploy the Worker.
@@ -85,13 +66,13 @@ The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it c
 1. Sign in to the business's [Stripe Dashboard](https://dashboard.stripe.com/). Use the account picker to leave the sandbox and select the business's **live account**. Complete its account onboarding and any business/representative verification requested for live processing. Enter bank and identity information only in Stripe. [Official account setup](https://docs.stripe.com/get-started/account/set-up).
 2. Verify the business country is **United States** and confirm public business name, customer-support details, website and statement descriptor.
 3. Complete the individual credit-card, Apple Pay, Google Pay and Amazon Pay steps below in the **live account**. DEV/UAT sandbox settings do not activate a live method.
-4. Under **Product catalogue**, create or verify the **live** one-time USD prices for a **$2.99** card and a **$14.99** digital keepsake. Retain their new live `price_…` IDs. Keep the approved fixed-total product settings; any tax/pricing change must be handled in the live checkout design before launch.
+4. Under **Product catalogue**, create or verify the four **live**, one-time USD prices: Signature card **$4.99**, small book **$15**, medium **$30**, large **$79**. Retain their new live `price_…` IDs. Keep the approved fixed-total product settings; any tax/pricing change must be handled in the live checkout design before launch.
 5. Keep account access limited to the required people and protect the account with MFA. Retain live API credentials only in approved private storage; installation follows the reviewed live-mode release in step 3.
 
 ### Credit card
 
 1. In the **live Stripe account**, open **Settings → Payment methods** and confirm **Cards** is enabled/available after business onboarding.
-2. Have the developer connect the approved production Stripe API credential, two **live** Price IDs and production webhook signing secret during the live-mode release. No additional card-processor signup is needed beyond Stripe.
+2. Have the developer connect the approved production Stripe API credential, four **live** Price IDs and production webhook signing secret during the live-mode release. No additional card-processor signup is needed beyond Stripe.
 3. After the approved release, verify card payment and refund using the agreed live exercise. Enter card details only on Stripe's hosted page. Record the server-confirmed order and delivery result. [Stripe Checkout](https://docs.stripe.com/payments/checkout).
 
 ### Apple Pay
@@ -114,7 +95,7 @@ The owner selected **https://thedigitalcardbox.com** for customer PROD. Use it c
 
 ### PayPal purchases
 
-The owner requested integrated PayPal checkout on 18 December 2026. Activate the separate live REST app after its merchant, credentials and webhook are verified; Stripe stays available independently.
+Deferred for the current release. Do not require this account/app setup before the Stripe card/wallet launch.
 
 PayPal purchases use the separate PayPal REST integration. Stripe's PayPal method does not support this US merchant location. [Stripe PayPal eligibility](https://docs.stripe.com/payments/paypal).
 
@@ -135,7 +116,7 @@ These are account-preparation tasks. Live payment requests wait for the develope
 | Live payment adapters | PROD-only Stripe live mode; fixed live PayPal API/approval origins for event and standalone premium cards and books; exact seller/mode/price/order/attempt checks; durable retry and refund/dispute handling | Activate merchant accounts; register each environment's callbacks; test actual provider transactions/refunds after approval |
 | Security checks | Account/CSRF/window/route/switch/redirect/replay/privacy tests; atomic PostgreSQL request limits; per-request database-client cleanup | Production sensitive-action/operator MFA and immutable destination-history/outbox acceptance remain open under ADR 0019 |
 | Recovery/operations | Encrypted native PostgreSQL export/isolated restore tooling and runbooks | Hosted recovery rehearsal, managed identity/media recovery, approved deletion/tombstone policy, monitoring/on-call, fees/reconciliation and support ownership |
-| Prices/free gifts | Cards $2.99 and digital keepsakes $14.99. External gifts remain unverified. | Owner review of actual prices, refund/support terms and method eligibility |
+| Prices/free gifts | Fixed $4.99/$15/$30/$79 USD products; free participation; external gifts remain unverified | Owner review of actual prices, refund/support terms and method eligibility |
 | Environment configuration | Explicit modes and separate bindings; new-purchase switch defaults closed | Privately install credentials and prove separation; confirm final HTTPS origin |
 | Release acceptance | Automated fixtures/build checks | Actual UAT device/account acceptance, owner approval and controlled PROD purchase/refund evidence |
 
@@ -187,7 +168,7 @@ The production configuration record must identify these values without placing t
 | Value | PROD source |
 | --- | --- |
 | Stripe API credential | Approved live account key with the permissions required by the live implementation |
-| Two Stripe Price IDs | Live card and keepsake prices from step 1 |
+| Four Stripe Price IDs | Live card/small/medium/large prices from step 1 |
 | Stripe webhook signing secret | Verified PROD endpoint in the live account |
 | PayPal Client ID and Secret | Production **Live** REST app |
 | PayPal Merchant ID | Verified production Business seller |
@@ -202,8 +183,10 @@ The prepared Worker uses these names with **PROD-specific** values:
 STRIPE_MODE=live
 STRIPE_SECRET_KEY=<live secret or restricted key>
 STRIPE_WEBHOOK_SECRET=<this PROD destination signing secret>
-STRIPE_PRICE_CARD_299=<live $2.99 price>
-STRIPE_PRICE_BOOK_1499=<live $14.99 price>
+STRIPE_PRICE_PREMIUM_CARD=<live $4.99 price>
+STRIPE_PRICE_BOOK_SMALL=<live $15 price>
+STRIPE_PRICE_BOOK_MEDIUM=<live $30 price>
+STRIPE_PRICE_BOOK_LARGE=<live $79 price>
 PAYPAL_ENVIRONMENT=live
 PAYPAL_CLIENT_ID=<live app Client ID>
 PAYPAL_CLIENT_SECRET=<live app Secret>
@@ -255,14 +238,10 @@ Before a host publishes a real gift route, enter its identifier twice, review th
 ## 5. Owner — approve and verify the live release
 
 - [ ] Confirm account activation, UAT acceptance, production safeguards and the exact release commit.
-- [ ] Merge the checked release through the existing PR process, then verify its automatic GitHub **PROD** deployment. [Deployment workflow](../../planning/ENVIRONMENTS.md).
+- [ ] Merge the checked release through the existing PR process, then approve its GitHub **PROD** deployment. [Deployment workflow](../../planning/ENVIRONMENTS.md).
 - [ ] With the developer, verify the deployed production origin, expected modes and private webhook delivery, using an explicitly agreed live verification/refund exercise. Real charges belong only in this approved stage.
 - [ ] Confirm each requested method's actual device/account availability; record failures instead of treating a method label as acceptance.
 - [ ] Confirm receipts, premium card Send, purchased book retrieval, refunds, alerts and accounting/reconciliation ownership.
 - [ ] Record the deployed version, monitoring owner and rollback plan. Preserve purchase/content history and keys during recovery.
 
 Until these tasks are complete, keep real product sales disabled. Product checkout status must never be used as proof that an external gift was received.
-
-## Owner-managed promotions preparation
-
-ADR 0036 adds Stripe fixed-amount coupon creation for authorized discounted purchases. Grant Coupons Write on the existing restricted key after review. The new runtime requires PostgreSQL 012 and matching recovery evidence. Configure the exact verified owner subject and TOTP through [the promotions and administration setup](PROMOTIONS_AND_ADMIN_SETUP.md). Real provider and owner acceptance remain required.

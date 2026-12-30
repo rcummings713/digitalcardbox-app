@@ -213,12 +213,6 @@ export function TemplateGallery({
     return () => clearTimeout(timer);
   }, [summary]);
   useLayoutEffect(() => {
-    if (catalogStatus === "loading") return;
-    // A visitor may follow the Templates link before its target is mounted.
-    if (showcase && !initial.anchor && location.hash === "#studio-templates") {
-      document.getElementById("studio-templates")?.scrollIntoView();
-      return;
-    }
     if (!initial.anchor && initial.scrollY === undefined) return;
     const frame = requestAnimationFrame(() => {
       const target = initial.anchor && document.querySelector<HTMLButtonElement>(`[data-gallery-anchor="${CSS.escape(initial.anchor)}"]`);
@@ -231,7 +225,7 @@ export function TemplateGallery({
       } else window.scrollTo(0, initial.scrollY ?? 0);
     });
     return () => cancelAnimationFrame(frame);
-  }, [initial, catalogStatus, showcase]);
+  }, [initial, catalogStatus]);
 
   function setFilter(patch: Partial<typeof filters>) {
     setFilters(current => ({ ...current, shown: batch, anchor: undefined, scrollY: undefined, ...patch }));
@@ -296,7 +290,7 @@ export function TemplateGallery({
     <span>Favorites {favoriteCount}</span>
   </button>;
 
-  const search = <input type="search" aria-label="Search templates" placeholder="Try intricate, scenery or 3D" value={query}
+  const search = <input type="search" aria-label="Search templates" placeholder="Search by occasion or design" value={query}
     onChange={event => { setQuery(event.target.value); setFilter({}); }} />;
 
   if (catalogStatus === "loading") return <p role="status">Loading templates…</p>;

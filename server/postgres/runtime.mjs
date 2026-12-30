@@ -1,3 +1,5 @@
+import { googleOptions } from "../postgres-runtime/google-contacts.mjs";
+import {bulkOptions} from "../send-limits.mjs";
 import { createHash } from "node:crypto";
 import { ReviewRepository } from "../postgres-runtime/adapters/repository.mjs";
 import { HostedReviewIdentity } from "../postgres-runtime/adapters/hosted-review-identity.mjs";
@@ -88,6 +90,9 @@ export async function postgresRuntime(
   let flushInvitations;
   const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
+    googleContacts: googleOptions(env),
+    bulkCart: env.DCB_BULK_CART === "true",
+    developerStudio: env.DCB_ENV === "dev",
     hosted,
     production,
     ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
@@ -104,6 +109,7 @@ export async function postgresRuntime(
       studio,
       billing,
       auth,
+      bulk:bulkOptions(env),
       smsOptions: smsOptions(env, hosted),
       directEmailOptions: { ...directEmailOptions(env, hosted), fetcher: services.directEmailFetcher },
       invitationOptions: { ...invitationOptions(env), fetcher: services.invitationFetcher },

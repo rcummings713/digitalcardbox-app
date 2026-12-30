@@ -86,11 +86,11 @@ Reload DEV. Visit `/api/config` on the DEV site: `billing.configured`, `billing.
 
 ## 5. Test the customer flows
 
-1. As a host, create/publish an event, then open its invitation link in a second private profile. In the guest composer choose **Free collection · $0** or **Signature collection · $4.99**. For Signature, select one of six editions, write/edit your card and GIF/artwork, then choose **Review my card**. This saves a private draft, not a delivered card. Choose **Review $4.99 premium card**, review the fixed price, and choose **Continue to checkout**.
+1. As a host, create/publish an event, then open its invitation link in a second private profile. In the guest composer choose **Free collection · $0** or **Signature collection · $4.99**. For Signature, select one of six editions, write/edit your card and GIF/artwork, then choose **Review my card**. This saves a private draft, not a delivered card. Choose **Review $4.99 premium card**, review the fixed price, and continue to Stripe test checkout.
 2. Enter test card **4242 4242 4242 4242**, any future expiry and any three-digit CVC in **Stripe's hosted page**. Use any sandbox contact details it requests. No real card or funds are needed. See [Stripe testing](https://docs.stripe.com/testing).
-3. Return to the site in the original guest browser. The status page shows that payment is awaiting confirmation until a signed event or server retrieval confirms the exact paid session. Select **Return to your card or card box**, then **Send my card** on the review. Only this explicit authorized send delivers the paid draft to the host. Unpaid/refunded drafts cannot send or appear in host/book views. Original guest purchase context and invitation session remain required; another device does not gain guest receipt access. Free collection cards skip checkout. Existing delivered-card purchases keep their original records and refund behavior.
+3. Return to the site in the original guest browser. It shows pending until a signed event or server retrieval confirms the exact paid session. Select **Return to your card or card box**, then **Send my card** on the review. Only this explicit authorized send delivers the paid draft to the host. Unpaid/refunded drafts cannot send or appear in host/book views. Original guest purchase context and invitation session remain required; another device does not gain guest receipt access. Free collection cards skip checkout. Existing delivered-card purchases keep their original records and refund behavior.
 4. For a book, sign into the host workspace, open **Event book**, choose the provisional checkbox while the event is open, review the included count/price, and pay using the same sandbox card. Download both album styles from the purchase receipt. A final closed-event book omits the provisional checkbox requirement.
-5. Leave checkout before paying, then reload the purchase-status page on a phone. It explains how to finish checkout and offers **Return to checkout** for the same order. Verify that refreshing does not open a new checkout or unlock the purchase. If the buyer already paid, **Refresh payment status** checks for confirmation. The app uses payment-method labels without naming the card processor in the checkout flow. A declined card can be retried inside the same Stripe session. The app never grants paid access from a return URL, screenshot or external gift status.
+5. Cancel a checkout, then revisit its receipt: it stays unpaid and can resume. A declined card can be retried inside the same Stripe session. The app never grants paid access from a return URL, screenshot or external gift status.
 6. In Stripe's sandbox **Payments**, open that successful product payment and choose **Refund**. A partial successful refund retains access; a full successful refund revokes the upgrade. Original notes and free CardVault access stay intact. Refunds are initiated in Stripe Dashboard, not through a new app refund-issuance endpoint. Signed refund events update the stored history. A dispute revokes access pending manual review; automatic restoration after a won dispute is not implemented.
 7. In operator **Feature controls → Product test checkout**, inspect test order/status and gross/refunded amounts or pause new checkouts. These totals are sandbox bookkeeping, not actual revenue, net profit or processing-fee reconciliation. DCB-E10-S06 remains follow-up work.
 
@@ -222,6 +222,22 @@ the purchased snapshot. The host keeps private reading access without a purchase
 Guest cards in the $2.99 collection require verified payment even if a legacy
 client omits its native design.
 
-## Customer promotions and complimentary checkout
+## Customer promotions and complimentary checkout — 29 December 2026
 
-ADR 0036 introduces owner-managed customer codes and internal complimentary checkout. Stripe requires Coupons Write alongside the existing Checkout permissions. Code eligibility, discount calculation, order reservation and verified settlement are server enforced. Stripe applies an attempt-scoped coupon, while the existing PayPal path uses the verified positive discounted total. Complimentary purchases complete through Stripe at $0. See [owner setup](PROMOTIONS_AND_ADMIN_SETUP.md).
+The server reserves one use per quote and records the original and effective
+amounts. Stripe checkout verifies the subtotal, discount and final amount.
+Complimentary orders require verified Stripe completion and have no charge to
+refund. PayPal requires a positive total. External gifts remain separate.
+See [promotion setup and acceptance](PROMOTIONS_AND_ADMIN_SETUP.md).
+
+## Invitation review · TASK-03d
+
+Standalone event invitations and save-the-dates remain free. Check everything gives the host a final list and an explicit send action. It creates no payment attempt.
+
+## Private cart · TASK-04
+
+A cart has one editable version, one updated total and no payment credentials. Only approved artwork from the current studio can enter the cart. Line edits check the current version. Different notes and envelope names are resolved for each person.
+
+## Private guest details · TASK-13
+
+Invitees never add to the number of paid cards. An invitation-only cart bypasses payment, and a mixed checkout records an independent result for every approved batch. See ADR 0044. The private order page shows closed or changed events separately from card delivery. Guest data collection creates no charge.

@@ -200,6 +200,10 @@ export class StripeProvider {
       fail(502, "Stripe returned an unexpected response.");
     }
   }
+  async expireSession(id) {
+    if (!this.validSessionId(id)) fail(422, "Invalid checkout reference.");
+    return this.api("checkout/sessions/" + id + "/expire", {}, "dcb-cancel-" + id);
+  }
   async create(order, attempt) {
     const price = await this.api("prices/" + order.price_id);
     if (
@@ -207,7 +211,7 @@ export class StripeProvider {
       price.active !== true ||
       price.livemode !== this.liveMode ||
       price.currency !== "usd" ||
-      price.unit_amount !== (order.base_amount_minor ?? order.amount_minor) ||
+      price.unit_amount !== (order.unit_amount_minor ?? order.base_amount_minor ?? order.amount_minor) ||
       price.recurring
     )
       fail(
@@ -235,10 +239,10 @@ export class StripeProvider {
       customer = value.id;
     }
     let coupon;
-    if (order.promotion_code) {
-      const discount = order.base_amount_minor - order.amount_minor;
+    if (order.promotion_code || order.discount_minor > 0) {
+      const discount = order.discount_minor ?? (order.base_amount_minor - order.amount_minor);
       if (!Number.isInteger(discount) || discount <= 0) fail(409, "Invalid purchase discount.");
-      coupon = await this.api("coupons", { amount_off: String(discount), currency: "usd", duration: "once", max_redemptions: "1", name: order.promotion_code }, "dcb-promo-" + attempt.id);
+      coupon = await this.api("coupons", { amount_off: String(discount), currency: "usd", duration: "once", max_redemptions: "1", name: (order.discount_label || order.promotion_code).slice(0,40) }, "dcb-promo-" + attempt.id);
       if (typeof coupon.id !== "string" || !/^[A-Za-z0-9_-]{1,200}$/.test(coupon.id) || coupon.amount_off !== discount || coupon.currency !== "usd" || coupon.livemode !== this.liveMode) fail(502, "Stripe returned an unexpected discount.");
     }
     const result = await this.api(
@@ -255,7 +259,7 @@ export class StripeProvider {
           ? { "allowed_payment_method_types[1]": "amazon_pay" }
           : {}),
         "line_items[0][price]": order.price_id,
-        "line_items[0][quantity]": "1",
+        "line_items[0][quantity]": String(order.quantity ?? 1),
         ...(coupon ? { "discounts[0][coupon]": coupon.id } : {}),
         client_reference_id: order.id,
         "metadata[dcb_order_id]": order.id,
@@ -266,11 +270,11 @@ export class StripeProvider {
         } : {}),
         success_url:
           this.origin +
-          (order.directContact ? "/send?order=" : "/checkout/return?order=") +
+          (order.returnPath ?? (order.directContact ? "/send?order=" : "/checkout/return?order=")) +
           order.id,
         cancel_url:
           this.origin +
-          (order.directContact ? "/send?order=" : "/checkout/return?order=") +
+          (order.returnPath ?? (order.directContact ? "/send?order=" : "/checkout/return?order=")) +
           order.id +
           "&canceled=1",
       },

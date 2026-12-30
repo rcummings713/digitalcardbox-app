@@ -1,6 +1,7 @@
+import { printedAreas } from "../modules/design/print";
 import { archiveEdition } from "../modules/media/archive";
 import type { Edition } from "../modules/design/artist";
-import { designPhotos } from "../modules/design/contracts";
+import { designPhotos, photoAsset } from "../modules/design/contracts";
 import { request } from "./api";
 import type { SessionResponse } from "./api";
 import type { Entry } from "./model";
@@ -118,12 +119,24 @@ export async function savePaidBook(
     const id=entry.design?.edition;
     if (id && !editions.has(id)) editions.set(id,await archiveEdition(id));
     const edition=id ? editions.get(id) : undefined;
+    let printed: string[] = [];
     for(const layer of edition?.layers || []) {
+      const print = layer.originalPrint;
+      if (print && edition && entry.design &&
+          printedAreas(layer,entry.design,edition).length === print.areas.length) {
+        printed = print.areas.map(a => a.id);
+        if (format === "zip")
+          for (const asset of print.sheets) await embed("/api/templates/art/" + asset);
+        photos.push('<img class="art" alt="Template artwork" src="'+await embed("/api/templates/art/"+print.poster)+'">');
+        continue;
+      }
+      if (format === "zip" && layer.sequence)
+        for (const asset of layer.sequence.sheets) await embed("/api/templates/art/" + asset);
       if(layer.asset) photos.push('<img class="art" alt="Template artwork" src="'+await embed("/api/templates/art/"+layer.asset)+'">');
     }
     for (const layer of entry.design?.images || []) {
-      if (layer.source === "upload") continue;
-      photos.push(`<img class="art" src="${await embed(designPhotos[layer.source].url)}" alt="${escape(layer.alt)}">`);
+      if (layer.source === "upload" || printed.includes(layer.id)) continue;
+      photos.push(`<img class="art" src="${await embed(photoAsset(layer.source).url)}" alt="${escape(layer.alt)}">`);
     }
     const gif = findGif(entry.gif);
     const credit =

@@ -43,6 +43,9 @@ for (const target of ["TEST", "DEV"]) test("native " + target + " enables privat
   assert.equal(config.status, 200);
   assert.equal(config.data.studioUploads, true);
   assert.equal(config.data.canvasEditor, "all");
+  assert.equal(config.data.bulkCart, true);
+  assert.equal(config.data.guestDetails, true);
+  assert.equal(config.data.sentHistory, true);
   assert.equal(config.data.billing.prices["premium-card"], 299);
   assert.equal(config.data.billing.prices["event-book"], 1499);
   assert.equal(config.data.billing.payToKeep, true);

@@ -1,17 +1,16 @@
+import {CartSupport} from "./CartSupport";
+import {directRequest,openSession} from "./directRequest";
+import { usePublishedCatalog } from "./editorTemplates";
 import { RecipientCard } from "./RecipientCard";
 import type { DeliveryPreview } from "./StudioStart";
 import { SymbolIcon as Icon } from "./HomeArtwork";
 import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
-import type { ReactNode } from "react";
-import { HomeLink } from "./shared";
 import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
-import { textLimits } from "../modules/limits";
-import { FieldLimit } from "./FieldLimit";
 import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { cashAppWebsite, paymentServices } from "../modules/gifts/public";
 import { PaymentOptions } from "./PaymentOptions";
 import { hostedCheckoutUrl } from "../modules/billing/public";
@@ -32,8 +31,9 @@ import {
   readDesignDraft,
   designArtworkUrl,
 } from "./DesignEditor";
-import { Heading, Link, go } from "./shared";
+import { Heading, HomeLink, Link, go } from "./shared";
 import { request } from "./api";
+import { useStore } from "./state";
 import "./direct-cards.css";
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -49,33 +49,6 @@ const verified = (session: DirectSession, channel: DirectDeliveryChannel, email?
 const recipientAddress = (card: DirectCard) => card.deliveryChannel === "email" ? card.recipient.email || "" : card.recipient.phone;
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Please try again.";
-async function directRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  csrf?: string,
-): Promise<T> {
-  const r = await fetch("/api/direct" + path, {
-    method,
-    credentials: "same-origin",
-    headers: {
-      "x-dcb-request": "1",
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-      ...(csrf ? { "x-csrf-token": csrf } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const value = await r.json();
-  if (!r.ok)
-    throw Error(value.error?.message || "This action could not be completed.");
-  return value;
-}
-let opening: Promise<DirectSession> | null = null;
-function openSession() {
-  return (opening ??= directRequest<DirectSession>("/session").finally(() => {
-    opening = null;
-  }));
-}
 async function copy(value: string) {
   await navigator.clipboard.writeText(value);
 }
@@ -130,9 +103,9 @@ function DevTexts({
           </strong>
           <p>{m.to}</p>
           <p className="direct-message-body">{m.body}</p>
-          {m.body.match(/\/(card|sent)\/[A-Za-z0-9_-]{43}/)?.[0] && (
+          {m.body.match(/\/(card|sent|order)\/[A-Za-z0-9_-]{43}/)?.[0] && (
             <a
-              href={m.body.match(/\/(card|sent)\/[A-Za-z0-9_-]{43}/)![0]}
+              href={m.body.match(/\/(card|sent|order)\/[A-Za-z0-9_-]{43}/)![0]}
               target="_blank"
               rel="noreferrer"
             >
@@ -144,7 +117,7 @@ function DevTexts({
     </details>
   );
 }
-function VerifySender({
+export function VerifySender({
   session,
   onVerified,
   initialPhone = "",
@@ -166,6 +139,12 @@ function VerifySender({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
+  function resetVerification() {
+    setConsent(false);
+    setChallenge("");
+    setCode("");
+    setError("");
+  }
   async function send() {
     setBusy(true);
     setError("");
@@ -215,7 +194,6 @@ function VerifySender({
       setBusy(false);
     }
   }
-  useEffect(() => { if (isEmail && initialEmail) { setAddress(initialEmail); setChallenge(""); setCode(""); } }, [initialEmail, isEmail]);
   if (verified(session, channel, initialEmail))
     return <p className="direct-verified">✓ Your {isEmail ? "email" : "mobile number"} is verified: {isEmail ? session.verifiedEmail : session.verifiedPhone}</p>;
   return (
@@ -228,14 +206,17 @@ function VerifySender({
         </p>
       )}
       {isEmail ? <><label htmlFor="direct-verify-email">Your email address</label>
-        <input id="direct-verify-email" type="email" autoComplete="email" value={address} readOnly={!!initialEmail} onChange={e => setAddress(e.target.value)} />
+        <input id="direct-verify-email" type="email" autoComplete="email" value={address}
+          readOnly={!!initialEmail} disabled={busy} maxLength={254}
+          onChange={e => { setAddress(e.target.value); resetVerification(); }} />
       </> : <><label htmlFor="direct-sender-phone">Your mobile number</label>
       <input
         id="direct-sender-phone"
         type="tel"
         autoComplete="tel"
         value={phone}
-        onChange={(e) => setPhone(e.target.value)}
+        disabled={busy}
+        onChange={(e) => { setPhone(e.target.value); resetVerification(); }}
         placeholder="(212) 555-0123"
       /></>}
       <label className="direct-check">
@@ -447,6 +428,8 @@ function SendReview({
   session: DirectSession;
   onCard: (c: DirectCard) => void;
 }) {
+  const { account, accountCsrf, configuration } = useStore();
+  const saveHistory = configuration.sentHistory && account?.registered && !session.restricted;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirmed, setConfirmed] = useState(false),
@@ -664,6 +647,7 @@ function SendReview({
                 />
                 <span>
                   I have reviewed this card and the recipient’s {byEmail ? "email address" : "mobile number"}. {byEmail ? "Email" : "Text"} this one-time personal card now.
+                  {saveHistory && " Add this card to my Sent Cards."}
                 </span>
               </label>
               <button
@@ -682,6 +666,7 @@ function SendReview({
                       "POST",
                       { confirmed: true },
                       session.csrfToken,
+                      saveHistory ? accountCsrf : null,
                     );
                     onCard(r.card);
                   })
@@ -758,14 +743,19 @@ function SendReview({
                 </p>
               )}
               <div className="direct-account-offer">
-                <h3>Keep celebrating.</h3>
-                <p>
-                  Your card is complete—no account was required. Create an
-                  account for future celebrations whenever you’re ready.
-                </p>
-                <Link to="/auth/register" className="secondary">
-                  Create an account
-                </Link>
+                {account?.registered ? (
+                  <Link to={configuration.sentHistory ? "/workspace/account?section=sent" : "/workspace"} className="secondary">
+                    {configuration.sentHistory ? "View Sent Cards" : "My Card Boxes"}
+                  </Link>
+                ) : (
+                  <>
+                    <h3>Keep celebrating.</h3>
+                    <p>{configuration.sentHistory
+                      ? "Create an account with the same email on this browser to keep this card in Sent Cards. Save your private receipt for later."
+                      : "Your card is complete. Create an account for future celebrations whenever you’re ready."}</p>
+                    <Link to="/auth/register" className="secondary">Create an account</Link>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -864,6 +854,7 @@ function openReceipt(token: string) {
   return promise;
 }
 export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken?: string; initialDelivery?: DeliveryPreview }) {
+  const { account, configuration } = useStore();
   const [session, setSession] = useState<DirectSession | null>(null),
     [card, setCard] = useState<DirectCard | null>(null),
     [error, setError] = useState(""),
@@ -872,7 +863,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       () =>
         designFromTemplateAddress("card", "Birthday") ||
         readDesignDraft("card") ||
-        createDesign("card", "Birthday", "studio-cherry-v1"),
+        createDesign("card", "Birthday", "blank"),
     ),
     [senderName, setSenderName] = useState(""),
     [senderEmail, setSenderEmail] = useState(""),
@@ -934,6 +925,10 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
   }
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
   const paidCollection = !!session?.configuration.paidCollection;
+  // Free cards collect the sender address once, during email verification.
+  const deliveryEmail = !paidCollection && channel === "email"
+    ? session?.verifiedEmail ?? ""
+    : senderEmail;
   const requestKey = useRef(crypto.randomUUID());
   useEffect(() => {
     let active = true;
@@ -966,7 +961,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
     } else void saveDraft();
   }
   async function saveDraft() {
-    if (!session || !verified(session, channel, senderEmail)) return;
+    if (!session || !verified(session, channel, deliveryEmail)) return;
     setBusy(true);
     setError("");
     try {
@@ -988,7 +983,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
         "POST",
         {
           requestKey: requestKey.current,
-          sender: { name: senderName, email: senderEmail },
+          sender: { name: senderName, email: deliveryEmail },
           recipient: channel === "email" ? { name: recipientName, email: recipientEmail } : { name: recipientName, phone: recipientPhone },
           deliveryChannel: channel,
           design,
@@ -1006,19 +1001,36 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       setBusy(false);
     }
   }
+  function chooseDelivery(next: DirectDeliveryChannel) {
+    setChannel(next);
+    setManual(next === "email" || service === "PayPal");
+    setIdentifier("");
+    setPersonal(false);
+    setPrivacy(false);
+    setError("");
+  }
+  const deliveryOptions = session && (
+    <fieldset className="direct-delivery-options">
+      <legend>Deliver your card by</legend>
+      <label>
+        <input type="radio" name="delivery-channel" value="email" checked={channel === "email"}
+          disabled={!session.configuration.emailReady} onChange={() => chooseDelivery("email")} />
+        Email {!session.configuration.emailReady && "(unavailable)"}
+      </label>
+      <label>
+        <input type="radio" name="delivery-channel" value="sms" checked={channel === "sms"}
+          disabled={!session.configuration.smsReady} onChange={() => chooseDelivery("sms")} />
+        Text message {!session.configuration.smsReady && "(unavailable)"}
+      </label>
+    </fieldset>
+  );
   const composing = !!session && !card && step === "design" && editing;
   return (
     <div className={composing ? "direct-page is-composing" : "direct-page"}>
-      {!composing && <><Heading
-        eyebrow="Personal Cards"
-        title={
-          card
-            ? "A personal card. A private delivery."
-            : "Send a Digital Card"
-        }
-      />
+      {!composing && <><Heading title={card ? "Your Digital Card" : "Send a Digital Card"} />
       <p className="direct-intro">
-        One card, for one person, delivered by email or text. $2.99, no account needed.
+        Email or text a private card for $2.99. No account needed.
+        Texts go to US mobile numbers only.
       </p></>}
       {session &&
         !composing && !card &&
@@ -1028,12 +1040,12 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
             save an editable copy below.
           </p>
         )}
-      {composing && <h1 className="composer-step">Send a personal card · Personalize</h1>}
+      {composing && <h1 className="composer-step">Send a Digital Card · Personalize</h1>}
       {session && !composing && paidCollection && (
         <p className="audit-phone direct-phone-step">Step {card ? 4 : step === "verify" ? 3 : step === "details" ? 2 : 1} of 4 · {card ? "Pay & send" : step === "verify" ? "Review & verify" : step === "details" ? "Details" : editing ? "Personalize" : "Choose a design"}</p>
       )}
       {session && !composing && (
-        <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a card steps">
+        <ol className={paidCollection ? "direct-stepper audit-desktop" : "direct-stepper"} aria-label="Send a Digital Card steps">
           <li aria-current={!card && step === "design" ? "step" : undefined}>
             1 · {editing ? "Personalize" : "Choose a design"}
           </li>
@@ -1052,13 +1064,15 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       {!session && !error && <p role="status">Opening your card composer…</p>}
       {session && (
         <>
+          {!card && !paidCollection && step === "details" && deliveryOptions}
           {(card || (!paidCollection && step === "details")) &&
             (!card || card.status === "draft") && (
               <VerifySender
+                key={card?.id || channel}
                 session={session}
                 onVerified={setSession}
                 initialPhone={card?.sender.phone}
-                initialEmail={card?.sender.email || senderEmail}
+                initialEmail={card?.sender.email}
                 channel={card?.deliveryChannel || channel}
               />
             )}{" "}
@@ -1094,7 +1108,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       setCard(null);
                       setStep("design");
                       setDesign(
-                        createDesign("card", "Birthday", "studio-cherry-v1"),
+                        createDesign("card", "Birthday", "blank"),
                       );
                       setSuggestedRecipient("");
                       setRecipientPhone("");
@@ -1134,7 +1148,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                 </div>
                 <div className="direct-review-verify">
                   <VerifySender key={channel} session={session} onVerified={setSession} channel={channel} initialEmail={senderEmail} />
-                  {verified(session, channel, senderEmail) && (
+                  {verified(session, channel, deliveryEmail) && (
                     <button type="button" className="primary" disabled={busy} onClick={() => void saveDraft()}>
                       {busy ? "Saving your card…" : "Continue to checkout"}
                     </button>
@@ -1194,11 +1208,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                   </p>
                   <section className="direct-panel">
                     <h2>Address your card</h2>
-                    <fieldset className="direct-delivery-options">
-                      <legend>Deliver your card by</legend>
-                      <label><input type="radio" name="delivery-channel" value="email" checked={channel === "email"} disabled={!session.configuration.emailReady} onChange={() => { setChannel("email"); setManual(true); }} /> Email</label>
-                      <label><input type="radio" name="delivery-channel" value="sms" checked={channel === "sms"} disabled={!session.configuration.smsReady} onChange={() => setChannel("sms")} /> Text message {!session.configuration.smsReady && "(unavailable)"}</label>
-                    </fieldset>
+                    {paidCollection && deliveryOptions}
                     <div className="direct-form-row">
                       <div>
                         <label htmlFor="direct-sender-name">
@@ -1208,14 +1218,12 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           id="direct-sender-name"
                           autoComplete="name"
                           required
-                          maxLength={textLimits.sender}
-                          aria-describedby="direct-sender-name-limit"
+                          maxLength={120}
                           value={senderName}
                           onChange={(e) => setSenderName(e.target.value)}
                         />
-                        <FieldLimit id="direct-sender-name-limit" value={senderName} limit={textLimits.sender} />
                       </div>
-                      <div>
+                      {(paidCollection || channel === "sms") && <div>
                         <label htmlFor="direct-sender-email">
                           {channel === "email" ? "Your email address" : "Your email for customer support"}
                         </label>
@@ -1230,8 +1238,10 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         />
                         <p className="small">
                           Used for purchase records and support. {channel === "email" ? "We’ll email you a verification code and receipt." : "Card delivery and updates arrive by text."}
+                          {configuration.sentHistory && !account?.registered &&
+                            " Sign up with this email on this browser to see this card in Sent Cards. Keep your private receipt for later."}
                         </p>
-                      </div>
+                      </div>}
                     </div>
                     <div className="direct-form-row">
                       <div>
@@ -1242,15 +1252,13 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           id="direct-recipient-name"
                           required
                           maxLength={envelopeRecipientLimit}
-                          aria-describedby="direct-recipient-name-limit"
                           value={recipientName}
                           onChange={(e) => updateRecipientName(e.target.value)}
                         />
-                        <FieldLimit id="direct-recipient-name-limit" value={recipientName} limit={envelopeRecipientLimit} />
                       </div>
                       <div>
                         {channel === "email" ? <><label htmlFor="direct-recipient-email">Recipient’s email address</label>
-                        <input id="direct-recipient-email" type="email" required maxLength={254} value={recipientEmail} onChange={e => setRecipientEmail(e.target.value)} />
+                        <input id="direct-recipient-email" type="email" required maxLength={254} value={recipientEmail} onChange={e => { setRecipientEmail(e.target.value); setPersonal(false); }} />
                         </> : <><label htmlFor="direct-recipient-phone">
                           Recipient’s US mobile number
                         </label>
@@ -1259,7 +1267,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           type="tel"
                           required
                           value={recipientPhone}
-                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          onChange={(e) => { setRecipientPhone(e.target.value); setPersonal(false); }}
                           placeholder="(212) 555-0124"
                         /></>}
                       </div>
@@ -1353,7 +1361,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       <label className="direct-check">
                         <input type="checkbox" required checked={personal && privacy}
                           onChange={e => { setPersonal(e.target.checked); setPrivacy(e.target.checked); }} />
-                        <span>I checked their {channel === "email" ? "email address" : "number"} and have permission to send this personal card. I agree to the{" "}
+                        <span>I checked their {channel === "email" ? "email address" : "number"} and have permission to send this digital card. I agree to the{" "}
                           <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy notice</Link>.
                         </span>
                       </label>
@@ -1366,7 +1374,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         onChange={(e) => setPersonal(e.target.checked)}
                       />
                       <span>
-                        This is a one-time personal card for someone I know. I
+                        This is a one-time digital card for someone I know. I
                         have checked their {channel === "email" ? "email address" : "mobile number"}.
                       </span>
                     </label>
@@ -1401,7 +1409,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       className="primary"
                       disabled={
                         busy ||
-                        (!paidCollection && !verified(session, channel, senderEmail)) ||
+                        (!paidCollection && !verified(session, channel, deliveryEmail)) ||
                         !session.configuration.available
                       }
                     >
@@ -1413,7 +1421,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       Your card is saved privately. You choose when to send it.
                     </p>}
                   </section>
-                  {verified(session, channel, senderEmail) && <DevTexts session={session} channel={channel} />}
+                  {verified(session, channel, deliveryEmail) && <DevTexts session={session} channel={channel} />}
                 </div>
                 <aside className="audit-desktop direct-details-preview" aria-label="Card preview and total">
                   <DesignCanvas value={design} face="front" still artUrl={designArtworkUrl(design)} />
@@ -1445,38 +1453,43 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
   }, [token]);
   if (error || !card) return <div className="direct-received received-view">
     <div className="received-heading"><HomeLink /></div>
-    {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
-      : <p role="status">Opening your private card…</p>}
+    <div className="received-body">
+      {error ? <><h1>This private card is unavailable.</h1><p role="alert">{error}</p></>
+        : <p role="status">Opening your private card…</p>}
+    </div>
   </div>;
   if (organizer) return <VaultOrganizer received={card} />;
   return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>
     <details>
-            <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
-            <p>
-              This card notification does not subscribe you to marketing or
-              recurring messages.
-            </p>
-            <button
-              className="text-link"
-              disabled={stopped}
-              onClick={() =>
-                void directRequest(`/received/${token}/opt-out`, "POST", {
-                  actionToken: card.actionToken,
-                })
-                  .then(() => setStopped(true))
-                  .catch((e) => setError(errorText(e)))
-              }
-            >
-              {stopped
-                ? card.deliveryChannel === "email" ? "Future card emails stopped" : "Future card texts stopped"
-                : card.deliveryChannel === "email" ? "Stop future card emails to my address" : "Stop future card texts to my number"}
-            </button>
-          </details>
+      <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
+      <p>
+        This card notification does not subscribe you to marketing or
+        recurring messages.
+      </p>
+      <button
+        className="text-link"
+        disabled={stopped}
+        onClick={() =>
+          void directRequest(`/received/${token}/opt-out`, "POST", {
+            actionToken: card.actionToken,
+          })
+            .then(() => setStopped(true))
+            .catch((e) => setError(errorText(e)))
+        }
+      >
+        {stopped
+          ? card.deliveryChannel === "email" ? "Future card emails stopped" : "Future card texts stopped"
+          : card.deliveryChannel === "email" ? "Stop future card emails to my address" : "Stop future card texts to my number"}
+      </button>
+    </details>
   </ReceivedView>;
 }
 
 export function SampleRecipient() {
-  return <ReceivedView card={exampleRecipient()} vault="/card-boxes" sample />;
+  const { catalog, catalogStatus, retry } = usePublishedCatalog();
+  if (catalogStatus === "loading") return <p role="status">Loading sample card…</p>;
+  if (catalogStatus === "failed") return <button type="button" onClick={retry}>Retry loading sample card</button>;
+  return <ReceivedView card={exampleRecipient(catalog.editions)} vault="/card-boxes" sample />;
 }
 
 function ReceivedView({ card, vault, sample, children }: {
@@ -1492,7 +1505,7 @@ function ReceivedView({ card, vault, sample, children }: {
       <section className="received-reply">
         <h2>Send a thank you to {card.senderName}</h2>
         <Link to={vault} className="secondary">View in Card Box →</Link>
-        <Link to="/send" className="primary"><Icon name="send" />Send a card back</Link>
+        <Link to="/send" className="primary"><Icon name="send" />Send a Digital Card</Link>
       </section>
       {children}
     </div>
@@ -1543,6 +1556,7 @@ export function DirectCardsAdmin() {
   }, []);
   return (
     <section className="direct-panel">
+      <CartSupport admin={directAdminRequest}/>
       <h2>Standalone card purchases</h2>
       <p>
         Private customer details and refunds require recent operator

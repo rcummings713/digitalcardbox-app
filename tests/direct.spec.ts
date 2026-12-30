@@ -38,10 +38,27 @@ async function address(page: import("@playwright/test").Page, name = "Sam", paid
   if (paidCollection) {
     await page.getByLabel(/I checked their number and have permission/).check();
   } else {
-    await page.getByLabel(/This is a one-time personal card/).check();
+    await page.getByLabel(/This is a one-time digital card/).check();
     await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
   }
 }
+test("digital card search lines up with Filters on phones", async ({ page }) => {
+  await page.goto("/send");
+  const search = page.getByRole("searchbox", { name: "Search templates" });
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  await expect(search).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 430, 594]) {
+    await page.setViewportSize({ width, height: width === 594 ? 368 : 844 });
+    await expect(filters).toBeVisible();
+    const input = (await search.boundingBox())!;
+    const button = (await filters.boundingBox())!;
+    expect(Math.abs(input.y - button.y)).toBeLessThanOrEqual(1);
+    expect(input.height).toBe(button.height);
+    expect(button.x - input.x - input.width).toBeGreaterThanOrEqual(8);
+  }
+});
+
 test("account-free phone flow texts a private card, keeps gifts unconfirmed and offers signup only after sending", async ({
   page,
   browser,
@@ -49,6 +66,9 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/send");
+  await page
+    .getByRole("button", { name: "Create blank", exact: true })
+    .waitFor();
   await expect(
     page.getByRole("link", { name: "Create an account", exact: true }),
   ).toHaveCount(0);
@@ -122,7 +142,7 @@ test("account-free phone flow texts a private card, keeps gifts unconfirmed and 
   expect(decodeURIComponent((await email.getAttribute("href"))!)).toContain(href);
   expect(decodeURIComponent((await email.getAttribute("href"))!)).not.toContain("/sent/");
   const viewer = recipient.getByRole("dialog", { name: "Open your card" });
-  await viewer.getByRole("button", { name: /Tap to open/ }).click();
+  await viewer.getByRole("button", { name: "Skip opening" }).click();
   await viewer.getByRole("button", { name: /^Inside right, page/ }).click();
   await expect(viewer.getByRole("article", { name: "Inside right", exact: true })).toContainText("Happy birthday, Sam!");
   await viewer.getByRole("button", { name: "Close", exact: true }).click();
@@ -359,69 +379,10 @@ test("Details and Review show only the cover and keep the complete preview avail
   const preview = page.getByRole("dialog", { name: "Preview card" });
   await expect(preview).toContainText("Jordan");
   await expect(preview).toContainText("Alex Rivera");
-  await preview.getByRole("button", { name: /Tap to open/ }).click();
+  await preview.getByRole("button", { name: "Skip opening" }).click();
   await preview.getByRole("button", { name: "Next" }).click();
   await expect(preview.getByRole("article", { name: "Inside right" })).toContainText("This belongs inside.");
   await expect(preview.getByRole("article", { name: "Inside left" })).not.toContainText("This belongs inside.");
-});
-
-test("Personal Card email delivery verifies the sender, opens the private card and shows email preferences", async ({ page, browser }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/send");
-  await page.getByRole("button", { name: "Create blank", exact: true }).click();
-  await page.getByRole("button", { name: "Inside right", exact: true }).click();
-  await page.locator('.editor-stage [data-layer-id="message"]').click();
-  const edit = page.locator(".editor-stage .design-inline-input");
-  await edit.fill("A little hello from email acceptance.");
-  await edit.press("Control+Enter");
-  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByRole("radio", { name: "Email", exact: true }).check();
-  await page.getByLabel("Your full name", { exact: true }).fill("Email acceptance sender");
-  await page.getByLabel("Your email address", { exact: true }).last().fill("email-acceptance@example.test");
-  await page.getByLabel("Recipient’s name", { exact: true }).fill("Email guest");
-  await page.getByLabel("Recipient’s email address", { exact: true }).fill("recipient-acceptance@example.test");
-  await page.getByLabel(/This is a one-time personal card/).check();
-  await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
-  await page.getByLabel(/Email me a verification code/).check();
-  await page.getByRole("button", { name: "Email my verification code" }).click();
-  const outbox = page.locator(".direct-dev-texts").first();
-  await expect(outbox).toContainText("verification code:");
-  const code = (await outbox.innerText()).match(/code: (\d{6})/)![1];
-  await page.getByLabel("Six-digit verification code", { exact: true }).fill(code);
-  await page.getByRole("button", { name: "Verify email", exact: true }).click();
-  await page.getByRole("button", { name: "Review my card & delivery" }).click();
-  await expect(page.getByRole("heading", { name: "One last look." })).toBeVisible();
-  await page.getByLabel(/I have reviewed this card and the recipient/).check();
-  await page.getByRole("button", { name: "Email my card", exact: true }).click();
-  await expect(page.getByText("Recipient card email")).toBeVisible();
-  const link = await page.locator(".direct-dev-texts article").filter({ hasText: /^recipient/ }).getByRole("link", { name: "Open this private link" }).getAttribute("href");
-  expect(link).toMatch(/^\/card\//);
-  const guest = await browser.newContext();
-  try {
-    const received = await guest.newPage();
-    await received.goto(new URL(link!, page.url()).href);
-    await expect(received.getByRole("heading", { name: "Email guest, Email acceptance sender sent you a card." })).toBeVisible();
-    await expect(received.getByText("email-acceptance@example.test")).toHaveCount(0);
-    await received.getByText("Email preferences", { exact: true }).click();
-    await expect(received.getByRole("button", { name: "Stop future card emails to my address" })).toBeVisible();
-  } finally { await guest.close(); }
-});
-test("digital card search lines up with Filters on phones", async ({ page }) => {
-  await page.goto("/send");
-  const search = page.getByRole("searchbox", { name: "Search templates" });
-  const filters = page.getByRole("button", { name: "Filters", exact: true });
-  await expect(search).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  for (const width of [320, 390, 430, 594]) {
-    await page.setViewportSize({ width, height: width === 594 ? 368 : 844 });
-    await expect(filters).toBeVisible();
-    const input = (await search.boundingBox())!;
-    const button = (await filters.boundingBox())!;
-    expect(Math.abs(input.y - button.y)).toBeLessThanOrEqual(1);
-    expect(input.height).toBe(button.height);
-    expect(button.x - input.x - input.width).toBeGreaterThanOrEqual(8);
-  }
 });
 
 test("Card Studio carries the photo card and optional delivery choices into the existing editor and review", async ({ page }) => {
@@ -448,6 +409,7 @@ test("Card Studio carries the photo card and optional delivery choices into the 
   const sample = page.getByRole("dialog", { name: "Recipient preview" });
   await expect(sample).toContainText("Nothing sent");
   await expect(sample).not.toContainText("$100");
+  await expect(sample).not.toContainText(/\b(?:music|songs?|gifs?|soundtrack)\b/i);
   await sample.getByRole("button", { name: "Back" }).click();
   await page.getByLabel("Card Headline").fill("All our best, Sam!");
   await expect(page.locator(".card-example .green-badge")).toHaveCount(0);
@@ -488,4 +450,51 @@ test("Card Studio carries the photo card and optional delivery choices into the 
   await expect(page.locator("#direct-gift-service")).toHaveValue("Venmo");
   await expect(page.locator("#direct-gift-amount")).toHaveValue("100");
   expect(await page.evaluate(() => location.href + JSON.stringify(history.state))).not.toContain("2025550122");
+});
+
+test("Personal Card email delivery verifies the sender, opens the private card and shows email preferences", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/send");
+  await page.getByRole("button", { name: "Create blank", exact: true }).click();
+  await page.getByRole("button", { name: "Inside right", exact: true }).click();
+  await page.locator('.editor-stage [data-layer-id="message"]').click();
+  const edit = page.locator(".editor-stage .design-inline-input");
+  await edit.fill("A little hello from email acceptance.");
+  await edit.press("Control+Enter");
+  if (await page.getByRole("button", { name: "Done", exact: true }).isVisible()) await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel(/Text me a verification code/).check();
+  await page.getByLabel(/This is a one-time digital card/).check();
+  await page.getByRole("radio", { name: "Email", exact: true }).check();
+  await expect(page.getByLabel(/Email me a verification code/)).not.toBeChecked();
+  await expect(page.getByLabel(/This is a one-time digital card/)).not.toBeChecked();
+  await page.getByLabel("Your full name", { exact: true }).fill("Email acceptance sender");
+  await page.getByLabel("Your email address", { exact: true }).fill("email-acceptance@example.test");
+  await page.getByLabel("Recipient’s name", { exact: true }).fill("Email guest");
+  await page.getByLabel("Recipient’s email address", { exact: true }).fill("recipient-acceptance@example.test");
+  await page.getByLabel(/This is a one-time digital card/).check();
+  await page.getByLabel(/I agree to the Terms and Privacy notice/).check();
+  await page.getByLabel(/Email me a verification code/).check();
+  await page.getByRole("button", { name: "Email my verification code" }).click();
+  const outbox = page.locator(".direct-dev-texts").first();
+  await expect(outbox).toContainText("verification code:");
+  const code = (await outbox.innerText()).match(/code: (\d{6})/)![1];
+  await page.getByLabel("Six-digit verification code", { exact: true }).fill(code);
+  await page.getByRole("button", { name: "Verify email", exact: true }).click();
+  await page.getByRole("button", { name: "Review my card & delivery" }).click();
+  await expect(page.getByRole("heading", { name: "One last look." })).toBeVisible();
+  await page.getByLabel(/I have reviewed this card and the recipient/).check();
+  await page.getByRole("button", { name: "Email my card", exact: true }).click();
+  await expect(page.getByText("Recipient card email")).toBeVisible();
+  const link = await page.locator(".direct-dev-texts article").filter({ hasText: /^recipient/ }).getByRole("link", { name: "Open this private link" }).getAttribute("href");
+  expect(link).toMatch(/^\/card\//);
+  const guest = await browser.newContext();
+  try {
+    const received = await guest.newPage();
+    await received.goto(new URL(link!, page.url()).href);
+    await expect(received.getByRole("heading", { name: "Email guest, Email acceptance sender sent you a card." })).toBeVisible();
+    await expect(received.getByText("email-acceptance@example.test")).toHaveCount(0);
+    await received.getByText("Email preferences", { exact: true }).click();
+    await expect(received.getByRole("button", { name: "Stop future card emails to my address" })).toBeVisible();
+  } finally { await guest.close(); }
 });

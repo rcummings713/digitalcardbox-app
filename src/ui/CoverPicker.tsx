@@ -77,8 +77,8 @@ export function CoverPicker({ cover, disabled, hasInvitation }: {
       <legend>Choose a cover photo</legend>
       <p className="cover-help">
         {hasInvitation
-          ? "You’ll see this cover in All card boxes. Guests will see your invitation design instead."
-          : "You’ll see this in All card boxes. Guests see it too unless you add an invitation design."}
+          ? "You’ll see this cover in My Card Boxes. Guests will see your invitation design instead."
+          : "You’ll see this in My Card Boxes. Guests see it too unless you add an invitation design."}
       </p>
       <div className="cover-layout">
         <img className="cover-preview" src={preview} alt="Selected cover preview" />

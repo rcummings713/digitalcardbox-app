@@ -236,7 +236,7 @@ The new PROD project `zkvccrybafxvnyxuocja` has application migrations 1–4 wit
 
 12 December 2026 provider verification (ADR 0025): the encrypted auth-session token envelope now retains the server-selected authentication method across refresh. Existing bridges infer their method from the verified provider-owned app metadata. The existing encrypted PKCE verifier column may contain a version-compatible JSON envelope binding verification to the current session hash and provider subject; raw legacy verifiers remain readable. No table/column, migration digest, accepted content, key or recovery-manifest change is required. Only the explicit same-account provider-confirmation callback renews freshness; ordinary OAuth and refresh do not.
 
-SQLite migration 012 and PostgreSQL migration 010 allow positive card-order amounts through 499 cents for the $2.99 collection and bounded promotions. PostgreSQL keeps the existing book tiers and product-specific card or snapshot requirements. Quotes retain their authoritative amounts and price IDs. Existing entitlements, ciphertext, refund references and keys are preserved. Install the production migration and verify recovery for the updated schema before deploying the new runtime.
+14 December DEV migration 012 preserves existing billing records and widens card-order amount constraints to positive cent amounts through 499 for the $2.99 collection and bounded promotions. Quotes retain authoritative amount and price IDs. Existing entitlements, ciphertext, refund references and keys are copied unchanged. Production PostgreSQL requires its corresponding migration before this feature is promoted.
 
 
 ## 14 December 2026 Billing account references
@@ -269,12 +269,6 @@ design. No schema migration or parallel media store is introduced. Uploaded
 bytes are bounded, and claims into existing event, guest and direct-card
 records retain those records' access checks.
 
-The Round 22 production upload uses the same artwork row and stores only a
-bounded reference in PostgreSQL. Private R2 stores the encrypted WebP. Upload
-reservations retain the reference so an expired unclaimed object can be removed
-even after an interrupted write. Scheduled cleanup preserves artwork claimed
-by an event or Personal Card.
-
 ### Folded card document
 
 Card design JSON accepts versions 1 and 2 through the shared validator. The
@@ -298,40 +292,34 @@ to Cards. An ID and save revision support conditional updates, with owner scope
 derived from the current identity session. These compositions are separate from
 checkout drafts and delivered submissions. See [ADR 0030](../adr/0030-private-composition-drafts.md).
 
-The production candidate uses this same table for opted-in, verified accounts.
-The adapter resolves reads, saves and deletions before responding. No schema
-change is required to enable the production composition endpoints.
-
 Round 15 adds an optional `envelope.to` string to version 2 folded card design JSON. The card validator bounds the value at 40 characters, discards surrounding whitespace, and rejects control characters. Draft and delivered design records retain the value through their existing storage paths. Earlier records without the field use contextual recipient names. See [ADR 0031](../adr/0031-envelope-addressee.md).
 
-## Round 21 proposals
+## 26 December 2026 · Template formatting on DEV
 
-[Host-controlled keepsake visibility](../adr/0035-host-keepsake-visibility.md),
-[keepsake stories](../adr/0033-keepsake-story.md), and
-[guest lists and RSVPs](../adr/0034-guest-list-invitations-rsvp.md) describe
-pending schema decisions. Current storage and contribution eligibility rules
-remain in effect. The vault's batch action applies existing host moderation
-and keepsake status updates in one event-scoped transaction.
+The shared validator accepts optional text strike and uppercase flags, an
+allowlisted effect, tracking from −0.1 to 0.5 em, line height from 0.5 to 3,
+and rotation from −180 to 180 degrees. Text can use justified alignment. Photos can flip on either axis.
+Optional brightness, contrast and saturation adjustments each range from
+−100 to 100. The optional filter is one of Natural, Warm, Cool, Vivid, Soft,
+Vintage, Mono or Color Pop. Older designs render without adjustments.
+Text and photo opacity ranges from 0 to 1. A version 1 invitation or
+save-the-date may include up to 40 graphic elements with the existing panel
+element checks. Version 2 cards continue to keep elements per face. The
+existing private design document, draft, ownership and retention rules apply.
 
-SQLite 017 and PostgreSQL 011 add separately verified sender email fields to the existing direct session and explicit delivery channel and recipient email hash to direct cards. Email cards retain the single encrypted sender/recipient/content snapshot; legacy required phone-hash columns are empty when no phone was collected. Dedicated email verification, outbox and suppression tables preserve existing SMS queues and constrain the message to the same session/card or verification. Codes, addresses, and private links remain encrypted or keyed hashes. No duplicate purchase or gift ledger is added.
+## Managed studio · 27 December 2026
 
-## Owner-managed promotions and access — 18 December 2026
+Reuse production SQLite migrations 018 and 020 and PostgreSQL migrations 012 and 014 unchanged. Identity owns expiring developer and artist grants keyed to managed accounts. Cards owns template projects, immutable editions, artwork references and history. Assignments reuse these records. Keep the remaining production migrations, matching keys and private media on future promotion. DEV migrations leave unrelated version numbers reserved. No production data is imported into DEV.
 
-SQLite 018/PostgreSQL 012 add identity-owned administrator grants bound to a managed host issuer/subject with owner grant, expiry and revocation, plus Billing-owned promotion definitions and immutable redemption snapshots. Each redemption references exactly one event or Personal Card purchase, with unique order scope, base/effective cents, code, audience and authorized account where applicable. Existing orders retain base prices and fixed Price IDs. Derived order views and reports calculate actual payable cents from the snapshot. DCB-E02 owns access, DCB-E10 and DCB-E21 own product behavior, and DCB-E18 retains migration/recovery. See ADR 0036.
-
-## Flat keepsake pricing
-
-[ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep the original base, price ID, promotional redemption and entitlement. Snapshot membership and count still describe the purchased edition. Card count has no pricing role.
-
-## Post-October commissioned templates · ADR 0038
-
-SQLite migration 020 and PostgreSQL migration 014 are additive. `identity.designer_grants` binds a customer and verified issuer/subject to scoped, expiring access. `cards.template_projects` stores the editable document, assignment, stage, feedback, revision, archive flag and current edition pointer. An original is unique within its collection. `cards.template_editions` stores immutable approved snapshots with a per-project sequence. `cards.template_assets` stores the creator, release flag and encrypted object reference in hosted operation. `cards.template_history` retains actor, target, action, revision and time. The PostgreSQL runtime cannot update or delete published snapshots or history.
-
-Customer design JSON optionally carries an edition ID plus bounded text tracking, leading and rotation. Read historical editions by ID after archive. Preserve the static catalog and every referenced asset during migration and recovery. Existing customer records need no rewrite. See [ADR 0038](../adr/0038-designer-studio.md).
+In DEV, moving an independent template updates the project kind and draft together in a revision-checked transaction. An approved edition keeps its own collection and remains the gallery source until a newer edition is published. Project IDs, edition IDs and artwork references support old customer designs across the move. See [ADR 0038](../adr/0038-designer-studio.md).
 
 ## Studio visibility and history · 27 December 2026
 
 The existing grant scope array can include reserved allow:hide and allow:delete entries. The server filters collection keys separately. Legacy grants contain neither permission. A trashed project has archived set, no assignee and a trash event matching its current revision. Recovery advances the revision without removing history. Artwork creator and timestamp come from template_assets. Project events use template_history, including project-linked uploads. Preserve all grants, projects, revisions, history, editions and media together across promotion. No schema changes.
+
+## Flat digital keepsake price
+
+[ADR 0037](../adr/0037-flat-keepsake.md) adds 1,499 cents to the book-only amount constraint in SQLite 019 and PostgreSQL 013. Existing orders keep their original base amount, provider price ID and entitlement. Snapshot membership and count still describe the purchased edition.
 
 ## Event covers
 
@@ -342,3 +330,75 @@ prefix on its fingerprint. Claiming binds the upload to exactly one event.
 Replacement blocks and detaches the old photo for normal expiry. No migration,
 image bytes in event records, new media store or guest submission is required.
 See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
+
+## Imported templates · 28 December 2026
+
+Cards reuses the existing project, edition and artwork tables. The draft JSON may retain an exact file fingerprint for scoped duplicate warnings. The public response excludes it. Image layers may reference a bounded sequence of validated sheet IDs with frame count, duration, reveal time and optional cover placements referencing editable text block IDs. Public editions convert customer-editable photo layers to photo sources keyed by the approved asset ID. Retain every released poster, photo and sheet. No table or migration changes are required.
+
+### Studio history lookups · SQLite 021
+
+The SQLite review store indexes `template_history(project, revision DESC, action)` for current-revision Trash checks and the per-project timeline. This complements the time index used by the activity feed. Existing projects, editions, permissions, media and history rows are unchanged. See [ADR 0038](../adr/0038-designer-studio.md).
+
+### Workspace activity · SQLite 022
+
+The SQLite review store indexes `audit(actor_id, created_at DESC)`. A workspace refresh can return the latest 50 actions for its signed-in host without scanning or sorting all prior uploads. The audit rows, retention and host filter stay unchanged.
+
+
+### DEV template reviews · SQLite 023
+
+The hosted DEV Worker and local Studio in DEV mode install this migration. The canonical SQLite and PostgreSQL application schemas keep their existing migration sets. Cards owns `template_review_notes` and `template_review_files`. Each note references a project, reviewer and reviewed revision. Attachment metadata and encrypted bytes belong to that note. A single transaction records feedback, documents and the revision update. Only the owner, the authorized assigned artist and a reviewer who can currently access the submission can read the private records. Public editions use separate artwork and blueprint records. Restore the review tables with project history and the DEV encryption key. Identity reuses the artist grant scope array with the optional `allow:review` capability. See [ADR 0038](../adr/0038-designer-studio.md#dev-review-feedback-and-delegated-publication).
+
+### DEV sent cards · SQLite 024
+
+Cards owns the nullable `direct_cards.sender_account_id` reference to
+`hosts.id` and a partial index by owner, descending sent time and ID.
+Existing rows start unassigned. Attach only with the sender evidence in
+ADR 0017. Reuse the encrypted record and its current revocation state.
+This DEV-only migration leaves PostgreSQL and other environments unchanged.
+
+## Personal Card email and promotion records — 29 December 2026
+
+SQLite 017 and PostgreSQL 011 add email verification, delivery and suppression
+records. Each card defaults to SMS, so an existing encrypted card, its private
+links and queued texts survive the upgrade. The SQLite adapter checks each
+version independently, including 017 on stores already at 022. The address
+stays in the encrypted contact snapshot. Lookups and suppression use a keyed
+digest. Email verification belongs to the sender session.
+
+Billing reuses the promotion and redemption tables from SQLite 018 and
+PostgreSQL 012. Each redemption records one order, base and effective amounts,
+the code, audience and any required account. Existing base prices remain intact.
+
+## Recipient imports and delivery · TASK-03a
+
+SQLite 025 and PostgreSQL 015 add the next eligible delivery time on all three queues, invitation origin and consent fields, and bookkeeping for email dispatches, events, UTC quotas and pauses. See ADR 0039.
+
+Email dispatches use keyed sender and address hashes. Daily totals include bulk reservations and transactional email separately. A provider refusal releases its reservation. A delivery report references the provider message and has unique event and message-kind constraints. Active pauses are unique by scope. See ADR 0039.
+
+## Invitation review · TASK-03d
+
+The per-host UTC quota counts guests once across email and SMS. A transaction reserves the quota and records an immutable stationery snapshot and versioned consent. Check requests make no reservation. Grouped counts include deliveries outside the recent history list.
+
+## Private cart · TASK-04
+
+SQLite 026 and PostgreSQL 016 add direct carts, lines, individual recipients, replay records and artwork associations, plus separate billing tables. Each line retains its own revision and a request digest. Account IDs never replace cart session ownership. See ADR 0040.
+
+## Cart checkout · TASK-05
+
+SQLite 025 and 026 supersede the provisional migration numbers in the handoff. Each order records a cart revision and contact snapshot. A unique item links each draft to its paid amount and delivery state. Keep item refund reservations across provider timeouts and retain verification records separately.
+
+## Contacts · TASK-08
+
+SQLite 027 and PostgreSQL 017 add contacts and contact_requests. Contact details are encrypted. A per-owner partial unique index on the email digest, revisions and idempotent batches of 100 keep the 2,000-person address book separate from snapshots used for delivery. Both tables cascade on account deletion.
+
+## One-time Google Contacts import · TASK-10
+
+SQLite 028 and PostgreSQL 018 store the single-use hashed reference, session binding, account, expiry and encrypted verifier or pending email list. The first read deletes the import. No Google access or refresh token is retained.
+
+## Invitations in the cart · TASK-11
+
+SQLite 029 and PostgreSQL 019 add cart_invitation_holds under Events. Checkout reserves the event batch with a unique event and request key. Release or closure clears its encrypted payload. Cancellation removes the hold and restores the host quota.
+
+## Private guest details · TASK-13
+
+SQLite 030 and PostgreSQL 020 add event_contacts, event_detail_links, detail_submissions and event_text_counts. An event contact is a proposed recipient. It is kept separate from an anonymous identity, personal address book and RSVP. See ADR 0045.

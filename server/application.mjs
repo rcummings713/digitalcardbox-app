@@ -165,7 +165,7 @@ export class ReviewApplication {
       (value.invitation?.gif || value.saveTheDate?.gif) &&
       !this.repo.flags().gifs
     )
-      fail(409, "GIF selection is paused. Remove the animation before saving.");
+      fail(409, "Remove the unavailable animation before saving.");
     return this.repo.transaction(() => {
       const event = this.repo.createEvent(host.id, value);
       const photoId = coverPhotoId(value.cover);
@@ -204,7 +204,7 @@ export class ReviewApplication {
     )
       fail(
         409,
-        "GIF selection is paused. Remove the animation before saving.",
+        "Remove the unavailable animation before saving.",
       );
     if (
       value.saveTheDate?.gif &&
@@ -213,7 +213,7 @@ export class ReviewApplication {
     )
       fail(
         409,
-        "GIF selection is paused. Remove the animation before saving.",
+        "Remove the unavailable animation before saving.",
       );
     this.claimArtwork(value.invitation, { eventId: id }, studioToken);
     this.claimArtwork(value.saveTheDate, { eventId: id }, studioToken);
@@ -356,7 +356,8 @@ export class ReviewApplication {
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
       const value = validateCard(input, flags, this.includeNewCards, draftEdition ? previous : undefined);
-      requireEdition(this.repo, value.design, previous?.design_json ? JSON.parse(previous.design_json) : undefined);
+      const selection = value.design ?? (value.style === "ai-art" ? undefined : { kind: "card", template: value.style });
+      requireEdition(this.repo, selection, previous?.design_json ? JSON.parse(previous.design_json) : undefined);
       if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,

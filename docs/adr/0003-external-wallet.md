@@ -8,3 +8,5 @@ The app does not process, hold, verify or reverse external gift funds. A host ma
 
 
 5 November 2026 DEV extension: PayPal.Me adds a fourth structured external route, with a host-verified alphanumeric handle, existing review/version controls and unconfirmed handoff wording. No provider checkout or integrated funds flow is added. See ADR 0011 and STATIONERY_EDITOR.md.
+
+December 2026 DEV follow-up. The Event QR sample and Card Studio list all four supported gift services. Cash App handoffs use the reviewed HTTPS profile and offer a Cash App website link for manual recipient search. Standalone guests using a phone number go to the same site without including the number in the URL.

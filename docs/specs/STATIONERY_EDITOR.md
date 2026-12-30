@@ -264,19 +264,58 @@ Foil stops aim for 4.5:1 contrast across paper colors and use solid ink when
 the gradient cannot meet that threshold. Reduced motion uses a solid finish
 and forced colors follow the browser's text color.
 
-## Round 21 preview and card gallery
+## 26 December 2026 · Stable DEV template controls
 
-Editable and rendered card layers use the same fitting rule and preserve the
-stored text and block geometry. Guests set their signature in the editor.
-Preview opens by tapping the envelope, with Close in the top toolbar. The card
-gallery uses Occasion, For, Tone and browser-local Favorites.
+Start a card, invitation or save-the-date from its gallery. In the editor, use
+Templates to switch designs in place. Use Undo to return to the previous
+layout and wording. File contains reset, grid view and fit to page. On a phone
+it also contains the template name and favorite action. Desktop provides a
+left tool rail, thumbnail strip and bottom zoom control. Phones move tools to a
+swipeable bottom strip and open details in a sheet. At 844×390, check that the side rail, page thumbnails and zoom footer return
+and that an active selection has its toolbar above the design.
 
-## 28 December 2026 · Customer canvas in production
+On a touchscreen, tap once to select text. Choose Edit or tap the same layer
+again to type. Check that the keyboard toolbar lets you format the text
+without leaving the field. Format groups emphasis, alignment and lists.
+Advanced controls letter and line spacing. Position groups layer order,
+page alignment and rotation. Nudge moves the selection one screen pixel.
+Use More to copy a text style or lock an object. Adjust changes brightness,
+contrast and saturation. Filters previews the selected photo with each
+available treatment. Rotate the device during an edit and check that the
+same layer stays selected.
 
-Use the DEV layout and interactions for customer editing after a gallery choice, direct link or draft resume. Preserve the production entry routes. Desktop has a left tool rail, contextual formatting, zoom, page grid and full-screen controls. A phone has a bottom tool strip. Tap text once to select it, then tap again or use Edit to type. A mouse click enters text directly. Keep the typing hint, keyboard editing, undo and redo. File contains the template name, favorites, last save time and reset. Uploads includes private photos and flat PNG/JPG background imports. Elements, Layers, Styles and Animate remain available.
+Select a native text layer to type, change lettering and spacing or apply
+effects. Drag a corner to resize the box, a side to adjust its width, or the
+rotation handle to turn it. Arrow keys operate the move, resize and rotation
+controls. For a photo, Replace changes the library image while keeping the
+frame and placement. Crop changes the focus inside the frame. Picture uploads and
+background image imports use the same private image path. An imported
+image has no independently selectable text or objects.
 
-Show the four labeled faces and envelope as thumbnails, the layer count, a prompt for crowded pages and a visible Continue action on phones. Keep the production recipient preview. Continue moves to the next step, including signature and consent for guests. Sending still requires a separate explicit action. Preserve host event fields, version selection and private saving. Template changes must preserve user content or warn before replacement. Keep artist credits and the independent Designer Studio workflow under ADR 0038.
+Verify the same changes in the recipient preview and after reopening the
+draft. Check phone portrait and landscape, tablet and desktop layouts. A
+card has four faces and its envelope. Invitations and save-the-dates each
+have one sheet. There is no Canva account connection in this workflow.
 
-Keep the production site header, linked wordmark, menus and footer. The editor toolbar sits below the site navigation. The desktop controls for zoom, timer and pages sit above the site footer. Use the production theme for buttons, selection, panels and workspace. Keep template artwork, chosen colors and design typography independent of the interface. Retain the production compact card treatment on short screens and let full screen use the entire viewport.
+## 28 December 2026 · Short phone screens
 
-Viewing keeps the current page or envelope on the canvas and hides editing tools. Choose Viewing from Editing, or from File where the toolbar is compact. Browse pages, zoom or open Preview without changing the design. Select Editing from Viewing to resume with the same undo history. Preview still opens the recipient experience and closes back to the selected mode. The envelope, backdrop and seal color pickers align with their preset swatches.
+Open tools in a scrollable panel with the current page visible above it.
+On short portrait screens, keep the thumbnails in a vertical strip beside
+the page. Elements opens with shapes ready to insert. Starter layouts remain
+below the searchable categories.
+
+Tap **Expand** or swipe up on the panel header to browse more choices. Tap
+**Show card** or swipe down on the header to return to the split view.
+Selecting a shape or photo also brings the page back. Keep the search,
+page and edits when changing panel size. While typing in a tool, put the
+panel in the available space above the keyboard. Close the panel to return
+to the full canvas. Check 385 × 571 and 320 × 520 as well as taller phones,
+including rotation while editing the back of a card.
+
+## Viewing and recipient preview
+
+Choose **Viewing** in the mode menu, or from **File** on a compact toolbar.
+Viewing keeps the current page or envelope on a read-only canvas. Page
+navigation, grid view and zoom remain available wherever the toolbar offers
+them. Choose **Editing** to resume with the same undo history. **Preview**
+opens the recipient experience and returns to the selected mode on close.

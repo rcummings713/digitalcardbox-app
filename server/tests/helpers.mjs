@@ -63,7 +63,11 @@ class Agent {
 async function setup(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "dcb-api-"));
   const path = join(directory, "review.sqlite");
-  const repo = new SqliteReviewRepository(path, { clock });
+  const repo = new SqliteReviewRepository(path, {
+    clock,
+    sentHistory: ["dev", "test"].includes(options.environment) && !options.production,
+    templateReview: options.environment === "dev" && options.developerStudio && !options.production,
+  });
   const {
     mediaOptions,
     billingOptions,
@@ -76,6 +80,7 @@ async function setup(t, options = {}) {
   const auth = new AuthService(repo, authOptions);
   const server = createApiServer(repo, {
     rateLimit: false,
+    bulkCart: options.bulkCart ?? true,
     services: { media, billing, auth, smsOptions },
     ...httpOptions,
   });

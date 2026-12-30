@@ -1,3 +1,4 @@
+import {checkBulkLayout} from "./helpers/bulk-layout";
 import { unzipSync, strFromU8 } from "fflate";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
@@ -438,4 +439,28 @@ test("owner promotion management and developer grants fit phone and desktop layo
   await expect(page.getByLabel("Verified developer email")).toBeVisible();
   await page.setViewportSize({width:1440,height:900});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test("bulk discount steps, warning and history fit all sizes", async ({ page }) => {
+  const workspace = structuredClone(initialStore());
+  await page.route("**/api/host/workspace**", route => route.fulfill({json:workspace}));
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.account = {id:"owner-fixture",name:"Business Owner",email:"owner@example.test",role:"host",registered:true,adminRole:"owner",reducedMotion:false};
+    body.csrfToken = "owner-test-token";
+    return route.fulfill({json:body});
+  });
+  await page.route("**/api/admin/mfa", route => route.fulfill({json:{role:"owner",verified:true,factors:[]}}));
+
+  await page.route("**/api/admin/access", route => route.fulfill({json:{grants:[]}}));
+  await page.route("**/api/admin/promotions", route => route.fulfill({json:{promotions:[]}}));
+  await page.route("**/api/admin/bulk-discounts", route => route.fulfill({json:{base:299,discounts:[{id:"sample",label:"Family".repeat(6),enabled:1,orders:12,savings:360,starts_at:"2026-12-12",steps:[{kind:"percent",minQuantity:10,value:10}]}]}}));
+  await page.goto("/admin");
+  await page.getByRole("button",{name:"Bulk discounts"}).click();
+  await expect(page.getByText("$26.90",{exact:true})).toBeVisible();
+  await page.getByLabel("Percent off",{exact:true}).fill("20");
+  await expect(page.getByText(/10 cards will cost less than 8/)).toBeVisible();
+  await page.getByRole("button",{name:"Add another step"}).click();
+  await checkBulkLayout(page,".discount-admin");
 });

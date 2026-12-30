@@ -1,14 +1,5 @@
 # TheDigitalCardBox production setup
 
-**Deployment policy — 12 December 2026:** at the owner's explicit request,
-checked `master` builds now deploy to PROD automatically, with no required
-reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
-per-deployment approval references. Master PR/Build checks, the master-only
-PROD environment rule, separate credentials/data, and feature/provider/recovery
-acceptance remain required. Restore deployment reviewers only on a later owner
-request.
-
-
 9 December 2026 owner cost decision: retain **Supabase Free** while verifying
 PROD. [ADR 0023](../adr/0023-free-tier-production-recovery.md) and the
 [free recovery procedure](BACKUP_RECOVERY.md#free-tier-application-recovery)
@@ -42,11 +33,10 @@ but customer actions remain unavailable.
 
 GitHub Actions builds/tests the release, then deploys these branches to their
 matching Workers. Keep the separate existing GitHub environment deployment
-tokens. Under the owner's 12 December instruction, PROD deploys automatically
-after the checked `master` build, without a required-reviewer step. Retain the
-master PR/Build and environment branch restrictions; use the newest master
-commit. Deploy through GitHub Actions and verify the successful deployment and
-live site. A push or a merged PR alone is not proof that PROD deployed.
+tokens. PROD requires the owner's **Review deployments → Approve and deploy**
+in its Actions run; approve the newest master commit. Do not bypass this with
+manual Wrangler production deploys. A push or an approved PR alone is not proof
+that PROD deployed.
 
 The owner selected **https://thedigitalcardbox.com** as the customer PROD origin. The values below prepare that cutover; domain ownership alone does not connect the site. Complete [production domain setup](PRODUCTION_DOMAIN_SETUP.md), HTTPS and callback verification before activation. Preview and DEV records are not migrated into PROD.
 
@@ -137,8 +127,8 @@ TheDigitalCardBox does not collect, hold, refund or pay out gift principal.
    add its payout bank account and choose its payout schedule. Review fees and
    refund/dispute responsibilities. Real product-sale proceeds accumulate in
    that Stripe balance and are paid to that bank; they do not go to the developer.
-2. Switch Stripe to **live mode** and verify the two active one-time USD prices
-   for cards **$2.99** and digital keepsakes **$14.99**. Copy the live
+2. Switch Stripe to **live mode** and create four active, one-time USD prices:
+   premium card **$4.99**, digital book **$15**, **$30**, **$79**. Copy the live
    `price_…` IDs. Sandbox IDs/keys do not work in live checkout.
 3. In PROD Worker Secrets, install:
 
@@ -146,8 +136,10 @@ TheDigitalCardBox does not collect, hold, refund or pay out gift principal.
 | --- | --- |
 | `STRIPE_MODE` | `live` — honored only by PROD |
 | `STRIPE_SECRET_KEY` | Production `sk_live_…` or appropriately restricted live key |
-| `STRIPE_PRICE_CARD_299` | Live $2.99 Price ID |
-| `STRIPE_PRICE_BOOK_1499` | Live $14.99 Price ID |
+| `STRIPE_PRICE_PREMIUM_CARD` | Live $4.99 Price ID |
+| `STRIPE_PRICE_BOOK_SMALL` | Live $15 Price ID |
+| `STRIPE_PRICE_BOOK_MEDIUM` | Live $30 Price ID |
+| `STRIPE_PRICE_BOOK_LARGE` | Live $79 Price ID |
 
    Restricted keys need the operations used for Prices, Customers, Checkout
    Sessions, PaymentIntents, Refunds and Disputes. Read-only webhook endpoint
@@ -270,13 +262,9 @@ reviews/closes issues.
 ## TEST setup
 
 TEST gets its own persistent namespace, never PROD data. Configure its own
-Supabase values (create the separate UAT Auth project using the linked Supabase instructions), Stripe sandbox key/two current prices, and a separate
+Supabase values (create the separate UAT Auth project using the linked Supabase instructions), Stripe sandbox key/four prices, and a separate
 Stripe TEST destination/signing secret at the TEST origin. Do not reuse DEV's
 signing secret for another destination. TEST's explicit SMS outbox accepts only
 reserved `555-0100`–`555-0199` numbers. Use `202-555-0121` / `202-555-0122` for
 fictional sender/receiver tests. Real SMS requires approved, separate setup.
 No secrets or customer records are copied between environments automatically.
-
-## Owner-managed administration preparation
-
-ADR 0036 introduces a separate MFA-protected production administration portal for promotions, named developer grants and sanitized checkout diagnostics. The legacy review operator endpoints retain their production restriction. The exact verified owner Auth UID must be installed as an environment-specific binding, with PostgreSQL migration 012 and matching recovery verification before release. Follow [the owner setup](PROMOTIONS_AND_ADMIN_SETUP.md).

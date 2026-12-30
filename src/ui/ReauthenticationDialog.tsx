@@ -206,9 +206,7 @@ export function ReauthenticationDialog() {
           onChange={(event) => setPassword(event.target.value)}
           disabled={busy}
         />
-        <div className="button-row">
-          <button className="primary" disabled={busy}>{busy ? "Confirming…" : "Confirm password"}</button>
-        </div>
+        <button className="primary" disabled={busy}>{busy ? "Confirming…" : "Confirm password"}</button>
       </form>}
       {temporary ? <>
         <p>Link this temporary workspace to a verified host account before continuing. Your saved events stay with it.</p>

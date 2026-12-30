@@ -16,6 +16,8 @@ Premium card selection happens while composing. Six premium editions share the e
 
 Animation speed is allowlisted and stored with the existing design document (standard/slow/very slow); slow is the default. Whole-template gallery previews use page scrolling. Motion remains finite, stoppable, static for reduced motion/print, and decorative art stays separate from editable words.
 
+28 December DEV timing update: the editor offers Quick (1.6s), Standard (2.6s) and Slow (4.4s), with Standard as the fallback for designs without a saved speed. Existing Very slow selections and preview overrides use 7.2 seconds. The same speed governs the entrance layers and illustrated scene reveals. See [the stationery editor specification](../specs/STATIONERY_EDITOR.md#finite-animation).
+
 The existing bounded, moderated artwork pipeline is reused with Worker-supported manual redirect handling, a pinned image model, shared quotas and no automatic paid retry. Provider keys must be installed by the owner; fixture tests are not a claim of a real account or image-generation request. TEST/PROD, live payments and database recovery acceptance are unchanged. Keep implementation stories OPEN/In Progress for the owner's manual review.
 
 ## 14 November DEV email delivery setup
@@ -41,9 +43,3 @@ Free setup; paid Supabase custom domains require a later explicit cost decision
 and reviewed identity/callback migration. Preserve existing SMTP subdomains.
 The owner reports UAT Google sign-in passed; DEV/PROD acceptance and Google
 branding verification remain pending. See [branding setup](../specs/GOOGLE_SIGNIN_BRANDING.md).
-
-17 December 2026. Use the fixed GPT Image 2.6 Flare model for card and
-invitation artwork. OpenAI retires the previous GPT Image 2 snapshot on
-10 February 2027. The existing moderation, private access, and quota policy
-continues to govern the same Images API request. See the
-[PROD artwork setup](../specs/AI_ARTWORK_PROD_SETUP.md).

@@ -1,3 +1,6 @@
+import {bulkOptions,bulkReady,reserveEmail,finishEmail,unsubscribeMail} from "./send-limits.mjs";
+import { normalizePhone } from "../src/modules/contacts/phone.ts";
+import { drain, pace, reserveSms, smsText, nextDelivery } from "./delivery.mjs";
 import { requireEdition } from "./designer-studio.mjs";
 import {
   randomUUID,
@@ -19,14 +22,9 @@ import { emailReady, sendEmail } from "./email-provider.mjs";
 import { cashAppWebsite } from "../src/modules/gifts/public.ts";
 import { fictionalIdentifier, providerRoute } from "../src/modules/gifts/routing.ts";
 export function usPhone(value) {
-  const raw = String(value || "").trim();
-  if (!/^\+?[\d ()-]{10,24}$/.test(raw))
-    fail(422, "Enter a valid US mobile number.");
-  let digits = raw.replace(/\D/g, "");
-  if (digits.length === 10) digits = "1" + digits;
-  if (!/^1[2-9]\d{2}[2-9]\d{6}$/.test(digits))
-    fail(422, "Enter a valid US mobile number.");
-  return "+" + digits;
+  const {phone} = normalizePhone(String(value || ""));
+  if(!phone) fail(422,"Enter a valid US mobile number.","sms_destination_unsupported");
+  return phone;
 }
 function name(value, label) {
   const s = text(value, label, 120);
@@ -42,8 +40,8 @@ function email(value) {
 }
 const fakePhone = (v) => /^\+1\d{3}55501\d{2}$/.test(v);
 export class DirectService {
-  constructor(repo, { dailySessionLimit = 30, sms = {}, emailDelivery = { mode: "off" }, billing, studio, wake = async () => {} } = {}) {
-    Object.assign(this, { repo, dailySessionLimit, billing, studio, wake, emailDelivery });
+  constructor(repo, { dailySessionLimit = 30, bulk = bulkOptions(), sms = {}, emailDelivery = { mode: "off" }, billing, studio, wake = async () => {} } = {}) {
+    Object.assign(this, { repo, bulk, dailySessionLimit, billing, studio, wake, emailDelivery });
     this.sms = new SmsProvider(sms);
   }
   digest(kind, value) {
@@ -153,6 +151,7 @@ export class DirectService {
     const c = this.repo.one("SELECT * FROM direct_cards WHERE id=?", id);
     if (
       !c ||
+      this.repo.one("SELECT 1 FROM billing_cart_order_items WHERE card_id=?",id) ||
       (s.restricted_card_id
         ? s.restricted_card_id !== id
         : c.session_id !== s.id)
@@ -170,7 +169,7 @@ export class DirectService {
           s.restricted_card_id,
         )
       : this.repo.all(
-          "SELECT * FROM direct_cards WHERE session_id=? ORDER BY created_at DESC,rowid DESC LIMIT 20",
+          "SELECT * FROM direct_cards WHERE session_id=? AND NOT EXISTS(SELECT 1 FROM billing_cart_order_items i WHERE i.card_id=direct_cards.id) ORDER BY created_at DESC,rowid DESC LIMIT 20",
           s.id,
         );
     return {
@@ -402,15 +401,19 @@ export class DirectService {
     if ((this.billing?.cardPriceMinor || 499) <= 299) design.premiumEdition = "gilded";
     if (design.kind !== "card") fail(422, "Choose a greeting card.");
     if (design.gif && !this.repo.flags().gifs)
-      fail(409, "GIFs are temporarily paused.");
+      fail(409, "This animation is temporarily unavailable.");
     const note = design.blocks.find((b) => b.id === "message")?.text;
     if (!note?.trim()) fail(422, "Write a personal message before continuing.");
+    const gift=this.validateGift(input.gift,recipient);
+    return { sender, recipient, design, note, gift, ...(channel === "email" ? { channel } : {}) };
+  }
+  validateGift(value,recipient){
     let gift = null;
-    if (input.gift) {
+    if (value) {
       if (!this.repo.flags().gifts)
         fail(409, "External gift choices are paused.");
-      keys(input.gift, ["service", "kind", "identifier", "amountMinor"]);
-      const g = input.gift;
+      keys(value, ["service", "kind", "identifier", "amountMinor"]);
+      const g = value;
       if (
         !["Cash App", "Venmo", "Zelle", "PayPal"].includes(g.service) ||
         !["phone", "handle", "email"].includes(g.kind) ||
@@ -425,7 +428,7 @@ export class DirectService {
       let identifier;
       if (g.kind === "phone" && g.service !== "PayPal") {
         identifier = usPhone(g.identifier);
-        if (identifier !== recipient.phone)
+        if (recipient && identifier !== recipient.phone)
           fail(
             422,
             "Use the recipient’s mobile number or explicitly choose a payment handle/email.",
@@ -458,7 +461,7 @@ export class DirectService {
         amountMinor: g.amountMinor,
       };
     }
-    return { sender, recipient, design, note, gift, ...(channel === "email" ? { channel } : {}) };
+    return gift;
   }
   create(s, input, studioToken) {
     this.requireAvailable();
@@ -483,6 +486,14 @@ export class DirectService {
       checkCardText(v.design);
       this.quota("cards:sender:" + this.senderHash(s, v.channel), 20);
       this.quota("cards:all", 200);
+      const id = this.insertDraft(s,v,input.requestKey,digest);
+      this.studio?.claimDirectArtwork(v.design, id, studioToken);
+      return this.view(
+        this.repo.one("SELECT * FROM direct_cards WHERE id=?", id),
+      );
+    });
+  }
+  insertDraft(s,v,key,digest) {
       const id = randomUUID(),
         toToken = secret(),
         receipt = secret();
@@ -490,14 +501,14 @@ export class DirectService {
         `INSERT INTO direct_cards(id,session_id,request_key,request_digest,sender_ciphertext,recipient_ciphertext,note_ciphertext,design_ciphertext,gift_ciphertext,sender_phone_hash,sender_email_hash,recipient_phone_hash,recipient_token_hash,recipient_token_ciphertext,receipt_token_hash,receipt_token_ciphertext,status,created_at,consent_at,delivery_channel,recipient_email_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?)`,
         id,
         s.id,
-        input.requestKey,
+        key,
         digest,
         this.repo.encrypt(JSON.stringify(v.sender)),
         this.repo.encrypt(JSON.stringify(v.recipient)),
         this.repo.encrypt(v.note),
         this.repo.encrypt(JSON.stringify(storedCardDesign(v.design))),
         v.gift ? this.repo.encrypt(JSON.stringify(v.gift)) : null,
-        v.channel === "email" ? "" : this.digest("phone", v.sender.phone),
+        !v.sender.phone || v.channel === "email" ? "" : this.digest("phone", v.sender.phone),
         this.digest("email", v.sender.email),
         v.channel === "email" ? "" : this.digest("phone", v.recipient.phone),
         hash(toToken),
@@ -509,11 +520,7 @@ export class DirectService {
         v.channel || "sms",
         v.channel === "email" ? this.digest("email", v.recipient.email) : null,
       );
-      this.studio?.claimDirectArtwork(v.design, id, studioToken);
-      return this.view(
-        this.repo.one("SELECT * FROM direct_cards WHERE id=?", id),
-      );
-    });
+      return id;
   }
   design(c) {
     return cardDesignWithNote(
@@ -626,7 +633,72 @@ export class DirectService {
       };
     });
   }
-  async send(s, id, input) {
+  // Account history never grants receipt, payment, recipient-link or guest access.
+  linkHistory(host, token, input) {
+    keys(input, ["receipt"]);
+    const emailHash = this.digest("email", host.email.trim().toLowerCase());
+    if (input.receipt !== undefined) {
+      if (typeof input.receipt !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(input.receipt))
+        fail(422, "Use your private sender receipt.");
+      return this.repo.transaction(() => {
+        const card = this.repo.one(
+          "SELECT id FROM direct_cards WHERE receipt_token_hash=? AND sender_email_hash=? AND status='sent' AND (sender_account_id IS NULL OR sender_account_id=?)",
+          hash(input.receipt), emailHash, host.id,
+        );
+        if (!card) fail(404, "This receipt cannot be added to this account.");
+        this.repo.run("UPDATE direct_cards SET sender_account_id=? WHERE id=? AND sender_account_id IS NULL", host.id, card.id);
+        return { linked: true };
+      });
+    }
+    // A recipient link, recovered receipt or email match alone cannot claim a session.
+    const sender = this.session(token);
+    if (sender && !sender.restricted_card_id)
+      this.repo.run(
+        "UPDATE direct_cards SET sender_account_id=? WHERE session_id=? AND sender_email_hash=? AND status='sent' AND sender_account_id IS NULL",
+        host.id, sender.id, emailHash,
+      );
+    return { synced: true };
+  }
+  history(hostId, before) {
+    const cursor = before && this.repo.one(
+      "SELECT sent_at,id FROM direct_cards WHERE sender_account_id=? AND id=? AND sent_at IS NOT NULL", hostId, before,
+    );
+    if (before && !cursor) fail(422, "Refresh your sent cards.");
+    const rows = this.repo.all(
+      `SELECT id,sent_at,recipient_ciphertext FROM direct_cards WHERE sender_account_id=? AND status='sent'
+       ${cursor ? "AND (sent_at,id)<(?,?)" : ""} ORDER BY sent_at DESC,id DESC LIMIT 21`,
+      hostId, ...(cursor ? [cursor.sent_at, cursor.id] : []),
+    );
+    return {
+      cards: rows.slice(0, 20).map(row => ({
+        id: row.id, sentAt: row.sent_at,
+        recipientName: JSON.parse(this.repo.decrypt(row.recipient_ciphertext)).name,
+      })),
+      next: rows.length > 20 ? rows[19].id : null,
+    };
+  }
+  historyRecord(hostId, id) {
+    const card = this.repo.one(
+      "SELECT * FROM direct_cards WHERE sender_account_id=? AND id=? AND status='sent'", hostId, id,
+    );
+    if (!card) fail(404, "This sent card is unavailable.");
+    return card;
+  }
+  historyCard(hostId, id) {
+    const card = this.historyRecord(hostId, id);
+    const design = this.design(card);
+    if (design.premiumEdition && !this.billing.premiumCardStatus(id)) design.premiumEdition = undefined;
+    return {
+      senderName: JSON.parse(this.repo.decrypt(card.sender_ciphertext)).name,
+      design,
+      artUrl: design.artId ? "/api/direct/history/" + id + "/art" : undefined,
+    };
+  }
+  historyArt(hostId, id) {
+    const card = this.historyRecord(hostId, id);
+    return this.studio.directArtwork(card.id);
+  }
+  async send(s, id, input, senderAccountId = null) {
     keys(input, ["confirmed"]);
     this.requireAvailable();
     let card;
@@ -667,6 +739,8 @@ export class DirectService {
         this.repo.now(),
         id,
       );
+      if (senderAccountId && !s.restricted_card_id)
+        this.repo.run("UPDATE direct_cards SET sender_account_id=? WHERE id=? AND sender_account_id IS NULL", senderAccountId, id);
       this.queue(c.session_id, id, null, "recipient");
       this.queue(c.session_id, id, null, "receipt");
       card = this.view(this.own(s, id));
@@ -809,6 +883,7 @@ export class DirectService {
   suppressEmail(emailHash) {
     this.repo.run("INSERT INTO direct_email_suppressions VALUES(?,?) ON CONFLICT(email_hash) DO NOTHING", emailHash, this.repo.now());
     this.repo.run("UPDATE direct_email_outbox SET state='suppressed',updated_at=? WHERE state='pending' AND kind='recipient' AND card_id IN(SELECT id FROM direct_cards WHERE recipient_email_hash=?)", this.repo.now(), emailHash);
+    this.repo.run("UPDATE invitation_messages SET state='cancelled',error_code='opted_out',updated_at=? WHERE state='pending' AND channel='email' AND recipient_hash=?",this.repo.now(),emailHash);
   }
   queueEmail(sessionId, cardId, verificationId, kind) {
     this.repo.run("INSERT INTO direct_email_outbox(id,session_id,card_id,verification_id,kind,state,created_at,updated_at) VALUES(?,?,?,?,?,'pending',?,?) ON CONFLICT DO NOTHING", randomUUID(), sessionId, cardId, verificationId, kind, this.repo.now(), this.repo.now());
@@ -821,38 +896,63 @@ export class DirectService {
     const c = this.repo.one("SELECT * FROM direct_cards WHERE id=?", row.card_id);
     const sender = JSON.parse(this.repo.decrypt(c.sender_ciphertext)), recipient = JSON.parse(this.repo.decrypt(c.recipient_ciphertext));
     const origin = this.emailDelivery.publicOrigin || "";
-    if (row.kind === "recipient") return { to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
+    const order = this.repo.one("SELECT o.* FROM billing_cart_orders o JOIN billing_cart_order_items i ON i.order_id=o.id WHERE i.card_id=?", c.id);
+    if(order && row.kind==="receipt") {
+      const discount=order.discount_minor?" "+order.discount_label+" saved $"+(order.discount_minor/100).toFixed(2)+".":"";
+      const batches=this.repo.all("SELECT people,status FROM cart_invitation_holds WHERE order_id=?",order.id);
+      const invitations=batches.map(b=>" "+b.people+" invitations "+(b.status==="released"?"queued for free.":"not sent because the card box closed or its link changed.")).join("");
+      return {to:sender.email,subject:"Your DigitalCardBox order receipt",body:"Order "+order.id+" · "+order.quantity+" cards · $"+(order.subtotal_minor/100).toFixed(2)+"."+discount+invitations+" Total paid $"+(order.amount_minor/100).toFixed(2)+"."+" Check delivery or fix an address: "+origin+"/order/"+this.repo.decrypt(order.receipt_token_ciphertext)};
+    }
+    if (row.kind === "recipient") return { sender:sender.name,senderHash:this.digest("email",sender.email),batch:order?.quantity>1?order.id:row.card_id, to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: (order && recipient.firstName ? "Hi " + recipient.firstName + ",\n\n" : "") + "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
     const status = row.kind === "purchase" ? "Your card purchase was recorded." : row.kind === "refund" ? "Your card refund status has changed." : "Your personal card email delivery was requested.";
     return { to: sender.email, subject: "Your private DigitalCardBox receipt", body: status + " View the current status and receipt: " + origin + "/sent/" + this.repo.decrypt(c.receipt_token_ciphertext) };
   }
   async flushEmail() {
     if (!this.configuration().emailReady) return;
     this.repo.run("UPDATE direct_email_outbox SET state='uncertain',error_code='interrupted_send',updated_at=? WHERE state='sending' AND updated_at<?", this.repo.now(), new Date(this.repo.clock().getTime() - 120000).toISOString());
-    for (let i = 0; i < 8; i++) {
+    await drain(async () => {
       let work;
       try {
         work = this.repo.transaction(() => {
-          const row = this.repo.one("SELECT * FROM direct_email_outbox WHERE state='pending' ORDER BY created_at,id LIMIT 1");
+          const row = this.repo.one("SELECT * FROM direct_email_outbox WHERE state='pending' AND (not_before IS NULL OR not_before<=?) ORDER BY CASE WHEN verification_id IS NOT NULL THEN 0 WHEN kind='recipient' THEN 2 ELSE 1 END,created_at,id LIMIT 1", this.repo.now());
           if (!row) return null;
           const message = this.emailMessage(row);
           if (message.expired) {
             this.repo.run("UPDATE direct_email_outbox SET state='suppressed',updated_at=? WHERE id=? AND state='pending'", this.repo.now(), row.id);
             return { skip: true };
           }
-          this.quota("email:global", 100);
+          const due=row.kind==="recipient" && message.batch!==row.card_id && this.emailDelivery.mode==="resend" && !bulkReady(this.bulk)
+            ?"hold":reserveEmail(this.repo,this.bulk,row.kind==="recipient"?{
+            id:row.id,batch:message.batch,sender:message.senderHash,address:this.digest("email",message.to)
+          }:null);
+          if(due){
+            const hold=due==="hold";
+            this.repo.run("UPDATE direct_email_outbox SET not_before=?,error_code=? WHERE id=?",hold?"9999-12-31T00:00:00Z":due,hold?"list_review":"email_limit",row.id);
+            return {skip:true};
+          }
           const claim = this.repo.run("UPDATE direct_email_outbox SET state='sending',updated_at=? WHERE id=? AND state='pending'", this.repo.now(), row.id);
           return claim.changes ? { row, message } : { skip: true };
         });
       } catch (error) {
-        if (error.status === 429) { this.quotaPaused = true; break; }
+        if (error.status === 429) { this.quotaPaused = true; return false; }
         throw error;
       }
-      if (!work) break;
-      if (work.skip) continue;
+      if (!work) return false;
+      if (work.skip) return true;
       const { row, message } = work;
-      const result = await sendEmail(this.emailDelivery, message.to, message.subject, message.body, "dcb-personal-" + row.id);
-      this.repo.run("UPDATE direct_email_outbox SET state=?,provider_id=?,error_code=?,updated_at=? WHERE id=? AND state='sending'", result.state === "test-queued" ? "accepted" : result.state, result.sid || null, result.errorCode || null, this.repo.now(), row.id);
-    }
+      await pace(this.repo,"email",this.emailDelivery.mode==="resend");
+      const result = await sendEmail(this.emailDelivery, message.to, message.subject, message.body, "dcb-personal-" + row.id,
+        row.kind==="recipient"?unsubscribeMail({...this.bulk,origin:this.emailDelivery.publicOrigin},row.id,message.sender,this):undefined);
+      this.repo.transaction(()=>{
+      finishEmail(this.repo,row,result);
+      this.repo.run("UPDATE direct_email_outbox SET state=?,provider_id=?,error_code=?,not_before=?,updated_at=? WHERE id=? AND state='sending'", result.state === "test-queued" ? "accepted" : result.state, result.sid || null, result.errorCode || null, result.notBefore || null, this.repo.now(), row.id);
+      });
+      return true;
+    });
+  }
+  nextDeliveryTime(){
+    const config=this.configuration();
+    return Math.min(config.smsReady?nextDelivery(this.repo,"direct_sms_outbox","1=1"):Infinity,config.emailReady?nextDelivery(this.repo,"direct_email_outbox","1=1"):Infinity);
   }
   async flushDelivery() {
     await this.flushSms();
@@ -897,7 +997,7 @@ export class DirectService {
       return {
         to: recipient.phone,
         expired: c.status !== "sent",
-        body: `TheDigitalCardBox: ${sender.name.slice(0, 40)} sent you a private card. Open ${origin}/card/${this.repo.decrypt(c.recipient_token_ciphertext)} Reply STOP to stop texts.`,
+        body: smsText(sender.name.slice(0,40))+" sent you a card on TheDigitalCardBox: "+origin+"/card/"+this.repo.decrypt(c.recipient_token_ciphertext)+" Reply STOP to opt out",
       };
     const status =
       row.kind === "purchase"
@@ -920,12 +1020,12 @@ export class DirectService {
       this.repo.now(),
       new Date(this.repo.clock().getTime() - 120000).toISOString(),
     );
-    for (let i = 0; i < 8; i++) {
+    await drain(async () => {
       let row, message;
       try {
         row = this.repo.transaction(() => {
           const r = this.repo.one(
-            "SELECT * FROM direct_sms_outbox WHERE state='pending' ORDER BY created_at,rowid LIMIT 1",
+            "SELECT * FROM direct_sms_outbox WHERE state='pending' AND (not_before IS NULL OR not_before<=?) ORDER BY CASE WHEN verification_id IS NOT NULL THEN 0 ELSE 1 END,created_at,rowid LIMIT 1",this.repo.now(),
           );
           if (!r) return null;
           message = this.message(r);
@@ -940,18 +1040,12 @@ export class DirectService {
             );
             return { skip: true };
           }
-          // Conservative segment quota, shared by verification, delivery and receipts.
-          const ascii = /^[\x20-\x7e\n\r]*$/.test(message.body);
-          const size = ascii
-            ? message.body.length +
-              (message.body.match(/[\\^{}\[\]~|]/g) || []).length
-            : message.body.length;
-          const segments =
-            size <= (ascii ? 160 : 70)
-              ? 1
-              : Math.ceil(size / (ascii ? 153 : 67));
-          for (let n = 0; n < segments; n++)
-            this.quota("sms:segments:global", 200);
+          const due=reserveSms(this.repo,this.sms,message.body);
+          if(due){
+            this.repo.run("UPDATE direct_sms_outbox SET not_before=? WHERE id=? AND state='pending'",due,r.id);
+            this.quotaPaused=true;
+            return {skip:true};
+          }
           this.repo.run(
             "UPDATE direct_sms_outbox SET state='sending',attempts=attempts+1,updated_at=? WHERE id=? AND state='pending'",
             this.repo.now(),
@@ -962,19 +1056,21 @@ export class DirectService {
       } catch (e) {
         if (e.status === 429) {
           this.quotaPaused = true;
-          break;
+          return false;
         }
         throw e;
       }
-      if (!row) break;
-      if (row.skip) continue;
+      if (!row) return false;
+      if (row.skip) return true;
+      await pace(this.repo,"sms",this.sms.mode==="twilio",message.body);
       const result = await this.sms.send(message.to, message.body, row.id);
       this.repo.run(
-        "UPDATE direct_sms_outbox SET state=CASE WHEN state IN ('delivered','failed','suppressed') THEN state WHEN provider_sid IS NOT NULL AND ?='uncertain' THEN state ELSE ? END,provider_sid=coalesce(provider_sid,?),error_code=CASE WHEN state IN ('delivered','failed','suppressed') THEN error_code ELSE ? END,updated_at=? WHERE id=?",
+        "UPDATE direct_sms_outbox SET state=CASE WHEN state IN ('delivered','failed','suppressed') THEN state WHEN provider_sid IS NOT NULL AND ?='uncertain' THEN state ELSE ? END,provider_sid=coalesce(provider_sid,?),error_code=CASE WHEN state IN ('delivered','failed','suppressed') THEN error_code ELSE ? END,not_before=?,updated_at=? WHERE id=?",
         result.state,
         result.state,
         result.sid || null,
         result.errorCode || null,
+        result.notBefore || null,
         this.repo.now(),
         row.id,
       );
@@ -982,7 +1078,8 @@ export class DirectService {
         this.repo.transaction(() =>
           this.suppress(this.digest("phone", message.to)),
         );
-    }
+      return true;
+    },this.sms.mode==="twilio"?1:5);
   }
   outbox(s) {
     if (this.sms.mode !== "outbox")

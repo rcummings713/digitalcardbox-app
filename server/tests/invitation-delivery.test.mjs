@@ -53,7 +53,7 @@ test("event stationery keeps private drafts and snapshots one selected design pe
   const guest = {
     name: "Alex",
     email: "alex@example.test",
-    phone: "+14155550123",
+    phone: "(415) 555-0123",
     emailSelected: true,
     smsSelected: true,
   };
@@ -61,7 +61,7 @@ test("event stationery keeps private drafts and snapshots one selected design pe
     requestKey: randomUUID(),
     designId: first.data.id,
     designRevision: 1,
-    confirmed: true,
+    confirmed: true,terms:true,smsConsent:true,
     recipients: [guest, guest],
   };
   assert.equal(
@@ -108,6 +108,13 @@ test("event stationery keeps private drafts and snapshots one selected design pe
     ).n,
     0,
   );
+  const message=f.repo.one("SELECT * FROM invitation_messages WHERE channel='sms'");
+  const body=JSON.parse(f.repo.decrypt(message.payload_ciphertext)).text;
+  assert.match(body,/^TheDigitalCardBox: .*Reply STOP to opt out\.$/);
+  assert.match(body,/^[\x20-\x7e]+$/);
+  assert.ok(body.length<=306);
+  assert.ok(f.repo.one("SELECT used FROM usage_counters WHERE scope='direct:sms:segments:global'").used>0);
+  assert.throws(()=>f.repo.run("UPDATE invitation_messages SET source='csv' WHERE id=?",message.id));
   const recipientPath = path + "/stationery/" + send.data.batchId;
   assert.deepEqual((await f.guest.call(recipientPath)).data.design, design);
 

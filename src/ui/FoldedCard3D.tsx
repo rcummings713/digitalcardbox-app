@@ -23,8 +23,9 @@ export function FoldedCard3D({ faces, page, wide, book = false }: {
     return () => cancelAnimationFrame(frame);
   }, [wide]);
   const padded = [...faces];
-  if (padded.length % 2) padded.splice(padded.length - 1, 0, { label: "", content: null });
-  const active = page === faces.length - 1 ? padded.length - 1 : page;
+  if (padded.length === 1) padded.push({ label:"", content:null });
+  else if (padded.length % 2) padded.splice(padded.length - 1, 0, { label: "", content: null });
+  const active = faces.length > 1 && page === faces.length - 1 ? padded.length - 1 : page;
   const count = padded.length / 2;
   const turned = Math.floor((active + 1) / 2);
   const lastTurn = useRef(turned);

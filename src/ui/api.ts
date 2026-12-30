@@ -6,12 +6,19 @@ import type { GiftHandoff } from "../modules/gifts/routing";
 import type { Feature, Gift, Occasion, Service, Store } from "./model";
 export const dataMode =
   import.meta.env.VITE_DATA_MODE === "server" ? "server" : "review";
+export type AccountAccess =
+  | { role: "owner"; devGallery: boolean }
+  | { role: "studio-admin"; expiresAt: string }
+  | { role: "developer"; studio: boolean; expiresAt: string }
+  | { role: "designer"; scopes: import("../modules/design/artist").Collection[];
+      canHide: boolean; canDelete: boolean; canReview?: boolean; expiresAt: string };
 export interface HostAccount {
   id: string;
   name: string;
   email: string;
   role: "host" | "operator";
-  adminRole?: "owner" | "developer" | "designer" | null;
+  adminRole?: AccountAccess["role"] | null;
+  access?: AccountAccess[];
   reducedMotion: boolean;
   registered?: boolean;
 }
@@ -207,6 +214,11 @@ export interface PublicConfiguration {
   publicSiteUrl: string;
   reviewSessions: boolean;
   studioUploads?: boolean;
+  sentHistory?: boolean;
+  guestDetails?:boolean;
+  googleContacts?: boolean;
+  bulkCart?:boolean;
+  bulkDiscount?: {label:string;steps:import("../modules/billing/cart-pricing").Step[]}|null;
   compositionDrafts?: boolean;
   canvasEditor?: "classic" | "personal" | "cards" | "all";
   gifCount: number;

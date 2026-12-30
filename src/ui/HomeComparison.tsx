@@ -1,18 +1,17 @@
 import { useRef, useState } from "react";
-import { cardDesignWithNote, createDesign } from "../modules/design/contracts";
+import { publishedCards, usePublishedCatalog } from "./editorTemplates";
 import { DesignCanvas } from "./DesignEditor";
 
-const keepsake = cardDesignWithNote(createDesign("card", "Wedding", "studio-rosewater-v1"),
-  "Here’s to a lifetime of shared adventures.");
-
-function ComparisonArtwork({ panel }: { panel: "before" | "after" }) {
+function ComparisonArtwork({ panel, keepsake }: {
+  panel: "before" | "after"; keepsake?: import("../modules/design/contracts").DesignDocument;
+}) {
   return panel === "before" ? (
     <img src="/images/paper-card-box.webp" loading="lazy" width="496" height="530" alt="A box full of greeting card envelopes" />
   ) : (
     <span className="comparison-digital-preview">
       <strong>Digital Card Box</strong>
       <span>Maya &amp; Alex · 12 cards</span>
-      <DesignCanvas face="front" value={keepsake} />
+      {keepsake && <DesignCanvas face="front" still value={keepsake} />}
     </span>
   );
 }
@@ -20,6 +19,8 @@ function ComparisonArtwork({ panel }: { panel: "before" | "after" }) {
 export function HomeComparison() {
   const [panel, setPanel] = useState<"before" | "after">("after");
   const dialog = useRef<HTMLDialogElement>(null);
+  const { catalog } = usePublishedCatalog();
+  const keepsake = publishedCards(catalog.editions, "Wedding", /rings/i)[0]?.design;
   return (
     <div className="before-after-art home-comparison" data-panel={panel}>
       <div className="comparison-switch" role="group" aria-label="Compare physical and digital cards">
@@ -27,7 +28,7 @@ export function HomeComparison() {
         <button type="button" aria-pressed={panel === "after"} onClick={() => setPanel("after")}>After</button>
       </div>
       <div className="comparison-feature">
-        <ComparisonArtwork panel={panel} />
+        <ComparisonArtwork panel={panel} keepsake={keepsake} />
         <button type="button" className="secondary" aria-label="View the card-box comparison at full size" onClick={() => dialog.current?.showModal()}>
           View larger
         </button>
@@ -40,7 +41,7 @@ export function HomeComparison() {
         <button type="button" className="secondary close-image" autoFocus onClick={() => dialog.current?.close()}>Close image</button>
         <div className="audit-product-split">
           <ComparisonArtwork panel="before" />
-          <ComparisonArtwork panel="after" />
+          <ComparisonArtwork panel="after" keepsake={keepsake} />
         </div>
       </dialog>
     </div>

@@ -25,3 +25,10 @@ These self-hosted Latin webfonts came from the versioned Fontsource packages bel
 - Cinzel from the `fontsource-cinzel-5.3.1` package.
 - Abril Fatface from the `fontsource-abril-fatface-5.3.1` package.
 - Fraunces from the `fontsource-fraunces-5.3.2` package.
+- Nunito from the `fontsource-nunito-6.0.1` package.
+- Montserrat from the `fontsource-montserrat-6.0.1` package.
+- Josefin Sans from the `fontsource-josefin-sans-6.0.1` package.
+- Caprasimo from the `fontsource-caprasimo-6.0.0` package.
+- Limelight from the `fontsource-limelight-6.0.0` package.
+- Righteous from the `fontsource-righteous-6.0.0` package.
+- Cormorant Garamond bold from the `fontsource-cormorant-garamond-6.0.1` package.

@@ -1,3 +1,4 @@
+import { authFixture } from "./auth-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -890,6 +891,7 @@ test("an unknown text-send outcome is never retried, early delivery wins and the
       .state,
     "delivered",
   );
+  direct.sms.dailySegments=200;
   direct.queue(row.session_id, row.id, null, "purchase");
   for (let n = 0; n < 200; n++) {
     try {
@@ -967,10 +969,15 @@ test("live SMS rejects shared-country-code destinations before storing a verific
 
 test("previously saved non-US SMS drafts and outbox entries cannot send through Twilio", async (t) => {
   const f = await setup(t);
-  await verified(f.host, "+14165550121");
+  await verified(f.host, "+12025550121");
   const card = await create(f.host);
   const row = f.repo.one("SELECT * FROM direct_cards WHERE id=?", card.id);
   const session = f.repo.one("SELECT * FROM direct_sessions WHERE id=?", row.session_id);
+  const phone = "+14165550121";
+  const legacy = new DirectService(f.repo);
+  f.repo.run("UPDATE direct_sessions SET phone_hash=?,phone_ciphertext=? WHERE id=?",legacy.digest("phone",phone), f.repo.encrypt(phone),session.id);
+  session.phone_hash=legacy.digest("phone",phone);
+  f.repo.run("UPDATE direct_cards SET sender_ciphertext=? WHERE id=?",f.repo.encrypt(JSON.stringify({...JSON.parse(f.repo.decrypt(row.sender_ciphertext)),phone})),row.id);
   let requests = 0;
   const direct = new DirectService(f.repo, {
     billing: f.billing,
@@ -1155,6 +1162,96 @@ test("hosted DEV defaults to a reserved-number outbox while other hosted environ
   );
 });
 
+test("DEV sent history needs a registered owner plus sender proof and keeps receipt capabilities separate", async t => {
+  const auth = authFixture();
+  const f = await setup(t, { environment: "dev", authOptions: auth.options });
+  const path = "/api/direct/history";
+  const guest = new Agent(f.base);
+  const signIn = async (agent, user = auth.initial) => {
+    const result = await agent.call("/api/auth/login", "POST", { email: user.email, password: user.password });
+    assert.equal(result.status, 200);
+    return result.data.csrfToken;
+  };
+  const make = (agent, email = auth.initial.email) => create(agent, payload({ sender: { name: "A", email } }));
+  const send = (agent, card, headers = {}) => agent.call("/api/direct/cards/" + card.id + "/send", "POST", { confirmed: true }, headers);
+  await verified(guest);
+  const card = await make(guest);
+  const sent = await send(guest, card);
+  assert.equal(sent.status, 200);
+  const other = await make(guest, "another@example.invalid");
+  assert.equal((await send(guest, other)).status, 200);
+  await make(guest); // An unsent draft must not appear.
+  assert.equal((await guest.call(path)).status, 401);
+  const separate = new Agent(f.base);
+  await signIn(separate);
+  await separate.call(path, "POST", {});
+  assert.deepEqual((await separate.call(path)).data.cards, []);
+  const directCsrf = guest.csrf;
+  const csrf = await signIn(guest);
+  assert.equal((await guest.call(path, "POST", {}, { "x-csrf-token": directCsrf })).status, 403);
+  assert.equal((await guest.call(path, "POST", {})).status, 200);
+  const list = await separate.call(path);
+  assert.deepEqual(list.data.cards, [{ id: card.id, recipientName: "Sam Recipient", sentAt: sent.data.card.sentAt }]);
+  const detail = await separate.call(path + "/" + card.id);
+  assert.equal(detail.status, 200);
+  assert.deepEqual(Object.keys(detail.data).sort(), ["design", "senderName"]);
+  const stranger = new Agent(f.base);
+  await signIn(stranger, auth.add("stranger@example.invalid"));
+  assert.equal((await stranger.call(path + "/" + card.id)).status, 404);
+  assert.equal((await stranger.call(path + "/" + card.id + "/art")).status, 404);
+  assert.equal((await stranger.call(path + "?before=" + card.id)).status, 422);
+  const claim = (agent, url) => agent.call(path, "POST", { receipt: url.split("/").pop() });
+  assert.equal((await claim(stranger, card.receiptPath)).status, 404);
+  const prior = new Agent(f.base);
+  await verified(prior, "+12025550129");
+  const older = await make(prior);
+  const delivered = await send(prior, older);
+  assert.equal((await claim(separate, delivered.data.card.cardPath)).status, 404);
+  const recovered = new Agent(f.base);
+  const receipt = older.receiptPath.split("/").pop();
+  assert.equal((await recovered.call("/api/direct/receipt/" + receipt + "/session", "POST", {})).data.restricted, true);
+  await signIn(recovered);
+  await recovered.call(path, "POST", {});
+  assert.equal((await recovered.call(path)).data.cards.length, 1);
+  assert.equal((await claim(separate, older.receiptPath)).status, 200);
+  assert.equal((await claim(separate, older.receiptPath)).status, 200);
+  assert.equal((await guest.call(path)).data.cards.length, 2);
+  guest.csrf = directCsrf;
+  const newCard = await create(guest, payload({ recipient: { name: "Jo", phone: "+12025550133" } }));
+  assert.equal((await send(guest, newCard, { "x-dcb-account-csrf": "bad" })).status, 403);
+  assert.equal((await send(guest, newCard, { "x-dcb-account-csrf": csrf })).status, 200);
+  assert.equal((await separate.call(path)).data.cards.length, 3);
+  await guest.call("/api/direct/cards/" + card.id + "/revoke", "POST", {});
+  assert.equal((await separate.call(path)).data.cards.length, 2);
+  assert.equal((await separate.call(path + "/" + card.id)).status, 404);
+  assert.equal((await claim(separate, card.receiptPath)).status, 404);
+});
+
+test("DEV history paginates tied send times without duplicates or omissions", async t => {
+  const auth = authFixture();
+  const f = await setup(t, { environment: "dev", authOptions: auth.options });
+  const agent = new Agent(f.base);
+  const login = await agent.call("/api/auth/login", "POST", {
+    email: auth.initial.email, password: auth.initial.password,
+  });
+  const host = login.data.account.id;
+  const ids = [];
+  // Seed the history projection without queuing texts or bypassing send quotas.
+  for (const phone of ["+12025550141", "+12025550142"]) {
+    const sender = new Agent(f.base);
+    await verified(sender, phone);
+    for (let i = 0; i < 11; i++) {
+      const card = await create(sender);
+      f.repo.run("UPDATE direct_cards SET status='sent',sent_at=?,sender_account_id=? WHERE id=?", f.repo.now(), host, card.id);
+      ids.push(card.id);
+    }
+  }
+  const page = (await agent.call("/api/direct/history")).data;
+  assert.equal(page.cards.length, 20);
+  const last = (await agent.call("/api/direct/history?before=" + page.next)).data;
+  assert.equal(last.next, null);
+  assert.deepEqual([...page.cards, ...last.cards].map(c => c.id), ids.sort().reverse());
+});
 
 test("email cards verify their sender and deliver privately while SMS is off", async (t) => {
   const stripe = payments();
@@ -1197,4 +1294,55 @@ test("email cards verify their sender and deliver privately while SMS is off", a
   assert.equal((await f.host.call(`/api/direct/cards/${next.id}/send`, "POST", { confirmed: true })).status, 409);
   await f.host.call(`/api/direct/cards/${c.id}/revoke`, "POST", {});
   assert.equal((await f.guest.call("/api/direct/received/" + token)).status, 404);
+});
+
+test("SQLite 017 upgrades a DEV database at 022 without invalidating an existing SMS link", async (t) => {
+  const f = await setup(t);
+  await verified(f.host);
+  const card = await create(f.host);
+  const sent = await f.host.call("/api/direct/cards/" + card.id + "/send", "POST", { confirmed: true });
+  assert.equal(sent.status, 200);
+  const path = "/api/direct/received/" + sent.data.card.cardPath.split("/").pop();
+  const before = await f.guest.call(path);
+  assert.equal(before.status, 200);
+
+  // Recreate the pre-port schema, keeping the actual encrypted card and queue.
+  f.repo.db.exec(`
+    DROP TABLE email_dispatches;
+    DROP TABLE sending_pauses;
+    DROP TABLE email_events;
+    DROP TABLE email_send_days;
+    DROP INDEX invitation_batch_state;
+    DROP INDEX invitation_recipient_state;
+    DROP INDEX email_message_provider;
+    DROP INDEX direct_sms_outbox_due;
+    DROP INDEX invitation_messages_due;
+    ALTER TABLE direct_sms_outbox DROP COLUMN not_before;
+    ALTER TABLE invitation_messages DROP COLUMN not_before;
+    ALTER TABLE invitation_messages DROP COLUMN phone_origin;
+    ALTER TABLE invitation_messages DROP COLUMN source;
+    ALTER TABLE invitation_batches DROP COLUMN consent_text;
+    DELETE FROM review_schema_versions WHERE version=25;
+    DROP TABLE direct_email_outbox;
+    DROP TABLE direct_email_verifications;
+    DROP TABLE direct_email_suppressions;
+    DROP INDEX direct_recipient_email;
+    ALTER TABLE direct_cards DROP COLUMN recipient_email_hash;
+    ALTER TABLE direct_cards DROP COLUMN delivery_channel;
+    ALTER TABLE direct_sessions DROP COLUMN email_verified_at;
+    ALTER TABLE direct_sessions DROP COLUMN email_ciphertext;
+    ALTER TABLE direct_sessions DROP COLUMN email_hash;
+    DELETE FROM review_schema_versions WHERE version=17;
+  `);
+  assert.equal(f.repo.one("SELECT max(version) AS version FROM review_schema_versions").version, 30);
+  const upgraded = new SqliteReviewRepository(f.path);
+  upgraded.close();
+
+  const after = await f.guest.call(path);
+  assert.equal(after.status, 200);
+  assert.equal(after.data.deliveryChannel, "sms");
+  assert.equal(after.data.senderName, before.data.senderName);
+  assert.deepEqual(after.data.design, before.data.design);
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_email_outbox").n, 0);
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_sms_outbox WHERE card_id=? AND kind='recipient'", card.id).n, 1);
 });

@@ -2,15 +2,6 @@
 
 12 December 2026 account-verification correction: Google and Apple customers confirm sensitive actions through their sign-in provider, without creating an app password. The same-account, session/CSRF-bound provider flow preserves the pending form and fifteen-minute security window. Ordinary login callbacks and token refresh do not extend it. See [ADR 0025](../adr/0025-provider-account-verification.md).
 
-**Deployment policy — 12 December 2026:** at the owner's explicit request,
-checked `master` builds now deploy to PROD automatically, with no required
-reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
-per-deployment approval references. Master PR/Build checks, the master-only
-PROD environment rule, separate credentials/data, and feature/provider/recovery
-acceptance remain required. Restore deployment reviewers only on a later owner
-request.
-
-
 
 ## Owner free-tier verification stage — 9 December 2026
 
@@ -23,7 +14,7 @@ fills full `recovery_verified_at`. The actual 41-table PROD export/isolated loca
 PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
 unchanged. Auth/media/deletion-aware full recovery and scheduled independent
 exports remain unverified. Preserve keys, data, authorization, fixed live
-prices, signed callbacks, explicit Send and required deployment checks.
+prices, signed callbacks, explicit Send and the owner's deployment approval.
 Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
 Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
 
@@ -39,7 +30,7 @@ Twilio activation or real charge occurred. See [free recovery commands](BACKUP_R
 | Gate | Evidence to collect before release |
 | --- | --- |
 | Persistent database | DCB-E18 migrations install DATA_MODEL.md in an empty PostgreSQL environment and rerun safely; failed-migration recovery is documented. Tests reject orphan/cross-event references and duplicate writes. Accepted data survives session expiry and ordinary event closure. Future financial ledgers are not claimed live. |
-| Host access | Unauthenticated user cannot create/edit an event or see another host's CardVault. Recent authentication required for destination changes and export. |
+| Host access | Unauthenticated user cannot create/edit an event or see another host's private card box. Recent authentication required for destination changes and export. |
 | Event lifecycle | Test six-month opening, event timezone, day-90 close, wedding gift-only through month 12, undated close, revocation and closed landing for both URL and QR. Writes are rejected by the server, not just hidden in the UI. |
 | Manual content | Note and editable card work with AI disabled; one bounded photo uses private storage, consent is persisted and moderation can hide an entry. |
 | Guided AI | Three editable choices avoid invented memories; request caps, moderation, input limits and fallback work. No key appears in the browser bundle. |
@@ -113,15 +104,13 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 14 December redesign acceptance adds blank-first template search/filter, direct text editing and undo, fixed tool access on phones, event-bound invitation/save-the-date save, signed-in Card boxes navigation, and envelope-before-card presentation. Verify new $2.99 and scheduled promotion quotes on the server, missing/mismatched provider prices, unpaid-send rejection, and preservation of old order amounts/refunds through migration 012. Production photo uploads and actual new-price provider checkout remain separate evidence.
 
-For Round 22 production, use the matching $2.99 Stripe price and confirm both
-checkout settlement and refunds. Verify invitation email from the approved
-Resend sender with explicit Send and provider acceptance. Check production photo
-authorization, expired unclaimed cleanup and account drafts from two browsers
-before enabling their opt-ins. Verify the recovery receipt for the exact schema
-used by the candidate Worker.
-
 
 ## 14 December 2026 account billing acceptance
+
+From My Card Boxes, create a box and open the intended overview, editor,
+inbox and sharing tools for two different boxes. Search both boxes in Inbox.
+Check an empty account and a closed box. Check that old private bookmarks
+require sign-in and that public examples and single-card links stay separate.
 
 Verify the named header menu at 320px/mobile/desktop, route/outside/Escape closure,
 keyboard focus and the original logo. Verify account history cannot expose another
@@ -153,8 +142,6 @@ For [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md), verify
 blank text and image controls on a phone, upload MIME/dimension/size rejection,
 wrong-session and wrong-CSRF rejection, private draft reload, and the retained
 image through owned stationery save and guest or recipient rendering.
-Stable UAT and TEST previews enable private uploads for synthetic acceptance
-fixtures. Production uses its separately gated encrypted R2 storage path.
 
 For the next website audit pass, verify 300- and 600-character guest notes
 without an inner scrollbar at 390px and 1440px. Check the guest preview, Card
@@ -183,7 +170,7 @@ For the eighth website review, use all 15 audited viewport sizes, including the 
 
 For the tenth website review, verify that a retained draft opens with its message and signature inside, the cover agrees with the recipient view, and the user can arrange photos, decor and text in one stack. Save a draft after editing its liner and re-open it. Verify the same settings and native text appear in the recipient view. Exercise a long message with continuation pages, reduced motion and the fitted compact viewer.
 
-Verify the Round 11 journey at 390×844 and 1440×900. Open a template, edit with one tap, return to the gallery with Back, and restore the same draft with Forward and reload. Exercise each tool on the four card faces, customize the envelope, and record the opening and page turns. Blank cards show no printed placeholder, interior art or fit warning.
+Verify the Round 11 journey at 390×844 and 1440×900. Open a template, tap to select a text layer, tap it again or choose Edit to type, return to the gallery with Back, and restore the same draft with Forward and reload. Exercise each tool on the four card faces, customize the envelope, and record the opening and page turns. Blank cards show no printed placeholder, interior art or fit warning.
 
 For Round 12, close the editor tab, open the gallery in a fresh tab and recover
 an edited draft. Verify the save time appears after an edit. Click the middle of
@@ -244,41 +231,19 @@ URL restoration and keyboard focus after closing the popover and phone sheet.
 Measure the height of the controls, caption and favorite targets at phone,
 tablet and desktop widths, including the two-row signed-in header at 768px.
 
-## Round 21 audit preview
-
-Check editable and preview fit for the Christmas list, 50th birthday,
-Congratulations and New Year lettering templates on phone and desktop. Verify
-the viewer's sealed and open states, focus return, gift wording, and the phone
-host toolbar's clearance. Verify that a mixed-event bulk card selection is
-rejected before any card changes, the gallery never obscures the card artwork,
-and private downloads remain gated by the existing export authorization.
-
-## 18 December 2026 — beta core delivery and checkout
-
-The owner requests Personal Card email delivery while Twilio provisioning remains pending, and activates the existing separate product PayPal checkout alongside Stripe once the live business app and webhook are verified. Standalone cards retain account-free, channel-specific sender verification, one explicit Send after a verified purchase, and private receipt/recipient links. Email uses the verified business Resend domain and a six-digit expiring verification code. A sender must verify the same email used for their receipt; recipient email delivery is one-time, explicitly authorized, rate-limited and suppressible. The recipient can stop future Personal Card emails using the received-card preferences. Live PayPal remains subject to its own merchant/app credentials, signed settlement, original-method refunds, and controlled acceptance. External gift transfers remain separately reviewed and unconfirmed. See ADR 0030 and the existing checkout and delivery setup guides.
-
-## Promotions and managed administration — ADR 0036
-
-Across DEV and UAT verify valid, expired, paused, exhausted, unauthorized and mismatched codes, fixed $1 card pricing, percentage and dollar reductions, quote retry/concurrency, and the same promotion on guest cards, standalone cards and eligible keepsakes. Verify customer-specific account binding, secure owner TOTP enrollment and challenge, ordinary customer denial, developer-only diagnostics and internal checkout, CSRF, expiry, revocation and owner-only grant management. Verify Stripe's exact original subtotal and actual discount and total, webhook signature/replay, $0 completion without a PaymentIntent, PayPal positive discounted amount, refund of the actual charge, explicit Send and unchanged original orders. Confirm completed complimentary orders contribute zero revenue. PROD requires matching migration and recovery evidence, verified provider configuration and owner browser acceptance.
-
-## 21 December 2026 — flat price and owner handover
-
-Verify $14.99 at 0, 99, 100, 299, 300 and larger card counts. Check the public and host pages, a signed discounted order, missing and stale Stripe prices, tampered browser input, and preservation of historical amounts, entitlements and refunds across SQLite 019 and PostgreSQL 013. Recheck cutoff, ownership, consent, moderation and private downloads.
-
-Rotate the sole owner subject in a fixture. Verify the previous authenticated owner loses promotion and grant permissions, the new verified account must complete its own MFA, and an email string alone never grants access. Production acceptance requires the business owner to sign in with their own authenticator.
-
-## Post-MVP acceptance for Designer Studio · ADR 0038
-
-- Verify separate owner, artist, other artist and customer accounts. Reject missing MFA, incorrect subject, excess scope, unassigned edits, expired or revoked access and attempts to use privileged business actions.
-- Start blank and copied designs for all three collections. Switch between Canvas, Layers and Inspector on phones and tablets without losing edits. Check desktop precision tools, typography, photo masks, proof widths and owner feedback. Keep private art and source information out of customer results.
-- Require rights evidence and editable placeholders. Reject stale approvals. Check that a replacement remains staged until approval, an archive blocks new use, and restoring an older version requires review.
-- Reopen a saved card, invitation and save-the-date after replacement and archive. Verify art, credit, mobile presentation and exports. Complete the [hosted acceptance and recovery checks](DESIGNER_STUDIO.md#release-checklist) before launch.
-
 ## Designer Studio assignment acceptance · 27 December 2026
 
-Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh.
+Verify full-catalog and single-collection assignment, stale preview refusal, preserved drafts and live editions, no duplicate projects, no reassignment of others’ work, review and archive exclusions, assignment history, revocation, MFA and denied non-owner bulk attempts. Verify an artist can open an assigned original after refresh. Verify managed DEV developers can create, but cannot assign or publish, and ordinary accounts and review operators cannot enter.
 
 Check counts at listing, ID and design level. Verify uploaders and edits remain visible on each assigned project after a large batch. Deny guests and unrelated artists. Protect the published credit. Verify disabled defaults, each permission independently, revocation, Trash isolation, recovery without automatic relisting and owner return. Check new uses are denied while existing saved designs, invitations, cards and exports remain readable.
+
+## Editor viewing mode
+
+On DEV, switch the birthday template `card-bd-08-v1` to Viewing after editing.
+Verify that the design and selected face remain visible, editing controls and
+shortcuts are unavailable, and the sealed Preview closes back to Viewing.
+Verify that Undo and Redo still work after returning to Editing. Check the
+compact File entry and return to Editing after rotating a phone viewport.
 
 ## Card box covers
 
@@ -286,17 +251,105 @@ Check three suggestions for each occasion, the full library, keyboard and
 touch selection, a changing preview, saved choices after reload and the
 original three covers. Test valid and invalid files, cancellation before
 upload, upload failure and retry, and a disabled upload switch. Verify the
-saved cover in All card boxes, in the organizer and on a separate guest browser. Check that
+saved cover in All card boxes and on a separate guest browser. Check that
 a custom invitation takes precedence, a scheduled or inactive link cannot
 retrieve the photo, and a different host or event cannot claim or read it.
 Replace an upload with a library cover and verify access to the previous
 image ends immediately. Exercise private storage cleanup separately.
 
-## 28 December 2026 · Customer canvas acceptance
+## Artist import acceptance · 28 December 2026
 
-- Confirm the production wordmark, navigation, footer, fonts, blush workspace and green controls throughout the editor. Check a save-the-date on both phone and desktop. Keep the artwork, customer fonts, color swatches and recipient preview independent of the site theme.
-- On phone, tablet and desktop, start from a blank design, a template link and an existing draft. Test keyboard, touch, rotation, reduced motion, selection, resize, formatting, private photo replacement, template changes, undo and redo. Check visible Continue, save status, File, Layers and every labeled face including the envelope.
-- Save and reopen a styled draft. Switch to classic controls, edit and save, then return to the canvas. Verify effects, photos and invitation graphics survive. Compare recipient, Vault, book and export rendering. Check continuation pages for 600-character messages.
-- Exercise personal checkout, cancellation, retry, verification and explicit Send with test providers and delivery sinks. Verify guest windows, consent, destination versions and unconfirmed external gifts. Check host stationery, recipient selection and save-the-date variants.
-- Verify customer denial, assigned artist access, owner publication, published credits and retired links. Stop rollout for any lost content, preview mismatch, permission, checkout or delivery regression. Require owner review on the isolated TEST preview before production.
-- Enter Viewing from Editing or the compact File menu. Check page changes, zoom and recipient preview without editing or undoing content. Return to Editing and verify undo and redo still work. Check vertical alignment and color changes for envelope, backdrop and seal swatches on phone and desktop.
+On desktop and phone, edit unlocked text on the Studio canvas, drag and resize layers, and verify the Inspector, Proof and saved draft agree. Check keyboard editing, undo and redo, locked layers, and Escape on an import with preserved print. Move and resize a marked photo and correct recognized words directly on the artwork before creating the draft.
+
+Verify an artist can correct text, mark and erase a photo, inspect the repaired area and create a private draft. Check publication as the owner, then change the greeting and remove the picture as a customer. Confirm the fixed background remains intact. Reject unauthorized collections, private frame references and forged customer photo IDs. Check still, GIF and two-scene MP4 imports, single playback, the reduced-motion poster, archived edits and media exports. Use synthetic artwork for automated publication tests.
+
+Open Upload guide as an artist and owner. Check each topic on phone and desktop, try the typeface sample and compare the list with the importer. Close with Escape during an import and in Proof. Verify the file, edits, permissions and active Studio screen are unchanged. Start an import from the library guide.
+
+In DEV, move a greeting card to Invitations and then Save the dates through Listing. Check Undo, saved drafts after a reload, the required editable fields, any imported artwork, and the library filter. Reject stale edits, pending reviews, moves outside the artist's scope and moves of managed originals. Publish a moved draft and verify that the current gallery follows the new edition and that existing customer designs still reopen the earlier edition.
+
+## DEV collection checks
+
+Check that incomplete or stale selections cannot switch the gallery. Verify the owner and a separate DEV Studio administrator with independent MFA. Verify expiry during a session, a mismatched issuer or account, and denial in previews, TEST and production. Test a missing binding, CSRF, access to others’ drafts and media, unauthorized assignment and grant requests. Check private staging, all three collection counts, existing saved designs, archived originals and released artwork. Compare the original with the imported poster and the opening, middle and end of each animation. A movie with its own envelope must play without an extra opening or empty leaves. Check the sender’s added message separately.
+
+Compare unedited stills at two sizes, reduced motion and timed playback with the source. Verify the first frame and final poster. Edit a name, remove a photo and replay. Check that neither the old wording nor the photo returns. Disable the original rendition for erased content and replacement backgrounds. For corrections, reject stale previews and changes to authorship, source or rights. Check that retrying a transfer creates no duplicate asset and the old edition remains readable.
+
+Verify that the SQLite query plan uses the Studio history index for a current-revision Trash check with thousands of unrelated uploads. Verify that a daily database limit stops a DEV transfer with reset guidance and that retrying the same files preserves earlier editions.
+
+After a large import, check that the workspace still shows only the signed-in host’s latest 50 actions. Verify that the query uses the actor and time index and avoids a full scan and sort. Include a host with no activity.
+
+## Published artist collection
+
+Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.
+
+## DEV sent cards
+
+Check the four signed-in header items, phone access and the Profile and
+Sent Cards links. Send before registration, then sign in with the verified
+address in the same sender session. Verify that only eligible sent cards
+appear and that the link persists in another browser. Exercise individual
+receipt recovery, wrong account, recipient link, restricted session, stale
+CSRF, draft, duplicate, revoked card, protected artwork and pagination.
+Check recipient, local timestamp, cover and full-screen viewer. Leave the
+visitor header and guest access unchanged.
+
+## DEV email and promotions — TASK-01
+
+- Verify a sender using the session's test outbox. Send a single card to a
+  `.test` address. Open the private link in a separate browser and check that
+  sender contact details stay private. Check opt-out and revocation.
+- Reject non-test addresses on hosted DEV. Check that switching delivery
+  channels clears consent. Reopen a text card created before SQLite 017.
+- Check promotion limits, restricted accounts, revocation, role boundaries,
+  payment totals, complimentary completion and explicit Send with fixtures.
+- Fetch `/terms` without running scripts. Both email and SMS terms must be
+  present in the initial HTML.
+
+## Recipient imports and delivery · TASK-03a
+
+Check that exports keep usable rows, a phone column triggers a warning, and imported SMS fails in both API and storage. Simulate provider refusal and timeout separately. Confirm a delayed retry occurs once and a timeout is never retried.
+
+In Invite & share, try an iPhone vCard with two names, a Google CSV and the Android contact picker. Select one row and inspect the request. Check that no other person or phone hint reaches the server. Verify native export and file labels on hardware before release. Simulating data in browser tests covers the application portion only.
+
+## Invitation review · TASK-03d
+
+Use synthetic data to check 21 viewports, the import dialog, the list and the proof. Verify 150 texts and 300 unique email deliveries, including retries of the same request. Advance the test clock for the review interval and daily resets. Exercise the 500-person boundary and opt-outs before enqueue and again before delivery.
+
+## Private cart · TASK-04
+
+Use separate cookie jars. Repeat line and recipient requests. Submit a stale version, bad email, imported phone and a repeated address. Verify that valid people remain and a second line can use the same recipient. Test the name placeholder with punctuation, braces and emoji. Keep one approved photo attached to two lines through an edit.
+
+## Cart checkout · TASK-05
+
+Test a single provider session with quantity 12, tampered price, quantity and total, replay, consent, cancellation, stale totals, partial and full refunds, disputes, opt-out during checkout, SMS capacity and one receipt. Use both databases and simulated providers.
+
+## Bulk discounts · TASK-12
+
+At 10% off from 10 cards, check 9, 10 and 12 cards at $26.91, $26.90 and $32.28. Change the discount before settlement. Verify both provider totals, the receipt, a $2.69 refund and the unchanged price on the remaining 11. Verify a developer, a Studio account and an owner without MFA cannot manage discounts.
+
+## Card screens · TASK-06
+
+Check the existing editor with DCB_BULK_CART off. With it on, check a single text card, 10 people on one card, 10 separate designs and mixed quantities. Verify a reload, distinct envelope and message names, separate unchecked permissions, a single checkout per cart and all 21 browser sizes with long and ordinary names. See the [browser review](../qa/cart/README.md).
+
+## Private orders · TASK-07
+
+Open one receipt in a new browser. Check an unrelated order and the original cart remain private. Exercise both corrections and reject a third, an old link, a bad CSRF token and any uncertain delivery. Find the order by reference, email and phone as a recently authenticated operator.
+
+## Contacts · TASK-08
+
+Verify cross-account denial, request replay, revision conflicts, account deletion, opt-outs and explicit save or dismissal. Check the list and editor at 21 sizes and verify that selecting all chooses only email.
+
+## Individual designs · TASK-09
+
+Choose ten recipients on one screen. Review shared and distinct notes and check one copy per recipient after repeated requests.
+
+## One-time Google Contacts import · TASK-10
+
+Check state expiry, replay, cross-session denial, primary addresses, no default selections and discarded import rows on both databases. Exercise the same-origin browser callback with a synthetic provider.
+
+## Invitations in the cart · TASK-11
+
+Use five cards plus forty save-the-dates, ten repeated sender actions or provider retries, an event paused before settlement, stale design revisions, missing account proof and invitation-only checkout. Confirm only five cards are charged and one batch is queued.
+
+## Private guest details · TASK-13
+
+Check host isolation, anonymous retries, unselected mobile permission, the three-text ceiling, link replacement, revocation and event closure. Verify private response headers and the 20-per-hour address and 500-per-event limits.

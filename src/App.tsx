@@ -1,6 +1,7 @@
+import { CartCount } from "./ui/CartCount";
 import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
-import { GuestEntry, OccasionLinks, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
+import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
 import { ReceivedStationery } from "./ui/EventStationery";
 import { CelebrationHome } from "./ui/CelebrationHome";
 import { MoreLinks, MoreMenu } from "./ui/MoreMenu";
@@ -22,12 +23,18 @@ import { GuestPage } from "./ui/GuestPages";
 import { HomeLink, Link } from "./ui/shared";
 import credits from "./ui/media-credits.html?raw";
 import { SiteFooter } from "./ui/SiteFooter";
+import { SignProvider } from "./ui/EventQr";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
 import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
+const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
+const GoogleContactsCallback=lazy(()=>import("./ui/GoogleContactsCallback"));
+const GuestDetails=lazy(()=>import("./ui/GuestDetails"));
+const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
+const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
 const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: module.Admin })));
@@ -35,7 +42,8 @@ const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: mo
 const organizerRouteAliases: Partial<Record<string, string>> = {
   "/card-vault": "/card-boxes",
   "/card-vault/inbox": "/card-boxes/inbox",
-  "/workspace/vault": "/workspace/card-boxes",
+  "/workspace/vault": "/workspace/inbox",
+  "/workspace/card-boxes": "/workspace/inbox",
 };
 
 function locationKey() {
@@ -73,19 +81,26 @@ function Shell({ failedTemplateRoute }: AppProps) {
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
-  const standalone = parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox" ||
-    (path === "/workspace/card-boxes" && (mode === "review" || (ready && !!account)));
+  const standalone = parts[0]==="details" || parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox";
   useLayoutEffect(() => {
     let destination;
     if (path === "/prototype/index.html" || path === "/host") destination = "/workspace";
-    else if (path === "/designs.html") destination = "/designs";
+    else if (path === "/designs" || path === "/designs.html") destination = "/cards";
     else return;
     window.history.replaceState({}, "", destination);
     setRoute(locationKey());
   }, [path]);
   useEffect(() => {
-    document.title = "TheDigitalCardBox";
+    const updateTitle = () => {
+      const h1 = main.current?.querySelector("h1");
+      if (!h1?.textContent) return;
+      document.title = h1.textContent + " · TheDigitalCardBox";
+      observer.disconnect();
+    };
+    const observer = new MutationObserver(updateTitle);
+    if (main.current) observer.observe(main.current, { childList: true, subtree: true });
     const timer = setTimeout(() => {
+      updateTitle();
       if (previousRoute.current !== route) {
         previousRoute.current = route;
         // Let the gallery restore the selected template when returning from the editor.
@@ -95,7 +110,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
         else window.scrollTo({ top: 0, behavior: "instant" });
       }
     }, 0);
-    return () => { clearTimeout(timer); };
+    return () => { clearTimeout(timer); observer.disconnect(); };
   }, [route, ready, account]);
   let content;
   if (failedTemplateRoute === route) {
@@ -105,18 +120,27 @@ function Shell({ failedTemplateRoute }: AppProps) {
       <section className="panel">
         <h1>We couldn’t open this template</h1>
         <p>Try again or choose another design from the gallery.</p>
-        <button type="button" onClick={() => location.reload()}>Try again</button>
-        <a href={url.pathname + url.search + url.hash}>Browse templates</a>
+        <div className="buttons">
+          <button type="button" className="primary" onClick={() => location.reload()}>Try again</button>
+          <a className="secondary" href={url.pathname + url.search + url.hash}>Browse templates</a>
+        </div>
       </section>
     );
   } else if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
+  else if (parts[0]==="details"&&parts.length===2) content=<GuestDetails key={parts[1]} token={parts[1]}/>;
+  else if (path === "/contacts/google/callback") content=<GoogleContactsCallback/>;
   else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
   else if (path === "/card-boxes/inbox") content = <SampleRecipient />;
-  else if (path === "/workspace/card-boxes") content = <Organizer key={account?.id ?? "review"} />;
+  else if (path === "/workspace/inbox")
+    content = <Workspace><Organizer key={account?.id ?? "review"} /></Workspace>;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
+  else if(!ready && parts[0]==="cart")content=<p role="status">Opening your cart…</p>;
+  else if(configuration.bulkCart && (parts[0]==="cart" || (path==="/send"&&!new URLSearchParams(location.search).has("order"))))
+    content=<CartPage key={route} path={path} initialDelivery={delivery.current}/>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
+  else if(parts[0]==="order"&&parts.length===2)content=<OrderStatus key={route} token={parts[1]}/>;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
   else if (parts[0] === "g" && parts[2] === "stationery" && parts[3])
@@ -149,15 +173,6 @@ function Shell({ failedTemplateRoute }: AppProps) {
     content = configuration.billing.payToKeep && configuration.reviewSessions
       ? <EventForm startWithoutAccount />
       : <Start />;
-  else if (path === "/designs")
-    content = <section className="audit-section"><h1>Designs</h1>
-      <nav className="audit-design-links" aria-label="Design collections">
-        <Link to="/cards">Cards for every occasion</Link>
-        <Link to="/invitations">Invitations</Link>
-        <Link to="/save-the-dates">Save-the-dates</Link>
-      </nav>
-      <OccasionLinks />
-    </section>;
   else if (path === "/cards")
     content = <DesignStudio key={`cards:${account?.id ?? "anonymous"}`} kind="card" onContinue={details => { delivery.current = details; }} />;
   else if (path === "/invitations")
@@ -172,6 +187,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   else if (path === "/workspace") content = <Workspace />;
   else if (path === "/workspace/new") content = <EventForm />;
+  else if (path === "/workspace/contacts") content = account ? <ContactsPage key={account.id}/> : <SignIn returnTo={route}/>;
   else if (path === "/workspace/account") content = <Account />;
   else if (parts[0] === "workspace" && parts[1] === "events" && parts[2])
     content = (
@@ -222,16 +238,24 @@ function Shell({ failedTemplateRoute }: AppProps) {
           {storageError}
         </p>
       )}
-      <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
+      <SignProvider>
+        <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
+      </SignProvider>
     </main>
   );
-  const primaryLinks = [
+  const signedIn = !!account || (mode === "review" && (workspace || admin));
+  const primaryLinks = (signedIn ? [
+    ["/workspace", "My Card Boxes"],
+    ["/cards", "Send a Digital Card"],
+  ] : [
     ["/how-it-works", "How It Works"],
     ["/table-qr", "Event QR Boxes"],
     ["/cards", "Send a Digital Card"],
     ["/pricing", "Pricing"],
-  ].map(([to, title]) => (
-    <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
+  ]).map(([to, title]) => (
+    <Link key={to} to={to} aria-current={path === to ||
+      (to === "/workspace" && workspace && path !== "/workspace/account") ||
+      (to === "/cards" && path === "/send") ? "page" : undefined}>{title}</Link>
   ));
   return (
     <div
@@ -249,16 +273,16 @@ function Shell({ failedTemplateRoute }: AppProps) {
         Skip to content
       </a>
       {!standalone && (
-        <header className="site-header">
+        <header className="site-header" data-member={signedIn && !guest}>
           <div className="navigation-bar">
             <HomeLink className="navigation-logo" />
             {!guest && <>
+              {configuration.bulkCart&&parts[0]!=="order"&&<CartCount route={route}/>}
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {primaryLinks}
-                {account && <Link to="/workspace" aria-current={path === "/workspace" ? "page" : undefined}>Card boxes</Link>}
-                <MoreMenu key={route} />
+                <MoreMenu key={route} signedIn={signedIn} />
               </nav>
-              {account || (mode === "review" && (workspace || admin)) ? (
+              {signedIn ? (
                 <ProfileMenu route={route} />
               ) : (
                 <div className="audit-header-actions">
@@ -278,9 +302,9 @@ function Shell({ failedTemplateRoute }: AppProps) {
               <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
                 <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
                 <div>
-                  {primaryLinks}
-                  <MoreLinks />
-                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "Manage card boxes" : "Log In"}</Link>
+                  {signedIn ? primaryLinks.slice(1) : primaryLinks}
+                  <MoreLinks signedIn={signedIn} />
+                  {!signedIn && <Link to="/auth/sign-in">Log In</Link>}
                 </div>
               </dialog>
             </>}

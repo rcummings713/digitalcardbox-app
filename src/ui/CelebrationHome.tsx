@@ -1,4 +1,3 @@
-import { SampleEnvelope } from "./AuditMarketing";
 import { useRef, useState } from "react";
 import { Link } from "./shared";
 import { SymbolIcon as Icon } from "./HomeArtwork";
@@ -9,15 +8,15 @@ const journeys = [
     title: "Hosting an Event", icon: "qr_code_2", heading: "The Digital Card Box & QR Code",
     steps: [
       ["qr_code_2", "Create your Event Box & printable QR code", "Spin up a custom Event Box in seconds and download a printable QR code for reception tables, welcome signs, or e-invites."],
-      ["redeem", "Guests scan to send cards", "Guests can add a gift note. They complete any transfer separately in their chosen payment app."],
-      ["inventory_2", "Keep your cards in your digital card box", "Read every card in your private card box. After cards close, unlock downloads and both book layouts for $14.99."],
+      ["redeem", "Guests scan to send cards + cash gifts", "Guests point their phone camera and send a personalized card with a cash gift—no paper envelopes, no last-minute ATM runs."],
+      ["inventory_2", "Keep your cards in your digital card box", "Find your photos, notes, and cards together in your private card box."],
     ],
   },
   {
     title: "Send a Digital Card", icon: "sms", heading: "How to Send a Digital Card",
     steps: [
       ["auto_awesome", "Design your digital card", "Add a photo and message. Choose your paper, seal and envelope."],
-      ["sms", "Choose email or text", "Review your $2.99 card and send it by email or US text. Gifts are optional."],
+      ["sms", "Enter their phone number", "Review your $2.99 card and send it to a US mobile number. Gifts are optional."],
       ["bookmark_heart", "They open their card", "A private link opens the envelope. They can turn the pages and reply."],
     ],
   },
@@ -64,9 +63,8 @@ function Artwork() {
             width="220" height="168" alt="" />
           <strong>“Still the life of every<br /> party since 1996!”</strong>
         </div>
-        <button className="audio-row audit-video-toggle" type="button" aria-label={playing ? "Pause walkthrough" : "Play walkthrough"} title="Wedding sign walkthrough" onClick={toggle}>
-          {show ? <><Icon name={playing ? "pause" : "play_arrow"} /><span>{playing ? "Pause" : "Play"} walkthrough</span></>
-            : <><span className="note-icon" aria-hidden="true">♪</span><span aria-hidden="true">Birthday Anthem · 0:18</span></>}<Icon name="graphic_eq" />
+        <button className="audit-video-toggle" type="button" title="Wedding sign walkthrough" onClick={toggle}>
+          <Icon name={playing ? "pause" : "play_arrow"} /><span>{playing ? "Pause" : "Play"} walkthrough</span>
         </button>
       </div>
     </div>
@@ -87,7 +85,10 @@ function TwoWays() {
       className: "scan-preview", src: "/images/home-scan-branded.webp", width: 1440, height: 793,
       alt: "Paul and Sasha’s wedding sign and a guest’s phone show the same TheDigitalCardBox logo and QR code",
     },
-    { src: "/images/home-birthday.webp", srcSet: "/images/home-birthday@2x.webp 2x", alt: "" },
+    {
+      className: "generator-preview", src: "/images/home-event-qr.webp", width: 2040, height: 1068,
+      alt: "Event QR Code Generator showing Maya and Leo’s wedding details beside their sample QR sign",
+    },
   ];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">
@@ -181,7 +182,6 @@ export function CelebrationHome() {
     <TwoWays />
     <StudioExample />
     <KeepsakeComparison />
-    <section className="audit-section"><h2>Open a sample card</h2><SampleEnvelope /></section>
     <section className="home-gifts" aria-label="Security and fees">
       <div>
         <article>

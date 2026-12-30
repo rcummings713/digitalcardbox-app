@@ -19,16 +19,12 @@ export function TermsOfService() {
         <p>We email requested verification codes and transactional card updates. Send a personal card only to someone you know who has agreed to receive it. Recipients can stop future card emails using the preferences on the private card.</p>
         <h2>SMS Terms</h2>
         <p>
-          TheDigitalCardBox sends requested verification codes and transactional
-          updates for personal cards. Send standalone cards only as one-time
-          messages to people you know who have agreed to receive the card by
-          text. Message and data rates may apply.
+          TheDigitalCardBox sends requested verification codes, card updates and
+          one-time cards and event invitations. Send only to people who have
+          agreed. Each recipient gets one message per send. Verification codes
+          are sent on request. Message and data rates may apply.
         </p>
-        <p>
-          To stop future card texts, use the opt-out control on the card or reply
-          STOP. For help, <a href="/contact">contact TheDigitalCardBox</a>. See
-          how we handle your information in our <a href="/privacy">privacy policy</a>.
-        </p>
+        <p>Reply STOP to opt out or HELP for help. You can also <a href="/contact">contact TheDigitalCardBox</a>. Carriers are not liable for any delayed or undelivered messages. See our <a href="/privacy">privacy policy</a>.</p>
         <h2>Gift services and refunds</h2>
         <p>
           A premium-card refund covers the platform purchase. Gift money stays

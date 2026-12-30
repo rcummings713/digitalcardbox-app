@@ -1,4 +1,21 @@
+import { googleOptions } from "../server/google-contacts.mjs";
+import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
+import migration19 from "../server/migrations/019-flat-keepsake.sql";
+import migration24 from "../server/migrations/024-sent-cards.sql";
+import migration23 from "../server/migrations/023-template-review.sql";
+import migration30 from "../server/migrations/030-guest-details.sql";
+import migration29 from "../server/migrations/029-cart-invitations.sql";
+import migration28 from "../server/migrations/028-google-contacts.sql";
+import migration27 from "../server/migrations/027-contacts.sql";
+import migration26 from "../server/migrations/026-bulk-cart.sql";
+import migration25 from "../server/migrations/025-delivery-retry.sql";
+import migration22 from "../server/migrations/022-workspace-activity.sql";
+import migration21 from "../server/migrations/021-template-project-history.sql";
+import migration20 from "../server/migrations/020-designer-studio.sql";
+import { directEmailOptions } from "../server/email-provider.mjs";
+import migration17 from "../server/migrations/017-direct-card-email.sql";
+import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration16 from "../server/migrations/016-composition-drafts.sql";
 import migration15 from "../server/migrations/015-private-keepsake.sql";
 import { renderPageMetadata, sitemap } from "./site-metadata.mjs";
@@ -8,13 +25,8 @@ import migration13 from "../server/migrations/013-account-billing.sql";
 import migration12 from "../server/migrations/012-card-collection-pricing.sql";
 import { postgresFetch, postgresScheduled } from "./postgres.mjs";
 import { approvedPreviewOrigin } from "./preview-origin.mjs";
-import { directEmailOptions } from "../server/email-provider.mjs";
 import { smsOptions } from "../server/sms-provider.mjs";
 import migration11 from "../server/migrations/011-direct-payment-methods.sql";
-import migration20 from "../server/migrations/020-designer-studio.sql";
-import migration19 from "../server/migrations/019-flat-keepsake.sql";
-import migration18 from "../server/migrations/018-promotions-access.sql";
-import migration17 from "../server/migrations/017-direct-card-email.sql";
 import migration10 from "../server/migrations/010-direct-cards.sql";
 import { HostedReviewIdentity } from "../server/adapters/hosted-review-identity.mjs";
 import { AuthService, authOptions } from "../server/auth-service.mjs";
@@ -36,7 +48,7 @@ import {
 } from "./environment.mjs";
 import { decryptSnapshot, restoreSnapshot, writeBackup } from "./backup.mjs";
 import { ReviewRepository } from "../server/adapters/repository.mjs";
-import { createApiHandler } from "../server/http.mjs";
+import { createApiHandler, devStorageLimit } from "../server/http.mjs";
 import { MediaService } from "../server/media-service.mjs";
 import migration1 from "../server/migrations/001-local-review.sql";
 import migration2 from "../server/migrations/002-gift-routing.sql";
@@ -110,6 +122,16 @@ export class ReviewStore extends DurableObject {
           { version: 18, sql: migration18 },
           { version: 19, sql: migration19 },
           { version: 20, sql: migration20 },
+          { version: 21, sql: migration21 },
+          { version: 22, sql: migration22 },
+          ...(env.DCB_ENV === "dev" ? [{ version: 23, sql: migration23 }] : []),
+          ...(["dev", "test"].includes(env.DCB_ENV) ? [{ version: 24, sql: migration24 }] : []),
+          { version: 25, sql: migration25 },
+          { version: 26, sql: migration26 },
+          { version: 27, sql: migration27 },
+          { version: 28, sql: migration28 },
+          { version: 29, sql: migration29 },
+          { version: 30, sql: migration30 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -140,13 +162,18 @@ export class ReviewStore extends DurableObject {
         environment: env.DCB_ENV,
         reviewSessions: env.DCB_ENV !== "prod",
         production: env.DCB_ENV === "prod",
-        developerStudio: env.DCB_ENV === "dev",
         ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
+        developerStudio: env.DCB_ENV === "dev",
+        devStudioAdmin: env.DCB_ENV === "dev" && !env.DCB_PREVIEW_BASE_ORIGIN
+          ? env.DCB_DEV_STUDIO_ADMIN : undefined,
         includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
+        googleContacts: googleOptions(env),
+        bulkCart: env.DCB_BULK_CART === "true",
         canvasEditor: env.DCB_CANVAS_EDITOR,
         studioUploads: ["dev", "test"].includes(env.DCB_ENV) && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
+          bulk:bulkOptions(env),
           smsOptions: smsOptions(env, true),
           directEmailOptions: directEmailOptions(env, true),
           smsWake: () => ctx.storage.setAlarm(Date.now() + 1000),
@@ -227,16 +254,9 @@ export class ReviewStore extends DurableObject {
     await this.ready;
     await this.direct.flushDelivery();
     await this.flushInvitations?.();
-    const config = this.direct.configuration();
-    const pending = this.repo.one("SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending') AND ?=1) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending') AND ?=1) AS n", Number(config.smsReady), Number(config.emailReady)).n;
-    if (pending) {
-      const next = this.direct.quotaPaused
-        ? new Date(
-            new Date().toISOString().slice(0, 10) + "T00:00:00Z",
-          ).getTime() +
-          86400000 +
-          1000
-        : Date.now() + 60000;
+    const due=this.direct.nextDeliveryTime();
+    if(Number.isFinite(due)){
+      const next=Math.max(Date.now()+2000,due);
       const scheduled = await this.smsStorage.getAlarm();
       if (scheduled === null || scheduled <= Date.now() || next < scheduled) await this.smsStorage.setAlarm(next);
     }
@@ -246,7 +266,7 @@ export class ReviewStore extends DurableObject {
     if (
       this.environment.DCB_ENV === "prod" &&
       !["GET", "HEAD"].includes(request.method) &&
-      !/^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+      !/^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
         new URL(request.url).pathname,
       )
     ) {
@@ -413,7 +433,7 @@ export default {
       if (env.DCB_ENV === "prod") {
         const missing = productionConfiguration(env);
         const callback =
-          /^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+          /^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
             path,
           );
         if (
@@ -469,17 +489,25 @@ export default {
       }
       try {
         return await store(env).fetch(request);
-      } catch {
+      } catch (error) {
+        const limit = env.DCB_ENV === "dev" && devStorageLimit(error);
+        if (limit) return Response.json({error: limit}, {
+          status: 503, headers: { "Cache-Control": "no-store" },
+        });
         return unavailable(
           "We could not open your saved data. Please try again shortly.",
         );
       }
     }
     if (path === "/sitemap.xml" && env.DCB_ENV === "prod") return sitemap();
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        ["/designs", "/designs/", "/designs.html"].includes(path)) {
+      return Response.redirect(new URL("/cards", request.url), 301);
+    }
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");
-    if (/^\/(card|sent)\//.test(new URL(request.url).pathname)) {
+    if (/^\/(card|sent|cart|order|contacts|details)(?:\/|$)/.test(new URL(request.url).pathname)) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
       response.headers.set("Cache-Control", "private, no-store");
     }
@@ -491,10 +519,10 @@ export default {
     );
     response.headers.set(
       "Content-Security-Policy",
-      /^\/assets\/photo-webp\.worker-[\w-]+\.js$/.test(path) &&
+      /^\/assets\/(?:photo-webp\.worker-[\w-]+|ocr\/worker\.min)\.js$/.test(path) &&
         response.headers.get("Content-Type")?.includes("javascript")
         ? "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
-        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
     );
     return response.headers.get("Content-Type")?.includes("text/html")
       ? renderPageMetadata(response, new URL(request.url), env.DCB_ENV === "prod")

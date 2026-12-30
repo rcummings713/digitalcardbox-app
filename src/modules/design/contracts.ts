@@ -103,6 +103,14 @@ export const designPhotos = {
   gradePicnic: { label: "2nd Grade Picnic", url: "/images/studio/throwback-picnic.png" },
   birthday1996: { label: "1996 Birthday", url: "/images/studio/throwback-birthday.png" },
 } as const;
+export function templatePhoto(source: string): source is `template-${string}` {
+  return /^template-[a-f0-9-]{36}$/.test(source);
+}
+export function photoAsset(source: Exclude<DesignImage["source"], "upload">) {
+  return templatePhoto(source)
+    ? { label: "Template photo", url: "/api/templates/art/" + source.slice(9) }
+    : designPhotos[source];
+}
 export const maxDesignImages = 4;
 export const maxStudioImageBytes = 1_500_000;
 export const maxStudioImageSide = 2400;
@@ -117,7 +125,7 @@ export type LayerPlacement = {
 export const photoFilters = ["Natural", "Warm", "Cool", "Vivid", "Soft", "Vintage", "Mono", "Color Pop"] as const;
 export type DesignImage = LayerPlacement & {
   id: string;
-  source: "upload" | keyof typeof designPhotos;
+  source: "upload" | keyof typeof designPhotos | `template-${string}`;
   alt: string;
   x: number;
   y: number;
@@ -137,7 +145,13 @@ export type DesignImage = LayerPlacement & {
   opacity?: number;
 };
 
+// Printed stationery may bind several differently styled rows to one event field.
+export type LineStyle = Partial<Pick<DesignBlock,
+  "font" | "bold" | "italic" | "uppercase" | "tracking" | "color">> & { scale?: number };
+export const importedType = { min: 6, max: 96, minHeight: 3 } as const;
+
 export interface DesignBlock extends LayerPlacement {
+  lineStyles?: LineStyle[];
   id: string;
   label: string;
   text: string;
@@ -160,6 +174,15 @@ export interface DesignBlock extends LayerPlacement {
   effect?: "shadow" | "lift" | "outline" | "echo" | "neon";
   color?: string;
   motion?: DesignMotion;
+}
+// A deliberate whole-field style choice supersedes that attribute on every row.
+export function styleBlock(block: DesignBlock, patch: Partial<DesignBlock>): DesignBlock {
+  const result = { ...block, ...patch };
+  if (block.lineStyles && !patch.lineStyles) {
+    result.lineStyles = block.lineStyles.map(line =>
+      Object.fromEntries(Object.entries(line).filter(([key]) => !(key in patch))));
+  }
+  return result;
 }
 export interface DesignDocument {
   version: 1 | 2;
@@ -197,6 +220,7 @@ function optionalNumber(value: unknown, min: number, max: number) {
 export function validateDesign(
   value: unknown,
   kind?: DesignKind,
+  studioImport = false,
 ): DesignDocument {
   const invalid = () => {
     throw new Error(
@@ -242,7 +266,7 @@ export function validateDesign(
     !Object.hasOwn(fontChoices, String(value.font)) ||
     !Array.isArray(value.blocks) ||
     value.blocks.length < 1 ||
-    value.blocks.length > (value.version === 2 ? 20 : 6)
+    value.blocks.length > (value.version === 2 ? 20 : value.edition || studioImport ? 16 : 6)
   )
     return invalid();
   const ids = new Set();
@@ -263,7 +287,7 @@ export function validateDesign(
         "font",
         "bold",
         "italic",
-        "underline", "strike", "uppercase", "tracking", "leading", "rotation", "opacity", "effect",
+        "lineStyles", "underline", "strike", "uppercase", "tracking", "leading", "rotation", "opacity", "effect",
         "color",
         "motion", "panel", "order", "hidden", "locked",
       ]) ||
@@ -301,17 +325,27 @@ export function validateDesign(
       if (typeof block[field] !== "number" || !Number.isFinite(block[field]))
         return invalid();
     const b = block as unknown as DesignBlock;
+    const imported = (studioImport || !!value.edition) && value.template === "blank";
+    if (b.lineStyles !== undefined && (!imported || !Array.isArray(b.lineStyles) ||
+      b.lineStyles.length < 2 || b.lineStyles.length > 8 ||
+      b.lineStyles.some(line => !plain(line) ||
+        !only(line, ["font", "bold", "italic", "uppercase", "tracking", "color", "scale"]) ||
+        (line.font !== undefined && (typeof line.font !== "string" || !Object.hasOwn(fontChoices, line.font))) ||
+        (line.color !== undefined && !hexColor(line.color)) ||
+        !optionalNumber(line.scale, .25, 2) || !optionalNumber(line.tracking, -.1, .6) ||
+        [line.bold, line.italic, line.uppercase].some(v => v !== undefined && typeof v !== "boolean"))))
+      return invalid();
     if (
       b.x < 3 ||
       b.y < 3 ||
       b.width < 30 ||
       b.width > 94 ||
-      b.height < 8 ||
+      b.height < (imported ? importedType.minHeight : 8) ||
       b.height > 70 ||
       b.x + b.width > 97.1 ||
       b.y + b.height > 97.1 ||
-      b.size < 12 ||
-      b.size > (value.version === 2 && b.panel === "front" && b.id.startsWith("lettering-") ? 120 : 40)
+      b.size < (imported ? importedType.min : 12) ||
+      b.size > (value.version === 2 && b.panel === "front" && b.id.startsWith("lettering-") ? 120 : imported ? importedType.max : 40)
     )
       return invalid();
     return {
@@ -325,6 +359,7 @@ export function validateDesign(
       size: b.size,
       align: b.align,
       ...(b.font ? { font: b.font } : {}),
+      ...(b.lineStyles ? { lineStyles: b.lineStyles.map(line => ({ ...line })) } : {}),
       ...(b.bold ? { bold: true } : {}),
       ...(b.italic ? { italic: true } : {}),
       ...(b.underline ? { underline: true } : {}),
@@ -374,7 +409,7 @@ export function validateDesign(
       ["flipX", "flipY"].some(key => image[key] !== undefined && typeof image[key] !== "boolean") ||
       typeof image.id !== "string" || !/^image-[a-z0-9-]{1,34}$/.test(image.id) || ids.has(image.id) ||
       typeof image.alt !== "string" || image.alt.length > 160 ||
-      (image.source !== "upload" && (typeof image.source !== "string" || !Object.hasOwn(designPhotos, image.source))) ||
+      (image.source !== "upload" && (typeof image.source !== "string" || !(value.edition && templatePhoto(image.source)) && !Object.hasOwn(designPhotos, image.source))) ||
       (image.fit !== "cover" && image.fit !== "contain"))
       return invalid();
     const { id, source, alt, x, y, width, height, fit, frame, focusX, focusY, rotation } = image;
@@ -805,7 +840,7 @@ export function applyTemplate(
             : {};
   const next = {
     ...value,
-    ...(value.edition ? {edition: undefined} : {}),
+    ...(value.edition ? {edition: undefined, images: value.images?.filter(i => !templatePhoto(i.source))} : {}),
     template,
     palette: templatePalette(template),
     artId: value.images?.some(image => image.source === "upload") ? value.artId : undefined,

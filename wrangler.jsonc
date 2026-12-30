@@ -66,6 +66,8 @@
       "previews": {
         "vars": {
           "DCB_ENV": "test",
+          "DCB_BULK_CART": "true",
+          "DCB_EMAIL_PLAN": "free",
           "DCB_CANVAS_EDITOR": "all",
           "DCB_CARD_PRICE_MINOR": "299",
           "DCB_PAY_TO_KEEP": "true",
@@ -93,6 +95,8 @@
       },
       "vars": {
         "DCB_ENV": "test",
+        "DCB_BULK_CART": "true",
+        "DCB_EMAIL_PLAN": "free",
         "DCB_CANVAS_EDITOR": "all",
         "DCB_CARD_PRICE_MINOR": "299",
         "DCB_PAY_TO_KEEP": "true",

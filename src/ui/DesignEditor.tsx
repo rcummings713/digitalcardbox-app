@@ -1,9 +1,12 @@
-import { EditionArt, useEdition } from "./EditionArt";
+import { EditionArt, useEdition, useSequence } from "./EditionArt";
+import { PrintedLinesInput, printedLines } from "./PrintedLines";
+import { printedAreas } from "../modules/design/print";
 import type { Artwork } from "../modules/design/artist";
 import { LayerHandles } from "./LayerHandles";
 import { SelectionTools, textAppearance, photoAppearance } from "./SelectionTools";
 import type { TextStyle } from "./SelectionTools";
 import { StudioIcon } from "./StudioIcons";
+import { SiteBrand } from "./HomeArtwork";
 import { StudioFooter, StudioPages, TemplatePanel } from "./StudioNavigation";
 import { findCardConcept } from "../modules/media/card-concepts";
 import { cardBlockLimit } from "../modules/limits";
@@ -14,7 +17,7 @@ import { contrastRatio } from "../modules/design/contrast";
 import { DesignLayer } from "./DesignLayer";
 import type { DecorationEditing } from "./PanelDecor";
 import { CardColophon } from "./CardSuite";
-import { DesignLayers, designLayers, layerArrangement } from "./DesignLayers";
+import { DesignLayers, layerArrangement } from "./DesignLayers";
 import { DesignElements } from "./DesignElements";
 import { designPanel, withPanel, foldCard, pageTextures, panelLabels, panelNames, paperFinish, textPanel } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
@@ -27,10 +30,10 @@ import { DesignImages } from "./DesignImages";
 import { useStore } from "./state";
 import { TemplateCredit } from "./TemplateCredit";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import {
-  createDesign,
-  designPhotos, maxDesignImages,
+  createDesign, importedType, styleBlock,
+  photoAsset, templatePhoto, maxDesignImages,
   palettes,
   motionChoices,
   motionSpeeds,
@@ -95,7 +98,7 @@ function fitsCardMessage(layer: HTMLElement, block: DesignBlock, text: string) {
 
 export function DesignCanvas({
   proof,
-  selectBeforeTyping = false,
+  studioEdit,
   value,
   selected,
   onSelect,
@@ -114,7 +117,7 @@ export function DesignCanvas({
 }: {
   value: DesignDocument;
   proof?: Artwork[];
-  selectBeforeTyping?: boolean;
+  studioEdit?: { id: string; original: string; height: number; finish: () => void };
   selected?: string;
   onSelect?: (id: string) => void;
   onMove?: (block: DesignBlock) => void;
@@ -148,7 +151,8 @@ export function DesignCanvas({
   const [needsInside, setNeedsInside] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const [messageFull, setMessageFull] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; original: string; height: number } | null>(null);
+  const [localEdit, setEditing] = useState<{ id: string; original: string; height: number } | null>(null);
+  const editing = studioEdit ?? localEdit;
   const editingLayer = editing?.id;
   const longNote = note.length > 180;
   const inside = !face && value.kind === "card" && fitMessage && (longNote || needsInside);
@@ -160,7 +164,7 @@ export function DesignCanvas({
       if (!active || !canvas.clientWidth) return;
       let messageOverflow = false;
       let editOverflow = false;
-      for (const element of canvas.querySelectorAll<HTMLElement>(":is(button,p).design-text-layer")) {
+      for (const element of canvas.querySelectorAll<HTMLElement>(":is(button,p).design-text-layer, [data-studio-print] .design-inline-input")) {
         element.style.removeProperty("--tuned-size");
         let size = Number.parseFloat(getComputedStyle(element).fontSize);
         const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
@@ -207,7 +211,7 @@ export function DesignCanvas({
   const touchedDefaults = useRef(new Set<string>());
   const [moving, setMoving] = useState<DesignBlock | null>(null);
   const [failedArtwork, setFailedArtwork] = useState<string[]>([]),
-    [motionPlaying, setMotionPlaying] = useState(false),
+    [motionPlaying, setMotionPlaying] = useState(animate && !still && !reduced),
     [replay, setReplay] = useState(0);
   const [speed, setSpeed] = useState<MotionSpeed>(value.motionSpeed || "standard");
   const timing = motionSpeeds[speed];
@@ -230,7 +234,38 @@ export function DesignCanvas({
         : palettes[value.palette],
     gif = findGif(value.gif),
     isEditable = !!onSelect;
-  const hasMotion = !!(
+  const editionForPlayback = useEdition(value.edition);
+  const layers = proof || editionForPlayback?.layers;
+  const printLayer = isCover ? layers?.find(l => l.originalPrint && !l.hidden) : undefined;
+  const print = printLayer?.originalPrint;
+  const studioPrint = isCover && value.template === "blank" && !!(value.edition || proof);
+  // Show the repaired poster behind live type, even before the first keystroke.
+  const originals = studioEdit ? [] : proof ? print?.areas ?? [] : printedAreas(
+    printLayer, value, editionForPlayback, editingLayer || moving?.id || selectedImage, noteOverride,
+  );
+  const intact = !!print && originals.length === print.areas.length;
+  const track = layers?.find(l => l.panel === (face || "front") && !l.hidden && l.sequence)?.sequence;
+  const sequence = useMemo(() => intact && track && print
+    ? { ...track, frames: print.frames, sheets: print.sheets }
+    : track, [track, intact, print]);
+  const playback = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying);
+  const indexInSequence = playback === -1 ? 0 : playback;
+  const areas = intact || indexInSequence === undefined ? originals : [];
+  const printed = (id: string) => areas.some(a => a.id === id);
+  const covered = sequence && indexInSequence !== undefined &&
+    indexInSequence * sequence.duration / sequence.frames < sequence.reveal;
+  // Tall envelope movies and stationery share a 5:7 editing sheet. Hide the
+  // unused paper in previews only if it contains no added customer artwork.
+  const trim = intact && printLayer && !isEditable &&
+    (value.kind === "invitation" || track?.envelopeReveal) &&
+    printLayer.rotation === 0 && printLayer.fit === "contain" &&
+    layers?.filter(l => !l.hidden && !l.customerPhoto).length === 1 &&
+    faceBlocks.every(b => !b.text.trim() || printed(b.id)) &&
+    faceImages.every(i => printed(i.id)) && !panel?.elements.length &&
+    !artUrl && !value.gif && value.background === editionForPlayback?.design.background &&
+    printLayer.x >= 0 && printLayer.y >= 0 && printLayer.height === 100 &&
+    Math.abs(2 * printLayer.x + printLayer.width - 100) < 0.01;
+  const hasMotion = !!(sequence ||
     (value.motion && value.motion !== "none") ||
     (value.artworkMotion && value.artworkMotion !== "none") ||
     value.blocks.some((b) => b.motion && b.motion !== "none") ||
@@ -238,18 +273,23 @@ export function DesignCanvas({
     value.elements?.some(item => item.motion && item.motion !== "none") ||
     (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
+  const waitingForSheets = playback === -1;
   useEffect(() => {
     if (!hasMotion || isEditable || reduced || still) {
       setMotionPlaying(false);
       return;
     }
     setMotionPlaying(true);
+  }, [hasMotion, isEditable, reduced, replay, still, sequence]);
+  useEffect(() => {
+    // Start the duration budget after every sheet is decoded on slow links.
+    if (!motionPlaying || waitingForSheets) return;
     const timer = setTimeout(
       () => setMotionPlaying(false),
-      timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150,
+      Math.max(sequence?.duration ?? 0, timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150),
     );
     return () => clearTimeout(timer);
-  }, [hasMotion, isEditable, reduced, replay, timing, layerCount, still]);
+  }, [motionPlaying, replay, timing, layerCount, sequence, waitingForSheets]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
@@ -272,7 +312,7 @@ export function DesignCanvas({
     block: DesignBlock,
   ) {
     if (!onMove || event.button !== 0) return;
-    selectOnly.current = selectBeforeTyping && event.pointerType === "touch" && selected !== block.id;
+    selectOnly.current = event.pointerType === "touch" && selected !== block.id;
     onSelect?.(block.id);
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { block, x: event.clientX, y: event.clientY };
@@ -361,8 +401,12 @@ export function DesignCanvas({
       const caret = document.caretPositionFromPoint?.(point.x, point.y);
       const range = caret ? null : document.caretRangeFromPoint?.(point.x, point.y);
       const node = caret?.offsetNode ?? range?.startContainer;
-      if (node?.nodeType === Node.TEXT_NODE && point.element.contains(node) && node.textContent === block.text)
-        start = caret?.offset ?? range?.startOffset ?? start;
+      if (node?.nodeType === Node.TEXT_NODE && point.element.contains(node) && point.element.textContent === block.text) {
+        const prefix = document.createRange();
+        prefix.selectNodeContents(point.element);
+        prefix.setEnd(node, caret?.offset ?? range?.startOffset ?? 0);
+        start = prefix.toString().length;
+      }
     }
     const seed = createDesign(value.kind, value.occasion, value.template, value.variant).blocks.find(item => item.id === block.id);
     const firstDefault = (["cover-greeting", "heading", "lettering-hook"].includes(block.id)) && seed?.text === block.text && !touchedDefaults.current.has(block.id);
@@ -373,13 +417,22 @@ export function DesignCanvas({
   }
   useLayoutEffect(() => {
     const field = input.current;
+    if (studioEdit) {
+      typing.current = false;
+      field?.focus({ preventScroll: true });
+      field?.select();
+      const printed = frame.current?.querySelector(".design-inline-input[contenteditable]");
+      if (printed) window.getSelection()?.selectAllChildren(printed);
+      return;
+    }
     if (!field || !placement.current) return;
     field.focus({ preventScroll: true });
     field.setSelectionRange(...placement.current);
     placement.current = null;
   }, [editing?.id]);
   function finishEdit() {
-    setEditing(null);
+    if (studioEdit) studioEdit.finish();
+    else setEditing(null);
   }
   const privateArtUrl = [artUrl, fallbackArtUrl].find(url => url && !failedArtwork.includes(url));
   const failArtwork = (url: string) => setFailedArtwork(failed => [...failed, url]);
@@ -406,12 +459,16 @@ export function DesignCanvas({
         ref={frame}
         className={`design-canvas design-font-${value.font}${imported ? " is-imported" : ""}${"collection" in template ? " is-studio-collection" : ""}${isEditable ? " is-editable" : ""}`}
         role="group"
+        data-studio-print={studioPrint || undefined}
         data-design-kind={value.kind}
         data-card-face={face}
         data-lettering={concept?.tier === "lettering" ? "" : undefined}
         data-foil={foil}
         data-relief={relief}
         data-finish={selectedFinish ? panel?.paper : undefined}
+        data-trim-paper={trim || undefined}
+        data-loading-sequence={playback === -1 || undefined}
+        data-cover-playing={covered || undefined}
         data-motion-enabled={!still && !reduced && !isEditable || undefined}
         onPointerMove={foil && face === "front" && !isEditable && (!still || animate) && !reduced ? event => {
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -423,6 +480,7 @@ export function DesignCanvas({
         }
         style={
           {
+            ...(trim ? { clipPath: "inset(0 " + printLayer.x + "%)" } : {}),
             "--design-paper": paper,
             ...(stops ? { "--foil-dark": stops[0], "--foil-mid": stops[1], "--foil-light": stops[2] } : {}),
             "--design-ink": ink,
@@ -480,7 +538,7 @@ export function DesignCanvas({
 
         {face === "back" && <div className="canvas-colophon"><CardColophon design={value} sentAt={sentAt} linkHome={!isEditable} /></div>}
         {faceImages.filter(image => !image.hidden).map((image, index) => {
-          const src = image.source === "upload" ? privateArtUrl : designPhotos[image.source].url;
+          const src = image.source === "upload" ? privateArtUrl : photoAsset(image.source).url;
           if (!src || failedArtwork.includes(src)) return null;
           const style = {
             left: `${image.x}%`, top: `${image.y}%`,
@@ -488,14 +546,26 @@ export function DesignCanvas({
             ...motionStyle(image.motion, index, image.id),
           };
           const photo = <img src={src} alt={onImageSelect ? "" : image.alt}
-            style={{ opacity: image.opacity, filter: photoAppearance(image), transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
+            style={{ opacity: printed(image.id) ? 0 : image.opacity, filter: photoAppearance(image), transform: `scale(${image.flipX ? -1 : 1},${image.flipY ? -1 : 1})`, objectFit: image.fit, objectPosition: `${image.focusX ?? 50}% ${image.focusY ?? 50}%` }} onError={() => failArtwork(src)} />;
           return onImageSelect && onImageMove ? <DesignLayer key={image.id} className="studio-image-layer" minimum={10}
             label={`image: ${image.alt || "uploaded picture"}`} geometry={image} frame={image.frame} style={style} locked={image.locked}
             onSelect={() => onImageSelect(image.id)} selected={selectedImage === image.id}
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
-            : <div key={image.id} className="studio-image-layer" data-frame={image.frame} style={style}>{photo}</div>;
+            : <div key={image.id} className="studio-image-layer" data-covered={covered || undefined} data-frame={image.frame} style={style}>{photo}</div>;
         })}
-        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} />}
+        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} index={indexInSequence} covered={covered} areas={areas} />}
+        {covered && !intact && sequence.labels?.map((label,i) => {
+          const block = faceBlocks.find(b => b.id === label.block && !b.hidden);
+          if (!block) return null;
+          return <span className="edition-cover-label" key={i} style={{
+            left:label.x+"%",top:label.y+"%",width:label.width+"%",height:label.height+"%",
+            fontFamily:fontFamily(block.font || value.font),color:label.color,
+            fontSize:Math.min(label.height, label.width*1.7/Math.max(1,block.text.length))+"cqw",
+            fontWeight:block.bold ? 700 : 400, fontStyle:block.italic ? "italic":"normal",
+            textTransform:block.uppercase ? "uppercase" : undefined,
+            letterSpacing:block.tracking === undefined ? undefined : block.tracking+"em",
+          }}>{block.text}</span>;
+        })}
         <PanelDecor panel={panel} editing={decorationEditing} motion={motionStyle} />
         {faceBlocks.filter(item => !item.hidden).map((original, index) => {
           const block = moving?.id === original.id ? moving : original;
@@ -510,7 +580,7 @@ export function DesignCanvas({
             fontSize: `var(--tuned-size, ${block.size / 4}cqw)`,
             zIndex: block.order ?? 50 + index,
             textAlign: block.align,
-            color: selectedFinish && contrastRatio(block.color || ink, paper) < 6 ? ink : block.color,
+            color: !studioPrint && selectedFinish && contrastRatio(block.color || ink, paper) < 6 ? ink : block.color,
             fontFamily: fontFamily(value.font),
             ...(block.font
               ? {
@@ -526,8 +596,22 @@ export function DesignCanvas({
             fontWeight: block.bold ? 700 : 400,
             fontStyle: block.italic ? "italic" : "normal",
             ...textAppearance(block),
+            ...(block.lineStyles ? { lineHeight: `calc(var(--tuned-size, ${block.size/4}cqw) * ${block.leading ?? 1.35})` } : {}),
             ...motionStyle(block.motion, index, block.id),
           } as CSSProperties;
+          if (editing?.id === block.id && block.lineStyles) return (
+            <PrintedLinesInput key={block.id} block={block} style={style} label={`Type ${block.label} on design`}
+              start={placement.current?.[0] ?? block.text.length}
+              limit={card ? cardBlockLimit(block.id, textPanel(block) === "front") : 200}
+              change={text => {
+                onText?.(block.id, text, block.height, typing.current ? "continue" : "start");
+                typing.current = true;
+              }}
+              cancel={() => {
+                if (typing.current) onText?.(block.id, editing.original, editing.height, "cancel");
+                finishEdit();
+              }} finish={finishEdit} />
+          );
           return editing?.id === block.id ? (
             <textarea
               key={block.id}
@@ -543,7 +627,7 @@ export function DesignCanvas({
               onChange={event => {
                 const text = event.target.value;
                 const field = event.currentTarget;
-                if (card && block.id === "message" && text.length >= block.text.length && !fitsCardMessage(field, block, text)) {
+                if (!studioEdit && card && block.id === "message" && text.length >= block.text.length && !fitsCardMessage(field, block, text)) {
                   setMessageFull(true);
                   return;
                 }
@@ -551,7 +635,7 @@ export function DesignCanvas({
                 setTypingHint(undefined);
                 const canvasHeight = frame.current?.clientHeight || 0;
                 const overflow = field.scrollHeight > field.clientHeight + 1;
-                const height = (!card || block.id !== "message") && overflow && canvasHeight
+                const height = !studioEdit && (!card || block.id !== "message") && overflow && canvasHeight
                   ? Math.min(70, 97 - block.y, Math.ceil((field.scrollHeight + 2) / canvasHeight * 100))
                   : block.height;
                 onText?.(block.id, text, height, typing.current ? "continue" : "start");
@@ -577,6 +661,7 @@ export function DesignCanvas({
               className={`design-text-layer${selected === block.id ? " is-selected" : ""}`}
               key={block.id}
               data-layer-id={block.id}
+              data-printed={printed(block.id) || undefined}
               data-custom-ink={block.color ? "" : undefined}
               style={style}
               aria-label={`Edit ${block.label}`}
@@ -628,7 +713,7 @@ export function DesignCanvas({
                 }
               }}
             >
-              {displayText || (block.id === "cover-greeting" ? "Add a title"
+              {displayText ? printedLines(block, displayText) : (block.id === "cover-greeting" ? "Add a title"
                 : block.id === "signature" ? "Add a signature"
                   : block.id === "message" && face ? "Write your message" : "Tap to add your words")}
             </button>
@@ -638,10 +723,11 @@ export function DesignCanvas({
               key={block.id}
               data-layer-id={block.id}
               data-custom-ink={block.color ? "" : undefined}
+              data-printed={printed(block.id) || undefined}
               style={inside && block.id === "message" ? { ...style, visibility: "hidden" } : style}
               aria-hidden={inside && block.id === "message" ? true : undefined}
             >
-              {displayText}
+              {printedLines(block, displayText)}
             </p>
           ) : null;
         })}
@@ -664,15 +750,15 @@ export function DesignCanvas({
             height="120"
           />
         )}
-        {onMove && selectedBlock && !selectedBlock.locked && !selectedBlock.hidden && (
+        {onMove && selectedBlock && !(studioPrint && editingLayer) && !selectedBlock.locked && !selectedBlock.hidden && (
           <div className="text-grips" style={{ left: selectedBlock.x + "%", top: selectedBlock.y + "%",
             width: selectedBlock.width + "%", height: selectedBlock.height + "%", rotate: (selectedBlock.rotation || 0) + "deg" }}>
-            <LayerHandles label={selectedBlock.label} position={selectedBlock} text preview={setMoving} commit={onMove} />
+            <LayerHandles label={selectedBlock.label} position={selectedBlock} text minimum={studioPrint ? importedType.minHeight : 8} preview={setMoving} commit={onMove} />
           </div>
         )}
         {editing && typingHint && <p ref={hint} className="canvas-typing-hint" role="status">
           {typingHint === "touch" ? "Tap outside the text to finish."
-            : <>Click outside the text to finish.<span className="sr-only"> Escape cancels. Control or Command plus Enter finishes.</span></>}
+            : "Click outside the text to finish. Escape cancels. Control or Command plus Enter finishes."}
         </p>}
       </div>
       {isEditable && (messageFull || overflowing) && <p className="design-fit-status" role="status">
@@ -680,7 +766,7 @@ export function DesignCanvas({
       </p>}
       {hasMotion && !still && !isEditable && !face && (
         <div className="design-motion-controls">
-          <label>
+          {!sequence && <label>
             Preview speed
             <select
               aria-label="Preview animation speed"
@@ -694,7 +780,7 @@ export function DesignCanvas({
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <button
             type="button"
             className="text-link"
@@ -737,7 +823,7 @@ export function DesignEditor({
   recipient,
   draftStatus,
   nextAction,
-  guest = false,
+  dismissToolsOnBlur = false,
 }: {
   value: DesignDocument;
   onChange: (next: DesignDocument) => void;
@@ -748,12 +834,9 @@ export function DesignEditor({
   sender?: string;
   recipient?: string;
   nextAction?: ReactNode;
-  guest?: boolean;
+  dismissToolsOnBlur?: boolean;
 }) {
-  const { configuration, mode } = useStore();
-  const rollout = mode === "review" ? "all" : configuration.canvasEditor;
-  const canvas = rollout === "all" || (source.kind === "card" &&
-    (rollout === "cards" || (rollout === "personal" && !guest)));
+  const { configuration } = useStore();
   const savedTime = draftStatus?.startsWith("Saved · ") ? draftStatus.slice("Saved · ".length) : undefined;
   const folded = useMemo(() => source.kind === "card" ? foldCard(source) : null, [source]);
   const value = folded || source;
@@ -776,21 +859,14 @@ export function DesignEditor({
   useEffect(() => {
     if (recipientPreview && recipientDialog.current) recipientDialog.current.showModal();
   }, [recipientPreview]);
-  const [readOnly, setReadOnly] = useState(false);
-  const viewing = canvas && readOnly;
+  const [viewing, setViewing] = useState(false);
   const [tool, setTool] = useState("Text");
   const [pageTools, setPageTools] = useState(false);
-  const layerCount = designLayers(value, page).length;
   const tools = showEnvelope
     ? ["To", "Colors", "Liner", "Seal", "Stamp"]
-    : !canvas ? [
-        "Text", "Styles", ...(folded || enhanced ? ["Images"] : []), "Animate",
-        // Keep the compact classic layout and expose existing canvas decorations on rollback.
-        ...(folded || value.elements?.length ? ["Elements", "Layers"] : []),
-      ]
     : [...(onTemplates ? ["Templates"] : []), "Elements", "Text",
         "Images", "Styles", ...(pageTools ? ["Color"] : []), "Animate", "Layers"];
-  const label = (name: string) => name === "Images" ? (canvas ? "Uploads" : "Add") : !canvas && name === "Elements" ? "Decor" : name;
+  const label = (name: string) => name === "Images" ? "Uploads" : name;
   const seen = useRef(value);
   const [history, setHistory] = useState<DesignDocument[]>([]);
   const [future, setFuture] = useState<DesignDocument[]>([]);
@@ -805,44 +881,14 @@ export function DesignEditor({
   const inspectorId = useId();
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const focusNewNote = useRef(false);
-  // Reserve the actual site header height, including the compact guest header.
-  // Full screen and the on-screen keyboard use their own viewport instead.
   useLayoutEffect(() => {
-    const root = editorRef.current;
-    const header = root?.closest(".shell")?.querySelector<HTMLElement>(":scope > .site-header");
-    if (!root || !header) return;
-    const fit = () => root.style.setProperty("--site-header-height", header.offsetHeight + "px");
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(header);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--site-header-height");
-    };
-  }, [canvas]);
-  useLayoutEffect(() => {
-    const editor = editorRef.current;
-    if (!editor) return;
-    const align = () => editor.scrollIntoView({ block: canvas ? "nearest" : "start", behavior: "instant" });
-    if (source.kind !== "invitation") {
-      if (!canvas && window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches) align();
-      return;
-    }
-    // Opening a template replaces a scrolled gallery. Folding or rotating a
-    // phone can also move the event navigation above or beside the editor.
-    let width = 0;
-    const observer = new ResizeObserver(() => {
-      if (editor.clientWidth === width) return;
-      width = editor.clientWidth;
-      if (window.innerWidth < 1024 || editor.getBoundingClientRect().top < 0) align();
-    });
-    observer.observe(editor);
-    return () => observer.disconnect();
-  }, [source.kind, canvas]);
-  useLayoutEffect(() => {
+    if (window.matchMedia("(orientation: landscape) and (max-height: 500px)").matches)
+      editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
+  useEffect(() => {
     if (!toolsOpen || !window.matchMedia("(max-width: 767px)").matches) return;
-    editorRef.current?.scrollIntoView({ block: canvas ? "nearest" : "start", behavior: "instant" });
-  }, [toolsOpen, canvas]);
+    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [toolsOpen]);
   // Keep the draft and the open tool mounted when switching sheet sizes.
   useLayoutEffect(() => {
     setSheetExpanded(false);
@@ -870,7 +916,7 @@ export function DesignEditor({
   const animatedItem = panel?.elements.find(item => item.id === elementSelection) ||
     value.images?.find(item => item.id === imageSelection) ||
     (selected ? currentBlocks.find(item => item.id === selected) : undefined);
-  const blockLimit = folded ? 20 : 6;
+  const blockLimit = folded ? 20 : value.edition ? 16 : 6;
   const pageAttributes = folded ? { panel: page } : {};
   const leftNoteAvailable = folded && page === "insideLeft" && currentBlocks.length === 0 && value.blocks.length < blockLimit;
   const leftPhotoAvailable = folded && page === "insideLeft" && template && "style" in template && template.style === "Photographic" &&
@@ -925,9 +971,9 @@ export function DesignEditor({
     setElementSelection("");
     setMotionTarget("page");
   }
-  function switchMode(event: MouseEvent<HTMLButtonElement>, next: boolean) {
-    event.currentTarget.closest("details")?.removeAttribute("open");
-    // The compact layout moves the mode switch back into File after editing resumes.
+  function switchMode(button: HTMLButtonElement, next: boolean) {
+    button.closest("details")?.removeAttribute("open");
+    // On compact layouts, Editing moves the switch back into File.
     requestAnimationFrame(() => {
       const root = editorRef.current;
       const mode = root?.querySelector<HTMLElement>(".studio-mode summary");
@@ -939,7 +985,7 @@ export function DesignEditor({
     setToolsOpen(false);
     setPageTools(false);
     setMotionPreview(undefined);
-    setReadOnly(next);
+    setViewing(next);
   }
   useEffect(() => {
     const deselect = (event: globalThis.PointerEvent) => {
@@ -993,7 +1039,7 @@ export function DesignEditor({
     commit({
       ...value,
       blocks: value.blocks.map((b) =>
-        b.id === block.id ? { ...b, ...patch } : b,
+        b.id === block.id ? styleBlock(b, patch) : b,
       ),
     });
   }
@@ -1021,8 +1067,7 @@ export function DesignEditor({
   const photo = value.images?.find(item => item.id === imageSelection);
   const element = panel?.elements.find(item => item.id === elementSelection);
   const canDelete = !animatedItem?.locked && (!block || (block.id !== "message" && value.blocks.length > 1));
-  const canDuplicate = !animatedItem?.locked && (block ? value.blocks.length < blockLimit &&
-      (!folded || block.text.length <= cardBlockLimit("text-copy", page === "front"))
+  const canDuplicate = !animatedItem?.locked && (block ? value.blocks.length < blockLimit
     : photo ? photo.source !== "upload" && (value.images?.length ?? 0) < maxDesignImages
     : !!panel && panel.elements.length < 40);
   function updateImage(patch: Partial<DesignImage>) {
@@ -1038,7 +1083,7 @@ export function DesignEditor({
       const blocks = action === "lock" ? value.blocks.map(item => item.id === block.id ? { ...item, locked } : item)
         : action === "delete" ? value.blocks.flatMap(item => item.id !== block.id ? [item]
           : item.id === "inside-sentiment" ? [{ ...item, hidden: true, text: "" }] : [])
-        : [...value.blocks, { ...block, ...pageAttributes, id, label: "Copied text", size: Math.min(block.size, 40),
+        : [...value.blocks, { ...block, ...pageAttributes, id, label: "Copied text", size: Math.min(block.size, value.edition && value.template === "blank" ? importedType.max : 40),
           x: Math.min(97 - block.width, block.x + 2), y: Math.min(97 - block.height, block.y + 2) }];
       commit({ ...value, blocks });
       if (action === "duplicate") selectText(id);
@@ -1126,70 +1171,14 @@ export function DesignEditor({
     root.addEventListener("keydown", key);
     return () => root.removeEventListener("keydown", key);
   });
-  function resetLayout(event: MouseEvent<HTMLButtonElement>) {
-    event.currentTarget.closest("details")?.removeAttribute("open");
-    if (!window.confirm("Reset layout and typography? Your words and artwork stay. You can undo the reset.")) return;
-    const base = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
-    const reset = { ...value, palette: base.palette, background: edition?.design.background, font: base.font,
-      blocks: value.blocks.map(b => {
-        const seed = base.blocks.find(item => item.id === b.id);
-        return seed ? { ...seed, panel: b.panel, text: b.text } : b;
-      }) };
-    commit(value.gif ? withDesignGif({ ...reset, gif: undefined }, value.gif) : reset);
-  }
-  const sheetContent = folded && showEnvelope ? (
-    <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
-      role="img" aria-label="Envelope and liner preview"
-      style={{
-        "--viewer-envelope": folded.envelope.color || selectedPalette.paper,
-        "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
-        "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
-        "--viewer-address-font": fontFamily(value.font),
-      } as CSSProperties}>
-      <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} recipient={folded.envelope.to ?? recipient} preview /></div>
-    </div>
-  ) : viewing ? (
-    <DesignCanvas value={value} face={folded ? page : undefined} sender={sender}
-      artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate={playing} />
-  ) : <DesignCanvas
-    key={page}
-    selectBeforeTyping={canvas}
-    value={value}
-    face={folded ? page : undefined}
-    sender={sender}
-    selected={selected}
-    onSelect={selectText}
-    onText={(id, text, height, edit) => {
-      const next = {
-        ...latest.current,
-        blocks: latest.current.blocks.map(b => b.id === id ? { ...b, text, height: height ?? b.height } : b),
-      };
-      if (edit === "cancel") {
-        setHistory(items => items.slice(0, -1));
-        emit(next);
-      } else if (edit === "continue") emit(next);
-      else commit(next);
-    }}
-    onMove={block => commit({
-      ...value,
-      blocks: value.blocks.map(item => item.id === block.id ? block : item),
-    })}
-    artUrl={canvasArtUrl}
-    fallbackArtUrl={fallbackArtUrl}
-    selectedImage={imageSelection}
-    onImageSelect={selectPhoto}
-    onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
-    decorationEditing={decorations}
-    animate={playing}
-    motionPreview={tool === "Animate" && toolsOpen ? motionPreview : undefined}
-  />;
   return (
-    <section ref={editorRef} className={canvas ? "design-editor studio-surface" : "design-editor classic-editor"} data-grid={grid} data-expanded={full}
-      data-viewing={viewing} data-sheet-expanded={toolsOpen && sheetExpanded} data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction && (canvas || !guest)}
+    <section ref={editorRef} className="design-editor studio-surface" data-grid={grid} data-expanded={full}
+      data-viewing={viewing} data-sheet-expanded={toolsOpen && sheetExpanded}
+      data-tray={tray} data-selection={!!animatedItem} data-page-tools={pageTools} data-design-kind={source.kind} aria-label="Personalize your design" data-tools-open={toolsOpen} data-next-action={!!nextAction}
       onFocusCapture={e => setTypingOnCanvas(e.target.matches(".design-inline-input"))}
       onBlur={event => {
         if (event.target.matches(".design-inline-input")) setTypingOnCanvas(false);
-        if (guest && toolsOpen && event.relatedTarget instanceof Node &&
+        if (dismissToolsOnBlur && toolsOpen && event.relatedTarget instanceof Node &&
             !event.currentTarget.contains(event.relatedTarget) && matchMedia("(width < 768px) and (height > 500px)").matches) {
           setToolsOpen(false);
           clearSelection();
@@ -1202,7 +1191,7 @@ export function DesignEditor({
           <DesignCanvas value={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate />
         </dialog>
       )}
-      {canvas ? <div className="editor-toolbar" onBlur={e => {
+      <div className="editor-toolbar" onBlur={e => {
         // In WebKit a button press can focus the enclosing main before the click.
         // Outside pointer presses are already handled by the document listener.
         const next = e.relatedTarget;
@@ -1214,8 +1203,9 @@ export function DesignEditor({
       }}>
         <div className="editor-title">
           {onTemplates && <button type="button" className="editor-back" aria-label="All templates" title="All templates" onClick={onTemplates}>
-            <StudioIcon name="Down" /><span>All templates</span>
+            <StudioIcon name="Down" />
           </button>}
+          <span className="editor-brand"><SiteBrand /></span>
           <details className="studio-file">
             <summary aria-label="File" title="File"><span>File</span><StudioIcon name="More" /></summary>
             <div className="studio-file-list">
@@ -1223,10 +1213,20 @@ export function DesignEditor({
               {savedTime && <span>Last saved · {savedTime}</span>}
               {edition ? <TemplateFavorite id={edition.id} name={edition.name} showLabel /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} showLabel />}
               {onTemplates && <button type="button" onClick={onTemplates}>Browse templates</button>}
-              {!viewing && <button className="compact-viewing" type="button" onClick={e => switchMode(e, true)}>
+              {!viewing && <button className="compact-viewing" type="button" onClick={e => switchMode(e.currentTarget, true)}>
                 <StudioIcon name="Preview" /> Viewing
               </button>}
-              {!viewing && <button type="button" onClick={resetLayout}>Reset layout</button>}
+              {!viewing && <button type="button" onClick={event => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                if (!window.confirm("Reset layout and typography? Your words and artwork stay. You can undo the reset.")) return;
+                const base = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
+                const reset = { ...value, palette: base.palette, background: edition?.design.background, font: base.font,
+                  blocks: value.blocks.map(b => {
+                    const seed = base.blocks.find(item => item.id === b.id);
+                    return seed ? { ...seed, panel: b.panel, text: b.text } : b;
+                  }) };
+                commit(value.gif ? withDesignGif({ ...reset, gif: undefined }, value.gif) : reset);
+              }}>Reset layout</button>}
               <button type="button" onClick={e => {
                 e.currentTarget.closest("details")?.removeAttribute("open");
                 setGrid(true); setTray(true); setToolsOpen(false); clearSelection();
@@ -1241,8 +1241,9 @@ export function DesignEditor({
             <summary><StudioIcon name={viewing ? "Preview" : "Edit"} />{viewing ? "Viewing" : "Editing"}<StudioIcon name="Down" /></summary>
             <div className="studio-file-list">
               {(["Editing", "Viewing"] as const).map(mode => {
-                const active = viewing === (mode === "Viewing");
-                return <button key={mode} type="button" aria-pressed={active} onClick={e => switchMode(e, mode === "Viewing")}>
+                const readOnly = mode === "Viewing";
+                const active = viewing === readOnly;
+                return <button key={mode} type="button" aria-pressed={active} onClick={e => switchMode(e.currentTarget, readOnly)}>
                   <span aria-hidden="true">{active ? "✓" : ""}</span>{mode}
                 </button>;
               })}
@@ -1262,76 +1263,66 @@ export function DesignEditor({
           <div className="studio-preview-action">
             <StudioIcon name="Preview" />
             {value.kind === "card"
-              ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText={<span className="studio-action-label">Preview</span>} sender={sender} recipient={folded?.envelope.to ?? recipient} sealed toolbarTitle="Preview" />
+              ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText={<span className="studio-action-label">Preview</span>} sender={sender} recipient={folded?.envelope.to ?? recipient} previewSender sealed />
               : <button type="button" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}><span className="studio-action-label">Preview</span></button>}
           </div>
           {nextAction && <div className="studio-next-action"><StudioIcon name="Continue" />{nextAction}</div>}
         </div>
       </div>
-      : (
-      <div className="editor-toolbar">
-        <div className="editor-title">
-          {onTemplates && <button type="button" className="secondary editor-back" aria-label="All templates" onClick={onTemplates}>
-            <span aria-hidden="true">‹</span><span className="editor-back-label"><span> All templates</span><span className="editor-back-short"> Templates</span></span>
-          </button>}
-          <strong>{edition?.name || template?.name || "Blank"}</strong>
-          {edition ? <TemplateFavorite id={edition.id} name={edition.name} /> : template && template.id !== "blank" && <TemplateFavorite id={template.id} name={template.name} />}
-          {draftStatus && <small className="editor-save-status" role="status" title={savedTime ? `Saved at ${savedTime}` : undefined}>
-            {savedTime ? <>
-              <span aria-hidden="true">Saved<span className="editor-save-time"> · {savedTime}</span></span>
-              <span className="editor-save-announcement">Saved at {savedTime}</span>
-            </> : draftStatus}
-          </small>}
-        </div>
-        <div className="editor-toolbar-actions">
-          <button type="button" className="secondary" aria-label="Undo" title="Undo" disabled={!history.length} onClick={() => travel()}>
-            <span aria-hidden="true">↶</span>
-          </button>
-          <button type="button" className="secondary" aria-label="Redo" title="Redo" disabled={!future.length} onClick={() => travel(true)}>
-            <span aria-hidden="true">↷</span>
-          </button>
-          <details className="editor-more">
-            <summary className="secondary" aria-label="More design actions">More</summary>
-            <button type="button" className="secondary" onClick={resetLayout}>Reset layout</button>
-          </details>
-        {value.kind === "card"
-          ? <CardViewer design={value} artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} label="Preview as recipient" triggerText="Preview" sender={sender} recipient={folded?.envelope.to ?? recipient} sealed toolbarTitle="Preview" />
-          : <button type="button" className="secondary" aria-label="Preview as recipient" onClick={() => setRecipientPreview(true)}>
-          Preview
-        </button>}
-        {nextAction && !guest && <div className="studio-next-action">{nextAction}</div>}
-        </div>
-      </div>
-      )}
       <div className="editor-layout">
         <div className="editor-stage" data-envelope-preview={!!(folded && showEnvelope)}
           style={folded && showEnvelope ? { "--viewer-backdrop": folded.envelope.backdrop } as CSSProperties : undefined}>
-          {canvas ? (
-            <div className="sheet-viewport" style={{ "--zoom": zoom / 100 } as CSSProperties}>
-              <div className="editing-sheet" ref={sheet}>{sheetContent}</div>
+          <div className="sheet-viewport" style={{ "--zoom": zoom / 100 } as CSSProperties}>
+          <div className="editing-sheet" ref={sheet}>
+          {folded && showEnvelope ? (
+            <div className="design-presentation studio-envelope-preview" data-liner={folded.envelope.liner}
+              role="img" aria-label="Envelope and liner preview"
+              style={{
+                "--viewer-envelope": pageColor,
+                "--viewer-ink": selectedPalette.ink, "--viewer-accent": selectedPalette.accent,
+                "--viewer-seal": folded.envelope.sealColor || selectedPalette.accent,
+                "--viewer-address-font": fontFamily(value.font),
+              } as CSSProperties}>
+              <div className="viewer-envelope"><EnvelopeFace envelope={folded.envelope} sender={sender} recipient={folded.envelope.to ?? recipient} preview /></div>
             </div>
-          ) : sheetContent}
-          {!canvas && folded && <nav className="studio-page-strip" aria-label="Card panels">
-            {panelNames.map(name => <button key={name} type="button" className="secondary"
-              aria-label={panelLabels[name]} aria-pressed={page === name && !showEnvelope} onClick={() => {
-                setPage(name);
-                clearSelection();
-                if (showEnvelope) setTool("Text");
-                setShowEnvelope(false);
-              }}>
-              <span className="studio-page-icon" data-panel={name} aria-hidden="true" />
-              <span className="studio-page-short">{name === "insideLeft" ? "Left" : name === "insideRight" ? "Right" : panelLabels[name]}</span>
-              <span className="studio-page-full">{panelLabels[name]}</span></button>)}
-            <button type="button" className="secondary" aria-pressed={showEnvelope}
-              onClick={() => {
-                if (!showEnvelope) setTool("To");
-                clearSelection();
-                setShowEnvelope(true);
-              }}>
-              <span className="studio-page-icon" data-panel="envelope" aria-hidden="true" /> Envelope
-            </button>
-          </nav>}
-          {canvas && !viewing && animatedItem && !showEnvelope && <SelectionTools
+          ) : viewing ? (
+            <DesignCanvas key={page + "-viewing"} value={value} face={folded ? page : undefined} sender={sender}
+              artUrl={canvasArtUrl} fallbackArtUrl={fallbackArtUrl} animate={playing} />
+          ) : <DesignCanvas
+            key={page}
+            value={value}
+            face={folded ? page : undefined}
+            sender={sender}
+            selected={selected}
+            onSelect={selectText}
+            onText={(id, text, height, edit) => {
+              const next = {
+                ...latest.current,
+                blocks: latest.current.blocks.map(b => b.id === id ? { ...b, text, height: height ?? b.height } : b),
+              };
+              if (edit === "cancel") {
+                setHistory(items => items.slice(0, -1));
+                emit(next);
+              } else if (edit === "continue") emit(next);
+              else commit(next);
+            }}
+            onMove={block => commit({
+              ...value,
+              blocks: value.blocks.map(item => item.id === block.id ? block : item),
+            })}
+            artUrl={canvasArtUrl}
+            fallbackArtUrl={fallbackArtUrl}
+            selectedImage={imageSelection}
+            onImageSelect={selectPhoto}
+            onImageMove={image => commit({ ...value, images: value.images?.map(item => item.id === image.id ? image : item) })}
+            decorationEditing={decorations}
+            animate={playing}
+            motionPreview={tool === "Animate" && toolsOpen ? motionPreview : undefined}
+          />}
+          </div>
+          </div>
+          {!viewing && animatedItem && !showEnvelope && <SelectionTools
+            imported={!!value.edition && value.template === "blank"}
             key={animatedItem.id} anchor={sheet.current} textLimit={blockTextLimit}
             typing={typingOnCanvas} edit={() => sheet.current?.querySelector<HTMLButtonElement>("button.design-text-layer.is-selected")?.click()}
             arrangement={layerArrangement(value, page, animatedItem.id, commit)}
@@ -1358,22 +1349,16 @@ export function DesignEditor({
                 }}>Add a photo on this page</button>}
             </div>}
 
-          {!viewing && layerCount >= 8 && !showEnvelope && !toolsOpen && !animatedItem && !grid && (
-            <button className="text-link layer-help" type="button" onClick={() => openPanel("Layers")}>
-              Lost something? Open Layers.
-            </button>
-          )}
           {value.gif && (
             <button
               type="button"
               className="text-link"
               onClick={() => setPlaying(!playing)}
             >
-              {playing ? "Pause GIF" : "Play GIF"}
+              {playing ? "Pause animation" : "Play animation"}
             </button>
           )}
         </div>
-        {canvas && <>
         {tray ? <StudioPages value={value} face={showEnvelope ? "envelope" : page} art={canvasArtUrl}
           choose={choosePage} grid={grid} hide={() => { setGrid(false); setTray(false); }} />
           : <button type="button" className="tray-show" aria-label="Show page thumbnails" onClick={() => setTray(true)}><StudioIcon name="Pages" /></button>}
@@ -1384,7 +1369,6 @@ export function DesignEditor({
             else if (editorRef.current?.requestFullscreen) void editorRef.current.requestFullscreen().catch(() => setFull(true));
             else setFull(!full);
           }} />
-        </>}
       {!viewing && <nav className="design-bottom-tools" aria-label="Design tools">
         <span className="design-dock-label">Design tools</span>
         <div className="design-dock-options" data-envelope={showEnvelope}>
@@ -1413,11 +1397,15 @@ export function DesignEditor({
                   ? <span className="paper-tint" style={{ background: pageColor }} />
                   : <StudioIcon name={name} />}
               </span>
-              <span>{label(name)}{name === "Layers" && " (" + layerCount + ")"}</span>
+              <span>{label(name)}</span>
             </button>
           ))}
         </div>
-        {canvas && pageTools && !animatedItem && (showEnvelope || !toolsOpen) && <button type="button" className="page-done" aria-label="Deselect page" onClick={() => {setToolsOpen(false);setPageTools(false);}}>✓</button>}
+        {pageTools && !animatedItem && (showEnvelope || !toolsOpen) &&
+          <button type="button" className="page-done" aria-label="Deselect page" onClick={() => {
+            setToolsOpen(false);
+            setPageTools(false);
+          }}>✓</button>}
       </nav>}
         <div
           className={"editor-inspector tool-" + tool}
@@ -1454,7 +1442,7 @@ export function DesignEditor({
               target?.focus({ preventScroll: true });
             }}>×</button>
           </div>
-          {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={guest} choose={sample => {
+          {tool === "Templates" && toolsOpen && <TemplatePanel value={value} guest={dismissToolsOnBlur} choose={sample => {
             if ((sample.edition || sample.template) === (value.edition || value.template)) return;
             const original = edition?.design || createDesign(value.kind, value.occasion, value.template, value.variant);
             const changed = value.blocks.filter(b => b.text !== original.blocks.find(seed => seed.id === b.id)?.text);
@@ -1463,19 +1451,23 @@ export function DesignEditor({
               return match ? { ...seed, text: match.text } : seed;
             });
             const extra = changed.filter(b => !blocks.some(seed => seed.id === b.id));
-            if (extra.length + blocks.length > blockLimit) {
+            const images = [...(sample.images ?? []), ...(value.images ?? []).filter(i => !templatePhoto(i.source))];
+            if (images.length > maxDesignImages) {
+              setTemplateWarning("Remove a photo first to make room for this template’s photos.");
+              return;
+            }
+            if (extra.length + blocks.length > (folded ? 20 : sample.edition ? 16 : 6)) {
               setTemplateWarning("This template has too many layers to keep all your words. Remove a text box first.");
               return;
             }
             setTemplateWarning("");
             commit({ ...value, template: sample.template, edition: sample.edition, palette: sample.palette, font: sample.font,
-              background: sample.background, blocks: [...blocks, ...extra] });
+              background: sample.background, images, blocks: [...blocks, ...extra] });
             clearSelection();
             setPage("front");
             setToolsOpen(false);
           }} />}
           {tool === "Templates" && templateWarning && <p role="alert">{templateWarning}</p>}
-          {tool === "Layers" && layerCount >= 8 && <p className="small">Select a layer below to find it on the page.</p>}
           {tool === "Layers" && <DesignLayers value={value} page={page} onChange={commit} onSelect={layer => {
             if (layer.kind === "Text") { selectText(layer.id); setTool("Text"); }
             else if (layer.kind === "Photos") { selectPhoto(layer.id); setTool("Images"); }
@@ -1540,6 +1532,7 @@ export function DesignEditor({
                       blocks: value.blocks.map((b) => ({
                         ...b,
                         font: undefined,
+                        ...(b.lineStyles ? {lineStyles: b.lineStyles.map(({font, ...line}) => line)} : {}),
                       })),
                     })
                   }
@@ -1753,8 +1746,9 @@ export function DesignEditor({
                 <input
                   id={`text-size-${value.kind}`}
                   type="range"
-                  min="12"
-                  max={block.id.startsWith("lettering-") ? 120 : Math.max(40, block.size)}
+                  min={value.edition && value.template === "blank" ? importedType.min : 12}
+                  step={value.edition && value.template === "blank" ? .01 : 1}
+                  max={block.id.startsWith("lettering-") ? 120 : value.edition && value.template === "blank" ? importedType.max : Math.max(40, block.size)}
                   value={block.size}
                   onChange={(e) =>
                     changeBlock({ size: Number(e.target.value) })
