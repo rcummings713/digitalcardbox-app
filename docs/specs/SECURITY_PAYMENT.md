@@ -181,3 +181,62 @@ original unrestricted session or a matching private sender receipt. The latter
 authorizes one card. Accept receipt secrets only in the POST body. Do not
 expose contacts, receipt tokens, recipient links, gifts or purchases in history.
 Scope each sent-card read to its owner and current sent status. See ADR 0017.
+
+## Personal Card email and promotion access — 29 December 2026
+
+Verify the exact sender address for email delivery. Keep sender receipts,
+verification codes and recipient links separate. Hosted DEV limits sender
+verification and email recipients to `.test` and scopes the outbox to the
+sender. An opt-out suppresses future recipient messages on that channel.
+Production email requires explicit configuration and a matching HTTPS origin.
+
+The owner manages codes after multi-factor authentication. Billing checks the
+eligible account at quote and checkout. Internal discounts require verified
+TOTP and a current owner or developer grant. Studio access alone grants no
+promotion or checkout administration rights. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).
+
+## Recipient imports and delivery · TASK-03a
+
+Keep imported phone numbers out of the API. A provider 429 may be retried after its deadline. Treat a network error or 5xx as uncertain. No automatic retry follows an uncertain result.
+
+## Email safety · TASK-03b
+
+Verify the raw body of POST /api/email/status using RESEND_WEBHOOK_SECRET. Store the event reference once and match only a known provider message. Hard bounces and complaints suppress the address for cards and invitations. The one-click link has a keyed signature. GET only displays the choice. POST applies it. Only the MFA-verified owner can clear a delivery pause. Clearing a pause never removes a recipient opt-out.
+
+Before live bulk delivery set a separate verified sending domain, DCB_BUSINESS_ADDRESS, DCB_OWNER_ALERT_EMAIL and an HTTPS origin. Verify authentication headers, Postmaster and Resend coverage separately. Never use a production recipient for automated checks. DEV uses synthetic fixtures and an outbox.
+
+## Invitation review · TASK-03d
+
+An authenticated host with current CSRF and recent authentication can check and send only a selected, published, in-window event. Both routes accept at most 256 KiB. Confirm the guest relationship and Terms, plus explicit permission when texting. Store the versioned permission text on the batch at its creation time. Apply the event time zone when a guest zone is unknown.
+
+## Private cart · TASK-04
+
+Cart reads use the direct session. Mutations require the existing request header, origin and CSRF checks. The server derives prices, validates US delivery and protects contact data with encryption and keyed hashes. A changed gift or recipient invalidates the gift review.
+
+## Cart checkout · TASK-05
+
+See ADR 0041. Require exact provider amount, quantity and price. Keep authorization and consent separate from settlement. Verify PayPal capture explicitly and expire Stripe checkout before allowing changes. Refund the selected items at their original paid amount.
+
+## Bulk discounts · TASK-12
+
+Only the owner with an active authenticator can enable or disable quantity pricing. Verify role and factor before the write and recheck the role in the transaction. Create a new schedule for every edit. Round to cents per card before multiplication. Reserve a code only when it beats the quantity price. A minimum total of 50 cents applies to a paid checkout.
+
+## Card screens · TASK-06
+
+The recipient editor replaces a reviewed list atomically with a PATCH to the line recipients route. Reject stale revisions before removing any previous recipients. Lock edits after checkout starts. Keep access to payment status and cancellation for outstanding orders when new cart creation is paused.
+
+## Private orders · TASK-07
+
+The private order link grants a 30-minute HttpOnly, SameSite=Strict session, scoped to one order and independent of the sender cart. Corrections require CSRF protection, current entitlement and a confirmed failure. Replace the card secret before queueing a corrected delivery. Never resend an uncertain message. Operator lookup and selected refunds require recent authentication.
+
+## One-time Google Contacts import · TASK-10
+
+A dedicated Google project, session-bound state and PKCE protect the one-time import. Production is disabled. See ADR 0043.
+
+## Invitations in the cart · TASK-11
+
+Both host and sender CSRF proofs are required to add or authorize a cart batch. Payment callbacks can release only the previously approved snapshot. Free guest counts never determine a payment or price break.
+
+## Private guest details · TASK-13
+
+The guest link exposes only the event title, host display name and optional permission prompt. It expires when the event closes, can be revoked or rotated, and cannot read answers. Guest texts require event-bound opt-in and are limited to three per event and number in the test outbox. Production remains disabled pending review.

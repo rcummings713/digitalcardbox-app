@@ -1,0 +1,38 @@
+.shell .discount-admin {
+  --bulk-gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.shell .discount-admin :is(fieldset, label, article, form, .discount-fields) {
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: var(--space-3);
+}
+.shell .discount-admin .discount-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: end;
+}
+.shell .discount-admin :is(fieldset, article) {
+  border: thin solid var(--line);
+  border-radius: var(--space-3);
+  padding: var(--space-4);
+}
+.shell .discount-admin :is(button, input, select) {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  font-size: 1rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+}
+.shell .promotion-admin .admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.shell .promotion-admin .admin-tabs button {
+  min-height: 2.75rem;
+  white-space: normal;
+  font-size: 1rem;
+}

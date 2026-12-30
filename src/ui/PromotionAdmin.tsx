@@ -1,3 +1,5 @@
+import { BulkDiscountAdmin } from "./BulkDiscountAdmin";
+import { keepsakePriceMinor } from "../modules/billing/pricing";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { request } from "./api";
 import { Link, Heading } from "./shared";
@@ -6,7 +8,12 @@ import { useStore } from "./state";
 const DesignerStudio = lazy(() => import("./artist/DesignerStudio"));
 type Factor = { id: string; name: string };
 type Access = { role: "owner" | "developer" | "designer" | "studio-admin"; studioExpiresAt?:string; designer?:boolean; verified: boolean; factors: Factor[] };
+type Promotion = {
+  code: string; name: string; kind: string; value: number; product: string; audience: string;
+  starts_at: string; ends_at: string; max_uses: number; reserved: number; completed: number; gross_minor: number; enabled: number;
+};
 type Grant = { host_id: string; email: string; expires_at: string; revoked_at: string | null };
+const money = (minor: number) => (minor / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const localDate = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 const studioAuthenticatorAccount = "TheDigitalCardBox";
@@ -37,13 +44,20 @@ function StudioSetup({ secret }: { secret: string }) {
 export function PromotionAdmin() {
   const { account } = useStore();
   const [access, setAccess] = useState<Access>();
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  type Pauses={pauses:{id:string;reason:string;scope:string;created_at:string}[]};
+  const [pauses,setPauses]=useState<Pauses["pauses"]>();
   const [grants, setGrants] = useState<Grant[]>([]);
   const [factorId, setFactorId] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState<"promotions" | "bulk" | "access">("promotions");
   const [studio,setStudio] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<Record<string, boolean>>();
+  const [kind, setKind] = useState("price");
+  const [audience, setAudience] = useState("public");
   async function csrf() {
     return (await request<{csrfToken: string}>("/api/session")).csrfToken;
   }
@@ -55,7 +69,11 @@ export function PromotionAdmin() {
     setAccess(result);
     setFactorId(result.factors[0]?.id || "");
     if (result.role === "owner" && result.verified) {
-      const g = await request<{grants: Grant[]}>("/api/admin/access");
+      const [p, g] = await Promise.all([
+        request<{promotions: Promotion[]}>("/api/admin/promotions"),
+        request<{grants: Grant[]}>("/api/admin/access"),
+      ]);
+      setPromotions(p.promotions);
       setGrants(g.grants);
     }
   }
@@ -96,8 +114,62 @@ export function PromotionAdmin() {
         <button className="primary" onClick={()=>setStudio(true)}>Open Designer Studio</button>
         {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={access.role==="owner"} close={()=>setStudio(false)}/></Suspense>}
       </section>}
-    {access?.verified && access.role === "owner" && <section className="panel"><h2>Developer access</h2>
-        <p>Developers can create and submit designs in DEV. Grant artist access separately to assign existing templates.</p>
+    {access?.verified && access.role === "developer" && <section className="panel">
+      <h2>Developer access</h2><p>Your account is authorized for internal complimentary checkout. Use the internal promotion code supplied by the owner when testing a purchase.</p>
+      <Link to="/cards">Test a card</Link>
+      <h3>Checkout diagnostics</h3>
+      <button className="secondary" disabled={busy} onClick={() => void act(async () => { setDiagnostics(await request<Record<string, boolean>>("/api/admin/diagnostics")); })}>Check provider readiness</button>
+      {diagnostics && <dl className="purchase-details">{Object.entries({testMode: "Sandbox mode",checkoutEnabled: "Checkout enabled",pricingVerified: "Stripe prices verified",webhookSettingsVerified: "Webhook settings verified",webhookDeliveryVerified: "Signed webhook received"}).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{diagnostics[key] ? "Yes" : "No"}</dd></div>)}</dl>}
+    </section>}
+    {access?.verified && access.role === "owner" && <>
+      <details className="panel"><summary>Bulk email pauses</summary>
+        <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await request<Pauses>("/api/admin/sending")).pauses))}>Check pauses</button>
+        {pauses?.length===0&&<p>No active pauses.</p>}
+        {pauses?.map(p=><p key={p.id}>{p.scope==="site"?"Whole site":"Sender"} · {new Date(p.created_at).toLocaleString()} · {p.reason} <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await mutate<Pauses>("/api/admin/sending",{id:p.id},"PATCH")).pauses))}>Clear pause</button></p>)}
+      </details>
+      <nav className="admin-tabs" aria-label="Management"><button aria-current={page === "promotions" ? "page" : undefined} onClick={() => setPage("promotions")}>Promotions</button><button aria-current={page === "bulk" ? "page" : undefined} onClick={() => setPage("bulk")}>Bulk discounts</button><button aria-current={page === "access" ? "page" : undefined} onClick={() => setPage("access")}>Developer access</button></nav>
+      {page === "bulk" ? <BulkDiscountAdmin mutate={mutate}/> : page === "promotions" ? <>
+        <section className="panel"><h2>Create a promotion</h2>
+          <form className="form-grid" onSubmit={event => {
+            event.preventDefault(); const f = new FormData(event.currentTarget);
+            const date = (key: string) => new Date(String(f.get(key))).toISOString();
+            void act(async () => {
+              const result = await mutate<{promotions: Promotion[]}>("/api/admin/promotions", {
+                code: f.get("code"), name: f.get("name"), kind, value: Math.round(Number(f.get("value")) * (kind === "percent" ? 1 : 100)),
+                product: f.get("product"), audience, ...(audience === "customer" ? {targetAccountId: f.get("customer")} : {}),
+                startsAt: date("starts"), endsAt: date("ends"), maxUses: Number(f.get("limit")),
+              });
+              setPromotions(result.promotions);
+            });
+          }}>
+            <label>Promotion name<input name="name" placeholder="Holiday card offer" maxLength={80} required /></label>
+            <label>Code<input name="code" placeholder="HOLIDAY2026" pattern="[A-Za-z0-9_-]{3,40}" required /></label>
+            <label>Discount type<select value={kind} onChange={e => setKind(e.target.value)}><option value="price">Fixed sale price</option><option value="amount">Dollars off</option><option value="percent">Percentage off</option></select></label>
+            <label>{kind === "percent" ? "Percent" : "Amount in USD"}<input key={kind} name="value" type="number" defaultValue={kind === "percent" ? 100 : 1} min="0" max={kind === "percent" ? 100 : keepsakePriceMinor / 100} step={kind === "percent" ? 1 : 0.01} required /></label>
+            <label>Products<select name="product"><option value="premium-card">Greeting cards</option><option value="event-book">Keepsake books</option><option value="all">All products</option></select></label>
+            <label>Audience<select value={audience} onChange={e => setAudience(e.target.value)}><option value="public">Anyone with the code</option><option value="customer">Specific verified account</option><option value="internal">Owner and approved developers</option></select></label>
+            {audience === "customer" && <label>Customer account ID<input name="customer" required /></label>}
+            <label>Start (local time)<input type="datetime-local" name="starts" defaultValue={localDate(new Date())} required /></label>
+            <label>End (local time)<input type="datetime-local" name="ends" defaultValue={localDate(new Date(Date.now() + 14 * 86400000))} required /></label>
+            <label>Maximum reserved orders<input name="limit" type="number" min="1" max="100000" defaultValue="100" required /></label>
+            <button className="primary" disabled={busy}>Create promotion</button>
+          </form>
+          <p className="small">Each purchased card uses one redemption. The better of a promotion or a bulk discount applies. The code stays unused when the bulk price wins. Pausing a promotion prevents new quotes.</p>
+        </section>
+        <section className="panel"><h2>Promotions</h2>
+          {promotions.length === 0 && <p>No promotions have been created.</p>}
+          {promotions.map(p => <article className="flag-row" key={p.code}>
+            <div><h3>{p.name} · {p.code}</h3><p>{p.kind === "percent" ? p.value + "% off" : money(p.value) + (p.kind === "amount" ? " off" : " sale price")} · {p.audience} · {p.product}</p>
+              <p>{new Date(p.starts_at).toLocaleString()} – {new Date(p.ends_at).toLocaleString()}</p>
+              <p>{p.reserved}/{p.max_uses} reserved · {p.completed} completed · {money(p.gross_minor)} gross sales</p></div>
+            <div className="promotion-actions"><button className="secondary" onClick={() => void act(async () => { await navigator.clipboard.writeText(p.code); })}>Copy code</button><button className="secondary" disabled={busy} onClick={() => void act(async () => {
+              const result = await mutate<{promotions: Promotion[]}>("/api/admin/promotions", {code: p.code, enabled: !p.enabled}, "PATCH");
+              setPromotions(result.promotions);
+            })}>{p.enabled ? "Pause" : "Enable"}</button></div>
+          </article>)}
+        </section>
+      </> : <section className="panel"><h2>Developer access</h2>
+        <p>Have the developer sign up, confirm their email, and share the account ID from their profile. Grants allow authenticator-protected internal testing. Developers can create and submit designs in DEV. Grant artist access separately to assign existing templates.</p>
         <form className="form-grid" onSubmit={event => {
           event.preventDefault(); const f = new FormData(event.currentTarget);
           void act(async () => {
@@ -116,5 +188,6 @@ export function PromotionAdmin() {
             setGrants(result.grants);
           })}>Revoke</button>}</article>)}
       </section>}
+    </>}
   </div>;
 }

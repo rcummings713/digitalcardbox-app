@@ -1,7 +1,11 @@
+import {discountHistory,changeDiscount} from "./bulk-discounts.mjs";
 import { hash } from "./domain/identity.mjs";
 import { artistAccess, studioPath, designerHttp } from "./designer-studio.mjs";
 import { collectionKeys } from "../src/modules/design/artist.ts";
+import { inspectStripeSetup } from "./billing-setup.mjs";
+import { supportedEvents } from "./billing-service.mjs";
 import { fail, keys } from "./domain/events.mjs";
+import { createPromotion, listPromotions, promotionCode } from "./promotions.mjs";
 
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -62,8 +66,8 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }
 
-export async function adminHttp({ repo, auth, app, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, download, production, developerStudio, studioGrant, reviewEnabled }) {
-  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa"].includes(path)) return false;
+export async function adminHttp({ wake, repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, download, production, developerStudio, studioGrant, reviewEnabled }) {
+  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
   if (method !== "GET") requireCsrf();
@@ -124,12 +128,67 @@ export async function adminHttp({ repo, auth, app, session, method, path, readBo
     const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio,studioGrant,reviewEnabled);
     return designerHttp({repo,session,method,path,readBody,send,throttle,image,download,refreshDesigner,issuer:bridge.issuer,ownerSubject,production,developerStudio});
   }
-  if (session.adminRole !== "owner") fail(403, "Only the owner can manage developer access.");
+  if (!["owner", "developer"].includes(session.adminRole)) fail(403,"This action is outside Designer Studio.");
+  if (path === "/api/admin/diagnostics") {
+    if (method !== "GET") fail(405, "Use GET for diagnostics.");
+    throttle("admin-diagnostics:" + session.host.id, 3);
+    const check = await inspectStripeSetup(billing, [...supportedEvents]);
+    send(200, { testMode: check.testMode, checkoutEnabled: check.checkoutEnabled, pricingVerified: check.pricingVerified,
+      webhookSettingsVerified: check.webhook.settingsVerified, webhookDeliveryVerified: check.webhookDeliveryVerified });
+    return true;
+  }
+  if (session.adminRole !== "owner") fail(403, "Only the business owner can manage promotions and developer access.");
   // Recheck a current owner subject inside the operation, with no external IO in the transaction.
   const assertOwner = () => {
     const current = adminSession(repo, session, auth.provider.origin, ownerSubject);
     if (current.adminRole !== "owner" || !current.adminMfa) fail(403, "Administrator access changed.");
   };
+  if(path==="/api/admin/bulk-discounts"){
+    const input=method==="GET"?null:await readBody();
+    const value=repo.transaction(()=>{
+      assertOwner();
+      const base=billing.configuration().prices["premium-card"];
+      if(method!=="GET")changeDiscount(repo,session.host.id,base,input,method);
+      return discountHistory(repo,base);
+    });
+    send(200,value);
+    return true;
+  }
+  if(path==="/api/admin/sending"){
+    if(method==="PATCH"){
+      const input=await readBody();
+      keys(input,["id"]);
+      repo.transaction(()=>{
+        assertOwner();
+        if(typeof input.id!=="string"||!repo.run("UPDATE sending_pauses SET cleared_at=?,cleared_by=? WHERE id=? AND cleared_at IS NULL",repo.now(),session.host.id,input.id).changes)fail(404,"Pause not found.");
+        for(const table of ["invitation_messages","direct_email_outbox"]) repo.run("UPDATE "+table+" SET error_code=NULL,not_before=NULL WHERE state='pending' AND error_code='list_review'");
+        repo.audit(session.host.id,"Email pause cleared.");
+      });
+      await wake?.();
+    }else if(method!=="GET")fail(405,"Use GET or PATCH.");
+    send(200,{pauses:repo.all("SELECT id,reason,scope,created_at FROM sending_pauses WHERE cleared_at IS NULL ORDER BY created_at DESC LIMIT 100")});
+    return true;
+  }
+  if (path === "/api/admin/promotions") {
+    if (method === "POST") {
+      const input = await readBody();
+      repo.transaction(() => { assertOwner(); createPromotion(repo, session.host.id, input); });
+    } else if (method === "PATCH") {
+      const input = await readBody();
+      keys(input, ["code", "enabled"]);
+      if (typeof input.enabled !== "boolean") fail(422, "Choose whether to enable the promotion.");
+      const code = promotionCode(input.code);
+      repo.transaction(() => {
+        assertOwner();
+        if (!repo.one("SELECT code FROM billing_promotions WHERE code=?", code)) fail(404, "Promotion not found.");
+        repo.run("UPDATE billing_promotions SET enabled=? WHERE code=?", Number(input.enabled), code);
+        repo.audit(session.host.id, "Promotion status changed: " + code);
+      });
+    } else if (method !== "GET") fail(405, "Use GET, POST or PATCH.");
+    assertOwner();
+    send(200, { promotions: listPromotions(repo) });
+    return true;
+  }
   if (method === "POST") {
     const input = await readBody();
     keys(input, ["accountId", "expectedEmail", "expiresAt", "action"]);

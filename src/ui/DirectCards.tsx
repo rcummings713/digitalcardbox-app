@@ -1,22 +1,26 @@
+import {CartSupport} from "./CartSupport";
+import {directRequest,openSession} from "./directRequest";
 import { usePublishedCatalog } from "./editorTemplates";
 import { RecipientCard } from "./RecipientCard";
 import type { DeliveryPreview } from "./StudioStart";
 import { SymbolIcon as Icon } from "./HomeArtwork";
+import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
 import { envelopeRecipientLimit, foldCard } from "../modules/design/folded-card";
 import { CardViewer } from "./CardViewer";
 import { designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
 import { useEffect, useRef, useState } from "react";
-import { exampleRecipient, VaultOrganizer, type ReceivedCard } from "./VaultOrganizer";
 import type { FormEvent, ReactNode } from "react";
-import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
 import { cashAppWebsite, paymentServices } from "../modules/gifts/public";
+import { PaymentOptions } from "./PaymentOptions";
+import { hostedCheckoutUrl } from "../modules/billing/public";
 import type {
   DirectCard,
   DirectSession,
   DirectGift,
   DirectOrder,
   DirectServiceName,
+  DirectDeliveryChannel,
 } from "../modules/direct/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
 import { createDesign } from "../modules/design/contracts";
@@ -40,37 +44,11 @@ const formatUsPhone = (value: string) => {
   if (digits.length !== 10) return value;
   return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 };
+const deliveryReady = (session: DirectSession, channel: DirectDeliveryChannel) => channel === "email" ? !!session.configuration.emailReady : session.configuration.smsReady;
+const verified = (session: DirectSession, channel: DirectDeliveryChannel, email?: string) => channel === "email" ? !!session.verifiedEmail && (!email || session.verifiedEmail === email.trim().toLowerCase()) : !!session.verifiedPhone;
+const recipientAddress = (card: DirectCard) => card.deliveryChannel === "email" ? card.recipient.email || "" : card.recipient.phone;
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Please try again.";
-async function directRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  csrf?: string,
-  accountCsrf?: string | null,
-): Promise<T> {
-  const r = await fetch("/api/direct" + path, {
-    method,
-    credentials: "same-origin",
-    headers: {
-      "x-dcb-request": "1",
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-      ...(csrf ? { "x-csrf-token": csrf } : {}),
-      ...(accountCsrf ? { "x-dcb-account-csrf": accountCsrf } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const value = await r.json();
-  if (!r.ok)
-    throw Error(value.error?.message || "This action could not be completed.");
-  return value;
-}
-let opening: Promise<DirectSession> | null = null;
-function openSession() {
-  return (opening ??= directRequest<DirectSession>("/session").finally(() => {
-    opening = null;
-  }));
-}
 async function copy(value: string) {
   await navigator.clipboard.writeText(value);
 }
@@ -84,28 +62,30 @@ type OutboxMessage = {
 function DevTexts({
   session,
   revision = 0,
+  channel = "sms",
 }: {
   session: DirectSession;
   revision?: number;
+  channel?: DirectDeliveryChannel;
 }) {
   const [messages, setMessages] = useState<OutboxMessage[]>([]),
     [error, setError] = useState("");
   const refresh = () =>
-    directRequest<{ messages: OutboxMessage[] }>("/outbox")
+    directRequest<{ messages: OutboxMessage[] }>(channel === "email" ? "/email/outbox" : "/outbox")
       .then((v) => {
         setMessages(v.messages);
         setError("");
       })
       .catch((e) => setError(errorText(e)));
   useEffect(() => {
-    if (session.configuration.smsMode === "outbox") void refresh();
-  }, [session.csrfToken, revision]);
-  if (session.configuration.smsMode !== "outbox") return null;
+    if ((channel === "email" ? session.configuration.emailMode : session.configuration.smsMode) === "outbox") void refresh();
+  }, [session.csrfToken, revision, channel]);
+  if ((channel === "email" ? session.configuration.emailMode : session.configuration.smsMode) !== "outbox") return null;
   return (
     <details className="direct-dev-texts" open>
-      <summary>DEV text-message outbox</summary>
+      <summary>{channel === "email" ? "DEV email outbox" : "DEV text-message outbox"}</summary>
       <p>
-        No real texts are sent in this mode. Use the verification code below and
+        No real {channel === "email" ? "emails" : "texts"} are sent in this mode. Use the verification code below and
         open the card link in another browser to test delivery.
       </p>
       <button
@@ -113,7 +93,7 @@ function DevTexts({
         className="text-link"
         onClick={() => void refresh()}
       >
-        Refresh text outbox
+        Refresh {channel === "email" ? "email" : "text"} outbox
       </button>
       {error && <p role="alert">{error}</p>}
       {messages.map((m) => (
@@ -123,9 +103,9 @@ function DevTexts({
           </strong>
           <p>{m.to}</p>
           <p className="direct-message-body">{m.body}</p>
-          {m.body.match(/\/(card|sent)\/[A-Za-z0-9_-]{43}/)?.[0] && (
+          {m.body.match(/\/(card|sent|order)\/[A-Za-z0-9_-]{43}/)?.[0] && (
             <a
-              href={m.body.match(/\/(card|sent)\/[A-Za-z0-9_-]{43}/)![0]}
+              href={m.body.match(/\/(card|sent|order)\/[A-Za-z0-9_-]{43}/)![0]}
               target="_blank"
               rel="noreferrer"
             >
@@ -137,22 +117,34 @@ function DevTexts({
     </details>
   );
 }
-function VerifySender({
+export function VerifySender({
   session,
   onVerified,
   initialPhone = "",
+  initialEmail = "",
+  channel = "sms",
 }: {
   session: DirectSession;
   onVerified: (s: DirectSession) => void;
   initialPhone?: string;
+  initialEmail?: string;
+  channel?: DirectDeliveryChannel;
 }) {
+  const isEmail = channel === "email";
   const [phone, setPhone] = useState(session.verifiedPhone || initialPhone),
+    [address, setAddress] = useState(initialEmail || session.verifiedEmail || ""),
     [consent, setConsent] = useState(false),
     [challenge, setChallenge] = useState(""),
     [code, setCode] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
+  function resetVerification() {
+    setConsent(false);
+    setChallenge("");
+    setCode("");
+    setError("");
+  }
   async function send() {
     setBusy(true);
     setError("");
@@ -161,20 +153,20 @@ function VerifySender({
         challengeId: string;
         deliveryState: string;
       }>(
-        "/verification",
+        isEmail ? "/email/verification" : "/verification",
         "POST",
-        { phone, smsConsent: consent },
+        isEmail ? { email: address, emailConsent: consent } : { phone, smsConsent: consent },
         session.csrfToken,
       );
       setChallenge(v.challengeId);
       setCode("");
       if (["failed", "suppressed"].includes(v.deliveryState))
         setError(
-          "The verification text could not be delivered. Check your number or contact support. If you previously stopped messages, reply START to the sending number first.",
+          isEmail ? "The verification email could not be delivered. Check your address or contact support." : "The verification text could not be delivered. Check your number or contact support. If you previously stopped messages, reply START to the sending number first.",
         );
       if (v.deliveryState === "uncertain")
         setError(
-          "The text provider has not confirmed this request. Check your phone for the code; no automatic repeat text will be sent.",
+          isEmail ? "Check your inbox for the verification code. The email provider has not confirmed this request." : "The text provider has not confirmed this request. Check your phone for the code; no automatic repeat text will be sent.",
         );
       setRevision((n) => n + 1);
     } catch (e) {
@@ -190,7 +182,7 @@ function VerifySender({
     try {
       onVerified(
         await directRequest<DirectSession>(
-          "/verification/confirm",
+          isEmail ? "/email/verification/confirm" : "/verification/confirm",
           "POST",
           { challengeId: challenge, code },
           session.csrfToken,
@@ -202,34 +194,31 @@ function VerifySender({
       setBusy(false);
     }
   }
-  if (session.verifiedPhone)
-    return (
-      <p className="direct-verified">
-        ✓ Your mobile number is verified: {session.verifiedPhone}
-      </p>
-    );
+  if (verified(session, channel, initialEmail))
+    return <p className="direct-verified">✓ Your {isEmail ? "email" : "mobile number"} is verified: {isEmail ? session.verifiedEmail : session.verifiedPhone}</p>;
   return (
     <section className="direct-panel">
-      <h2>Verify your mobile number</h2>
-      <p>
-        No account or password is needed. This protects your receipt and helps
-        prevent unwanted texts.
-      </p>
-      {!session.configuration.smsReady && (
+      <h2>Verify your {isEmail ? "email address" : "mobile number"}</h2>
+      <p>No account or password is needed. This protects your receipt and helps prevent unwanted messages.</p>
+      {!deliveryReady(session, channel) && (
         <p className="notice" role="status">
-          Text delivery isn’t available yet. Your design can still be
-          personalized.
+          {isEmail ? "Email delivery" : "Text delivery"} isn’t available yet. Your design can still be personalized.
         </p>
       )}
-      <label htmlFor="direct-sender-phone">Your mobile number</label>
+      {isEmail ? <><label htmlFor="direct-verify-email">Your email address</label>
+        <input id="direct-verify-email" type="email" autoComplete="email" value={address}
+          readOnly={!!initialEmail} disabled={busy} maxLength={254}
+          onChange={e => { setAddress(e.target.value); resetVerification(); }} />
+      </> : <><label htmlFor="direct-sender-phone">Your mobile number</label>
       <input
         id="direct-sender-phone"
         type="tel"
         autoComplete="tel"
         value={phone}
-        onChange={(e) => setPhone(e.target.value)}
+        disabled={busy}
+        onChange={(e) => { setPhone(e.target.value); resetVerification(); }}
         placeholder="(212) 555-0123"
-      />
+      /></>}
       <label className="direct-check">
         <input
           type="checkbox"
@@ -237,23 +226,21 @@ function VerifySender({
           onChange={(e) => setConsent(e.target.checked)}
         />
         <span>
-          Text me a verification code and transactional updates for this card.
-          No marketing messages. Message and data rates may apply. Reply STOP to
-          stop texts. <Link to="/terms">Terms</Link> ·{" "}
+          {isEmail ? "Email me a verification code and transactional updates for this card." : "Text me a verification code and transactional updates for this card. Message and data rates may apply. Reply STOP to stop texts."} No marketing messages. <Link to="/terms">Terms</Link> ·{" "}
           <Link to="/privacy">Privacy</Link>
         </span>
       </label>
       <button
         type="button"
         className="secondary"
-        disabled={busy || !consent || !session.configuration.smsReady}
+        disabled={busy || !consent || !deliveryReady(session, channel) || (isEmail && !address)}
         onClick={() => void send()}
       >
         {busy
           ? "Please wait…"
           : challenge
             ? "Send another code"
-            : "Text my verification code"}
+            : isEmail ? "Email my verification code" : "Text my verification code"}
       </button>
       {challenge && (
         <form onSubmit={verify}>
@@ -270,7 +257,7 @@ function VerifySender({
               onChange={(e) => setCode(e.target.value)}
             />
             <button className="primary" disabled={busy}>
-              Verify number
+              {isEmail ? "Verify email" : "Verify number"}
             </button>
           </div>
         </form>
@@ -280,7 +267,7 @@ function VerifySender({
           {error}
         </p>
       )}
-      <DevTexts session={session} revision={revision} />
+      <DevTexts session={session} revision={revision} channel={channel} />
     </section>
   );
 }
@@ -446,6 +433,7 @@ function SendReview({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirmed, setConfirmed] = useState(false),
+    [promotion, setPromotion] = useState(""),
     [refundReason, setRefundReason] = useState(""),
     [provider, setProvider] = useState<"stripe" | "paypal">(
       card.order?.provider ||
@@ -474,22 +462,28 @@ function SendReview({
   const processorLocked =
     !!card.order?.provider &&
     ["creating", "open"].includes(card.order.attemptState || "");
-  const selectedProvider = processorLocked ? card.order!.provider! : provider;
-  async function checkout() {
+  const selectedProvider = card.order?.amountMinor === 0 ? "stripe" : processorLocked ? card.order!.provider! : provider;
+  async function quotePurchase() {
     const q = await directRequest<{ order: DirectOrder }>(
       `/cards/${card.id}/quote`,
       "POST",
-      {},
+      promotion.trim() ? { promotionCode: promotion.trim() } : {},
       session.csrfToken,
     );
+    onCard({...card, order: q.order});
+    return q.order;
+  }
+  async function checkout() {
+    const order = !card.order || (promotion.trim() && !card.order.promotionCode) ? await quotePurchase() : card.order;
+    const method = order.amountMinor === 0 ? "stripe" : selectedProvider;
     const r = await directRequest<{ url: string; order: DirectOrder }>(
-      `/orders/${q.order.id}/checkout`,
+      `/orders/${order.id}/checkout`,
       "POST",
-      { provider: selectedProvider },
+      { provider: method },
       session.csrfToken,
     );
     window.location.assign(
-      hostedCheckoutUrl(r.url, selectedProvider, r.order.testMode),
+      hostedCheckoutUrl(r.url, method, r.order.testMode),
     );
   }
   async function refreshOrder() {
@@ -500,6 +494,8 @@ function SendReview({
     onCard(r.card);
   }
   const premium = !!card.design.premiumEdition;
+  const channel = card.deliveryChannel || "sms";
+  const byEmail = channel === "email";
   return (
     <>
       <section className="direct-review-grid">
@@ -529,28 +525,29 @@ function SendReview({
           <dl className="direct-facts">
             <dt>From</dt>
             <dd>
-              {card.sender.name} · {card.sender.phone}
+              {card.sender.name}{card.sender.phone ? " · " + card.sender.phone : ""}
             </dd>
             <dt>Support email</dt>
             <dd>{card.sender.email}</dd>
             <dt>To</dt>
             <dd>
-              {card.recipient.name} · {card.recipient.phone}
+              {card.recipient.name} · {recipientAddress(card)}
             </dd>
             <dt>Card purchase</dt>
             <dd>
               {premium
                 ? "Card · " +
                   money(
-                    card.order?.amountMinor ||
+                    card.order?.amountMinor ??
                       session.configuration.premiumPriceMinor,
                   )
                 : "Card · $0"}
             </dd>
+            {card.order?.promotionCode && <><dt>Promotion</dt><dd>{card.order.promotionCode} · −{money((card.order.originalAmountMinor ?? card.order.amountMinor) - card.order.amountMinor)}</dd></>}
             {card.order && (
               <>
                 <dt>Order status</dt>
-                <dd>{card.order.status.replaceAll("_", " ")}</dd>
+                <dd>{card.order.amountMinor === 0 && card.order.entitled ? "Complimentary order completed" : card.order.status.replaceAll("_", " ")}</dd>
                 <dt>Order reference</dt>
                 <dd className="direct-identifier">{card.order.id}</dd>
               </>
@@ -565,55 +562,22 @@ function SendReview({
               Sandbox checkout. No real card charge is made.
             </p>
           )}
-          {premium && (
-            <div className="purchase-methods">
-              <p>
-                <strong>Buy cards with</strong>
-              </p>
-              <ul>
-                {(
-                  session.configuration.paymentMethods || emptyBilling.methods
-                ).map((method) => (
-                  <li key={method.id}>
-                    {method.label}
-                    {!method.configured && " · unavailable"}
-                  </li>
-                ))}
-              </ul>
-              <p className="small">
-                Eligible Apple Pay, Google Pay and Amazon Pay appear on hosted
-                checkout. PayPal opens its own checkout.
-              </p>
-            </div>
-          )}
           {card.status === "draft" && (
             <>
+              {premium && !processorLocked && !card.order?.promotionCode && !card.order?.entitled && <div className="purchase-panel">
+                <label>Promotion code (optional)<input value={promotion} maxLength={40} onChange={event => setPromotion(event.target.value)} autoComplete="off" /></label>
+                <button type="button" className="secondary" disabled={busy || !promotion.trim()} onClick={() => void act(async () => { await quotePurchase(); })}>Apply promotion</button>
+              </div>}
               {premium && !card.order?.entitled && (
-                <fieldset disabled={busy || processorLocked}>
-                  <legend>Choose how to pay</legend>
-                  <label className="direct-check">
-                    <input
-                      type="radio"
-                      name="direct-checkout-provider"
-                      value="stripe"
-                      checked={selectedProvider === "stripe"}
-                      disabled={!providers.stripe}
-                      onChange={() => setProvider("stripe")}
-                    />
-                    Credit card or eligible wallet
-                  </label>
-                  <label className="direct-check">
-                    <input
-                      type="radio"
-                      name="direct-checkout-provider"
-                      value="paypal"
-                      checked={selectedProvider === "paypal"}
-                      disabled={!providers.paypal}
-                      onChange={() => setProvider("paypal")}
-                    />
-                    PayPal
-                  </label>
-                </fieldset>
+                <PaymentOptions
+                  name="direct-checkout-provider"
+                  methods={session.configuration.paymentMethods}
+                  providers={providers}
+                  selected={selectedProvider}
+                  onChange={setProvider}
+                  disabled={busy || processorLocked}
+                  complimentary={card.order?.amountMinor === 0}
+                />
               )}
               {card.order?.provider === "paypal" &&
                 card.order.canCapture &&
@@ -682,8 +646,7 @@ function SendReview({
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
                 <span>
-                  I have reviewed this card and the recipient’s mobile number.
-                  Text this one-time digital card now.
+                  I have reviewed this card and the recipient’s {byEmail ? "email address" : "mobile number"}. {byEmail ? "Email" : "Text"} this one-time personal card now.
                   {saveHistory && " Add this card to my Sent Cards."}
                 </span>
               </label>
@@ -692,7 +655,7 @@ function SendReview({
                 disabled={
                   busy ||
                   !confirmed ||
-                  !session.verifiedPhone ||
+                  !verified(session, channel, card.sender.email) || !deliveryReady(session, channel) ||
                   (premium && !card.order?.entitled) ||
                   (!!card.gift && !card.giftReviewed)
                 }
@@ -709,7 +672,7 @@ function SendReview({
                   })
                 }
               >
-                {busy ? "Please wait…" : "Text my card"}
+                {busy ? "Please wait…" : byEmail ? "Email my card" : "Text my card"}
               </button>
             </>
           )}
@@ -719,7 +682,7 @@ function SendReview({
                 {card.texts.map((t) => (
                   <li key={t.kind}>
                     {t.kind === "recipient"
-                      ? "Recipient card text"
+                      ? byEmail ? "Recipient card email" : "Recipient card text"
                       : t.kind === "purchase"
                         ? "Purchase confirmation"
                         : "Sender receipt"}
@@ -729,7 +692,7 @@ function SendReview({
                 ))}
               </ul>
               <p>
-                “Accepted” means the text provider accepted the message. It is
+                “Accepted” means the {byEmail ? "email" : "text"} provider accepted the message. It is
                 delivered only when the provider confirms delivery.
               </p>
               <button
@@ -748,7 +711,7 @@ function SendReview({
               </button>
               {card.cardPath && (
                 <p>
-                  <a
+                  {!byEmail && <><a
                     className="text-link"
                     href={
                       "sms:" +
@@ -761,11 +724,11 @@ function SendReview({
                   >
                     Share this card from my own text app
                   </a>
-                  {" · "}
+                  {" · "}</>}
                   <a
                     className="text-link"
                     href={
-                      "mailto:?subject=" +
+                      "mailto:" + (byEmail ? encodeURIComponent(card.recipient.email || "") : "") + "?subject=" +
                       encodeURIComponent("A card from " + card.sender.name) +
                       "&body=" +
                       encodeURIComponent(
@@ -796,41 +759,43 @@ function SendReview({
               </div>
             </>
           )}
-          {card.order &&
+          {card.order && card.order.amountMinor > 0 &&
             ["paid", "partially_refunded"].includes(card.order.status) && (
-              <details>
+              <details className="direct-purchase-help">
                 <summary>Get help with this card purchase</summary>
                 <p>
-                  Refunds apply to the premium-card charge, not an external cash
-                  gift. Keep your order reference above.
+                  Refunds cover only your card purchase. For help with a cash
+                  gift, contact the service you used to send it.
                 </p>
-                <label htmlFor="direct-refund-reason">How can we help?</label>
+                <label htmlFor="direct-refund-reason">Reason for refund (optional)</label>
                 <textarea
                   id="direct-refund-reason"
                   maxLength={500}
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                 />
-                <button
-                  className="secondary"
-                  disabled={busy || !!card.refundRequestedAt}
-                  onClick={() =>
-                    void act(async () => {
-                      const r = await directRequest<{ card: DirectCard }>(
-                        `/cards/${card.id}/refund-request`,
-                        "POST",
-                        { reason: refundReason },
-                        session.csrfToken,
-                      );
-                      onCard(r.card);
-                    })
-                  }
-                >
-                  {card.refundRequestedAt
-                    ? "Refund request received"
-                    : "Request a premium-card refund"}
-                </button>
-                <Link to="/contact">Contact support</Link>
+                <div className="buttons">
+                  <button
+                    className="secondary"
+                    disabled={busy || !!card.refundRequestedAt}
+                    onClick={() =>
+                      void act(async () => {
+                        const r = await directRequest<{ card: DirectCard }>(
+                          `/cards/${card.id}/refund-request`,
+                          "POST",
+                          { reason: refundReason },
+                          session.csrfToken,
+                        );
+                        onCard(r.card);
+                      })
+                    }
+                  >
+                    {card.refundRequestedAt
+                      ? "Refund request received"
+                      : "Request a refund"}
+                  </button>
+                  <Link to="/contact">Contact support</Link>
+                </div>
               </details>
             )}
           <p>
@@ -870,7 +835,7 @@ function SendReview({
       {card.status === "draft" && (
         <GiftReview card={card} csrf={session.csrfToken} onCard={onCard} />
       )}
-      <DevTexts session={session} revision={refresh} />
+      <DevTexts session={session} revision={refresh} channel={channel} />
     </>
   );
 }
@@ -909,6 +874,8 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       } catch { return ""; }
     }),
     [recipientPhone, setRecipientPhone] = useState(initialDelivery?.phone ?? ""),
+    [recipientEmail, setRecipientEmail] = useState(""),
+    [channel, setChannel] = useState<DirectDeliveryChannel>("sms"),
     [addGift, setAddGift] = useState(!!initialDelivery?.amount),
     [service, setService] = useState<DirectServiceName>(initialDelivery?.service ?? "Cash App"),
     [manual, setManual] = useState(initialDelivery?.service === "PayPal"),
@@ -958,6 +925,10 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
   }
   const [step, setStep] = useState<"design" | "details" | "verify">("design");
   const paidCollection = !!session?.configuration.paidCollection;
+  // Free cards collect the sender address once, during email verification.
+  const deliveryEmail = !paidCollection && channel === "email"
+    ? session?.verifiedEmail ?? ""
+    : senderEmail;
   const requestKey = useRef(crypto.randomUUID());
   useEffect(() => {
     let active = true;
@@ -972,6 +943,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
           .card;
       if (active) {
         setSession(s);
+        setChannel(c?.deliveryChannel || (!s.configuration.smsReady && s.configuration.emailReady ? "email" : "sms"));
         setCard(c || null);
       }
     };
@@ -989,7 +961,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
     } else void saveDraft();
   }
   async function saveDraft() {
-    if (!session?.verifiedPhone) return;
+    if (!session || !verified(session, channel, deliveryEmail)) return;
     setBusy(true);
     setError("");
     try {
@@ -1001,8 +973,8 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       const gift: DirectGift | null = addGift
         ? {
             service,
-            kind: manual ? (service === "Zelle" ? "email" : "handle") : "phone",
-            identifier: manual ? identifier : recipientPhone,
+            kind: manual || channel === "email" ? (service === "Zelle" ? "email" : "handle") : "phone",
+            identifier: manual || channel === "email" ? identifier : recipientPhone,
             amountMinor,
           }
         : null;
@@ -1011,8 +983,9 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
         "POST",
         {
           requestKey: requestKey.current,
-          sender: { name: senderName, email: senderEmail },
-          recipient: { name: recipientName, phone: recipientPhone },
+          sender: { name: senderName, email: deliveryEmail },
+          recipient: channel === "email" ? { name: recipientName, email: recipientEmail } : { name: recipientName, phone: recipientPhone },
+          deliveryChannel: channel,
           design,
           gift,
           privacyConsent: privacy,
@@ -1028,20 +1001,42 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       setBusy(false);
     }
   }
+  function chooseDelivery(next: DirectDeliveryChannel) {
+    setChannel(next);
+    setManual(next === "email" || service === "PayPal");
+    setIdentifier("");
+    setPersonal(false);
+    setPrivacy(false);
+    setError("");
+  }
+  const deliveryOptions = session && (
+    <fieldset className="direct-delivery-options">
+      <legend>Deliver your card by</legend>
+      <label>
+        <input type="radio" name="delivery-channel" value="email" checked={channel === "email"}
+          disabled={!session.configuration.emailReady} onChange={() => chooseDelivery("email")} />
+        Email {!session.configuration.emailReady && "(unavailable)"}
+      </label>
+      <label>
+        <input type="radio" name="delivery-channel" value="sms" checked={channel === "sms"}
+          disabled={!session.configuration.smsReady} onChange={() => chooseDelivery("sms")} />
+        Text message {!session.configuration.smsReady && "(unavailable)"}
+      </label>
+    </fieldset>
+  );
   const composing = !!session && !card && step === "design" && editing;
   return (
     <div className={composing ? "direct-page is-composing" : "direct-page"}>
       {!composing && <><Heading title={card ? "Your Digital Card" : "Send a Digital Card"} />
       <p className="direct-intro">
-        Send a private card link for $2.99. No account needed.
-        Text delivery supports US mobile numbers.
+        Email or text a private card for $2.99. No account needed.
+        Texts go to US mobile numbers only.
       </p></>}
       {session &&
         !composing && !card &&
-        (!session.configuration.smsReady ||
-          !session.configuration.available) && (
+        ((!session.configuration.smsReady && !session.configuration.emailReady) || !session.configuration.available) && (
           <p role="status" className="delivery-availability">
-            Text delivery is currently unavailable. You can design a card and
+            Card delivery is currently unavailable. You can design a card and
             save an editable copy below.
           </p>
         )}
@@ -1069,12 +1064,16 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       {!session && !error && <p role="status">Opening your card composer…</p>}
       {session && (
         <>
+          {!card && !paidCollection && step === "details" && deliveryOptions}
           {(card || (!paidCollection && step === "details")) &&
             (!card || card.status === "draft") && (
               <VerifySender
+                key={card?.id || channel}
                 session={session}
                 onVerified={setSession}
                 initialPhone={card?.sender.phone}
+                initialEmail={card?.sender.email}
+                channel={card?.deliveryChannel || channel}
               />
             )}{" "}
           {card ? (
@@ -1113,6 +1112,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       );
                       setSuggestedRecipient("");
                       setRecipientPhone("");
+                      setRecipientEmail("");
                       setAddGift(false);
                       setManual(false);
                       setIdentifier("");
@@ -1136,7 +1136,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
               <h2>Review your card</h2>
               <div className="direct-stage-grid">
                 <div className="direct-review-summary">
-                  <p>For <strong>{recipientName}</strong> at {formatUsPhone(recipientPhone)}.</p>
+                  <p>For <strong>{recipientName}</strong> at {channel === "email" ? recipientEmail : formatUsPhone(recipientPhone)}.</p>
                   <p><strong>{money(session.configuration.premiumPriceMinor)}</strong> per card.</p>
                   {addGift && <p>Optional gift via {service} stays separate.</p>}
                   <button type="button" className="text-link direct-step-link" onClick={() => setStep("details")}>Edit delivery details</button>
@@ -1147,8 +1147,8 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                     recipient={recipientName} sealed label="Preview card" />
                 </div>
                 <div className="direct-review-verify">
-                  <VerifySender session={session} onVerified={setSession} />
-                  {session.verifiedPhone && (
+                  <VerifySender key={channel} session={session} onVerified={setSession} channel={channel} initialEmail={senderEmail} />
+                  {verified(session, channel, deliveryEmail) && (
                     <button type="button" className="primary" disabled={busy} onClick={() => void saveDraft()}>
                       {busy ? "Saving your card…" : "Continue to checkout"}
                     </button>
@@ -1185,7 +1185,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         artUrl={designArtworkUrl(design)}
                         allowGif={false}
                         nextAction={<button type="button" className="primary"
-                          disabled={!session.configuration.smsReady || !session.configuration.available}
+                          disabled={(!session.configuration.smsReady && !session.configuration.emailReady) || !session.configuration.available}
                           onClick={() => {
                             setStep("details");
                             window.scrollTo({ top: 0, behavior: "instant" });
@@ -1208,6 +1208,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                   </p>
                   <section className="direct-panel">
                     <h2>Address your card</h2>
+                    {paidCollection && deliveryOptions}
                     <div className="direct-form-row">
                       <div>
                         <label htmlFor="direct-sender-name">
@@ -1222,9 +1223,9 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           onChange={(e) => setSenderName(e.target.value)}
                         />
                       </div>
-                      <div>
+                      {(paidCollection || channel === "sms") && <div>
                         <label htmlFor="direct-sender-email">
-                          Your email for customer support
+                          {channel === "email" ? "Your email address" : "Your email for customer support"}
                         </label>
                         <input
                           id="direct-sender-email"
@@ -1236,12 +1237,11 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           onChange={(e) => setSenderEmail(e.target.value)}
                         />
                         <p className="small">
-                          Used for purchase records and support. Card delivery
-                          and updates arrive by text.
+                          Used for purchase records and support. {channel === "email" ? "We’ll email you a verification code and receipt." : "Card delivery and updates arrive by text."}
                           {configuration.sentHistory && !account?.registered &&
                             " Sign up with this email on this browser to see this card in Sent Cards. Keep your private receipt for later."}
                         </p>
-                      </div>
+                      </div>}
                     </div>
                     <div className="direct-form-row">
                       <div>
@@ -1257,7 +1257,9 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         />
                       </div>
                       <div>
-                        <label htmlFor="direct-recipient-phone">
+                        {channel === "email" ? <><label htmlFor="direct-recipient-email">Recipient’s email address</label>
+                        <input id="direct-recipient-email" type="email" required maxLength={254} value={recipientEmail} onChange={e => { setRecipientEmail(e.target.value); setPersonal(false); }} />
+                        </> : <><label htmlFor="direct-recipient-phone">
                           Recipient’s US mobile number
                         </label>
                         <input
@@ -1265,9 +1267,9 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           type="tel"
                           required
                           value={recipientPhone}
-                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          onChange={(e) => { setRecipientPhone(e.target.value); setPersonal(false); }}
                           placeholder="(212) 555-0124"
-                        />
+                        /></>}
                       </div>
                     </div>
                   </section>
@@ -1317,7 +1319,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                             />
                           </div>
                         </div>
-                        {service !== "PayPal" && (
+                        {service !== "PayPal" && channel === "sms" && (
                           <label>Find the gift recipient by
                             <select value={manual ? "other" : "mobile"} onChange={e => setManual(e.target.value === "other")}>
                               <option value="mobile">Their mobile number</option>
@@ -1325,7 +1327,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                             </select>
                           </label>
                         )}
-                        {manual ? (
+                        {manual || channel === "email" ? (
                           <>
                             <label htmlFor="direct-gift-identifier">
                               {service === "PayPal"
@@ -1359,7 +1361,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       <label className="direct-check">
                         <input type="checkbox" required checked={personal && privacy}
                           onChange={e => { setPersonal(e.target.checked); setPrivacy(e.target.checked); }} />
-                        <span>I checked their number and have permission to send this digital card. I agree to the{" "}
+                        <span>I checked their {channel === "email" ? "email address" : "number"} and have permission to send this digital card. I agree to the{" "}
                           <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy notice</Link>.
                         </span>
                       </label>
@@ -1373,7 +1375,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       />
                       <span>
                         This is a one-time digital card for someone I know. I
-                        have checked their mobile number.
+                        have checked their {channel === "email" ? "email address" : "mobile number"}.
                       </span>
                     </label>
                     <label className="direct-check">
@@ -1407,7 +1409,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       className="primary"
                       disabled={
                         busy ||
-                        (!paidCollection && !session.verifiedPhone) ||
+                        (!paidCollection && !verified(session, channel, deliveryEmail)) ||
                         !session.configuration.available
                       }
                     >
@@ -1416,10 +1418,10 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         : paidCollection ? "Review my card" : "Review my card & delivery"}
                     </button>
                     {!paidCollection && <p className="small">
-                      Your card is saved privately. You choose when to text it.
+                      Your card is saved privately. You choose when to send it.
                     </p>}
                   </section>
-                  {session.verifiedPhone && <DevTexts session={session} />}
+                  {verified(session, channel, deliveryEmail) && <DevTexts session={session} channel={channel} />}
                 </div>
                 <aside className="audit-desktop direct-details-preview" aria-label="Card preview and total">
                   <DesignCanvas value={design} face="front" still artUrl={designArtworkUrl(design)} />
@@ -1459,10 +1461,10 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
   if (organizer) return <VaultOrganizer received={card} />;
   return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>
     <details>
-      <summary>Text-message preferences</summary>
+      <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
       <p>
         This card notification does not subscribe you to marketing or
-        recurring texts.
+        recurring messages.
       </p>
       <button
         className="text-link"
@@ -1476,8 +1478,8 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
         }
       >
         {stopped
-          ? "Future card texts stopped"
-          : "Stop future card texts to my number"}
+          ? card.deliveryChannel === "email" ? "Future card emails stopped" : "Future card texts stopped"
+          : card.deliveryChannel === "email" ? "Stop future card emails to my address" : "Stop future card texts to my number"}
       </button>
     </details>
   </ReceivedView>;
@@ -1554,6 +1556,7 @@ export function DirectCardsAdmin() {
   }, []);
   return (
     <section className="direct-panel">
+      <CartSupport admin={directAdminRequest}/>
       <h2>Standalone card purchases</h2>
       <p>
         Private customer details and refunds require recent operator

@@ -10,6 +10,7 @@ import { BillingService } from "../../postgres-runtime/billing-service.mjs";
 import { AuthService } from "../../postgres-runtime/auth-service.mjs";
 import { MediaService } from "../../postgres-runtime/media-service.mjs";
 import { Agent } from "../../tests/helpers.mjs";
+import { postgresRuntime } from "../runtime.mjs";
 
 export function testConfiguration() {
   if (process.env.DCB_TEST_PG_CONFIG_FILE) {
@@ -71,6 +72,12 @@ export async function fixture(t, options = {}) {
     database: name,
     max: 5,
   });
+  // pg-pool can resolve end() while idle clients are still disconnecting.
+  // Wait for each socket before dropping this fixture's database.
+  const disconnected = [];
+  pool.on("connect", (client) => {
+    disconnected.push(new Promise((resolve) => client.once("end", resolve)));
+  });
   const db = new PostgresDatabase(pool),
     repo = new ReviewRepository(db, {
       key,
@@ -81,9 +88,20 @@ export async function fixture(t, options = {}) {
   const billing = new BillingService(repo, options.billingOptions),
     auth = new AuthService(repo, options.authOptions),
     media = new MediaService(repo, options.mediaOptions);
+  const production = options.productionRuntime && await postgresRuntime(pool, {
+    DCB_ENV: "prod",
+    DCB_DATA_ENCRYPTION_KEY: key.toString("hex"),
+    ...options.productionRuntime.env,
+  }, {
+    hosted: false,
+    verifyDeployment: false,
+    services: { auth, invitationFetcher: options.productionRuntime.invitationFetcher, directEmailFetcher: options.productionRuntime.directEmailFetcher },
+  });
   const server = createServer(
-    createApiHandler(repo, {
+    production?.handler ?? createApiHandler(repo, {
       rateLimit: false,
+      googleContacts:options.googleContacts,
+      bulkCart: options.bulkCart ?? true,
       ownerSubject: options.ownerSubject,
       services: { billing, auth, media, smsOptions: options.smsOptions },
     }),
@@ -93,11 +111,15 @@ export async function fixture(t, options = {}) {
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
     await pool.end();
+    await Promise.all(disconnected);
     await admin.end();
     if (!/^dcb_pg_test_[a-f0-9]{16}$/.test(name))
       throw new Error("Unsafe cleanup target");
-    await root.query("DROP DATABASE " + name + " WITH (FORCE)");
-    await root.end();
+    try {
+      await root.query("DROP DATABASE " + name);
+    } finally {
+      await root.end();
+    }
   });
   return {
     base,
@@ -112,6 +134,7 @@ export async function fixture(t, options = {}) {
     billing,
     auth,
     media,
+    production,
     server,
     name,
     config,

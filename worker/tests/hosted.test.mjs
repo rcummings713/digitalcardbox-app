@@ -293,6 +293,53 @@ test(
         );
       },
     );
+    await t.test("Private guest links and import callbacks never enter caches or search",async()=>{
+      for(const path of ["/details/"+ "A".repeat(43),"/contacts/google/callback"]){
+        const page=await fetch(base+path);
+        assert.equal(page.headers.get("x-robots-tag"),"noindex, nofollow, noarchive");
+        assert.match(page.headers.get("cache-control"),/no-store/);
+        assert.equal(page.headers.get("referrer-policy"),"no-referrer");
+      }
+    });
+    await t.test("DEV email uses only .test addresses and a private sender outbox", async () => {
+      const sender = new Agent(base);
+      const session = await sender.call("/api/direct/session");
+      assert.equal(session.data.configuration.emailMode, "outbox");
+      const verify = (email) => sender.call("/api/direct/email/verification", "POST", { email, emailConsent: true });
+      assert.equal((await verify("sender@example.org")).status, 422);
+      const email = "sender@example.test";
+      const issued = await verify(email);
+      assert.equal(issued.status, 200);
+      const outbox = () => sender.call("/api/direct/email/outbox");
+      const code = (await outbox()).data.messages[0].body.match(/code: (\d{6})/)[1];
+      const checked = await sender.call("/api/direct/email/verification/confirm", "POST", {
+        challengeId: issued.data.challengeId, code,
+      });
+      assert.equal(checked.data.verifiedEmail, email);
+      const draft = (address) => sender.call("/api/direct/cards", "POST", {
+        requestKey: "worker-email-card",
+        deliveryChannel: "email",
+        sender: { name: "Alex", email },
+        recipient: { name: "Sam", email: address },
+        design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "Happy birthday, Sam!"),
+        gift: null,
+        privacyConsent: true,
+        personalDelivery: true,
+      });
+      assert.equal((await draft("sam@example.org")).status, 422);
+      const created = await draft("sam@example.test");
+      assert.equal(created.status, 201);
+      const sent = await sender.call("/api/direct/cards/" + created.data.card.id + "/send", "POST", { confirmed: true });
+      assert.equal(sent.status, 200);
+      const recipient = (await outbox()).data.messages.find(message => message.kind === "recipient");
+      assert.equal(recipient.to, "sam@example.test");
+      assert.ok(recipient.body.includes(sent.data.card.cardPath));
+      assert.deepEqual((await directSender.call("/api/direct/email/outbox")).data.messages, []);
+      assert.deepEqual((await sender.call("/api/direct/outbox")).data.messages, []);
+      const opened = await stranger.call("/api/direct/received/" + sent.data.card.cardPath.split("/").pop());
+      assert.equal(opened.status, 200);
+      assert.equal(opened.data.deliveryChannel, "email");
+    });
     const billingEvent = JSON.stringify({
       id: "evt_worker_billing_probe",
       type: "test.billing.probe",

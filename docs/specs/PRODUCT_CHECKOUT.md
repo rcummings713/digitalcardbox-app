@@ -221,3 +221,23 @@ The digital book itself includes only currently eligible, consented cards from
 the purchased snapshot. The host keeps private reading access without a purchase.
 Guest cards in the $2.99 collection require verified payment even if a legacy
 client omits its native design.
+
+## Customer promotions and complimentary checkout — 29 December 2026
+
+The server reserves one use per quote and records the original and effective
+amounts. Stripe checkout verifies the subtotal, discount and final amount.
+Complimentary orders require verified Stripe completion and have no charge to
+refund. PayPal requires a positive total. External gifts remain separate.
+See [promotion setup and acceptance](PROMOTIONS_AND_ADMIN_SETUP.md).
+
+## Invitation review · TASK-03d
+
+Standalone event invitations and save-the-dates remain free. Check everything gives the host a final list and an explicit send action. It creates no payment attempt.
+
+## Private cart · TASK-04
+
+A cart has one editable version, one updated total and no payment credentials. Only approved artwork from the current studio can enter the cart. Line edits check the current version. Different notes and envelope names are resolved for each person.
+
+## Private guest details · TASK-13
+
+Invitees never add to the number of paid cards. An invitation-only cart bypasses payment, and a mixed checkout records an independent result for every approved batch. See ADR 0044. The private order page shows closed or changed events separately from card delivery. Guest data collection creates no charge.

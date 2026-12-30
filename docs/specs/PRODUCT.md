@@ -227,3 +227,70 @@ the intended recipient and when the sender chose Send. A send time
 does not establish delivery. Earlier guest cards can join the account under
 [ADR 0017](../adr/0017-standalone-cards-sms.md). Event guest submissions,
 invitations and payment history stay separate.
+
+## Personal Cards on DEV — 29 December 2026
+
+Choose email or US text for a single private card. Verify the matching sender
+contact, check the recipient and confirm permission. Apply an eligible promotion
+before checkout. The sender still chooses Send after any required purchase.
+The recipient can stop future card notifications on that channel.
+
+See [Personal Card email](../adr/0030-personal-card-email-and-paypal-beta.md)
+and [managed promotions](../adr/0036-promotions-and-managed-access.md). DEV
+keeps its existing price configuration and Studio roles.
+
+## Recipient imports and delivery · TASK-03a
+
+Invitation imports use email only. The browser can read local Google and Outlook CSV files, pasted addresses and contact cards. US numbers accept normal punctuation when entered directly.
+
+## Email limits · TASK-03b
+
+DCB_EMAIL_PLAN defaults to free. Bulk delivery allows up to 80 emails per UTC day and 2,400 per month. Codes and receipts have priority. Paid mode follows the seven-step ramp in the bulk spec and DCB_EMAIL_PAID_DAILY_LIMIT. Review the first 50 for 15 minutes before continuing a large send. The sender and site stops apply across batches. An owner can review pauses in administration.
+
+## Choosing people · TASK-03c
+
+Invite & share accepts pasted entries, CSV and vCard files. A supported device can provide names and emails through its native picker. Choose people starts with no contacts selected. A host can explicitly preselect an event spreadsheet within the limit. An imported phone is only a local hint when email is missing. To text that person, enter the number by hand. The only saved preference is that an import has happened.
+
+## Invitation review · TASK-03d
+
+Invite & share lets hosts select a saved invitation or save-the-date and review up to 500 people. The free review shows each destination and the expected split over delivery days. Waiting, sent, unsuccessful and uncertain deliveries have separate totals.
+
+## Private cart · TASK-04
+
+A private cart belongs to one direct session and can include 100 paid recipients across different cards. The same address may appear on separate lines. An optional greeting uses the given name or the chosen stand-in. A gift requires one person and a separate review.
+
+## Cart checkout · TASK-05
+
+One confirmed payment sends all reviewed Personal Cards. The buyer can verify by email. A single receipt shows the order total. A separate gift service handoff never confirms a transfer.
+
+## Bulk discounts · TASK-12
+
+The owner may schedule up to three pricing steps. Customers receive the best applicable price on every card in one checkout. Invitations do not affect the price. The owner sees a warning when buying a larger quantity costs less overall.
+
+## Card screens · TASK-06
+
+DCB_BULK_CART enables the new Personal Card screens in DEV. It defaults off elsewhere. The cart follows the private browser session and remains separate from existing card receipts. A single card combines proof and checkout. For multiple people, check the names and final messages before paying. A sender can remove a design and undo within eight seconds.
+
+## Private orders · TASK-07
+
+A receipt shows delivery per person. The sender can share a working link or fix a failed address twice. Refunds use the amount actually charged for the selected cards. Support tools do not expose the private links.
+
+## Contacts · TASK-08
+
+A signed-in sender can create, edit, search, select, export and erase private contacts. Saving after delivery requires an explicit choice. Only typed phone numbers can be used for texts. File and device imports keep names and email only.
+
+## Individual designs · TASK-09
+
+Senders can start with the people, choose designs and notes in one list and fill only unassigned rows from a chosen card. Identical designs and notes share a cart line.
+
+## One-time Google Contacts import · TASK-10
+
+With a configured DEV connection, a signed-in sender can import names and email from Google. Selection starts empty and expires after 30 minutes. Phone numbers are excluded.
+
+## Invitations in the cart · TASK-11
+
+Send free from an event or choose Add to cart. Invitation-only carts skip payment. Mixed orders pay only for cards. A closed event leaves card delivery intact and is identified on the receipt.
+
+## Private guest details · TASK-13
+
+A host can collect names and email addresses on a private, revocable event link. Every answer starts as New and requires a host action before inclusion. The separate text permission is optional. Without it, the phone number is discarded. Collecting an answer never initiates delivery.

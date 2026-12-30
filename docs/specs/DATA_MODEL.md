@@ -355,3 +355,50 @@ Cards owns the nullable `direct_cards.sender_account_id` reference to
 Existing rows start unassigned. Attach only with the sender evidence in
 ADR 0017. Reuse the encrypted record and its current revocation state.
 This DEV-only migration leaves PostgreSQL and other environments unchanged.
+
+## Personal Card email and promotion records — 29 December 2026
+
+SQLite 017 and PostgreSQL 011 add email verification, delivery and suppression
+records. Each card defaults to SMS, so an existing encrypted card, its private
+links and queued texts survive the upgrade. The SQLite adapter checks each
+version independently, including 017 on stores already at 022. The address
+stays in the encrypted contact snapshot. Lookups and suppression use a keyed
+digest. Email verification belongs to the sender session.
+
+Billing reuses the promotion and redemption tables from SQLite 018 and
+PostgreSQL 012. Each redemption records one order, base and effective amounts,
+the code, audience and any required account. Existing base prices remain intact.
+
+## Recipient imports and delivery · TASK-03a
+
+SQLite 025 and PostgreSQL 015 add the next eligible delivery time on all three queues, invitation origin and consent fields, and bookkeeping for email dispatches, events, UTC quotas and pauses. See ADR 0039.
+
+Email dispatches use keyed sender and address hashes. Daily totals include bulk reservations and transactional email separately. A provider refusal releases its reservation. A delivery report references the provider message and has unique event and message-kind constraints. Active pauses are unique by scope. See ADR 0039.
+
+## Invitation review · TASK-03d
+
+The per-host UTC quota counts guests once across email and SMS. A transaction reserves the quota and records an immutable stationery snapshot and versioned consent. Check requests make no reservation. Grouped counts include deliveries outside the recent history list.
+
+## Private cart · TASK-04
+
+SQLite 026 and PostgreSQL 016 add direct carts, lines, individual recipients, replay records and artwork associations, plus separate billing tables. Each line retains its own revision and a request digest. Account IDs never replace cart session ownership. See ADR 0040.
+
+## Cart checkout · TASK-05
+
+SQLite 025 and 026 supersede the provisional migration numbers in the handoff. Each order records a cart revision and contact snapshot. A unique item links each draft to its paid amount and delivery state. Keep item refund reservations across provider timeouts and retain verification records separately.
+
+## Contacts · TASK-08
+
+SQLite 027 and PostgreSQL 017 add contacts and contact_requests. Contact details are encrypted. A per-owner partial unique index on the email digest, revisions and idempotent batches of 100 keep the 2,000-person address book separate from snapshots used for delivery. Both tables cascade on account deletion.
+
+## One-time Google Contacts import · TASK-10
+
+SQLite 028 and PostgreSQL 018 store the single-use hashed reference, session binding, account, expiry and encrypted verifier or pending email list. The first read deletes the import. No Google access or refresh token is retained.
+
+## Invitations in the cart · TASK-11
+
+SQLite 029 and PostgreSQL 019 add cart_invitation_holds under Events. Checkout reserves the event batch with a unique event and request key. Release or closure clears its encrypted payload. Cancellation removes the hold and restores the host quota.
+
+## Private guest details · TASK-13
+
+SQLite 030 and PostgreSQL 020 add event_contacts, event_detail_links, detail_submissions and event_text_counts. An event contact is a proposed recipient. It is kept separate from an anonymous identity, personal address book and RSVP. See ADR 0045.
