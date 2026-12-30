@@ -761,7 +761,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Checked on a real iPhone, an Android phone and an iPad, with the keyboard open and with large text turned on.
   - axe reports no violations.
   - With the flag off, the current tests pass unchanged.
-  - **Blocked by:** DCB-E21-S15, DCB-E21-S16
+  - **Blocked by:** DCB-E21-S16
 - **DCB-E21-S18 TASK-07 Order page, fix and resend, support tools** — Post-MVP. As a sender, I want a private order receipt and a safe way to correct failed deliveries. Support staff need to locate purchases and refund only the selected items.
   - The private order link shows only that order.
   - Fix and resend works from `failed` only, twice at most, and the old card link stops working.
