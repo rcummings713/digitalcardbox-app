@@ -1,3 +1,4 @@
+import { CartService } from "./cart-service.mjs";
 import {emailStatusHttp} from "./email-status-http.mjs";
 import {bulkOptions} from "./send-limits.mjs";
 import { publicTemplates, studioPath } from "./designer-studio.mjs";
@@ -135,6 +136,7 @@ export function createApiHandler(
         studio.authorize(design, context, token),
     },
   );
+  const cart=new CartService(repository,direct,studio);
   const composition = new CompositionDrafts(repository);
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
@@ -149,6 +151,10 @@ export function createApiHandler(
   });
   services.registerInvitations?.(async () => {
     if (!services.smsWake) await direct.flushDelivery();
+    if(Date.now() >= (cart.nextExpiryCheck || 0)){
+      repository.transaction(()=>cart.expire());
+      cart.nextExpiryCheck=Date.now()+3600000;
+    }
     await invitations.flush(direct);
   });
   const buckets = new Map();
@@ -194,7 +200,7 @@ export function createApiHandler(
       const method = request.method;
       const read = method === "GET";
       if (!path.startsWith("/api/")) fail(404, "Endpoint not found.");
-      if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
+      if (!["GET", "POST", "PATCH", "DELETE"].includes(method) && !(method==="PUT" && path==="/api/direct/cart/sender"))
         fail(405, "This method is not supported.");
       throttle(`all:${request.socket.remoteAddress}`, 600);
       if(path.startsWith("/api/email/") && await emailStatusHttp(repository,direct,request,response,path,send))return;
@@ -231,7 +237,7 @@ export function createApiHandler(
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote)$/.test(path)
+          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout))$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
@@ -299,7 +305,7 @@ export function createApiHandler(
         return;
       if (
         await directHttp({
-          direct,
+          direct,cart,
           app,
           hostSession: session,
           jar,

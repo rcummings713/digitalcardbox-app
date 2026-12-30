@@ -1,3 +1,4 @@
+import {cartChecks} from "../../tests/cart-fixture.mjs";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -762,3 +763,5 @@ test("PostgreSQL freezes the $14.99 keepsake subtotal and settles the discounted
   assert.equal((await f.host.call(path)).data.order.entitled, true);
   await assert.rejects(f.admin.query("UPDATE billing.order_items SET amount_minor = 1498 WHERE order_id = $1", [order.id]), {code:"23514"});
 });
+
+test("PostgreSQL cart isolates sessions, revisions and invalid rows",async t=>cartChecks(await fixture(t)));

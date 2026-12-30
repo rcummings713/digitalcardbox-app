@@ -10,7 +10,7 @@ const cleanup = [];
 const auth = authFixture({ mfa: true });
 const f = await setup(
   { after: (fn) => cleanup.push(fn) },
-  { ownerSubject: auth.initial.id, authOptions: auth.options },
+  { ownerSubject: auth.initial.id, authOptions: auth.options, developerStudio: true },
 );
 process.env.VITE_DATA_MODE = "server";
 process.env.DCB_API_PORT = new URL(f.base).port;
@@ -200,6 +200,32 @@ try {
       await page.getByLabel("Design name").waitFor();
       await click("← Library");
     }
+    await page.getByLabel("New template collection").selectOption("card");
+    await click("＋ New design");
+    await fill("Design name", "Collection change proof");
+    await click("Listing");
+    const collection = page.getByLabel("Collection", { exact: true });
+    await collection.selectOption("invitation");
+    assert.equal(await collection.inputValue(), "invitation");
+    await click("Undo");
+    assert.equal(await collection.inputValue(), "card");
+    await click("Redo");
+    await click("Save draft");
+    await page.getByText("Saved · r2").waitFor();
+    await page.reload();
+    await click("Open Designer Studio");
+    await page.getByRole("button", { name: "Open Collection change proof", exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await click("Inspector");
+    await click("Listing");
+    assert.equal(await collection.inputValue(), "invitation");
+    await collection.selectOption("save-the-date");
+    await click("Save draft");
+    await page.getByText("Saved · r3").waitFor();
+    await click("← Library");
+    const moved = page.locator(".ds-grid article").filter({ hasText: "Collection change proof" });
+    await moved.getByText(/Save the dates ·/).waitFor();
+    await page.setViewportSize({ width: 1440, height: 920 });
     await click("Artists");
     await click("Bulk assign");
     await click("Preview assignment");

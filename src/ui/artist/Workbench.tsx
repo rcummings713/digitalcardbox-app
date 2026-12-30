@@ -1,9 +1,10 @@
 import { UploadGuide } from "./UploadGuide";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dropStalePrint } from "../../modules/design/print";
-import { collections, shapes, validateBlueprint, type Blueprint } from "../../modules/design/artist";
+import { collections, shapes, validateBlueprint, type Blueprint, type Collection } from "../../modules/design/artist";
+import { canUseCollection, changeCollection } from "../../modules/design/studio-collection-change";
 import { importedType, palettes, type DesignBlock } from "../../modules/design/contracts";
-import { panelNames, panelLabels, type PanelName } from "../../modules/design/folded-card";
+import { panelNames, panelLabels, textPanel, type PanelName } from "../../modules/design/folded-card";
 import { DesignCanvas } from "../DesignEditor";
 import { EnvelopeFace } from "../EnvelopeFace";
 import { normalizePhoto } from "../photoUpload";
@@ -56,11 +57,13 @@ const bar = ["Left", "Center X", "Right", "Space X", "Top", "Center Y", "Bottom"
 const label = (l: Layer) => l.label || "Untitled";
 export function Workbench({
   project,
+  collectionScopes,
   saving,
   onSave,
   onBack,
 }: {
   project: Project;
+  collectionScopes?: Collection[];
   saving: boolean;
   onSave: (d: Blueprint, submit: boolean) => Promise<boolean>;
   onBack: () => void;
@@ -157,7 +160,7 @@ export function Workbench({
     if (!merge || Date.now() - historyTime.current > 400) setBefore((prev) => [...prev.slice(-79), draft]);
     historyTime.current = merge ? Date.now() : 0;
     setAfter([]);
-    next = dropStalePrint(draft, next);
+    if (draft.kind === next.kind) next = dropStalePrint(draft, next);
     const newImage = next.layers.some(
       (layer) =>
         layer.asset &&
@@ -172,8 +175,31 @@ export function Workbench({
     if (!from.length || busy) return;
     (redo ? setBefore : setAfter)((prev) => [...prev, draft]);
     (redo ? setAfter : setBefore)(from.slice(0, -1));
-    setDraft(from.at(-1)!);
+    const next = from.at(-1)!;
+    if (draft.kind !== next.kind) resetPage();
+    setDraft(next);
     historyTime.current = 0;
+  }
+  function resetPage() {
+    setFace("front");
+    setTool("canvas");
+    select([]);
+    setPen(false);
+  }
+  function selectCollection(kind: Collection) {
+    if (kind === draft.kind) return;
+    try {
+      const next = changeCollection(draft, kind);
+      const hasOtherFaces = draft.layers.some(l => l.panel !== "front") ||
+        draft.design.blocks.some(b => textPanel(b) !== "front" && b.text.trim()) ||
+        panelNames.some(face => face !== "front" && draft.design.pages?.[face].elements.length);
+      if (card && kind !== "card" && hasOtherFaces &&
+          !confirm("Keep only the front of this greeting card? Invitations and save the dates use one page.")) return;
+      resetPage();
+      edit(next);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
   function choose(newIds: string[]) {
     select(newIds);
@@ -308,6 +334,8 @@ export function Workbench({
   async function save(submit = false) {
     if (busy) return;
     try {
+      if (submit && draft.kind !== project.kind)
+        throw new Error("Save the collection change before submitting for review.");
       const clean = validateBlueprint(draft, submit);
       if (submit && !confirm("Submit this revision for owner review? Editing pauses until it is reviewed."))
         return;
@@ -885,7 +913,12 @@ export function Workbench({
             </nav>
             <fieldset disabled={busy}>
               {tab === "Listing" ? (
-                <Publishing draft={draft} edit={(d) => edit(d, true)} />
+                <Publishing draft={draft} edit={(d) => edit(d, true)}
+                  collectionScopes={collectionScopes?.filter(kind => !project.original && canUseCollection(draft, kind))}
+                  original={!!project.original}
+                  live={!!project.live_id && !project.archived}
+                  collectionChanged={draft.kind !== project.kind}
+                  onCollection={selectCollection} />
               ) : tab === "Paper" ? (
                 <Paper draft={draft} face={face} edit={edit} />
               ) : pen ? (

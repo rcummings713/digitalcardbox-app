@@ -311,6 +311,8 @@ existing private design document, draft, ownership and retention rules apply.
 
 Reuse production SQLite migrations 018 and 020 and PostgreSQL migrations 012 and 014 unchanged. Identity owns expiring developer and artist grants keyed to managed accounts. Cards owns template projects, immutable editions, artwork references and history. Assignments reuse these records. Keep the remaining production migrations, matching keys and private media on future promotion. DEV migrations leave unrelated version numbers reserved. No production data is imported into DEV.
 
+In DEV, moving an independent template updates the project kind and draft together in a revision-checked transaction. An approved edition keeps its own collection and remains the gallery source until a newer edition is published. Project IDs, edition IDs and artwork references support old customer designs across the move. See [ADR 0038](../adr/0038-designer-studio.md).
+
 ## Studio visibility and history · 27 December 2026
 
 The existing grant scope array can include reserved allow:hide and allow:delete entries. The server filters collection keys separately. Legacy grants contain neither permission. A trashed project has archived set, no assignee and a trash event matching its current revision. Recovery advances the revision without removing history. Artwork creator and timestamp come from template_assets. Project events use template_history, including project-linked uploads. Preserve all grants, projects, revisions, history, editions and media together across promotion. No schema changes.
@@ -363,3 +365,7 @@ Email dispatches use keyed sender and address hashes. Daily totals include bulk 
 ## Invitation review · TASK-03d
 
 The per-host UTC quota counts guests once across email and SMS. A transaction reserves the quota and records an immutable stationery snapshot and versioned consent. Check requests make no reservation. Grouped counts include deliveries outside the recent history list.
+
+## Private cart · TASK-04
+
+SQLite 024 and PostgreSQL 016 add direct carts, lines, individual recipients, replay records and artwork associations, plus separate billing tables. Each line retains its own revision and a request digest. Account IDs never replace cart session ownership. See ADR 0040.

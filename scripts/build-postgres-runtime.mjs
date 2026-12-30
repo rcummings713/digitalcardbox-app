@@ -23,6 +23,7 @@ const models = {
   identity: ["HostedReviewIdentity", "LocalTestIdentity"],
   records: ["BillingRepository", "DirectBillingRecords"],
   billing: ["BillingService", "DirectBillingService"],
+  cart: ["CartService"],
   direct: ["DirectService"],
   media: ["MediaService"],
   studio: ["StudioService"],

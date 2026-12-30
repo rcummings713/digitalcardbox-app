@@ -199,3 +199,7 @@ Before live bulk delivery set a separate verified sending domain, DCB_BUSINESS_A
 ## Invitation review · TASK-03d
 
 An authenticated host with current CSRF and recent authentication can check and send only a selected, published, in-window event. Both routes accept at most 256 KiB. Confirm the guest relationship and Terms, plus explicit permission when texting. Store the versioned permission text on the batch at its creation time. Apply the event time zone when a guest zone is unknown.
+
+## Private cart · TASK-04
+
+Cart reads use the direct session. Mutations require the existing request header, origin and CSRF checks. The server derives prices, validates US delivery and protects contact data with encryption and keyed hashes. A changed gift or recipient invalidates the gift review.

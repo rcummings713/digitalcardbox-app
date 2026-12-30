@@ -241,3 +241,7 @@ Invite & share accepts pasted entries, CSV and vCard files. A supported device c
 ## Invitation review · TASK-03d
 
 Invite & share lets hosts select a saved invitation or save-the-date and review up to 500 people. The free review shows each destination and the expected split over delivery days. Waiting, sent, unsuccessful and uncertain deliveries have separate totals.
+
+## Private cart · TASK-04
+
+A private cart belongs to one direct session and can include 100 paid recipients across different cards. The same address may appear on separate lines. An optional greeting uses the given name or the chosen stand-in. A gift requires one person and a separate review.

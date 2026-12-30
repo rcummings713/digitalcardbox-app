@@ -716,3 +716,12 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - "Check everything" blocks each "Must fix" item in 5.5 that applies to invitations.
   - The people list, import and Check screens pass at all 21 sizes in 5.10, with normal and very long content.
   - **Blocked by:** DCB-E21-S12
+- **DCB-E21-S14 TASK-04 Cart data and API** — Post-MVP. As a sender, I want my private cart to save each design, its recipients, optional personal notes and approved photos so that I can review them before checkout.
+  - One session cannot read or change another session's cart.
+  - Adding the same person twice to a line keeps one. The same person on two different lines keeps both.
+  - A bad address is reported by index and the rest are saved.
+  - A stale `revision` returns 409.
+  - `{{first_name}}` is filled in on each person's own card. A missing name uses the stand-in word. Names containing `{{`, HTML or emoji are shown as plain text.
+  - One uploaded photo works on a line with 10 people and on two lines.
+  - Tests pass on SQLite and PostgreSQL.
+  - **Blocked by:** DCB-E21-S13
