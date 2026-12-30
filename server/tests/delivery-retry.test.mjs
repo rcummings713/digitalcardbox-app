@@ -23,7 +23,7 @@ test("429 honors retry-after and UTC rollover, outages stay uncertain", async ()
     sendEmail(
       {
         mode: "resend",
-        key: "re_1234567890123456",
+        key: "re_" + crypto.randomUUID(),
         from: "Cards <cards@example.test>",
         fetcher,
       },
