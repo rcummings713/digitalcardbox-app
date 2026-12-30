@@ -401,6 +401,12 @@ test("host creates and publishes, separate guests send real cards, and the host 
     await expect(page.locator(".toast-region")).toContainText("restored where guests agreed");
     await page.getByRole("button", { name: "Done", exact: true }).click();
     await expect(tile.getByText("Host only", { exact: true })).toHaveCount(0);
+    await tile.getByRole("button", { name: "Open card from Guest Across Browsers" }).click();
+    await page.getByRole("button", { name: "Write a thank-you card", exact: true }).click();
+    await expect(page).toHaveURL(connectedBaseURL + "/send?from=thank-you");
+    await page.getByRole("button", { name: "Create blank", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Guest Across Browsers");
     await page.goto(eventBase + "/cards");
     await page.getByLabel("Find a card").fill("Guest Across Browsers");
     await page.getByRole("button", { name: "Read & manage card" }).click();

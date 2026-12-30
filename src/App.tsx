@@ -137,7 +137,9 @@ function Shell({ failedTemplateRoute }: AppProps) {
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
   else if(!ready && parts[0]==="cart")content=<p role="status">Opening your cart…</p>;
-  else if(configuration.bulkCart && (parts[0]==="cart" || (path==="/send"&&!new URLSearchParams(location.search).has("order"))))
+  else if (configuration.bulkCart && (parts[0] === "cart" || (path === "/send" &&
+    !new URLSearchParams(location.search).has("order") &&
+    new URLSearchParams(location.search).get("from") !== "thank-you")))
     content=<CartPage key={route} path={path} initialDelivery={delivery.current}/>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
   else if(parts[0]==="order"&&parts.length===2)content=<OrderStatus key={route} token={parts[1]}/>;

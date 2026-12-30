@@ -1091,7 +1091,7 @@ function CardsInbox({ event }: { event: Occasion }) {
                     </button>}
                     <button type="button" className="text-link" onClick={() => {
                       try { sessionStorage.setItem("dcb-thank-you-name", entry.name); } catch { /* The sender can enter the name. */ }
-                      go("/send");
+                      go("/send?from=thank-you");
                     }}>Write a thank-you card</button>
                     <button type="button" className="text-link danger" disabled={busy} onClick={async () => {
                       if (window.confirm("Remove this card? This cannot be undone.") && await actions.moderateCard(entry.id, "remove"))

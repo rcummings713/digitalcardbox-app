@@ -73,7 +73,7 @@ export function KeepsakeBox({ event, entries }: { event: Occasion; entries: Entr
           </button>}
           <button type="button" className="text-link" onClick={() => {
             try { sessionStorage.setItem("dcb-thank-you-name", entry.name); } catch { /* The sender can enter the name. */ }
-            go("/send");
+            go("/send?from=thank-you");
           }}>Write a thank-you card</button>
         </div>
       </article>)}
