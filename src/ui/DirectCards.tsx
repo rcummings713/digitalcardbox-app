@@ -743,14 +743,19 @@ function SendReview({
                 </p>
               )}
               <div className="direct-account-offer">
-                <h3>Keep celebrating.</h3>
-                <p>
-                  Your card is complete—no account was required. Create an
-                  account for future celebrations whenever you’re ready.
-                </p>
-                <Link to="/auth/register" className="secondary">
-                  Create an account
-                </Link>
+                {account?.registered ? (
+                  <Link to={configuration.sentHistory ? "/workspace/account?section=sent" : "/workspace"} className="secondary">
+                    {configuration.sentHistory ? "View Sent Cards" : "My Card Boxes"}
+                  </Link>
+                ) : (
+                  <>
+                    <h3>Keep celebrating.</h3>
+                    <p>{configuration.sentHistory
+                      ? "Create an account with the same email on this browser to keep this card in Sent Cards. Save your private receipt for later."
+                      : "Your card is complete. Create an account for future celebrations whenever you’re ready."}</p>
+                    <Link to="/auth/register" className="secondary">Create an account</Link>
+                  </>
+                )}
               </div>
             </>
           )}

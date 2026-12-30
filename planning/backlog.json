@@ -2322,6 +2322,22 @@
           "depends_on": [
             "DCB-E21-S13"
           ]
+        },
+        {
+          "id": "DCB-E21-S22",
+          "title": "TASK-11 Invitations and cards in one order",
+          "story": "As a host, I want to send published invitations with paid cards and pay only for the cards.",
+          "acceptance": [
+            "A cart with 5 cards and 40 save-the-dates charges for 5 cards and sends all 45 once.",
+            "If the card box is closed before payment settles, the cards still send and the host is told the invitations did not."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S18"
+          ]
         }
       ]
     }

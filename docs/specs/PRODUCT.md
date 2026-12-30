@@ -286,3 +286,7 @@ Senders can start with the people, choose designs and notes in one list and fill
 ## One-time Google Contacts import · TASK-10
 
 With a configured DEV connection, a signed-in sender can import names and email from Google. Selection starts empty and expires after 30 minutes. Phone numbers are excluded.
+
+## Invitations in the cart · TASK-11
+
+Send free from an event or choose Add to cart. Invitation-only carts skip payment. Mixed orders pay only for cards. A closed event leaves card delivery intact and is identified on the receipt.

@@ -1,3 +1,4 @@
+import { contactOwner } from "./contacts-service.mjs";
 import { randomUUID } from "node:crypto";
 import { keys, fail, text, Problem } from "./domain/events.mjs";
 import { requireEdition } from "./designer-studio.mjs";
@@ -68,7 +69,7 @@ export class CartService {
     }
     return row;
   }
-  line(row, id) {
+  line(row, id, allowInvitation = false) {
     const line =
       row &&
       this.repo.one(
@@ -77,6 +78,8 @@ export class CartService {
         row.id,
       );
     if (!line) fail(404, "Cart line not found.");
+    if (!allowInvitation && line.kind !== "card")
+      fail(409, "Edit invitations from the event.");
     return line;
   }
   touch(row, line) {
@@ -97,7 +100,7 @@ export class CartService {
       ...this.decode(row.contact_ciphertext),
       id: row.id,
       channel: row.channel,
-      source: row.source==="contacts"?"typed":row.source,
+      source: row.source === "contacts" ? "typed" : row.source,
       phoneOrigin: row.phone_origin || undefined,
       note: row.note_ciphertext
         ? this.repo.decrypt(row.note_ciphertext)
@@ -113,6 +116,17 @@ export class CartService {
         "SELECT * FROM direct_cart_lines WHERE cart_id=? ORDER BY position,id",
         row.id,
       )) {
+        if (line.kind !== "card") {
+          const { count } = this.decode(line.design_ciphertext);
+          lines.push({
+            id: line.id,
+            kind: line.kind,
+            revision: line.revision,
+            invitationCount: count,
+            recipients: [],
+          });
+          continue;
+        }
         const recipients = this.repo
           .all(
             "SELECT * FROM direct_cart_recipients WHERE line_id=? ORDER BY position,id",
@@ -141,7 +155,14 @@ export class CartService {
     const unitMinor = this.direct.billing.cardPriceMinor;
     return {
       id: row?.id || null,
-      orderId: row?.status==="checkout"?this.repo.one("SELECT id FROM billing_cart_orders WHERE cart_id=? AND cart_revision=?",row.id,row.revision)?.id:null,
+      orderId:
+        row?.status === "checkout"
+          ? this.repo.one(
+              "SELECT id FROM billing_cart_orders WHERE cart_id=? AND cart_revision=?",
+              row.id,
+              row.revision,
+            )?.id
+          : null,
       status: row?.status || "open",
       revision: row?.revision || 0,
       sender: this.decode(row?.sender_ciphertext),
@@ -264,13 +285,116 @@ export class CartService {
   }
   removeLine(s, id, expected) {
     const row = this.current(s, true),
-      line = this.line(row, id);
+      line = this.line(row, id, true);
     if (expected !== undefined) revision(line, expected);
     this.studio.claimCartArtwork(null, id);
     this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?", id);
     this.repo.run("DELETE FROM direct_cart_lines WHERE id=?", id);
     this.touch(row);
     return this.view(s);
+  }
+  addInvitations(s, session, input, origin) {
+    keys(input, ["eventId", "batch"]);
+    const hostId = contactOwner(session),
+      eventId = text(input.eventId, "event", 100);
+    const row = this.begin(s),
+      payload = input.batch;
+    const details = this.invitations.queueInTransaction(
+      this.app,
+      session,
+      eventId,
+      payload,
+      origin,
+      this.direct,
+      false,
+      "inspect",
+    );
+    const digest = this.direct.digest(
+      "cart-invitation",
+      JSON.stringify({ hostId, eventId, payload }),
+    );
+    const prior = this.repo.one(
+      "SELECT * FROM direct_cart_lines WHERE cart_id=? AND request_key=?",
+      row.id,
+      payload.requestKey,
+    );
+    if (prior) {
+      if (prior.request_digest !== digest)
+        fail(409, "Choose a fresh invitation list.");
+      return this.view(s);
+    }
+    const sort = this.repo.one(
+      "SELECT count(*) n,coalesce(max(position),0) pos FROM direct_cart_lines WHERE cart_id=?",
+      row.id,
+    );
+    if (sort.n >= 100) fail(422, "Use up to 100 cart lines.");
+    const now = this.repo.now();
+    this.repo.run(
+      "INSERT INTO direct_cart_lines(id,cart_id,request_key,kind,request_digest,design_ciphertext,note_ciphertext,fallback,event_id,stationery_design_id,stationery_revision,position,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      randomUUID(),
+      row.id,
+      payload.requestKey,
+      details.kind,
+      digest,
+      this.encode({ hostId, payload, origin, count: details.count }),
+      this.repo.encrypt(""),
+      this.repo.encrypt("friend"),
+      eventId,
+      payload.designId,
+      payload.designRevision,
+      sort.pos + 1,
+      now,
+      now,
+    );
+    this.touch(row);
+    return this.view(s);
+  }
+  approveInvitations(view, session, orderId) {
+    let count = 0;
+    for (const line of view.lines) {
+      if (line.kind === "card") continue;
+      const record = this.repo.one(
+        "SELECT * FROM direct_cart_lines WHERE cart_id=? AND id=?",
+        view.id,
+        line.id,
+      );
+      const data = this.decode(record.design_ciphertext);
+      if (data.hostId !== contactOwner(session))
+        fail(403, "Sign in as the host who added these invitations.");
+      this.invitations.queueInTransaction(
+        this.app,
+        session,
+        record.event_id,
+        data.payload,
+        data.origin,
+        this.direct,
+        false,
+        "checkout",
+        orderId,
+      );
+      count += data.count;
+    }
+    return count;
+  }
+  sendFree(s, session, input) {
+    keys(input, ["revision", "confirmed"]);
+    const view = this.view(s);
+    if (
+      !view.id ||
+      view.status !== "open" ||
+      !view.lines.length ||
+      view.lines.some((l) => l.kind === "card") ||
+      view.revision !== input.revision ||
+      input.confirmed !== true
+    )
+      fail(409, "Review the invitations in your cart.");
+    const queued = this.approveInvitations(view, session, null);
+    this.repo.run(
+      "UPDATE direct_carts SET status='ordered',updated_at=? WHERE id=?",
+      this.repo.now(),
+      view.id,
+    );
+    return { queued };
   }
   normalize(input) {
     keys(input, columns);
@@ -287,10 +411,10 @@ export class CartService {
     if (["csv", "vcard"].includes(source)) source = "file";
     if (
       !["email", "sms"].includes(channel) ||
-      !["typed", "pasted", "file", "device", "google","saved"].includes(source)
+      !["typed", "pasted", "file", "device", "google", "saved"].includes(source)
     )
       fail(422, "Choose a delivery method.");
-    const manual = ["typed","pasted","saved"].includes(source);
+    const manual = ["typed", "pasted", "saved"].includes(source);
     if (!manual && (channel === "sms" || input.phone || input.phoneOrigin))
       fail(422, "Type a number to use text.", "sms_not_for_imported");
     const phoneOrigin =
@@ -334,7 +458,7 @@ export class CartService {
         email: p.email,
         phone: p.phone,
       },
-      source:source==="saved"?"contacts":source,
+      source: source === "saved" ? "contacts" : source,
       channel,
       phoneOrigin,
       address: this.direct.digest(
@@ -440,17 +564,26 @@ export class CartService {
   }
   // The picker submits a single reviewed list. Replace it atomically so that
   // failures and stale tabs cannot silently drop a previous recipient.
-  replacePeople(s,id,input){
-    keys(input,["revision","recipients","requestKey"]);
-    const row=this.current(s,true),line=this.line(row,id);
-    revision(line,input.revision);
-    if(!Array.isArray(input.recipients))fail(422,"Choose your recipients.");
-    this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?",id);
-    if(input.recipients.length){
-      const result=this.add(s,id,input);
-      if(result.rejected.length||result.duplicates||this.line(row,id).revision===line.revision)
-        fail(422,result.rejected[0]?.message||"Check for a repeated address or request.");
-    }else this.changedPeople(row,line);
+  replacePeople(s, id, input) {
+    keys(input, ["revision", "recipients", "requestKey"]);
+    const row = this.current(s, true),
+      line = this.line(row, id);
+    revision(line, input.revision);
+    if (!Array.isArray(input.recipients)) fail(422, "Choose your recipients.");
+    this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?", id);
+    if (input.recipients.length) {
+      const result = this.add(s, id, input);
+      if (
+        result.rejected.length ||
+        result.duplicates ||
+        this.line(row, id).revision === line.revision
+      )
+        fail(
+          422,
+          result.rejected[0]?.message ||
+            "Check for a repeated address or request.",
+        );
+    } else this.changedPeople(row, line);
     return this.view(s);
   }
   editRecipient(s, id, input, remove = false) {
@@ -467,7 +600,8 @@ export class CartService {
       this.repo.run("DELETE FROM direct_cart_recipients WHERE id=?", id);
     else {
       const { id: _, ...current } = this.recipient(record);
-      if (fields.source === "saved") fail(422, "Pick a saved contact from the list.");
+      if (fields.source === "saved")
+        fail(422, "Pick a saved contact from the list.");
       const p = this.normalize({ ...current, ...fields });
       if (
         this.repo.one(

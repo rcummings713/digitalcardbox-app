@@ -1,4 +1,4 @@
-import {checkedContacts} from "./contacts-service.mjs";
+import { checkedContacts } from "./contacts-service.mjs";
 import { consentRecord } from "../src/modules/contacts/consent.ts";
 import { validEmail, person } from "../src/modules/contacts/public.ts";
 import { quietUntil, segments } from "./delivery.mjs";
@@ -221,11 +221,15 @@ export class InvitationService {
         email = text(recipient.email || "", "email", 254, false).toLowerCase(),
         raw = text(recipient.phone || "", "phone", 28, false),
         source = recipient.source ?? "typed",
-        phoneOrigin = recipient.phoneOrigin ?? (source === "typed" ? "typed" : null),
+        phoneOrigin =
+          recipient.phoneOrigin ?? (source === "typed" ? "typed" : null),
         phone = raw ? normalizePhone(raw).phone : "";
       if (
-        !["typed", "csv", "device", "vcard", "google","saved"].includes(source) ||
-        (!["typed","saved"].includes(source) && (raw || recipient.smsSelected)) ||
+        !["typed", "csv", "device", "vcard", "google", "saved"].includes(
+          source,
+        ) ||
+        (!["typed", "saved"].includes(source) &&
+          (raw || recipient.smsSelected)) ||
         (recipient.smsSelected &&
           (!["typed", "pasted"].includes(phoneOrigin) ||
             !this.sms.origins.includes(phoneOrigin)))
@@ -270,6 +274,29 @@ export class InvitationService {
     });
   }
   queue(app, session, eventId, input, origin, direct, checkOnly = false) {
+    return this.repo.transaction(() =>
+      this.queueInTransaction(
+        app,
+        session,
+        eventId,
+        input,
+        origin,
+        direct,
+        checkOnly,
+      ),
+    );
+  }
+  queueInTransaction(
+    app,
+    session,
+    eventId,
+    input,
+    origin,
+    direct,
+    checkOnly = false,
+    cartMode = "",
+    orderId = null,
+  ) {
     keys(input, [
       "requestKey",
       "designId",
@@ -282,7 +309,9 @@ export class InvitationService {
     app.requireRecentAuthentication(session);
     if (!checkOnly && (input.confirmed !== true || input.terms !== true))
       fail(422, "Confirm that your guests agreed to receive this invitation.");
-    const recipients = this.recipients(checkedContacts(this.repo,session,input.recipients)),
+    const recipients = this.recipients(
+        checkedContacts(this.repo, session, input.recipients),
+      ),
       requestKey = text(input.requestKey, "send reference", 100);
     const sms = recipients.some((r) => r.smsSelected);
     if (!checkOnly && sms && input.smsConsent !== true)
@@ -298,196 +327,287 @@ export class InvitationService {
       .digest("hex");
     if (!/^[a-f0-9-]{36}$/.test(requestKey))
       fail(422, "Refresh before sending.");
-    return this.repo.transaction(() => {
-      const event = app.ownedEvent(session, eventId);
-      const previous = this.repo.one(
-        "SELECT * FROM invitation_batches WHERE event_id=? AND request_key=?",
+
+    const event = app.ownedEvent(session, eventId);
+    const previous = this.repo.one(
+      "SELECT * FROM invitation_batches WHERE event_id=? AND request_key=?",
+      eventId,
+      requestKey,
+    );
+    if (
+      this.repo.one(
+        "SELECT 1 FROM cart_invitation_holds WHERE event_id=? AND request_key=?",
         eventId,
         requestKey,
+      )
+    )
+      fail(409, "This invitation batch is already part of an order.");
+    if (previous) {
+      if (cartMode) fail(409, "This invitation was already sent.");
+      if (previous.digest !== digest)
+        fail(409, "This send reference has different recipients or design.");
+      return { batchId: previous.id, repeated: true };
+    }
+    if (
+      event.status !== "published" ||
+      !["open", "scheduled"].includes(windowFor(event, this.repo.clock()))
+    )
+      fail(409, "Publish an active card box before sending invitations.");
+    const selected = this.repo.one(
+      "SELECT d.*,s.design_revision AS selected_revision FROM invitation_designs d JOIN invitation_selections s ON s.event_id=d.event_id AND s.kind=d.kind AND s.design_id=d.id WHERE d.event_id=? AND d.id=?",
+      eventId,
+      input.designId,
+    );
+    if (
+      !selected ||
+      selected.revision !== input.designRevision ||
+      selected.selected_revision !== selected.revision
+    )
+      fail(409, "Select the saved design you want to send first.");
+    const config = this.configuration();
+    if (
+      (recipients.some((r) => r.emailSelected) && !config.emailReady) ||
+      (recipients.some((r) => r.smsSelected) && !config.smsReady)
+    )
+      fail(
+        503,
+        "Your selected delivery channel needs setup. You can still share the invitation link.",
       );
-      if (previous) {
-        if (previous.digest !== digest)
-          fail(409, "This send reference has different recipients or design.");
-        return { batchId: previous.id, repeated: true };
+    if (
+      (config.emailMode === "resend" || config.smsMode === "twilio") &&
+      !session.host.registered
+    )
+      fail(403, "Sign in to send invitations to real recipients.");
+    if (recipients.filter((r) => r.smsSelected).length > this.sms.maxPerOrder)
+      fail(422, "Too many text recipients for one send.");
+    const contacts = new Set(),
+      emails = new Set(),
+      numbers = new Set();
+    for (const r of recipients) {
+      if (r.emailSelected) {
+        if (direct.emailSuppressed(direct.digest("email", r.email)))
+          fail(409, "Not sent. This person has opted out.");
+        emails.add(r.email);
       }
-      if (
-        event.status !== "published" ||
-        !["open", "scheduled"].includes(windowFor(event, this.repo.clock()))
-      )
-        fail(409, "Publish an active card box before sending invitations.");
-      const selected = this.repo.one(
-        "SELECT d.*,s.design_revision AS selected_revision FROM invitation_designs d JOIN invitation_selections s ON s.event_id=d.event_id AND s.kind=d.kind AND s.design_id=d.id WHERE d.event_id=? AND d.id=?",
-        eventId,
-        input.designId,
+      if (r.smsSelected) {
+        if (direct.suppressed(direct.digest("phone", r.phone)))
+          fail(409, "Not sent. This person has opted out.");
+        numbers.add(r.phone);
+      }
+      contacts.add(
+        JSON.stringify([
+          r.emailSelected ? r.email : "",
+          r.smsSelected ? r.phone : "",
+        ]),
       );
-      if (
-        !selected ||
-        selected.revision !== input.designRevision ||
-        selected.selected_revision !== selected.revision
-      )
-        fail(409, "Select the saved design you want to send first.");
-      const config = this.configuration();
-      if (
-        (recipients.some((r) => r.emailSelected) && !config.emailReady) ||
-        (recipients.some((r) => r.smsSelected) && !config.smsReady)
-      )
-        fail(
-          503,
-          "Your selected delivery channel needs setup. You can still share the invitation link.",
-        );
-      if (
-        (config.emailMode === "resend" || config.smsMode === "twilio") &&
-        !session.host.registered
-      )
-        fail(403, "Sign in to send invitations to real recipients.");
-      if (recipients.filter((r) => r.smsSelected).length > this.sms.maxPerOrder)
-        fail(422, "Too many text recipients for one send.");
-      const contacts = new Set(),
-        emails = new Set(),
-        numbers = new Set();
-      for (const r of recipients) {
-        if (r.emailSelected) {
-          if (direct.emailSuppressed(direct.digest("email", r.email)))
-            fail(409, "Not sent. This person has opted out.");
-          emails.add(r.email);
-        }
-        if (r.smsSelected) {
-          if (direct.suppressed(direct.digest("phone", r.phone)))
-            fail(409, "Not sent. This person has opted out.");
-          numbers.add(r.phone);
-        }
-        contacts.add(
-          JSON.stringify([
-            r.emailSelected ? r.email : "",
-            r.smsSelected ? r.phone : "",
-          ]),
-        );
-      }
-      const count = contacts.size;
-      const remaining =
-        500 -
-        (this.repo.one(
-          "SELECT used FROM usage_counters WHERE scope=? AND period=?",
-          "invitation:host:" + session.host.id,
-          this.repo.now().slice(0, 10),
-        )?.used || 0);
-      if (count > remaining)
-        fail(429, "You can invite " + remaining + " more people today.");
-      const token = this.repo.event(event).token;
-      if (!token) fail(409, "Publish a guest link first.");
-      const id = randomUUID(),
-        url = origin + "/g/" + token + "/stationery/" + id;
-      const smsBody = smsText(
-        "TheDigitalCardBox: " +
-          event.hosts.slice(0, 40) +
-          (selected.kind === "save-the-date"
-            ? " asks you to save the date."
-            : " invited you to " + event.title.slice(0, 50) + ".") +
-          " Open " +
-          url +
-          " Reply STOP to opt out.",
-      );
-      if (checkOnly) {
-        const capacity = emailCapacity(this.repo, this.bulk);
-        const used =
-          this.repo.one(
-            "SELECT used FROM usage_counters WHERE scope=? AND period=?",
-            "direct:sms:segments:global",
-            this.repo.now().slice(0, 10),
-          )?.used || 0;
-        return {
-          count,
-          emails: emails.size,
-          texts: numbers.size,
-          emailsToday: Math.min(capacity.remaining, emails.size),
-          textsToday: Math.max(
-            0,
-            Math.min(
-              numbers.size,
-              Math.floor((this.sms.dailySegments - used) / segments(smsBody)),
-            ),
-          ),
-          quiet: sms && !!quietUntil(this.repo.clock(), event.timezone),
-        };
-      }
-      const quota = this.repo.run(
-        "INSERT INTO usage_counters AS quota(scope,period,used) VALUES(?,?,?) ON CONFLICT(scope,period) DO UPDATE SET used=quota.used+excluded.used WHERE quota.used+excluded.used<=500",
+    }
+    const count = contacts.size;
+    const remaining =
+      500 -
+      (this.repo.one(
+        "SELECT used FROM usage_counters WHERE scope=? AND period=?",
         "invitation:host:" + session.host.id,
         this.repo.now().slice(0, 10),
+      )?.used || 0);
+    if (count > remaining)
+      fail(429, "You can invite " + remaining + " more people today.");
+    const token = this.repo.event(event).token;
+    if (!token) fail(409, "Publish a guest link first.");
+    const id = randomUUID(),
+      url = origin + "/g/" + token + "/stationery/" + id;
+    const smsBody = smsText(
+      "TheDigitalCardBox: " +
+        event.hosts.slice(0, 40) +
+        (selected.kind === "save-the-date"
+          ? " asks you to save the date."
+          : " invited you to " + event.title.slice(0, 50) + ".") +
+        " Open " +
+        url +
+        " Reply STOP to opt out.",
+    );
+    if (cartMode === "inspect") return { count, kind: selected.kind };
+    if (checkOnly) {
+      const capacity = emailCapacity(this.repo, this.bulk);
+      const used =
+        this.repo.one(
+          "SELECT used FROM usage_counters WHERE scope=? AND period=?",
+          "direct:sms:segments:global",
+          this.repo.now().slice(0, 10),
+        )?.used || 0;
+      return {
         count,
-      );
-      if (!quota.changes)
-        fail(429, "Your daily invitation limit has been reached.");
-      const now = this.repo.now();
+        emails: emails.size,
+        texts: numbers.size,
+        emailsToday: Math.min(capacity.remaining, emails.size),
+        textsToday: Math.max(
+          0,
+          Math.min(
+            numbers.size,
+            Math.floor((this.sms.dailySegments - used) / segments(smsBody)),
+          ),
+        ),
+        quiet: sms && !!quietUntil(this.repo.clock(), event.timezone),
+      };
+    }
+    const quota = this.repo.run(
+      "INSERT INTO usage_counters AS quota(scope,period,used) VALUES(?,?,?) ON CONFLICT(scope,period) DO UPDATE SET used=quota.used+excluded.used WHERE quota.used+excluded.used<=500",
+      "invitation:host:" + session.host.id,
+      this.repo.now().slice(0, 10),
+      count,
+    );
+    if (!quota.changes)
+      fail(429, "Your daily invitation limit has been reached.");
+
+    const batch = {
+      id,
+      hostId: session.host.id,
+      eventId,
+      designId: selected.id,
+      designRevision: selected.revision,
+      kind: selected.kind,
+      designJson: selected.design_json,
+      requestKey,
+      digest,
+      sms,
+      recipients,
+      token,
+      url,
+      smsBody,
+      event: { title: event.title },
+    };
+    if (orderId) {
       this.repo.run(
-        "INSERT INTO invitation_batches(id,event_id,host_id,design_id,design_revision,kind,request_key,digest,design_json,created_at,consent_text) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO cart_invitation_holds(id,order_id,event_id,host_id,request_key,people,period,snapshot_ciphertext,status) VALUES(?,?,?,?,?,?,?,?,'held')",
         id,
+        orderId,
         eventId,
         session.host.id,
-        selected.id,
-        selected.revision,
-        selected.kind,
         requestKey,
-        digest,
-        selected.design_json,
-        now,
-        consentRecord(sms),
+        count,
+        this.repo.now().slice(0, 10),
+        this.repo.encrypt(JSON.stringify(batch)),
       );
-      const seen = new Set();
-      for (const recipient of recipients)
-        for (const channel of ["email", "sms"]) {
-          if (!recipient[channel === "email" ? "emailSelected" : "smsSelected"])
-            continue;
-          const destination =
-            channel === "email" ? recipient.email : recipient.phone;
-          const fingerprint = createHmac("sha256", this.repo.key)
-            .update(
-              "direct:" +
-                (channel === "email" ? "email" : "phone") +
-                ":" +
-                destination,
-            )
-            .digest("hex");
-          if (seen.has(fingerprint)) continue;
-          seen.add(fingerprint);
-          const messageId = randomUUID(),
-            title =
-              (selected.kind === "save-the-date"
-                ? "Save the date for "
-                : "You’re invited to ") + event.title;
-          this.repo.run(
-            "INSERT INTO invitation_messages(id,event_id,batch_id,channel,recipient_ciphertext,recipient_hash,payload_ciphertext,state,source,phone_origin,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?)",
-            messageId,
-            eventId,
-            id,
-            channel,
-            this.repo.encrypt(
-              JSON.stringify({ name: recipient.name, address: destination }),
-            ),
-            fingerprint,
-            this.repo.encrypt(
-              JSON.stringify({
-                title,
-                text:
-                  channel === "sms"
-                    ? smsBody
-                    : (recipient.name ? "Hi " + recipient.name + ",\n\n" : "") +
-                      title +
-                      ".\n\nOpen your invitation: " +
-                      url +
-                      "\n\nThis is a one-time invitation from your host.",
-                token,
-              }),
-            ),
-            recipient.source,
-            recipient.phoneOrigin,
-            now,
-            now,
-          );
-        }
-      this.repo.audit(session.host.id, "Event invitations queued.", eventId);
-      return { batchId: id, repeated: false, link: url };
-    });
+      return { batchId: id, held: true };
+    }
+    return this.enqueueApproved(batch);
+  }
+  enqueueApproved({
+    id,
+    hostId,
+    eventId,
+    designId,
+    designRevision,
+    kind,
+    designJson,
+    requestKey,
+    digest,
+    sms,
+    recipients,
+    token,
+    url,
+    smsBody,
+    event,
+  }) {
+    const now = this.repo.now();
+    this.repo.run(
+      "INSERT INTO invitation_batches(id,event_id,host_id,design_id,design_revision,kind,request_key,digest,design_json,created_at,consent_text) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+      id,
+      eventId,
+      hostId,
+      designId,
+      designRevision,
+      kind,
+      requestKey,
+      digest,
+      designJson,
+      now,
+      consentRecord(sms),
+    );
+    const seen = new Set();
+    for (const recipient of recipients)
+      for (const channel of ["email", "sms"]) {
+        if (!recipient[channel === "email" ? "emailSelected" : "smsSelected"])
+          continue;
+        const destination =
+          channel === "email" ? recipient.email : recipient.phone;
+        const fingerprint = createHmac("sha256", this.repo.key)
+          .update(
+            "direct:" +
+              (channel === "email" ? "email" : "phone") +
+              ":" +
+              destination,
+          )
+          .digest("hex");
+        if (seen.has(fingerprint)) continue;
+        seen.add(fingerprint);
+        const messageId = randomUUID(),
+          title =
+            (kind === "save-the-date"
+              ? "Save the date for "
+              : "You’re invited to ") + event.title;
+        this.repo.run(
+          "INSERT INTO invitation_messages(id,event_id,batch_id,channel,recipient_ciphertext,recipient_hash,payload_ciphertext,state,source,phone_origin,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?)",
+          messageId,
+          eventId,
+          id,
+          channel,
+          this.repo.encrypt(
+            JSON.stringify({ name: recipient.name, address: destination }),
+          ),
+          fingerprint,
+          this.repo.encrypt(
+            JSON.stringify({
+              title,
+              text:
+                channel === "sms"
+                  ? smsBody
+                  : (recipient.name ? "Hi " + recipient.name + ",\n\n" : "") +
+                    title +
+                    ".\n\nOpen your invitation: " +
+                    url +
+                    "\n\nThis is a one-time invitation from your host.",
+              token,
+            }),
+          ),
+          recipient.source,
+          recipient.phoneOrigin,
+          now,
+          now,
+        );
+      }
+    this.repo.audit(hostId, "Event invitations queued.", eventId);
+    return { batchId: id, repeated: false, link: url };
+  }
+  settleInvitations(orderId, cancel = false) {
+    for (const row of this.repo.all(
+      "SELECT * FROM cart_invitation_holds WHERE order_id=? AND status='held'",
+      orderId,
+    )) {
+      const event = this.repo.ownedEvent(row.host_id, row.event_id);
+      const batch = JSON.parse(this.repo.decrypt(row.snapshot_ciphertext));
+      const open =
+        !cancel &&
+        event?.status === "published" &&
+        ["open", "scheduled"].includes(windowFor(event, this.repo.clock())) &&
+        this.repo.event(event).token === batch.token;
+      if (open) this.enqueueApproved(batch);
+      else
+        this.repo.run(
+          "UPDATE usage_counters SET used=CASE WHEN used>=? THEN used-? ELSE 0 END WHERE scope=? AND period=?",
+          row.people,
+          row.people,
+          "invitation:host:" + row.host_id,
+          row.period,
+        );
+      if (cancel)
+        this.repo.run("DELETE FROM cart_invitation_holds WHERE id=?", row.id);
+      else
+        this.repo.run(
+          "UPDATE cart_invitation_holds SET status=?,snapshot_ciphertext=NULL WHERE id=?",
+          open ? "released" : "closed",
+          row.id,
+        );
+    }
   }
   delivered(token, id) {
     const event = this.repo.resolveLink(hash(token));

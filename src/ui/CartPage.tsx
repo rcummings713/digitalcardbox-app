@@ -36,7 +36,7 @@ export default function CartPage({
   const { cart, session, error } = store;
   const params = new URLSearchParams(location.search),
     id = params.get("line"),
-    line = cart?.lines.find((l) => l.id === id);
+    line = cart?.lines.find((l) => l.id === id && l.kind === "card");
   const [delivery] = useState(initialDelivery);
   const orderId = params.get("order") || cart?.orderId;
   const ready = cart && session ? { ...store, cart, session } : null;
@@ -126,9 +126,17 @@ export default function CartPage({
               </ol>
             )}
           </header>
+          {cart?.quantity !== 0 &&
+            !!cart?.lines.some((l) => l.invitationCount) && (
+              <p>
+                {cart.lines.reduce((n, l) => n + (l.invitationCount || 0), 0)}{" "}
+                invitations included free. We’ll send them when payment is
+                confirmed.
+              </p>
+            )}
           {step === 2 && line ? (
             <People store={ready} line={line} />
-          ) : step > 2 && ready.cart.lines.length ? (
+          ) : step > 2 && ready.cart.quantity ? (
             <Review store={ready} checkout={step === 4} />
           ) : (
             <CartList store={ready} />
@@ -177,7 +185,38 @@ function CartList({ store }: { store: Store }) {
       remember(undefined);
     });
   }
-  const check = () => go("/cart/check");
+  const invitations = cart.lines.reduce(
+    (n, l) => n + (l.invitationCount || 0),
+    0,
+  );
+  const free = invitations > 0 && cart.lines.every((l) => l.kind !== "card");
+  const [queued, setQueued] = useState(0);
+  const action = free
+    ? "Send " +
+      invitations +
+      (invitations === 1 ? " invitation" : " invitations")
+    : "Check everything";
+  const check = () =>
+    free
+      ? void run(async () => {
+          const result = await call<{ queued: number }>("/send-free", {
+            revision: cart.revision,
+            confirmed: true,
+          });
+          setQueued(result.queued);
+          update(await call<Cart>(""));
+        })
+      : go("/cart/check");
+  if (queued)
+    return (
+      <section className="direct-panel bulk-fields">
+        <h2 role="status">{queued} invitations queued for free.</h2>
+        <Link className="secondary" to="/workspace">
+          Check delivery in your card box
+        </Link>
+      </section>
+    );
+
   return (
     <>
       {removed && (
@@ -207,56 +246,24 @@ function CartList({ store }: { store: Store }) {
         <>
           <div className="bulk-layout">
             <section className="direct-panel">
-              {cart.lines.map((l, i) => (
-                <article className="bulk-line" key={l.id}>
-                  <div className="cart-thumb">
-                    <DesignCanvas
-                      value={l.design}
-                      face="front"
-                      still
-                      artUrl={designArtworkUrl(l.design)}
-                    />
-                  </div>
-                  <div>
-                    <h2 className="bulk-title">
-                      {l.design.blocks.find(
-                        (b) => b.id === "cover-greeting" || b.id === "heading",
-                      )?.text ||
-                        l.design.occasion ||
-                        "Card " + (i + 1)}
-                    </h2>
-                    <p>
-                      {l.recipients.length}{" "}
-                      {l.recipients.length === 1 ? "person" : "people"} ·{" "}
-                      {l.recipients
-                        .slice(0, 3)
-                        .map((p) => p.name || p.email || p.phone)
-                        .join(", ")}{" "}
-                      {l.recipients.length > 3 &&
-                        "and " + (l.recipients.length - 3) + " more"}
-                    </p>
-                    {l.gift && (
-                      <p>
-                        Separate gift · {money(l.gift.amountMinor)} via{" "}
-                        {l.gift.service} ·{" "}
-                        {l.giftReviewed ? "Reviewed" : "Review required"}
-                      </p>
-                    )}
-                  </div>
-                  <div className="bulk-row">
-                    <Link className="text-link" to={"/send?line=" + l.id}>
-                      Edit card
-                    </Link>
-                    <Link className="text-link" to={lineUrl(l.id)}>
-                      Edit people
-                    </Link>
+              {cart.lines.map((l, i) =>
+                l.kind !== "card" ? (
+                  <article className="bulk-line" key={l.id}>
+                    <strong>Free</strong>
+                    <div>
+                      <h2 className="bulk-title">
+                        {l.kind === "save-the-date"
+                          ? "Save the date"
+                          : "Invitation"}
+                      </h2>
+                      <p>{l.invitationCount} guests · $0.00</p>
+                    </div>
                     <button
-                      className="text-link"
+                      className="secondary"
                       type="button"
-                      aria-label={"Remove card " + (i + 1)}
                       disabled={busy}
                       onClick={() =>
-                        void run(async () => {
+                        run(async () => {
                           update(
                             await call<Cart>(
                               "/lines/" + l.id,
@@ -264,25 +271,94 @@ function CartList({ store }: { store: Store }) {
                               "DELETE",
                             ),
                           );
-                          remember(l);
                         })
                       }
                     >
                       Remove
                     </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                ) : (
+                  <article className="bulk-line" key={l.id}>
+                    <div className="cart-thumb">
+                      <DesignCanvas
+                        value={l.design}
+                        face="front"
+                        still
+                        artUrl={designArtworkUrl(l.design)}
+                      />
+                    </div>
+                    <div>
+                      <h2 className="bulk-title">
+                        {l.design.blocks.find(
+                          (b) =>
+                            b.id === "cover-greeting" || b.id === "heading",
+                        )?.text ||
+                          l.design.occasion ||
+                          "Card " + (i + 1)}
+                      </h2>
+                      <p>
+                        {l.recipients.length}{" "}
+                        {l.recipients.length === 1 ? "person" : "people"} ·{" "}
+                        {l.recipients
+                          .slice(0, 3)
+                          .map((p) => p.name || p.email || p.phone)
+                          .join(", ")}{" "}
+                        {l.recipients.length > 3 &&
+                          "and " + (l.recipients.length - 3) + " more"}
+                      </p>
+                      {l.gift && (
+                        <p>
+                          Separate gift · {money(l.gift.amountMinor)} via{" "}
+                          {l.gift.service} ·{" "}
+                          {l.giftReviewed ? "Reviewed" : "Review required"}
+                        </p>
+                      )}
+                    </div>
+                    <div className="bulk-row">
+                      <Link className="text-link" to={"/send?line=" + l.id}>
+                        Edit card
+                      </Link>
+                      <Link className="text-link" to={lineUrl(l.id)}>
+                        Edit people
+                      </Link>
+                      <button
+                        className="text-link"
+                        type="button"
+                        aria-label={"Remove card " + (i + 1)}
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            update(
+                              await call<Cart>(
+                                "/lines/" + l.id,
+                                undefined,
+                                "DELETE",
+                              ),
+                            );
+                            remember(l);
+                          })
+                        }
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </article>
+                ),
+              )}
             </section>
             <aside className="direct-panel bulk-fields bulk-aside">
-              <CartSummary price={price} />
+              {free ? (
+                <h2>Free · No payment needed</h2>
+              ) : (
+                <CartSummary price={price} />
+              )}
               <button
                 type="button"
                 className="primary bulk-cta"
                 onClick={check}
                 disabled={busy}
               >
-                Check everything
+                {action}
               </button>
               <Link className="secondary" to="/send">
                 Add another card
@@ -291,7 +367,7 @@ function CartList({ store }: { store: Store }) {
           </div>
           <CartBar
             price={price}
-            action="Check everything"
+            action={action}
             disabled={busy}
             click={check}
           />

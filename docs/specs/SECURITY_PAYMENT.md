@@ -232,3 +232,7 @@ The private order link grants a 30-minute HttpOnly, SameSite=Strict session, sco
 ## One-time Google Contacts import · TASK-10
 
 A dedicated Google project, session-bound state and PKCE protect the one-time import. Production is disabled. See ADR 0043.
+
+## Invitations in the cart · TASK-11
+
+Both host and sender CSRF proofs are required to add or authorize a cart batch. Payment callbacks can release only the previously approved snapshot. Free guest counts never determine a payment or price break.

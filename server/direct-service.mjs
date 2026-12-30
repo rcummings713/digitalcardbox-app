@@ -895,7 +895,9 @@ export class DirectService {
     const order = this.repo.one("SELECT o.* FROM billing_cart_orders o JOIN billing_cart_order_items i ON i.order_id=o.id WHERE i.card_id=?", c.id);
     if(order && row.kind==="receipt") {
       const discount=order.discount_minor?" "+order.discount_label+" saved $"+(order.discount_minor/100).toFixed(2)+".":"";
-      return {to:sender.email,subject:"Your DigitalCardBox order receipt",body:"Order "+order.id+" · "+order.quantity+" cards · $"+(order.subtotal_minor/100).toFixed(2)+"."+discount+" Total paid $"+(order.amount_minor/100).toFixed(2)+"."+" Check delivery or fix an address: "+origin+"/order/"+this.repo.decrypt(order.receipt_token_ciphertext)};
+      const batches=this.repo.all("SELECT people,status FROM cart_invitation_holds WHERE order_id=?",order.id);
+      const invitations=batches.map(b=>" "+b.people+" invitations "+(b.status==="released"?"queued for free.":"not sent because the card box closed or its link changed.")).join("");
+      return {to:sender.email,subject:"Your DigitalCardBox order receipt",body:"Order "+order.id+" · "+order.quantity+" cards · $"+(order.subtotal_minor/100).toFixed(2)+"."+discount+invitations+" Total paid $"+(order.amount_minor/100).toFixed(2)+"."+" Check delivery or fix an address: "+origin+"/order/"+this.repo.decrypt(order.receipt_token_ciphertext)};
     }
     if (row.kind === "recipient") return { sender:sender.name,senderHash:this.digest("email",sender.email),batch:order?.quantity>1?order.id:row.card_id, to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
     const status = row.kind === "purchase" ? "Your card purchase was recorded." : row.kind === "refund" ? "Your card refund status has changed." : "Your personal card email delivery was requested.";

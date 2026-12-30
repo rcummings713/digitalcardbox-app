@@ -37,7 +37,7 @@ export class CartBillingService extends BillingService {
       direct,
       cart,
     });
-    this.records = new CartBillingRecords(repo, direct);
+    this.records = new CartBillingRecords(repo, direct, cart);
     this.tables = {
       attempts: "billing_cart_attempts",
       refunds: "billing_cart_refunds",
@@ -69,6 +69,10 @@ export class CartBillingService extends BillingService {
   view(o) {
     const attempt = this.records.attempt(o.id);
     return {
+      invitationBatches: this.repo.all(
+        "SELECT people,status FROM cart_invitation_holds WHERE order_id=?",
+        o.id,
+      ),
       id: o.id,
       quantity: o.quantity,
       unitMinor: o.unit_amount_minor,
@@ -122,6 +126,7 @@ export class CartBillingService extends BillingService {
     let sms = 0;
     const today = this.repo.now().slice(0, 10);
     for (const line of lines) {
+      if (line.kind !== "card") continue;
       const issue = (code, message, p, warning = false) =>
         (warning ? warnings : mustFix).push({
           code,
@@ -408,6 +413,7 @@ export class CartBillingService extends BillingService {
     );
     if (code)
       reservePromotion(this.repo, this.records.order(id), code, session);
+    this.cart.approveInvitations(view, session, id);
     for (const line of view.lines)
       for (const p of line.recipients) {
         const item = randomUUID(),
