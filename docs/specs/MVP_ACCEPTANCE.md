@@ -269,3 +269,7 @@ Compare unedited stills at two sizes, reduced motion and timed playback with the
 Verify that the SQLite query plan uses the Studio history index for a current-revision Trash check with thousands of unrelated uploads. Verify that a daily database limit stops a DEV transfer with reset guidance and that retrying the same files preserves earlier editions.
 
 After a large import, check that the workspace still shows only the signed-in host’s latest 50 actions. Verify that the query uses the actor and time index and avoids a full scan and sort. Include a host with no activity.
+
+## Published artist collection
+
+Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.

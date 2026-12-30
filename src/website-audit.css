@@ -1269,3 +1269,13 @@ label.gallery-check {
   box-shadow: none;
   outline: none;
 }
+
+.audit-occasion-page .audit-sample-grid a {
+  display: grid;
+  gap: .65rem;
+  color: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-underline-offset: .18em;
+}
+.audit-occasion-page .audit-sample-grid a:focus-visible { outline-offset: 4px; }

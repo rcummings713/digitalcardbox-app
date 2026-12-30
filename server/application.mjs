@@ -354,7 +354,8 @@ export class ReviewApplication {
       if (windowFor(event, this.repo.clock()) !== "open")
         fail(409, "This invitation is not accepting cards.");
       const value = validateCard(input, flags, this.includeNewCards);
-      requireEdition(this.repo, value.design, previous?.design_json ? JSON.parse(previous.design_json) : undefined);
+      const selection = value.design ?? (value.style === "ai-art" ? undefined : { kind: "card", template: value.style });
+      requireEdition(this.repo, selection, previous?.design_json ? JSON.parse(previous.design_json) : undefined);
       if ((value.design?.premiumEdition || this.paidCards) && !draftEdition)
         fail(
           402,

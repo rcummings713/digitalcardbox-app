@@ -428,7 +428,13 @@ export function requireEdition(repo, design, previous) {
     const hidden = repo.one(
       "SELECT id FROM template_projects WHERE kind=? AND original=? AND archived=1", kind, design.template,
     );
-    if (hidden) fail(422, "This template is no longer available. Choose another design.");
+    // Some historical keys were already outside the gallery before Studio
+    // archived it. Keep reads and edits of saved work, but refuse new uses.
+    const legacy = design.template !== "blank" && !originals(kind).some(item => item.id === design.template);
+    const retired = legacy && Number(repo.one(
+      "SELECT COUNT(*) AS total FROM template_projects WHERE kind=? AND original IS NOT NULL AND archived=1", kind,
+    ).total) >= originals(kind).length;
+    if (hidden || retired) fail(422, "This template is no longer available. Choose another design.");
     return;
   }
   const row = repo.one(

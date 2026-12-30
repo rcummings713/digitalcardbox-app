@@ -1,3 +1,4 @@
+import { requireEdition } from "../designer-studio.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
@@ -232,6 +233,15 @@ test("Owner gallery replacement requires MFA and an unchanged review for all col
   assert.equal(editions.length,3);
   assert.equal(replaced.length,hide);
   assert.equal(new Set(replaced).size,hide);
+  for (const kind of ["card", "invitation", "save-the-date"]) {
+    const blank = starter(kind).design;
+    assert.doesNotThrow(() => requireEdition(repo, blank));
+    const historical = { ...blank, template: "studio-rosewater-v1" };
+    assert.ok(!replaced.includes(kind + "/" + historical.template));
+    assert.throws(() => requireEdition(repo, historical), /no longer available/);
+    assert.doesNotThrow(() => requireEdition(repo, historical, historical));
+    assert.doesNotThrow(() => requireEdition(repo, editions.find(e => e.kind === kind).design));
+  }
   await post(owner,"replace-dev-gallery",{preview,selection},409);
 });
 

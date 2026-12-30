@@ -97,3 +97,9 @@ Allow an independent project’s draft to move among greeting cards, invitations
 ## DEV design names
 
 Use the existing authenticated revision preview for name changes to the creator’s published imports. Keep artwork corrections separate. A name list identifies each project, live edition, revision and previous name. The server rebuilds the proposal from the approved draft and rejects any other change. Review and publish the whole list together. Historical editions keep their titles and artwork. See #24.
+
+## 29 December 2026 — Artist designs across the customer site
+
+The owner selected the reviewed artist collection for DEV. Public examples use published editions from the local environment. Match the occasion and format, prefer wedding covers without a printed sample name for the sample couple, and label invitations and save-the-dates separately. An old bookmark opens a current design for the same occasion when possible, otherwise the gallery. Keep original assets for saved work, exports and rollback. The pre-change repository snapshot is on backup/dev-templates-20261229.
+
+Each environment has separate Studio records and artwork. At promotion, publish the approved collection and archive the original listings in the target environment under the existing owner controls. Verify the catalog there before opening it to customers. A code deployment alone does not transfer Studio content. Keep DEV testing permissions isolated.

@@ -1,3 +1,4 @@
+import { cachedEdition } from "./EditionArt";
 import { useEffect, useRef, useState } from "react";
 import { templates } from "../modules/media/catalog";
 import { validateDesign, type DesignDocument } from "../modules/design/contracts";
@@ -306,7 +307,8 @@ export function DraftsRow({ library, onResume }: {
       <button type="button" className="secondary" onClick={library.undoDelete}>Undo</button>
     </div>}
     <ul tabIndex={0} aria-label="Saved drafts" data-expanded={expanded}>{library.records.map(row => {
-      const template = templates.find(item => item.id === row.design.template)?.name || "Card";
+      const template = row.design.edition ? cachedEdition(row.design.edition)?.name || row.design.occasion
+        : templates.find(item => item.id === row.design.template)?.name || "Card";
       const firstWords = row.design.blocks.find(block => ["cover-greeting", "title", "heading"].includes(block.id) && block.text.trim())
         ?.text.trim().split(/\s+/).slice(0, 7).join(" ");
       const label = row.name || firstWords || template;

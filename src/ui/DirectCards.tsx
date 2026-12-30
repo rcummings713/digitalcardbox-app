@@ -1,3 +1,4 @@
+import { usePublishedCatalog } from "./editorTemplates";
 import { RecipientCard } from "./RecipientCard";
 import type { DeliveryPreview } from "./StudioStart";
 import { SymbolIcon as Icon } from "./HomeArtwork";
@@ -884,7 +885,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
       () =>
         designFromTemplateAddress("card", "Birthday") ||
         readDesignDraft("card") ||
-        createDesign("card", "Birthday", "studio-cherry-v1"),
+        createDesign("card", "Birthday", "blank"),
     ),
     [senderName, setSenderName] = useState(""),
     [senderEmail, setSenderEmail] = useState(""),
@@ -1095,7 +1096,7 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                       setCard(null);
                       setStep("design");
                       setDesign(
-                        createDesign("card", "Birthday", "studio-cherry-v1"),
+                        createDesign("card", "Birthday", "blank"),
                       );
                       setSuggestedRecipient("");
                       setRecipientPhone("");
@@ -1468,7 +1469,10 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
 }
 
 export function SampleRecipient() {
-  return <ReceivedView card={exampleRecipient()} vault="/card-boxes" sample />;
+  const { catalog, catalogStatus, retry } = usePublishedCatalog();
+  if (catalogStatus === "loading") return <p role="status">Loading sample card…</p>;
+  if (catalogStatus === "failed") return <button type="button" onClick={retry}>Retry loading sample card</button>;
+  return <ReceivedView card={exampleRecipient(catalog.editions)} vault="/card-boxes" sample />;
 }
 
 function ReceivedView({ card, vault, sample, children }: {
