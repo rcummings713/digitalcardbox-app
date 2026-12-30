@@ -1,3 +1,5 @@
+import {orderHttp} from "./order-http.mjs";
+import {cartHttp} from "./cart-http.mjs";
 import { fail, keys } from "./domain/events.mjs";
 export async function providerForm(request) {
   if (
@@ -24,7 +26,7 @@ export async function providerForm(request) {
 }
 export async function directHttp({
   senderAccountId,
-  direct,
+  cart,direct,bulkCart,
   app,
   hostSession,
   jar,
@@ -157,6 +159,15 @@ export async function directHttp({
       );
     fail(405, "Use the supported card action.");
   }
+  if(!bulkCart && /^\/api\/direct\/cart(?:\/|$)/.test(path))fail(404,"Cart not found.");
+  if(await orderHttp({cart,direct,app,hostSession,jar,path,method,request,response,readBody,cookie,secureCookies,output}))return true;
+  const refund=path.match(/^\/api\/admin\/direct-cards\/cart-orders\/([a-f0-9-]{36})\/refund$/);
+  if(refund&&method==="POST"){
+    app.requireOperator(hostSession);
+    if(request.headers["x-csrf-token"]!==hostSession.csrf_token)fail(403,"Refresh your operator session.","csrf_failed");
+    const input=await readBody(request);
+    return output({order:await cart.billing.refundItems(app,hostSession,refund[1],input.itemIds)});
+  }
   const existing = direct.session(jar.dcb_direct);
   if (path === "/api/direct/session" && method === "GET")
     return output(direct.start(jar.dcb_direct, request.socket.remoteAddress));
@@ -181,9 +192,10 @@ export async function directHttp({
     direct.sms.mode === "twilio" &&
     direct.sms.origin !== deploymentOrigin &&
     method === "POST" &&
-    (path === "/api/direct/verification" || path.endsWith("/send"))
+    path === "/api/direct/verification"
   )
     fail(503, "Text delivery is not configured for this website address.");
+  if(/^\/api\/direct\/cart(?:-orders\/|\/|$)/.test(path))return cartHttp({cart,direct,s,path,method,request,readBody,jar,output,hostSession});
   if (path === "/api/direct/session/new" && method === "POST") {
     keys(await readBody(request), []);
     return output(direct.newSession(request.socket.remoteAddress));
@@ -198,6 +210,14 @@ export async function directHttp({
     );
   if (path === "/api/direct/verification/confirm" && method === "POST")
     return output(direct.verifyCode(s, await readBody(request)));
+  if (path === "/api/direct/email/verification" && method === "POST") {
+    if (direct.emailDelivery.mode === "resend" && direct.emailDelivery.publicOrigin !== deploymentOrigin) fail(503, "Email delivery is not configured for this website address.");
+    return output(await direct.requestEmailCode(s, await readBody(request), request.socket.remoteAddress));
+  }
+  if (path === "/api/direct/email/verification/confirm" && method === "POST")
+    return output(direct.verifyEmailCode(s, await readBody(request)));
+  if (path === "/api/direct/email/outbox" && method === "GET")
+    return output(direct.emailOutbox(s));
   if (path === "/api/direct/outbox" && method === "GET")
     return output(direct.outbox(s));
   if (path === "/api/direct/cards" && method === "POST")
@@ -223,13 +243,16 @@ export async function directHttp({
     if (card[2] === "review-gift")
       return output({ card: direct.reviewGift(s, c.id, input) });
     if (card[2] === "handoff") return output(direct.handoff(s, c.id, input));
-    if (card[2] === "send")
+    if (card[2] === "send") {
+      if (c.delivery_channel !== "email" && direct.sms.mode === "twilio" && direct.sms.origin !== deploymentOrigin) fail(503, "Text delivery is not configured for this website address.");
+      if (c.delivery_channel === "email" && direct.emailDelivery.mode === "resend" && direct.emailDelivery.publicOrigin !== deploymentOrigin) fail(503, "Email delivery is not configured for this website address.");
       return output({ card: await direct.send(s, c.id, input, senderAccountId) });
+    }
     if (card[2] === "refund-request")
       return output({ card: direct.refundRequest(s, c.id, input) });
     if (card[2] === "quote") {
-      keys(input, []);
-      return output({ order: direct.billing.quoteDirect(s, c) });
+      keys(input, ["promotionCode"]);
+      return output({ order: direct.billing.quoteDirect(s, c, input, hostSession) });
     }
     if (card[2] === "revoke") {
       keys(input, []);
@@ -254,13 +277,13 @@ export async function directHttp({
     if (method === "POST" && order[2] === "capture") {
       keys(await readBody(request), []);
       const result = await direct.billing.capture(app, hostSession, actor, o.id);
-      await direct.wake(); await direct.flushSms();
+      await direct.wake(); await direct.flushDelivery();
       return output({card: {...direct.view(direct.own(s, c.id)), order: result.order}});
     }
     if (method === "GET" && !order[2]) {
       const status = await direct.billing.status(actor, o.id);
       await direct.wake();
-      await direct.flushSms();
+      await direct.flushDelivery();
       return output({ card: {...direct.view(direct.own(s, c.id)), order: status} });
     }
   }

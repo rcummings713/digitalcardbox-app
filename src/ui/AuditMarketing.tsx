@@ -1,3 +1,5 @@
+import {useStore} from "./state";
+import {unitPrice} from "../modules/billing/cart-pricing";
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { publishedCards, usePublishedCatalog } from "./editorTemplates";
 import { useState } from "react";
@@ -70,10 +72,12 @@ export function GiftFaq({ all = false }: { all?: boolean }) {
 }
 
 export function PriceRows() {
+  const {configuration:{bulkDiscount, billing,bulkCart}}=useStore();
   return (
     <dl className="audit-price-rows">
       <div><dt>Invitations and save-the-dates</dt><dd>Free to send</dd></div>
-      <div><dt>Guest cards and digital cards</dt><dd>$2.99 each</dd></div>
+      <div><dt>Guest cards and digital cards</dt><dd>{bulkCart?"$"+(billing.prices["premium-card"]/100).toFixed(2)+" per person":"$2.99 each"}</dd></div>
+      {bulkCart&&bulkDiscount?.steps.map(s=><div key={s.minQuantity}><dt>{bulkDiscount.label} · {s.minQuantity}+ cards</dt><dd>{"$"+(unitPrice(billing.prices["premium-card"],s)/100).toFixed(2)} each</dd></div>)}
       <div><dt>Private card box</dt><dd>Free to open</dd></div>
       <div><dt><ResponsiveCopy full="Download cards and keepsake book" short="Downloads and keepsake" /></dt><dd>{keepsakePriceLabel}</dd></div>
     </dl>

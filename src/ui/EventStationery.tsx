@@ -1,3 +1,14 @@
+import { SavePeople } from "./ContactForm";
+import {
+  CheckEverything,
+  type Estimate,
+  type Consent,
+} from "./CheckEverything";
+import {
+  RecipientPicker,
+  recipientError,
+  type Recipient,
+} from "./RecipientPicker";
 import { useEffect, useRef, useState } from "react";
 import type { DesignDocument } from "../modules/design/contracts";
 import { DesignCanvas } from "./DesignEditor";
@@ -14,13 +25,6 @@ export type SavedDesign = {
   design: DesignDocument;
   revision: number;
 };
-type Recipient = {
-  name: string;
-  email: string;
-  phone: string;
-  emailSelected: boolean;
-  smsSelected: boolean;
-};
 type Delivery = {
   designs: SavedDesign[];
   selections: {
@@ -34,20 +38,15 @@ type Delivery = {
     emailMode: string;
     smsMode: string;
   };
+  totals: { state: string; n: number }[];
   messages: {
+    error?: string;
     id: string;
     channel: string;
     state: string;
     recipient: { name: string; address: string };
   }[];
 };
-const emptyRecipient = (): Recipient => ({
-  name: "",
-  email: "",
-  phone: "",
-  emailSelected: false,
-  smsSelected: false,
-});
 const base = (id: string) => "/api/host/events/" + id + "/stationery";
 export const getStationery = (id: string) => request<Delivery>(base(id));
 export async function postStationery<T>(
@@ -61,84 +60,6 @@ export async function postStationery<T>(
     { method: "POST", body: JSON.stringify(input) },
     csrfToken,
   );
-}
-export function parseGuestCsv(source: string): Recipient[] {
-  const records: string[][] = [];
-  let row: string[] = [],
-    field = "",
-    quoted = false,
-    closed = false;
-  const endField = () => {
-    row.push(field.trim());
-    field = "";
-    closed = false;
-  };
-  const endRow = () => {
-    endField();
-    if (row.some(Boolean)) records.push(row);
-    row = [];
-  };
-  source = source.replace(/^\uFEFF/, "");
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    if (quoted) {
-      if (char !== '"') field += char;
-      else if (source[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else {
-        quoted = false;
-        closed = true;
-      }
-    } else if (char === ",") endField();
-    else if (char === "\n" || char === "\r") {
-      endRow();
-      if (char === "\r" && source[i + 1] === "\n") i++;
-    } else if (char === '"' && !field && !closed) quoted = true;
-    else if (!closed && char !== '"') field += char;
-    else if (!closed || !/\s/.test(char))
-      throw new Error("Check the quotation marks in your CSV.");
-  }
-  if (quoted) throw new Error("Check the quotation marks in your CSV.");
-  endRow();
-  const columns = records.shift()?.map((value) => value.toLowerCase()) || [];
-  if (
-    new Set(columns).size !== columns.length ||
-    !columns.some((c) => c === "email" || c === "phone")
-  )
-    throw new Error(
-      "Include an email or phone column. You can also include a name column.",
-    );
-  if (!records.length || records.length > 100)
-    throw new Error("Include 1 to 100 guests in the CSV.");
-  const at = (row: string[], key: string) => row[columns.indexOf(key)] || "";
-  return records.map((row, i) => {
-    const email = at(row, "email"),
-      phone = at(row, "phone");
-    if (row.length !== columns.length || (!email && !phone))
-      throw new Error(
-        "Check the columns and contact details on guest row " + (i + 1) + ".",
-      );
-    return {
-      name: at(row, "name"),
-      email,
-      phone,
-      emailSelected: !!email,
-      smsSelected: !!phone,
-    };
-  });
-}
-function recipientError(guest: Recipient) {
-  if (!guest.emailSelected && !guest.smsSelected)
-    return "Choose email, text, or both.";
-  if (
-    guest.emailSelected &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email.trim())
-  )
-    return "Enter a valid email address.";
-  if (guest.smsSelected && !/^\+[1-9]\d{7,14}$/.test(guest.phone.trim()))
-    return "Enter a phone number with its country code, such as +14155550123.";
-  return "";
 }
 const states: Record<string, string> = {
   pending: "Queued",
@@ -156,12 +77,16 @@ export function EventStationery({ event }: { event: Occasion }) {
   const [kind, setKind] = useState<StationeryKind>("invitation");
   const [designId, setDesignId] = useState("");
   const [recipients, setRecipients] = useState<Recipient[]>([]);
-  const [guest, setGuest] = useState(emptyRecipient);
-  const [confirmed, setConfirmed] = useState(false);
+  const [estimate, setEstimate] = useState<Estimate>();
+  const [issues, setIssues] = useState<string[]>([]);
+  const [filter, setFilter] = useState("all");
+  const [visible, setVisible] = useState(50);
+
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [sentPeople, setSentPeople] = useState<Recipient[]>([]);
   const [sentLink, setSentLink] = useState("");
   const requestKey = useRef("");
   const active = data?.selections.find((x) => x.kind === kind);
@@ -186,9 +111,31 @@ export function EventStationery({ event }: { event: Occasion }) {
       active = false;
     };
   }, [event.id, mode]);
+  const statusGroup = (state: string) =>
+    ["pending", "sending"].includes(state)
+      ? "waiting"
+      : ["delivered", "accepted", "test-queued"].includes(state)
+        ? "sent"
+        : state === "uncertain"
+          ? "unknown"
+          : "failed";
+  const total = (key: string) =>
+    data?.totals
+      ?.filter((row) => statusGroup(row.state) === key)
+      .reduce((n, row) => n + Number(row.n), 0) || 0;
+  const waiting = total("waiting");
+  useEffect(() => {
+    if (!waiting) return;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      if (++ticks >= 24) clearInterval(timer);
+      void refresh().catch(() => clearInterval(timer));
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [event.id, !!waiting]);
   if (mode !== "server") return null;
-  const needsEmail = recipients.some((r) => r.emailSelected),
-    needsSms = recipients.some((r) => r.smsSelected);
+  const needsEmail = recipients.some((r) => r.channel === "email"),
+    needsSms = recipients.some((r) => r.channel === "sms");
   const recordedDesign =
     kind === "invitation" ? event.invitation : event.saveTheDate;
   async function select() {
@@ -229,8 +176,49 @@ export function EventStationery({ event }: { event: Occasion }) {
       setBusy(false);
     }
   }
-  async function send() {
-    if (!selected || !confirmed) return;
+  function payload() {
+    return {
+      requestKey: requestKey.current,
+      designId: selected?.id,
+      designRevision: selected?.revision,
+      recipients: recipients.map((p) => ({
+        name: p.name,
+        email: p.channel === "email" ? p.email : "",
+        phone: p.channel === "sms" ? p.phone : "",
+        source: p.source,
+        contactId: p.source === "saved" ? p.contactId : undefined,
+        phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
+        smsSelected: p.channel === "sms",
+        emailSelected: p.channel === "email",
+      })),
+    };
+  }
+  async function check() {
+    setError("");
+    setBusy(true);
+    setEstimate(undefined);
+    requestKey.current ||= crypto.randomUUID();
+    const errors: string[] = [];
+    if (
+      (needsEmail && !data?.delivery.emailReady) ||
+      (needsSms && !data?.delivery.smsReady)
+    )
+      errors.push("Your selected delivery channel is unavailable.");
+    if (!errors.length && !recipients.some((p) => recipientError(p))) {
+      try {
+        setEstimate(
+          await postStationery<Estimate>(event.id, "/check", payload()),
+        );
+      } catch (e) {
+        errors.push((e as Error).message);
+      }
+    }
+    setIssues(errors);
+    setBusy(false);
+    setReview(true);
+  }
+  async function send(consent: Consent) {
+    if (!selected || !estimate) return;
     setBusy(true);
     setError("");
     try {
@@ -238,15 +226,14 @@ export function EventStationery({ event }: { event: Occasion }) {
         event.id,
         "/send",
         {
-          requestKey: requestKey.current,
-          designId: selected.id,
-          designRevision: selected.revision,
-          recipients,
-          confirmed: true,
+          ...payload(),
+          ...consent,
         },
       );
+      requestKey.current = "";
+      setSentPeople(recipients);
       setRecipients([]);
-      setConfirmed(false);
+
       setReview(false);
       setStatus("Invitation batch queued. Check delivery status below.");
       notify("Invitations queued.");
@@ -261,26 +248,32 @@ export function EventStationery({ event }: { event: Occasion }) {
   return (
     <section className="panel stationery-delivery">
       <h2>Send invitations</h2>
+      <div className="stationery-types" role="group" aria-label="Stationery">
+        {(["invitation", "save-the-date"] as const).map((k) => (
+          <button
+            type="button"
+            className={k === kind ? "primary" : "secondary"}
+            aria-pressed={k === kind}
+            key={k}
+            disabled={busy}
+            onClick={() => {
+              setKind(k);
+              setDesignId("");
+              setReview(false);
+              requestKey.current = "";
+            }}
+          >
+            {k === "invitation" ? "Invitation" : "Save the date"}
+          </button>
+        ))}
+      </div>
       <div className="stationery-selection">
-        <Link to={designPath} className="secondary">Choose an invitation design</Link>
+        <Link to={designPath} className="secondary">
+          Choose an invitation design
+        </Link>
         <details>
           <summary>Use a saved design</summary>
           <div className="saved-stationery-row">
-            <label>
-              Stationery
-              <select
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value as StationeryKind);
-                  setDesignId("");
-                  setReview(false);
-                  setConfirmed(false);
-                }}
-              >
-                <option value="invitation">Invitation</option>
-                <option value="save-the-date">Save the date</option>
-              </select>
-            </label>
             <label>
               Saved design
               <select
@@ -332,250 +325,59 @@ export function EventStationery({ event }: { event: Occasion }) {
               </p>
             )}
             {!review && (
-              <>
-                <fieldset disabled={busy} className="stationery-recipient">
-                  <legend>Add a guest</legend>
-                  <label>
-                    Name (optional)
-                    <input
-                      value={guest.name}
-                      maxLength={80}
-                      onChange={(e) =>
-                        setGuest({ ...guest, name: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Email
-                    <input
-                      type="email"
-                      value={guest.email}
-                      maxLength={254}
-                      onChange={(e) =>
-                        setGuest({
-                          ...guest,
-                          email: e.target.value,
-                          emailSelected: !!e.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Phone
-                    <input
-                      type="tel"
-                      value={guest.phone}
-                      maxLength={20}
-                      placeholder="+14155550123"
-                      onChange={(e) =>
-                        setGuest({
-                          ...guest,
-                          phone: e.target.value,
-                          smsSelected: !!e.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={recipients.length >= 100}
-                    onClick={() => {
-                      const problem = recipientError(guest);
-                      setError(problem);
-                      if (!problem) {
-                        setRecipients([...recipients, guest]);
-                        setGuest(emptyRecipient());
-                      }
-                    }}
-                  >
-                    Add guest
-                  </button>
-                </fieldset>
-                <label className="stationery-csv">
-                  Upload guest CSV
-                  <input
-                    type="file"
-                    accept=".csv,text/csv"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      try {
-                        if (file.size > 65536)
-                          throw new Error("Choose a CSV under 64 KB.");
-                        const list = parseGuestCsv(await file.text());
-                        if (recipients.length + list.length > 100)
-                          throw new Error("Use up to 100 guests per send.");
-                        setRecipients((current) => [...current, ...list]);
-                        setError("");
-                      } catch (error) {
-                        setError((error as Error).message);
-                      }
-                    }}
-                  />
-                </label>
-                <p className="small">
-                  Use columns name, email and phone. Include the + country code
-                  in phone numbers.
-                </p>
-              </>
-            )}
-            {recipients.length > 0 && (
-              <ul className="stationery-recipients">
-                {recipients.map((r, i) => (
-                  <li key={i}>
-                    <div>
-                      <strong>{r.name || r.email || r.phone}</strong>
-                      {r.name && (
-                        <small>
-                          {[r.email, r.phone].filter(Boolean).join(" · ")}
-                        </small>
-                      )}
-                    </div>
-                    <div className="stationery-channels">
-                      {r.email && (
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={r.emailSelected}
-                            disabled={review}
-                            onChange={(e) =>
-                              setRecipients((list) =>
-                                list.map((item, n) =>
-                                  n === i
-                                    ? {
-                                        ...item,
-                                        emailSelected: e.target.checked,
-                                      }
-                                    : item,
-                                ),
-                              )
-                            }
-                          />{" "}
-                          Email
-                          {data.delivery.emailMode === "outbox"
-                            ? " (preview)"
-                            : ""}
-                        </label>
-                      )}
-                      {r.phone && (
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={r.smsSelected}
-                            disabled={review}
-                            onChange={(e) =>
-                              setRecipients((list) =>
-                                list.map((item, n) =>
-                                  n === i
-                                    ? { ...item, smsSelected: e.target.checked }
-                                    : item,
-                                ),
-                              )
-                            }
-                          />{" "}
-                          Text
-                          {data.delivery.smsMode === "outbox"
-                            ? " (preview)"
-                            : ""}
-                        </label>
-                      )}
-                      {!review && (
-                        <button
-                          type="button"
-                          className="text-link"
-                          onClick={() =>
-                            setRecipients((list) =>
-                              list.filter((_, n) => n !== i),
-                            )
-                          }
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <RecipientPicker
+                people={recipients}
+                onChange={(people) => {
+                  setRecipients(people);
+                  requestKey.current = "";
+                }}
+                limit={500}
+              />
             )}
             {review ? (
-              <>
-                <p>
-                  Review {recipients.length}{" "}
-                  {recipients.length === 1 ? "guest" : "guests"} for{" "}
-                  <strong>{selected.name}</strong>.
-                </p>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />{" "}
-                  These guests agreed to receive this event message.
-                </label>
-                <div className="buttons">
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(false);
-                      setConfirmed(false);
-                    }}
-                  >
-                    Edit recipients
-                  </button>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={!confirmed || busy}
-                    onClick={send}
-                  >
-                    Send{" "}
-                    {kind === "invitation" ? "invitations" : "save-the-dates"}
-                  </button>
-                </div>
-              </>
+              <CheckEverything
+                people={recipients}
+                title={selected.name}
+                render={() => <DesignCanvas value={selected.design} />}
+                edit={() => setReview(false)}
+                summary={
+                  <strong>
+                    {recipients.length}{" "}
+                    {recipients.length === 1 ? "guest" : "guests"} · Free
+                  </strong>
+                }
+                action={
+                  "Send " +
+                  recipients.length +
+                  " " +
+                  (kind === "invitation" ? "invitation" : "save-the-date") +
+                  (recipients.length === 1 ? "" : "s")
+                }
+                issues={issues}
+                estimate={estimate}
+                busy={busy}
+                onContinue={send}
+              />
             ) : (
               <button
                 type="button"
-                className="primary"
+                className="primary bulk-continue"
                 disabled={!recipients.length || busy}
-                onClick={() => {
-                  const invalid = recipients.findIndex((r) =>
-                    recipientError(r),
-                  );
-                  if (invalid >= 0) {
-                    setError(
-                      "Guest " +
-                        (invalid + 1) +
-                        ". " +
-                        recipientError(recipients[invalid]),
-                    );
-                    return;
-                  }
-                  if (
-                    (needsEmail && !data.delivery.emailReady) ||
-                    (needsSms && !data.delivery.smsReady)
-                  ) {
-                    setError(
-                      "Your selected email or text channel is unavailable.",
-                    );
-                    return;
-                  }
-                  setError("");
-                  requestKey.current = crypto.randomUUID();
-                  setReview(true);
-                }}
+                onClick={check}
               >
-                Review recipients
+                Check everything
               </button>
             )}
           </>
         )
       )}
       {status && <p role="status">{status}</p>}
+      {!!sentPeople.length && (
+        <SavePeople
+          key={sentPeople.map((p) => p.email || p.phone).join()}
+          people={sentPeople}
+        />
+      )}
       {sentLink && (
         <a className="text-link" href={sentLink}>
           Open the sent design ↗
@@ -593,17 +395,58 @@ export function EventStationery({ event }: { event: Occasion }) {
               Refresh status
             </button>
           </div>
+          <p role="status">
+            {total("sent")} sent, {waiting} waiting, {total("failed")} didn’t
+            arrive, {total("unknown")} unknown
+          </p>
+          <label>
+            Filter deliveries
+            <select
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setVisible(50);
+              }}
+            >
+              {["all", "sent", "waiting", "failed", "unknown"].map((k) => (
+                <option value={k} key={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
           <ul>
-            {data.messages.map((m) => (
-              <li key={m.id}>
-                <span>
-                  {m.recipient.name || m.recipient.address}{" "}
-                  <small>· {m.channel === "sms" ? "Text" : "Email"}</small>
-                </span>
-                <span>{states[m.state] || m.state}</span>
-              </li>
-            ))}
+            {data.messages
+              .filter(
+                (m) => filter === "all" || statusGroup(m.state) === filter,
+              )
+              .slice(0, visible)
+              .map((m) => (
+                <li key={m.id}>
+                  <span>
+                    {m.recipient.name || m.recipient.address}{" "}
+                    <small>· {m.channel === "sms" ? "Text" : "Email"}</small>
+                  </span>
+                  <span>
+                    {m.error === "list_review"
+                      ? "Paused. Check the list."
+                      : m.error === "opted_out"
+                        ? "Not sent. This person has opted out."
+                        : states[m.state] || m.state}
+                  </span>
+                </li>
+              ))}
           </ul>
+          {data.messages.filter(
+            (m) => filter === "all" || statusGroup(m.state) === filter,
+          ).length > visible && (
+            <button
+              className="secondary"
+              onClick={() => setVisible(visible + 50)}
+            >
+              Show more
+            </button>
+          )}
         </div>
       )}
     </section>

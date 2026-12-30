@@ -1,3 +1,4 @@
+import { CartCount } from "./ui/CartCount";
 import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
@@ -29,6 +30,10 @@ import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
+const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
+const GoogleContactsCallback=lazy(()=>import("./ui/GoogleContactsCallback"));
+const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
+const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
 const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: module.Admin })));
@@ -117,13 +122,18 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   } else if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
+  else if (path === "/contacts/google/callback") content=<GoogleContactsCallback/>;
   else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
   else if (path === "/card-boxes/inbox") content = <SampleRecipient />;
   else if (path === "/workspace/inbox")
     content = <Workspace><Organizer key={account?.id ?? "review"} /></Workspace>;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
+  else if(!ready && parts[0]==="cart")content=<p role="status">Opening your cart…</p>;
+  else if(configuration.bulkCart && (parts[0]==="cart" || (path==="/send"&&!new URLSearchParams(location.search).has("order"))))
+    content=<CartPage key={route} path={path} initialDelivery={delivery.current}/>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
+  else if(parts[0]==="order"&&parts.length===2)content=<OrderStatus key={route} token={parts[1]}/>;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
   else if (parts[0] === "g" && parts[2] === "stationery" && parts[3])
@@ -170,6 +180,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   else if (path === "/workspace") content = <Workspace />;
   else if (path === "/workspace/new") content = <EventForm />;
+  else if (path === "/workspace/contacts") content = account ? <ContactsPage key={account.id}/> : <SignIn returnTo={route}/>;
   else if (path === "/workspace/account") content = <Account />;
   else if (parts[0] === "workspace" && parts[1] === "events" && parts[2])
     content = (
@@ -255,6 +266,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
           <div className="navigation-bar">
             <HomeLink className="navigation-logo" />
             {!guest && <>
+              {configuration.bulkCart&&parts[0]!=="order"&&<CartCount route={route}/>}
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {primaryLinks}
                 <MoreMenu key={route} signedIn={signedIn} />

@@ -5,6 +5,8 @@ export interface PurchaseOrder {
   targetId: string;
   eventId: string;
   amountMinor: number;
+  promotionCode?: string;
+  originalAmountMinor?: number;
   currency: string;
   status: string;
   entitled: boolean;

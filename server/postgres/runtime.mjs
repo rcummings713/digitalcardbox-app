@@ -1,3 +1,5 @@
+import { googleOptions } from "../postgres-runtime/google-contacts.mjs";
+import {bulkOptions} from "../send-limits.mjs";
 import { createHash } from "node:crypto";
 import { ReviewRepository } from "../postgres-runtime/adapters/repository.mjs";
 import { HostedReviewIdentity } from "../postgres-runtime/adapters/hosted-review-identity.mjs";
@@ -6,6 +8,8 @@ import { AuthService, authOptions } from "../postgres-runtime/auth-service.mjs";
 import { BillingService } from "../postgres-runtime/billing-service.mjs";
 import { MediaService } from "../postgres-runtime/media-service.mjs";
 import { billingOptions } from "../billing-options.mjs";
+import { directEmailOptions } from "../email-provider.mjs";
+import { invitationOptions } from "../postgres-runtime/invitation-service.mjs";
 import { smsOptions } from "../sms-provider.mjs";
 import { PostgresDatabase } from "./database.mjs";
 import { PrivateArtwork } from "./artwork.mjs";
@@ -79,9 +83,11 @@ export async function postgresRuntime(
   const billing =
     services.billing || new BillingService(repo, billingOptions(env));
   const auth = services.auth || new AuthService(repo, authOptions(env));
-  let direct;
+  let direct, flushInvitations;
   const limiter = new PostgresRateLimiter(pool, key);
   const handler = createApiHandler(repo, {
+    googleContacts: googleOptions(env),
+    bulkCart: env.DCB_BULK_CART === "true",
     ownerSubject: env.DCB_ADMIN_OWNER_SUBJECT || "",
     developerStudio: env.DCB_ENV === "dev",
     hosted,
@@ -94,12 +100,20 @@ export async function postgresRuntime(
       media,
       billing,
       auth,
+      bulk:bulkOptions(env),
       smsOptions: smsOptions(env, hosted),
+      directEmailOptions: { ...directEmailOptions(env, hosted), fetcher: services.directEmailFetcher },
+      invitationOptions: { ...invitationOptions(env), fetcher: services.invitationFetcher },
+      // The PostgreSQL Worker drains the durable queue on its scheduled run.
+      invitationWake: async () => {},
+      registerInvitations(flush) {
+        flushInvitations = flush;
+      },
       smsWake: async () => {},
       registerDirect(value) {
         direct = value;
       },
     },
   });
-  return { repo, db, handler, direct, auth, billing, media, deployment, limiter, schemaManifestDigest: manifestDigest(migrations) };
+  return { repo, db, handler, direct, flushInvitations, auth, billing, media, deployment, limiter, schemaManifestDigest: manifestDigest(migrations) };
 }

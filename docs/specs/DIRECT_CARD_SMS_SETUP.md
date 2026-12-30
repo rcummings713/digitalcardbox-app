@@ -1,4 +1,24 @@
-# Standalone card and SMS setup
+# Standalone card delivery setup
+
+## DEV email outbox — 29 December 2026
+
+In **Send a Digital Card**, choose a design, then **Email**. Use
+`sender@example.test` and `recipient@example.test`. Confirm permission, get
+the code from **DEV email outbox** and verify the sender. Review the card,
+complete any required sandbox checkout with a fixture, then choose **Email my
+card**. Open the recipient link in a separate browser session. Check the
+recipient's email preferences. Hosted DEV keeps these messages in the sender's
+outbox and rejects non-test addresses.
+
+Personal Cards and invitations share the server email provider. Personal Cards
+use a separate queue and idempotency key. Live delivery requires an explicitly
+configured Resend sender and site origin. See [the email decision](../adr/0030-personal-card-email-and-paypal-beta.md)
+and the [current SMS account review](TWILIO_ACCOUNT_REVIEW.md).
+
+## Historical launch notes
+
+The December 3–9 steps below describe the original SMS launch. The current
+account and approval scope are recorded in the review above.
 
 9 December 2026: the owner has no Twilio account and wants to avoid paid upgrades
 initially. Follow [the exact PROD Twilio setup](TWILIO_PROD_SETUP.md). The current
@@ -192,3 +212,11 @@ Verified reference material: [Twilio Messages API](https://www.twilio.com/docs/m
 [Zelle use](https://www.zelle.com/faq/how-to-use).
 
 Callback signatures follow [Twilio request validation](https://www.twilio.com/docs/usage/security).
+
+## Recipient imports and delivery · TASK-03a
+
+Cards and invitations use one daily allowance of 1,500 segments by default. DCB_SMS_DAILY_SEGMENTS sets the allowance. DCB_SMS_ORIGINS defaults to typed,pasted,opted_in. DCB_SMS_MAX_PER_ORDER is optional. The current 10DLC campaign covers single cards. Keep live invitations off during testing.
+
+## Invitation review · TASK-03d
+
+Event texts stay in the outbox until the live invitation gate and sender approval cover this use. Defer delivery outside 9 am to 9 pm local time. Never import a number from a contact list.

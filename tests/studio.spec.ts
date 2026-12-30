@@ -1,3 +1,4 @@
+import {checkBulkLayout} from "./helpers/bulk-layout";
 import { test, expect } from "@playwright/test";
 import { controlRowReport, fixedBarReport } from "./helpers/layout-checks";
 import AxeBuilder from "@axe-core/playwright";
@@ -92,6 +93,7 @@ test("invitation category filter stays inside the host event", async ({
 });
 
 test("hosts can choose one saved version and review individual and CSV recipients", async ({page}) => {
+  test.setTimeout(180000);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/workspace");
   await page.getByLabel("Email address",{exact:true}).fill("host@digitalcardbox.test");
@@ -99,6 +101,8 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
   await expect(page.getByRole("heading",{level:1})).toContainText("My Card Boxes");
   await page.goto("/workspace/events/test-baby-shower/invitation");
+  await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
+  await page.evaluate(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
   for(const title of ["Garden version","Modern version"]) {
     await page.getByRole("button",{name:"Create blank",exact:true}).click();
     await page.getByLabel("Design name",{exact:true}).fill(title);
@@ -121,9 +125,9 @@ test("hosts can choose one saved version and review individual and CSV recipient
   for (const width of [390, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const controls = page.locator(".saved-stationery-row :is(select,button)");
-    await expect(controls).toHaveCount(3);
+    await expect(controls).toHaveCount(2);
     const sizes = await controls.evaluateAll(items => items.map(item => item.getBoundingClientRect().height));
-    expect(sizes).toEqual([44, 44, 44]);
+    expect(sizes).toEqual([44, 44]);
     expect(await controlRowReport(page, ".saved-stationery-row")).toEqual([]);
     expect(await fixedBarReport(page)).toEqual([]);
   }
@@ -131,17 +135,75 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
   await page.getByRole("button",{name:"Use this design",exact:true}).click();
   const section=page.locator(".stationery-delivery");
-  await section.getByLabel("Name (optional)",{exact:true}).fill("Alex");
-  await section.getByLabel("Phone",{exact:true}).fill("+14155550123");
-  await section.getByRole("button",{name:"Add guest",exact:true}).click();
-  await section.getByLabel("Upload guest CSV",{exact:true}).setInputFiles({
-    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\n'),
+  const people=section.getByRole("dialog",{name:"Choose people"});
+  await section.getByRole("button",{name:"Choose from contacts"}).click();
+  await expect(section.getByText("Open Contacts and tap Lists.")).toBeVisible();
+  const fileChooser=page.waitForEvent("filechooser");
+  await section.getByRole("button",{name:"Choose the contacts file"}).click();
+  await (await fileChooser).setFiles({name:"family.vcf",mimeType:"text/vcard",buffer:Buffer.from(
+   "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Maya Lee\r\nEMAIL:maya@example.test\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Mom\r\nTEL:2025550199\r\nEND:VCARD"
+  )});
+  await expect(people.locator(":checked")).toHaveCount(0);
+  await checkBulkLayout(page,".contact-dialog[open]");
+  await people.getByRole("checkbox",{name:/Mom/}).check();
+  await people.getByRole("button",{name:"Add selected"}).click();
+  await section.getByRole("button",{name:"Add details for Mom"}).click();
+  const number=section.getByLabel("Enter a US mobile number");
+  await expect(number).toHaveValue("");
+  await number.fill("2025550198");
+  await section.getByRole("button",{name:"Save details"}).click();
+  await expect(section.getByText(/12025550198/)).toBeVisible();
+  await section.getByRole("button",{name:"Remove Mom"}).click();
+  await page.evaluate(()=>{
+   Object.defineProperty(window,"ContactsManager",{value:{}});
+   Object.defineProperty(navigator,"contacts",{value:{select:async(fields:string[],options:{multiple:boolean})=>{
+    if(fields.join(",")!=="name,email"||!options.multiple)throw Error("Unexpected contact request");
+    return [{name:["Selected on device"],email:["bad","device@example.test"],tel:["2025550101"]}];
+   }}});
   });
-  await section.getByRole("button",{name:"Review recipients",exact:true}).click();
-  await expect(section.getByText("Review 2 guests for",{exact:false})).toBeVisible();
-  await section.getByRole("checkbox",{name:"These guests agreed to receive this event message."}).check();
-  await section.getByRole("button",{name:"Send invitations",exact:true}).click();
-  await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(3);
+  await section.getByRole("button",{name:"Choose from contacts"}).click();
+  await expect(people.getByRole("checkbox",{name:/device@example.test/})).not.toBeChecked();
+  await expect(people.getByText(/2025550101/)).toHaveCount(0);
+  await people.getByRole("button",{name:"Cancel"}).click();
+  await section.getByRole("textbox",{name:/Type or paste/}).fill("Alex (415) 555-0123");
+  await section.getByRole("button",{name:"Add people",exact:true}).click();
+  await section.getByLabel("Recipients file",{exact:true}).setInputFiles({
+    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\nSkip,skip@example.test,+14155550125\r\n'),
+  });
+  const dialog=section.getByRole("dialog",{name:"Choose people"});
+  await expect(dialog.getByText(/didn’t use the phone/)).toBeVisible();
+  await expect(dialog.locator("input:checked")).toHaveCount(0);
+  await dialog.getByRole("checkbox",{name:/River/}).check();
+  await dialog.getByRole("button",{name:"Add selected"}).click();
+  await expect(section.getByText("skip@example.test")).toHaveCount(0);
+  await checkBulkLayout(page,".recipient-picker");
+  await section.getByLabel("Recipients file",{exact:true}).setInputFiles({name:"long.csv",mimeType:"text/csv",buffer:Buffer.from("name,email\n"+"Alex".repeat(20)+","+"a".repeat(60)+"@example.test")});
+  await checkBulkLayout(page,".contact-dialog[open]");
+  await people.getByRole("checkbox").check();
+  await people.getByRole("button",{name:"Add selected"}).click();
+  await checkBulkLayout(page,".recipient-picker");
+  await section.getByRole("button",{name:"Check everything",exact:true}).click();
+  await expect(section.getByText("Nothing is sent or charged yet.")).toBeVisible();
+  await section.getByRole("button",{name:"Next",exact:true}).click();
+  await section.getByRole("button",{name:"Next",exact:true}).click();
+  await checkBulkLayout(page,".bulk-review");
+  await section.getByRole("button",{name:"Edit recipients"}).click();
+  await section.getByRole("button",{name:"Remove "+"Alex".repeat(20),exact:true}).click();
+  const sent=page.waitForRequest(r=>r.url().endsWith("/stationery/send")&&r.method()==="POST");
+  await section.getByRole("button",{name:"Check everything",exact:true}).click();
+  await expect(section.getByText("Nothing is sent or charged yet.")).toBeVisible();
+  const send=section.getByRole("button",{name:"Send 2 invitations",exact:true});
+  await checkBulkLayout(page,".bulk-review");
+  await expect(send).toBeDisabled();
+  await section.getByRole("checkbox",{name:/I know these people/}).check();
+  await section.getByRole("checkbox",{name:/I agree to the Terms/}).check();
+  await expect(send).toBeDisabled();
+  await section.getByRole("checkbox",{name:/Each person I.m texting/}).check();
+  await send.click();
+  const payload=(await sent).postData()!;
+  expect(payload).not.toMatch(/skip@example|device@example|maya@example|5550199|5550124|5550125/);
+  expect(payload).toContain("river@example.test");
+  await expect(section.locator(".stationery-history li")).toHaveCount(2);
   await section.getByRole("link",{name:"Open the sent design ↗",exact:true}).click();
   await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

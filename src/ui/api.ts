@@ -194,6 +194,9 @@ export interface PublicConfiguration {
   reviewSessions: boolean;
   studioUploads?: boolean;
   sentHistory?: boolean;
+  googleContacts?: boolean;
+  bulkCart?:boolean;
+  bulkDiscount?: {label:string;steps:import("../modules/billing/cart-pricing").Step[]}|null;
   gifCount: number;
   ai: { available: boolean; dailyLimit: number; perGuest: number };
   feedback: boolean;
