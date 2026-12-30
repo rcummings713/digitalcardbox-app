@@ -1,3 +1,4 @@
+import {CartSupport} from "./CartSupport";
 import {directRequest,openSession} from "./directRequest";
 import { usePublishedCatalog } from "./editorTemplates";
 import { RecipientCard } from "./RecipientCard";
@@ -1542,6 +1543,7 @@ export function DirectCardsAdmin() {
   }, []);
   return (
     <section className="direct-panel">
+      <CartSupport admin={directAdminRequest}/>
       <h2>Standalone card purchases</h2>
       <p>
         Private customer details and refunds require recent operator

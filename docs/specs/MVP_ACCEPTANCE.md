@@ -313,3 +313,7 @@ At 10% off from 10 cards, check 9, 10 and 12 cards at $26.91, $26.90 and $32.28.
 ## Card screens · TASK-06
 
 Check the existing editor with DCB_BULK_CART off. With it on, check a single text card, 10 people on one card, 10 separate designs and mixed quantities. Verify a reload, distinct envelope and message names, separate unchecked permissions, a single checkout per cart and all 21 browser sizes with long and ordinary names. See the [browser review](../qa/cart/README.md).
+
+## Private orders · TASK-07
+
+Open one receipt in a new browser. Check an unrelated order and the original cart remain private. Exercise both corrections and reject a third, an old link, a bad CSRF token and any uncertain delivery. Find the order by reference, email and phone as a recently authenticated operator.

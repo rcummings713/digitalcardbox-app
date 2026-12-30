@@ -215,3 +215,7 @@ Only the owner with an active authenticator can enable or disable quantity prici
 ## Card screens · TASK-06
 
 The recipient editor replaces a reviewed list atomically with a PATCH to the line recipients route. Reject stale revisions before removing any previous recipients. Lock edits after checkout starts. Keep access to payment status and cancellation for outstanding orders when new cart creation is paused.
+
+## Private orders · TASK-07
+
+The private order link grants a 30-minute HttpOnly, SameSite=Strict session, scoped to one order and independent of the sender cart. Corrections require CSRF protection, current entitlement and a confirmed failure. Replace the card secret before queueing a corrected delivery. Never resend an uncertain message. Operator lookup and selected refunds require recent authentication.

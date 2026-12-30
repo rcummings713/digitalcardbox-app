@@ -2253,6 +2253,23 @@
             "DCB-E21-S15",
             "DCB-E21-S16"
           ]
+        },
+        {
+          "id": "DCB-E21-S18",
+          "title": "TASK-07 Order page, fix and resend, support tools",
+          "story": "As a sender, I want a private order receipt and a safe way to correct failed deliveries. Support staff need to locate purchases and refund only the selected items.",
+          "acceptance": [
+            "The private order link shows only that order.",
+            "Fix and resend works from `failed` only, twice at most, and the old card link stops working.",
+            "An operator can find a cart order by reference, email or phone and refund chosen cards."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S17"
+          ]
         }
       ]
     }

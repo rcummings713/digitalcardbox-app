@@ -34,6 +34,7 @@ export type Quote = Price & {
 };
 export type Order = {
   entitled:boolean;
+  refundedMinor:number;
   id: string;
   status: string;
   amountMinor: number;

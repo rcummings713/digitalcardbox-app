@@ -30,6 +30,7 @@ import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
+const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
 const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
@@ -128,6 +129,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
   else if(configuration.bulkCart && (parts[0]==="cart" || (path==="/send"&&!new URLSearchParams(location.search).has("order"))))
     content=<CartPage key={route} path={path} initialDelivery={delivery.current}/>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
+  else if(parts[0]==="order"&&parts.length===2)content=<OrderStatus key={route} token={parts[1]}/>;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
   else if (parts[0] === "g" && parts[2] === "stationery" && parts[3])
@@ -253,7 +255,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
           <div className="navigation-bar">
             <HomeLink className="navigation-logo" />
             {!guest && <>
-              {configuration.bulkCart&&<CartCount route={route}/>}
+              {configuration.bulkCart&&parts[0]!=="order"&&<CartCount route={route}/>}
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {primaryLinks}
                 {account && <Link to="/workspace" aria-current={path === "/workspace" ? "page" : undefined}>Card boxes</Link>}
