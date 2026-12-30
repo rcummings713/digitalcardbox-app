@@ -321,3 +321,7 @@ Open one receipt in a new browser. Check an unrelated order and the original car
 ## Contacts · TASK-08
 
 Verify cross-account denial, request replay, revision conflicts, account deletion, opt-outs and explicit save or dismissal. Check the list and editor at 21 sizes and verify that selecting all chooses only email.
+
+## Individual designs · TASK-09
+
+Choose ten recipients on one screen. Review shared and distinct notes and check one copy per recipient after repeated requests.

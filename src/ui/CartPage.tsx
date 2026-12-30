@@ -1,3 +1,4 @@
+import { AssignCards } from "./AssignCards";
 import { useEffect, useState } from "react";
 import { CartDesign } from "./CartDesign";
 import { CartCheckout } from "./CartCheckout";
@@ -89,6 +90,8 @@ export default function CartPage({
         !error && <p role="status">Opening your cart…</p>
       ) : orderId ? (
         <CartReturn store={ready} id={orderId} />
+      ) : path === "/cart/assign" ? (
+        <AssignCards store={ready} />
       ) : path === "/send" ? (
         <CartDesign line={line} store={ready} initialDelivery={delivery} />
       ) : (
@@ -190,6 +193,9 @@ function CartList({ store }: { store: Store }) {
           </button>
         </p>
       )}
+      <Link className="secondary" to="/cart/assign">
+        Different card for each person
+      </Link>
       {!cart.lines.length ? (
         <section className="direct-panel bulk-fields">
           <h2>Your cart is empty.</h2>

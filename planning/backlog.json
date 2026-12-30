@@ -2291,6 +2291,21 @@
           "depends_on": [
             "DCB-E21-S13"
           ]
+        },
+        {
+          "id": "DCB-E21-S20",
+          "title": "TASK-09 A different card for each person",
+          "story": "As a sender, I want to choose different designs and personal notes for every person in one place.",
+          "acceptance": [
+            "10 people get 10 cards without leaving the screen, except to edit a design."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S17"
+          ]
         }
       ]
     }

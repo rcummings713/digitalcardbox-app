@@ -364,3 +364,102 @@ test("contact book from new entry to saved picks, email only selection and delet
     )
     .toBe(2);
 });
+test("assign cards in one screen and group matching designs and notes", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180000);
+  const { f } = await browserCart(page, baseURL!);
+  await page.goto("/cart/assign");
+  await page
+    .getByLabel(/Type or paste names/)
+    .fill(
+      Array.from(
+        { length: 10 },
+        (_, i) => "Friend " + i + ", friend" + i + "@example.test",
+      ).join("\n"),
+    );
+  await btn(page, "Add people").click();
+  await btn(page, "Choose cards").click();
+  const rows = page.locator(".assign-line");
+  await expect(rows).toHaveCount(10);
+  for (let i = 0; i < 3; i++) {
+    const row = rows.nth(i);
+    await row.getByRole("button", { name: "Choose a card" }).click();
+    await page.locator(".template-choice").nth(i).click();
+    if (!(await row.locator("textarea").isVisible()))
+      await row.getByRole("button", { name: "Edit note" }).click();
+    await row
+      .locator("textarea")
+      .fill("Dear {{first_name}}, here is card " + i);
+  }
+  await rows
+    .nth(2)
+    .getByRole("button", { name: "Use this card for the rest" })
+    .click();
+  await expect(page.getByText("10 of 10 chosen")).toBeVisible();
+  await checkBulkLayout(page, ".assign-cards");
+  await btn(page, "Add cards to cart").click();
+  await expect(page.locator(".bulk-line")).toHaveCount(3);
+  expect(
+    f.repo
+      .all(
+        "SELECT count(*) n FROM direct_cart_recipients GROUP BY line_id ORDER BY n",
+      )
+      .map((v: { n: number }) => v.n),
+  ).toEqual([1, 1, 8]);
+  await btn(page, "Check everything").click();
+  await expect(page.locator(".cart-note")).toContainText("here is card 0");
+});
+
+test("assign cards to ten people with ten different designs and one payment", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(200000);
+  const { f, stripe } = await browserCart(page, baseURL!);
+  await page.goto("/cart/assign");
+  await page
+    .getByLabel(/Type or paste names/)
+    .fill(
+      Array.from(
+        { length: 10 },
+        (_, i) => "Friend" + i + ", friend" + i + "@example.test",
+      ).join("\n"),
+    );
+  await btn(page, "Add people").click();
+  await btn(page, "Choose cards").click();
+  const rows = page.locator(".assign-line");
+  await expect(rows).toHaveCount(10);
+  const choices = new Set();
+  for (let i = 0; i < 10; i++) {
+    const row = rows.nth(i);
+    await row.getByRole("button", { name: "Choose a card" }).click();
+    const tile = page.locator(".template-choice").nth(i);
+    choices.add(await tile.getAttribute("data-gallery-anchor"));
+    await tile.click();
+    if (!(await row.locator("textarea").isVisible()))
+      await row.getByRole("button", { name: "Edit note" }).click();
+    await row.locator("textarea").fill("Dear {{first_name}}, greeting " + i);
+  }
+  expect(choices.size).toBe(10);
+  await btn(page, "Add cards to cart").click();
+  await expect(page.locator(".bulk-line")).toHaveCount(10, { timeout: 25000 });
+  await btn(page, "Check everything").click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator(".cart-note")).toContainText(
+      "Dear Friend" + i + ", greeting " + i,
+    );
+    if (i !== 9) await btn(page, "Next").click();
+  }
+  await btn(page, "Continue to checkout").click();
+  await verify(page);
+  await btn(page, "Pay $26.90 and send").click();
+  await expect(page.getByText(/· paid ·/)).toBeVisible();
+  expect(stripe.sessions.size).toBe(1);
+  expect(
+    f.repo.one(
+      "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
+    ).n,
+  ).toBe(10);
+});

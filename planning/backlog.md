@@ -777,3 +777,6 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Deleting an account deletes its contacts.
   - The Contacts page and form pass at all 21 sizes in 5.10.
   - **Blocked by:** DCB-E21-S13
+- **DCB-E21-S20 TASK-09 A different card for each person** — Post-MVP. As a sender, I want to choose different designs and personal notes for every person in one place.
+  - 10 people get 10 cards without leaving the screen, except to edit a design.
+  - **Blocked by:** DCB-E21-S17

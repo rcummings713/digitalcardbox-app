@@ -269,3 +269,7 @@ A receipt shows delivery per person. The sender can share a working link or fix 
 ## Contacts · TASK-08
 
 A signed-in sender can create, edit, search, select, export and erase private contacts. Saving after delivery requires an explicit choice. Only typed phone numbers can be used for texts. File and device imports keep names and email only.
+
+## Individual designs · TASK-09
+
+Senders can start with the people, choose designs and notes in one list and fill only unassigned rows from a chosen card. Identical designs and notes share a cart line.
