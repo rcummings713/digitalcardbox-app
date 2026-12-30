@@ -24,6 +24,7 @@ const models = {
   records: ["BillingRepository", "DirectBillingRecords", "CartBillingRecords"],
   billing: ["BillingService", "DirectBillingService", "CartBillingService"],
   cartBilling: ["CartBillingService"],
+  contacts: ["ContactsService"],
   cart: ["CartService"],
   direct: ["DirectService"],
   media: ["MediaService"],

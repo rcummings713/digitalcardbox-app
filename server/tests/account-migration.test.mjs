@@ -5,7 +5,7 @@ import { stripeFixture } from "./billing-fixture.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
 import { BillingService } from "../billing-service.mjs";
 
-test("migrations 007–025 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
+test("migrations 007–026 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
   const stripe = stripeFixture(),
     f = await setup(t, {
       billingOptions: { ...stripe.options, fetcher: stripe.fetcher },
@@ -49,6 +49,7 @@ test("migrations 007–025 preserve version-6 cards, purchases, destinations, se
     ),
     key: Buffer.from(f.repo.key),
   };
+  f.repo.db.exec("DROP TABLE contact_requests; DROP TABLE contacts;");
   f.repo.db.exec("DROP INDEX cart_art; ALTER TABLE studio_jobs DROP COLUMN cart_line_id; DROP TABLE billing_promotion_redemptions; DROP TABLE billing_cart_events; DROP TABLE billing_cart_refund_items; DROP TABLE direct_cart_requests; DROP TABLE direct_cart_artwork; DROP TABLE billing_cart_refunds; DROP TABLE billing_cart_attempts; DROP TABLE direct_card_artwork; DROP TABLE billing_cart_order_items; DROP TABLE billing_cart_orders; DROP TABLE billing_bulk_discount_steps; DROP TABLE billing_bulk_discounts; DROP TABLE direct_cart_recipients; DROP TABLE direct_cart_lines; DROP TABLE direct_carts;");
   f.repo.db.exec("DROP TABLE email_dispatches; DROP TABLE sending_pauses; DROP TABLE email_events; DROP TABLE email_send_days;");
   f.repo.db.exec(
@@ -63,7 +64,7 @@ test("migrations 007–025 preserve version-6 cards, purchases, destinations, se
     try {
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        25,
+        26,
       );
       assert.deepEqual(
         reopened.all(

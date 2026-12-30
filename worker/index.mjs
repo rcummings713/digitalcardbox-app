@@ -2,6 +2,7 @@ import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration23 from "../server/migrations/023-template-review.sql";
+import migration26 from "../server/migrations/026-contacts.sql";
 import migration25 from "../server/migrations/025-bulk-cart.sql";
 import migration24 from "../server/migrations/024-delivery-retry.sql";
 import migration22 from "../server/migrations/022-workspace-activity.sql";
@@ -121,6 +122,7 @@ export class ReviewStore extends DurableObject {
           ...(env.DCB_ENV === "dev" ? [{ version: 23, sql: migration23 }] : []),
           { version: 24, sql: migration24 },
           { version: 25, sql: migration25 },
+          { version: 26, sql: migration26 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),

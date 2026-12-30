@@ -146,6 +146,7 @@ export function Account() {
         {sections.map(([key, name]) => <Link key={key} to={`${base}?section=${key}`} aria-current={section === key ? "page" : undefined}>
           <Icon name={key} /><span>{name}</span><span className="account-chevron"><Icon name="chevron" /></span>
         </Link>)}
+        {mode==="server"&&<Link to="/workspace/contacts"><Icon name="profile"/><span>Contacts</span><span className="account-chevron"><Icon name="chevron"/></span></Link>}
         {hasTools && <Link to="/admin">
           <Icon name="admin" /><span>Admin tools</span><span className="account-chevron"><Icon name="chevron" /></span>
         </Link>}

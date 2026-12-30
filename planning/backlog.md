@@ -767,3 +767,13 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Fix and resend works from `failed` only, twice at most, and the old card link stops working.
   - An operator can find a cart order by reference, email or phone and refund chosen cards.
   - **Blocked by:** DCB-E21-S17
+- **DCB-E21-S19 TASK-08 Contacts, saved and created** — Post-MVP. As an account holder, I want to create, import, save and manage contacts while retaining control over every message.
+  - A signed-in user creates a contact, picks it for a card, and sees the name on the envelope.
+  - After an order, "Save people" stores them once. Doing it again adds nobody twice. "No thanks" stores nothing.
+  - A contact with a typed number can be texted. A contact imported from a file has no number and can only be emailed.
+  - "Select all" never ticks someone who would get a text.
+  - One account cannot see or change another's contacts. "Delete all contacts" removes every row.
+  - Sent cards and invitations do not change when a contact is edited or deleted.
+  - Deleting an account deletes its contacts.
+  - The Contacts page and form pass at all 21 sizes in 5.10.
+  - **Blocked by:** DCB-E21-S13

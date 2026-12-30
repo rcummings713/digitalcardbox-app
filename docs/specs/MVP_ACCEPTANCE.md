@@ -317,3 +317,7 @@ Check the existing editor with DCB_BULK_CART off. With it on, check a single tex
 ## Private orders · TASK-07
 
 Open one receipt in a new browser. Check an unrelated order and the original cart remain private. Exercise both corrections and reject a third, an old link, a bad CSRF token and any uncertain delivery. Find the order by reference, email and phone as a recently authenticated operator.
+
+## Contacts · TASK-08
+
+Verify cross-account denial, request replay, revision conflicts, account deletion, opt-outs and explicit save or dismissal. Check the list and editor at 21 sizes and verify that selecting all chooses only email.

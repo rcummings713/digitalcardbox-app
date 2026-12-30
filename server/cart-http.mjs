@@ -1,3 +1,4 @@
+import { checkedContacts } from "./contacts-service.mjs";
 import { fail } from "./domain/events.mjs";
 export async function cartHttp({
   cart,
@@ -25,6 +26,12 @@ export async function cartHttp({
             : undefined,
         }
       : await readBody(request, match?.[3] ? 131072 : 65536);
+  if (match?.[3] && write)
+    input.recipients = checkedContacts(
+      cart.repo,
+      hostSession,
+      input.recipients,
+    );
   const billing = cart.billing;
   if (tail === "/quote" && method === "POST")
     return output(
@@ -71,7 +78,7 @@ export async function cartHttp({
     if (match) {
       const [, collection, id, add] = match;
       if (collection === "lines") {
-        if (add && method === "PATCH") return cart.replacePeople(s,id,input);
+        if (add && method === "PATCH") return cart.replacePeople(s, id, input);
         if (add && method === "POST") return cart.add(s, id, input);
         if (!add && method === "PATCH")
           return cart.saveLine(s, id, input, jar.dcb_studio);

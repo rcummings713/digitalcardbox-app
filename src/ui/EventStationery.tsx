@@ -1,3 +1,4 @@
+import { SavePeople } from "./ContactForm";
 import {
   CheckEverything,
   type Estimate,
@@ -85,6 +86,7 @@ export function EventStationery({ event }: { event: Occasion }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [sentPeople, setSentPeople] = useState<Recipient[]>([]);
   const [sentLink, setSentLink] = useState("");
   const requestKey = useRef("");
   const active = data?.selections.find((x) => x.kind === kind);
@@ -184,6 +186,7 @@ export function EventStationery({ event }: { event: Occasion }) {
         email: p.channel === "email" ? p.email : "",
         phone: p.channel === "sms" ? p.phone : "",
         source: p.source,
+        contactId: p.source === "saved" ? p.contactId : undefined,
         phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
         smsSelected: p.channel === "sms",
         emailSelected: p.channel === "email",
@@ -228,6 +231,7 @@ export function EventStationery({ event }: { event: Occasion }) {
         },
       );
       requestKey.current = "";
+      setSentPeople(recipients);
       setRecipients([]);
 
       setReview(false);
@@ -368,6 +372,12 @@ export function EventStationery({ event }: { event: Occasion }) {
         )
       )}
       {status && <p role="status">{status}</p>}
+      {!!sentPeople.length && (
+        <SavePeople
+          key={sentPeople.map((p) => p.email || p.phone).join()}
+          people={sentPeople}
+        />
+      )}
       {sentLink && (
         <a className="text-link" href={sentLink}>
           Open the sent design ↗

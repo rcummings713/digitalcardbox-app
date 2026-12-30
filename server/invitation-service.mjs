@@ -1,3 +1,4 @@
+import {checkedContacts} from "./contacts-service.mjs";
 import { consentRecord } from "../src/modules/contacts/consent.ts";
 import { validEmail, person } from "../src/modules/contacts/public.ts";
 import { quietUntil, segments } from "./delivery.mjs";
@@ -220,11 +221,11 @@ export class InvitationService {
         email = text(recipient.email || "", "email", 254, false).toLowerCase(),
         raw = text(recipient.phone || "", "phone", 28, false),
         source = recipient.source ?? "typed",
-        phoneOrigin = recipient.phoneOrigin ?? "typed",
+        phoneOrigin = recipient.phoneOrigin ?? (source === "typed" ? "typed" : null),
         phone = raw ? normalizePhone(raw).phone : "";
       if (
-        !["typed", "csv", "device", "vcard", "google"].includes(source) ||
-        (source !== "typed" && (raw || recipient.smsSelected)) ||
+        !["typed", "csv", "device", "vcard", "google","saved"].includes(source) ||
+        (!["typed","saved"].includes(source) && (raw || recipient.smsSelected)) ||
         (recipient.smsSelected &&
           (!["typed", "pasted"].includes(phoneOrigin) ||
             !this.sms.origins.includes(phoneOrigin)))
@@ -281,7 +282,7 @@ export class InvitationService {
     app.requireRecentAuthentication(session);
     if (!checkOnly && (input.confirmed !== true || input.terms !== true))
       fail(422, "Confirm that your guests agreed to receive this invitation.");
-    const recipients = this.recipients(input.recipients),
+    const recipients = this.recipients(checkedContacts(this.repo,session,input.recipients)),
       requestKey = text(input.requestKey, "send reference", 100);
     const sms = recipients.some((r) => r.smsSelected);
     if (!checkOnly && sms && input.smsConsent !== true)

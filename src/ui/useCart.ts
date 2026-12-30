@@ -63,6 +63,7 @@ export function wire(p: Recipient) {
     channel: p.channel,
     phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
     source: p.source,
+    contactId:p.source==="saved"?p.contactId:undefined,
     note: p.note,
   };
 }
