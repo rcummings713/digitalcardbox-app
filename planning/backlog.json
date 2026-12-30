@@ -2250,7 +2250,6 @@
           "target_date": null,
           "estimate_hours": null,
           "depends_on": [
-            "DCB-E21-S15",
             "DCB-E21-S16"
           ]
         }

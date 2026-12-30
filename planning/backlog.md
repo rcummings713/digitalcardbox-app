@@ -761,4 +761,4 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Checked on a real iPhone, an Android phone and an iPad, with the keyboard open and with large text turned on.
   - axe reports no violations.
   - With the flag off, the current tests pass unchanged.
-  - **Blocked by:** DCB-E21-S15, DCB-E21-S16
+  - **Blocked by:** DCB-E21-S16
