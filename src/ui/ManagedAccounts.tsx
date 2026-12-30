@@ -39,6 +39,12 @@ export function ManagedAccounts({
       setBusy(false);
     }
   }
+  // The workspace becomes interactive before its initial refresh finishes.
+  // Do not redirect over a form the user has already opened.
+  const entryUrl = location.href;
+  function finishSignIn() {
+    if (location.href === entryUrl && location.pathname + location.search !== returnTo) go(returnTo);
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -58,7 +64,7 @@ export function ManagedAccounts({
       setPassword("");
       if (mode === "login") {
         await actions.syncSession();
-        go(returnTo);
+        finishSignIn();
       } else
         setMessage(result.message || "Check your email for the next step.");
     } catch (e) {
@@ -204,7 +210,7 @@ export function ManagedAccounts({
             className="secondary full"
             disabled={busy}
             onClick={async () => {
-              if (account || (await actions.startReview())) go(returnTo);
+              if (account || (await actions.startReview())) finishSignIn();
             }}
           >
             Continue without signing in

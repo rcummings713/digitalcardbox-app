@@ -721,3 +721,37 @@ test("account-free setup previews a cover without uploading and the library work
   await picker.getByRole("radio", { name: "Balloons" }).check();
   await expect(preview).toHaveAttribute("src", "/images/occasion-party.webp");
 });
+
+test("opening a new card box during a slow review login keeps the form open", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const session = await response.json();
+    session.configuration.hosted = true;
+    session.configuration.reviewSessions = true;
+    await route.fulfill({ response, json: session });
+  });
+  await page.route("**/api/review/session", async route => {
+    await seedHostSession(page.context());
+    const session = await page.request.get("/api/session");
+    await route.fulfill({ response: session });
+  });
+  let release!: () => void;
+  const paused = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/host/workspace", async route => {
+    await paused;
+    await route.continue();
+  });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Continue without signing in" }).click();
+  const title = page.getByLabel("Card box title");
+  try {
+    await page.getByRole("link", { name: "Create a card box", exact: true }).click();
+    await title.fill("My first card box");
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("button", { name: "Create card box", exact: true })).toBeEnabled();
+  await expect(page).toHaveURL(/\/workspace\/new$/);
+  await expect(title).toHaveValue("My first card box");
+});

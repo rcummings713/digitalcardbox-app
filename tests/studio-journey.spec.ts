@@ -400,6 +400,8 @@ test("the phone typing hint fits both card faces and dismisses after input or ti
         if (panel === "Inside right") await canvas.locator(".design-inline-input").press("KeyA");
         await expect(hint).toBeHidden({ timeout: 5000 });
         await page.keyboard.press("Escape");
+        await expect(canvas.locator(".design-inline-input")).toHaveCount(0);
+        await expect(page.locator('.selection-tools[data-typing="true"]')).toHaveCount(0);
         expect(await tabTop()).toBeCloseTo(before, 0);
       }
     } finally {
@@ -527,7 +529,12 @@ test("Viewing remains reversible in compact menus and after rotation", async ({ 
   for (const width of [390, 768, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await file.click();
-    await editor.getByRole("button", { name: "Viewing", exact: true }).click();
+    // WebKit moves focus to the enclosing main before dispatching the menu button click.
+    await file.focus();
+    await page.locator("main").focus();
+    const viewing = editor.getByRole("button", { name: "Viewing", exact: true });
+    await expect(viewing).toBeVisible();
+    await viewing.click();
     await expect(mode).toHaveText("Viewing");
     await expect(mode).toBeInViewport({ ratio: 1 });
     await expect(editor.locator(".editor-stage button.design-text-layer")).toHaveCount(0);

@@ -646,7 +646,8 @@ export function DesignCanvas({
                 if (event.key === "Escape") {
                   event.preventDefault();
                   if (typing.current) onText?.(block.id, editing.original, editing.height, "cancel");
-                  finishEdit();
+                  // Blur before unmount so WebKit also clears the touch typing controls.
+                  event.currentTarget.blur();
                 }
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                   event.preventDefault();
@@ -1191,7 +1192,10 @@ export function DesignEditor({
         </dialog>
       )}
       <div className="editor-toolbar" onBlur={e => {
-        if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget))
+        // In WebKit a button press can focus the enclosing main before the click.
+        // Outside pointer presses are already handled by the document listener.
+        const next = e.relatedTarget;
+        if (next instanceof Node && !e.currentTarget.contains(next) && !next.contains(e.currentTarget))
           e.currentTarget.querySelectorAll("details[open]").forEach(menu => menu.removeAttribute("open"));
       }} onClick={e => {
         const target = e.target as Element;
