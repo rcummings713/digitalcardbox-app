@@ -1,14 +1,16 @@
+import {cartChecks} from "../../tests/cart-fixture.mjs";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "./helpers.mjs";
 import { card, Agent } from "../../tests/helpers.mjs";
 import { stripeFixture } from "../../tests/billing-fixture.mjs";
-import { migrate } from "../migrate.mjs";
+import { migrate, migrationManifest } from "../migrate.mjs";
 import { authFixture } from "../../tests/auth-fixture.mjs";
 import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
 import { PrivateArtwork } from "../artwork.mjs";
-import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, copyFile, readdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -186,14 +188,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "012-promotions-access.sql", "013-flat-keepsake.sql", "014-designer-studio.sql"])
+  for (const name of await readdir(new URL("../migrations/", import.meta.url)))
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "015-failing.sql"),
+    join(directory, "999-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -216,7 +218,7 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "13",
+    String(migrationManifest().length),
   );
 });
 test("PostgreSQL studio stores private artwork outside the database and serves full bytes only to its owner", async (t) => {
@@ -281,7 +283,7 @@ test("PostgreSQL migrations repeat safely and runtime credentials cannot change 
   assert.equal(
     (await f.admin.query("SELECT count(*) n FROM platform.schema_migrations"))
       .rows[0].n,
-    "13",
+    String(migrationManifest().length),
   );
   for (const sql of [
     "ALTER FUNCTION platform.artwork_byte_length(bytea) SET search_path=public",
@@ -646,10 +648,120 @@ test("PostgreSQL stores and serves the selected stationery send snapshot", async
   assert.equal(saved.status,200,JSON.stringify(saved.data));
   const chosen = await f.host.call(path+"/select","POST",{designId:saved.data.id,designRevision:1,eventRevision:f.event.revision});
   assert.equal(chosen.status,200,JSON.stringify(chosen.data));
-  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
+  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,terms:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
   assert.equal(queued.status,202,JSON.stringify(queued.data));
   assert.equal((await f.host.call(path)).data.messages[0].state,"test-queued");
   const delivery = await f.guest.call(f.path+"/stationery/"+queued.data.batchId);
   assert.equal(delivery.status,200,JSON.stringify(delivery.data));
   assert.equal(delivery.data.design.template,design.template);
 });
+
+test("production email-only Personal Cards send through the private PostgreSQL queue", async (t) => {
+  const messages = [];
+  const f = await fixture(t, { productionRuntime: {
+    env: { DCB_SMS_MODE: "off", DCB_DIRECT_EMAIL_MODE: "resend", RESEND_API_KEY: "re_test_production_fixture_only", DCB_DIRECT_EMAIL_FROM: "TheDigitalCardBox <cards@example.test>" },
+    directEmailFetcher: async (url, options) => {
+      assert.equal(url, "https://api.resend.com/emails");
+      assert.match(options.headers["Idempotency-Key"], /^dcb-personal-[a-f0-9-]{36}$/);
+      messages.push(JSON.parse(options.body));
+      return Response.json({ id: randomUUID() });
+    },
+  } });
+  f.production.direct.emailDelivery.publicOrigin = f.base;
+  const session = await f.host.call("/api/direct/session");
+  assert.equal(session.data.configuration.smsReady, false);
+  assert.equal(session.data.configuration.emailReady, true);
+  const address = "sender@example.test";
+  const challenge = await f.host.call("/api/direct/email/verification", "POST", { email: address, emailConsent: true });
+  assert.equal(challenge.status, 200, JSON.stringify(challenge.data));
+  assert.equal(messages.length, 1);
+  assert.deepEqual(messages[0].to, [address]);
+  const code = messages[0].text.match(/code: (\d{6})/)[1];
+  assert.equal((await f.host.call("/api/direct/email/verification/confirm", "POST", { challengeId: challenge.data.challengeId, code })).data.verifiedEmail, address);
+  const input = directPayload({ deliveryChannel: "email", recipient: { name: "Fixture Recipient", email: "recipient@example.test" } });
+  input.design.premiumEdition = undefined;
+  const created = await f.host.call("/api/direct/cards", "POST", input);
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const path = `/api/direct/cards/${created.data.card.id}/send`;
+  assert.equal((await f.host.call(path, "POST", { confirmed: true })).status, 200);
+  assert.equal((await f.host.call(path, "POST", { confirmed: true })).status, 200);
+  assert.equal(messages.length, 3);
+  const recipientMessage = messages.find(message => message.to[0] === input.recipient.email);
+  const token = recipientMessage.text.match(/\/card\/([A-Za-z0-9_-]{43})/)[1];
+  const guest = await f.guest.call("/api/direct/received/" + token);
+  assert.equal(guest.status, 200);
+  assert.ok(!JSON.stringify(guest.data).includes(address));
+  assert.ok(!JSON.stringify(guest.data).includes(input.recipient.email));
+  assert.equal((await f.other.call("/api/direct/email/outbox")).status, 401);
+  const emailRows = await f.admin.query("SELECT count(*) AS n FROM platform.direct_email_outbox WHERE state='accepted'");
+  assert.equal(emailRows.rows[0].n, "3");
+});
+
+test("PostgreSQL promotion quotes and signed complimentary checkout retain an exact zero total", async t => {
+  const stripe = stripeFixture();
+  const f = await ready(t,{billingOptions:{...stripe.options,fetcher:stripe.fetcher}});
+  const host = (await f.host.call("/api/session")).data.account.id;
+  const { createPromotion } = await import("../../postgres-runtime/promotions.mjs");
+  await f.repo.transaction(() => createPromotion(f.repo,host,{
+    code:"PGFREE",name:"Complimentary test",kind:"percent",value:100,product:"premium-card",audience:"public",
+    startsAt:new Date(Date.now()-60000).toISOString(),endsAt:new Date(Date.now()+60000).toISOString(),maxUses:1,
+  }));
+  const sent = await f.guest.call(f.path+"/cards","POST",card("pg-promotion-card"));
+  assert.equal(sent.status,201);
+  const quote = await f.guest.call(f.path+"/billing/quotes","POST",{product:"premium-card",cardId:sent.data.entry.id,requestKey:"pg-promotion-reference",promotionCode:"PGFREE"});
+  assert.equal(quote.status,201,JSON.stringify(quote.data));
+  assert.equal(quote.data.order.amountMinor,0);
+  const path = f.path+"/billing/orders/"+quote.data.order.id;
+  assert.equal((await f.guest.call(path+"/checkout","POST",{})).status,200);
+  assert.equal((await stripe.webhook(f.base,"checkout.session.completed",stripe.pay())).status,200);
+  assert.equal((await f.guest.call(path)).data.order.entitled,true);
+});
+
+test("PostgreSQL verifies managed owner MFA and enforces named developer grants", async t => {
+  const { authFixture } = await import("../../tests/auth-fixture.mjs");
+  const auth = authFixture({mfa:true});
+  const f = await fixture(t,{authOptions:auth.options,ownerSubject:auth.initial.id});
+  const login = await f.host.call("/api/auth/login","POST",{email:auth.initial.email,password:auth.initial.password});
+  assert.equal(login.status,200);
+  const setup = await f.host.call("/api/admin/mfa","POST",{action:"enroll"});
+  assert.equal(setup.status,200,JSON.stringify(setup.data));
+  assert.equal((await f.host.call("/api/admin/mfa","POST",{action:"verify",factorId:setup.data.factorId,code:"123456"})).status,200);
+  const dev = auth.add("pg-developer@example.invalid");
+  const signedIn = await f.other.call("/api/auth/login","POST",{email:dev.email,password:dev.password});
+  assert.equal(signedIn.status,200);
+  const accountId = signedIn.data.account.id;
+  const grant = await f.host.call("/api/admin/access","POST",{action:"grant",accountId,expectedEmail:dev.email,expiresAt:new Date(Date.now()+86400000).toISOString()});
+  assert.equal(grant.status,200,JSON.stringify(grant.data));
+  assert.equal((await f.other.call("/api/admin/mfa")).data.role,"developer");
+  assert.equal((await f.other.call("/api/admin/access")).status,403);
+  assert.equal((await f.host.call("/api/admin/access","POST",{action:"revoke",accountId})).status,200);
+  assert.equal((await f.other.call("/api/admin/mfa")).status,403);
+});
+
+test("PostgreSQL freezes the $14.99 keepsake subtotal and settles the discounted host order", async t => {
+  const stripe = stripeFixture();
+  const f = await ready(t, {billingOptions: {...stripe.options, payToKeep: true, fetcher: stripe.fetcher}});
+  const host = (await f.host.call("/api/session")).data.account.id;
+  const { createPromotion } = await import("../../postgres-runtime/promotions.mjs");
+  await f.repo.transaction(() => createPromotion(f.repo, host, {
+    code: "BOOK5", name: "Keepsake offer", kind: "amount", value: 500, product: "event-book", audience: "public",
+    startsAt: new Date(Date.now()-60000).toISOString(), endsAt: new Date(Date.now()+60000).toISOString(), maxUses: 1,
+  }));
+  await f.repo.run("UPDATE events SET date='2025-01-01' WHERE id=?", f.event.id);
+  const input = { product: "event-book", eventId: f.event.id, requestKey: randomUUID(), promotionCode: "BOOK5" };
+  const result = await f.host.call("/api/billing/quotes", "POST", input);
+  assert.equal(result.status, 201, JSON.stringify(result.data));
+  const { order } = result.data;
+  assert.equal(order.originalAmountMinor, 1499);
+  assert.equal(order.amountMinor, 999);
+  const path = "/api/billing/orders/" + order.id;
+  assert.equal((await f.host.call(path + "/checkout", "POST", {})).status, 200);
+  const paid = stripe.pay();
+  assert.equal(paid.amount_subtotal, 1499);
+  assert.equal(paid.amount_total, 999);
+  assert.equal((await stripe.webhook(f.base, "checkout.session.completed", paid)).status, 200);
+  assert.equal((await f.host.call(path)).data.order.entitled, true);
+  await assert.rejects(f.admin.query("UPDATE billing.order_items SET amount_minor = 1498 WHERE order_id = $1", [order.id]), {code:"23514"});
+});
+
+test("PostgreSQL cart isolates sessions, revisions and invalid rows",async t=>cartChecks(await fixture(t)));

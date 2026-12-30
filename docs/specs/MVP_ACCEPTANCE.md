@@ -275,3 +275,29 @@ After a large import, check that the workspace still shows only the signed-in ho
 ## Published artist collection
 
 Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.
+
+## DEV email and promotions — TASK-01
+
+- Verify a sender using the session's test outbox. Send a single card to a
+  `.test` address. Open the private link in a separate browser and check that
+  sender contact details stay private. Check opt-out and revocation.
+- Reject non-test addresses on hosted DEV. Check that switching delivery
+  channels clears consent. Reopen a text card created before SQLite 017.
+- Check promotion limits, restricted accounts, revocation, role boundaries,
+  payment totals, complimentary completion and explicit Send with fixtures.
+- Fetch `/terms` without running scripts. Both email and SMS terms must be
+  present in the initial HTML.
+
+## Recipient imports and delivery · TASK-03a
+
+Check that exports keep usable rows, a phone column triggers a warning, and imported SMS fails in both API and storage. Simulate provider refusal and timeout separately. Confirm a delayed retry occurs once and a timeout is never retried.
+
+In Invite & share, try an iPhone vCard with two names, a Google CSV and the Android contact picker. Select one row and inspect the request. Check that no other person or phone hint reaches the server. Verify native export and file labels on hardware before release. Simulating data in browser tests covers the application portion only.
+
+## Invitation review · TASK-03d
+
+Use synthetic data to check 21 viewports, the import dialog, the list and the proof. Verify 150 texts and 300 unique email deliveries, including retries of the same request. Advance the test clock for the review interval and daily resets. Exercise the 500-person boundary and opt-outs before enqueue and again before delivery.
+
+## Private cart · TASK-04
+
+Use separate cookie jars. Repeat line and recipient requests. Submit a stale version, bad email, imported phone and a repeated address. Verify that valid people remain and a second line can use the same recipient. Test the name placeholder with punctuation, braces and emoji. Keep one approved photo attached to two lines through an edit.

@@ -1,9 +1,14 @@
+import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration23 from "../server/migrations/023-template-review.sql";
+import migration25 from "../server/migrations/025-bulk-cart.sql";
+import migration24 from "../server/migrations/024-delivery-retry.sql";
 import migration22 from "../server/migrations/022-workspace-activity.sql";
 import migration21 from "../server/migrations/021-template-project-history.sql";
 import migration20 from "../server/migrations/020-designer-studio.sql";
+import { directEmailOptions } from "../server/email-provider.mjs";
+import migration17 from "../server/migrations/017-direct-card-email.sql";
 import migration18 from "../server/migrations/018-promotions-access.sql";
 import migration16 from "../server/migrations/016-composition-drafts.sql";
 import migration15 from "../server/migrations/015-private-keepsake.sql";
@@ -107,12 +112,15 @@ export class ReviewStore extends DurableObject {
           { version: 14, sql: migration14 },
           { version: 15, sql: migration15 },
           { version: 16, sql: migration16 },
+          { version: 17, sql: migration17 },
           { version: 18, sql: migration18 },
           { version: 19, sql: migration19 },
           { version: 20, sql: migration20 },
           { version: 21, sql: migration21 },
           { version: 22, sql: migration22 },
           ...(env.DCB_ENV === "dev" ? [{ version: 23, sql: migration23 }] : []),
+          { version: 24, sql: migration24 },
+          { version: 25, sql: migration25 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -151,7 +159,9 @@ export class ReviewStore extends DurableObject {
         studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
-          smsOptions: smsOptions(env, true),
+          bulk:bulkOptions(env),
+      smsOptions: smsOptions(env, true),
+          directEmailOptions: directEmailOptions(env, true),
           smsWake: () => ctx.storage.setAlarm(Date.now() + 1000),
           invitationWake: async (delay) => {
             const wanted = Date.now() + delay;
@@ -171,7 +181,7 @@ export class ReviewStore extends DurableObject {
       });
       if (
         this.repo.one(
-          "SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM invitation_messages WHERE state IN ('pending','sending')) AS n",
+          "SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending')) + (SELECT count(*) FROM invitation_messages WHERE state IN ('pending','sending')) AS n",
         ).n
       )
         await ctx.storage.setAlarm(Date.now() + 1000);
@@ -228,19 +238,11 @@ export class ReviewStore extends DurableObject {
   }
   async alarm() {
     await this.ready;
-    await this.direct.flushSms();
+    await this.direct.flushDelivery();
     await this.flushInvitations?.();
-    const pending = this.repo.one(
-      "SELECT count(*) AS n FROM direct_sms_outbox WHERE state IN ('pending','sending')",
-    ).n;
-    if (pending && this.direct.configuration().smsReady) {
-      const next = this.direct.quotaPaused
-        ? new Date(
-            new Date().toISOString().slice(0, 10) + "T00:00:00Z",
-          ).getTime() +
-          86400000 +
-          1000
-        : Date.now() + 60000;
+    const due=this.direct.nextDeliveryTime();
+    if(Number.isFinite(due)){
+      const next=Math.max(Date.now()+2000,due);
       const scheduled = await this.smsStorage.getAlarm();
       if (scheduled === null || scheduled <= Date.now() || next < scheduled) await this.smsStorage.setAlarm(next);
     }
@@ -250,7 +252,7 @@ export class ReviewStore extends DurableObject {
     if (
       this.environment.DCB_ENV === "prod" &&
       !["GET", "HEAD"].includes(request.method) &&
-      !/^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+      !/^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
         new URL(request.url).pathname,
       )
     ) {
@@ -417,7 +419,7 @@ export default {
       if (env.DCB_ENV === "prod") {
         const missing = productionConfiguration(env);
         const callback =
-          /^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+          /^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
             path,
           );
         if (

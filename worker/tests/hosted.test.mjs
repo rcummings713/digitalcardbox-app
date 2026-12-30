@@ -38,6 +38,8 @@ test(
       "--var",
       "STRIPE_SECRET_KEY:sk_test_worker_fixture_only",
       "--var",
+      "STRIPE_PRICE_CARD_299:price_worker_299_fixture",
+      "--var",
       "STRIPE_WEBHOOK_SECRET:whsec_worker_fixture_only",
       "--var",
       "AI_CARDS_ENABLED:false",
@@ -46,8 +48,11 @@ test(
     ];
     let worker,
       logs = "";
-    async function start() {
-      worker = spawn(process.execPath, args, {
+    async function start({ legacyPricing = false } = {}) {
+      // Seed delivered cards under the old collection. Restart with the actual
+      // shared DEV settings to test those links and the new purchase requirement.
+      const launch = legacyPricing ? [...args, "--var", "DCB_CARD_PRICE_MINOR:499"] : args;
+      worker = spawn(process.execPath, launch, {
         env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -88,7 +93,7 @@ test(
       await rm(directory, { recursive: true, force: true });
     });
     const base = `http://127.0.0.1:${port}`;
-    await start();
+    await start({ legacyPricing: true });
     const host = new Agent(base),
       guest = new Agent(base),
       stranger = new Agent(base),
@@ -221,6 +226,15 @@ test(
     );
     let standalone;
     const directSender = new Agent(base);
+    const directDraft = () => ({
+      requestKey: randomUUID(),
+      sender: { name: "Alex Rivera", email: "alex@example.test" },
+      recipient: { name: "Sam", phone: "+12025550122" },
+      design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
+      gift: null,
+      privacyConsent: true,
+      personalDelivery: true,
+    });
     await t.test(
       "Worker persists an account-free private card and its scoped outbox without an event",
       async () => {
@@ -253,15 +267,7 @@ test(
           ).status,
           200,
         );
-        const created = await directSender.call("/api/direct/cards", "POST", {
-          requestKey: "worker-direct-card",
-          sender: { name: "Alex Rivera", email: "alex@example.test" },
-          recipient: { name: "Sam", phone: "+12025550122" },
-          design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "A few personal words from the test sender."),
-          gift: null,
-          privacyConsent: true,
-          personalDelivery: true,
-        });
+        const created = await directSender.call("/api/direct/cards", "POST", directDraft());
         assert.equal(created.status, 201, JSON.stringify(created.data));
         const sent = await directSender.call(
           "/api/direct/cards/" + created.data.card.id + "/send",
@@ -287,6 +293,45 @@ test(
         );
       },
     );
+    await t.test("DEV email uses only .test addresses and a private sender outbox", async () => {
+      const sender = new Agent(base);
+      const session = await sender.call("/api/direct/session");
+      assert.equal(session.data.configuration.emailMode, "outbox");
+      const verify = (email) => sender.call("/api/direct/email/verification", "POST", { email, emailConsent: true });
+      assert.equal((await verify("sender@example.org")).status, 422);
+      const email = "sender@example.test";
+      const issued = await verify(email);
+      assert.equal(issued.status, 200);
+      const outbox = () => sender.call("/api/direct/email/outbox");
+      const code = (await outbox()).data.messages[0].body.match(/code: (\d{6})/)[1];
+      const checked = await sender.call("/api/direct/email/verification/confirm", "POST", {
+        challengeId: issued.data.challengeId, code,
+      });
+      assert.equal(checked.data.verifiedEmail, email);
+      const draft = (address) => sender.call("/api/direct/cards", "POST", {
+        requestKey: "worker-email-card",
+        deliveryChannel: "email",
+        sender: { name: "Alex", email },
+        recipient: { name: "Sam", email: address },
+        design: cardDesignWithNote(createDesign("card", "Birthday", "studio-cherry-v1"), "Happy birthday, Sam!"),
+        gift: null,
+        privacyConsent: true,
+        personalDelivery: true,
+      });
+      assert.equal((await draft("sam@example.org")).status, 422);
+      const created = await draft("sam@example.test");
+      assert.equal(created.status, 201);
+      const sent = await sender.call("/api/direct/cards/" + created.data.card.id + "/send", "POST", { confirmed: true });
+      assert.equal(sent.status, 200);
+      const recipient = (await outbox()).data.messages.find(message => message.kind === "recipient");
+      assert.equal(recipient.to, "sam@example.test");
+      assert.ok(recipient.body.includes(sent.data.card.cardPath));
+      assert.deepEqual((await directSender.call("/api/direct/email/outbox")).data.messages, []);
+      assert.deepEqual((await sender.call("/api/direct/outbox")).data.messages, []);
+      const opened = await stranger.call("/api/direct/received/" + sent.data.card.cardPath.split("/").pop());
+      assert.equal(opened.status, 200);
+      assert.equal(opened.data.deliveryChannel, "email");
+    });
     const billingEvent = JSON.stringify({
       id: "evt_worker_billing_probe",
       type: "test.billing.probe",
@@ -347,5 +392,31 @@ test(
         );
       },
     );
+    await t.test("shared DEV quotes $2.99 and blocks unpaid cards after the pricing change", async () => {
+      const config = await guest.call("/api/config");
+      assert.equal(config.data.billing.prices["premium-card"], 299);
+      assert.equal(config.data.billing.testMode, true);
+      assert.equal(config.data.billing.payToKeep, true);
+      assert.equal(config.data.billing.earlyBookPreview, false);
+      const session = await directSender.call("/api/direct/session");
+      assert.equal(session.data.configuration.paidCollection, true);
+      assert.equal(session.data.configuration.premiumPriceMinor, 299);
+
+      const draft = await directSender.call("/api/direct/cards", "POST", directDraft());
+      assert.equal(draft.status, 201);
+      const path = "/api/direct/cards/" + draft.data.card.id;
+      const quote = await directSender.call(path + "/quote", "POST", {});
+      assert.equal(quote.status, 200);
+      assert.equal(quote.data.order.amountMinor, 299);
+      const sent = await directSender.call(path + "/send", "POST", { confirmed: true });
+      assert.equal(sent.status, 402);
+      assert.equal(sent.data.error.code, "premium_payment_required");
+      const texts = (await directSender.call("/api/direct/outbox")).data.messages;
+      assert.equal(texts.filter(message => message.kind === "recipient").length, 1);
+
+      const unpaid = await guest.call("/api/invitations/" + event.token + "/cards", "POST", card(randomUUID()));
+      assert.equal(unpaid.status, 402);
+      assert.equal(unpaid.data.error.code, "premium_payment_required");
+    });
   },
 );

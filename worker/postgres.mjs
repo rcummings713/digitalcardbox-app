@@ -86,7 +86,7 @@ export async function postgresFetch(request, env) {
       headers: { "Cache-Control": "no-store" },
     });
   const callback =
-    /^\/api\/(?:billing\/(?:stripe|paypal)\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+    /^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/(?:stripe|paypal)\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
       path,
     );
   const ready =
@@ -204,7 +204,8 @@ export async function postgresScheduled(env) {
   let runtime;
   try {
     runtime = await context(env);
-    await runtime.direct.flushSms();
+    await runtime.direct.flushDelivery();
+    await runtime.flushInvitations();
     await runtime.limiter.prune();
   } finally {
     if (runtime?.client) await runtime.client.end();

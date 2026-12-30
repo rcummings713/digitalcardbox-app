@@ -347,3 +347,30 @@ The SQLite review store indexes `audit(actor_id, created_at DESC)`. A workspace 
 ### DEV template reviews · SQLite 023
 
 The hosted DEV Worker and local Studio in DEV mode install this migration. The canonical SQLite and PostgreSQL application schemas keep their existing migration sets. Cards owns `template_review_notes` and `template_review_files`. Each note references a project, reviewer and reviewed revision. Attachment metadata and encrypted bytes belong to that note. A single transaction records feedback, documents and the revision update. Only the owner, the authorized assigned artist and a reviewer who can currently access the submission can read the private records. Public editions use separate artwork and blueprint records. Restore the review tables with project history and the DEV encryption key. Identity reuses the artist grant scope array with the optional `allow:review` capability. See [ADR 0038](../adr/0038-designer-studio.md#dev-review-feedback-and-delegated-publication).
+
+## Personal Card email and promotion records — 29 December 2026
+
+SQLite 017 and PostgreSQL 011 add email verification, delivery and suppression
+records. Each card defaults to SMS, so an existing encrypted card, its private
+links and queued texts survive the upgrade. The SQLite adapter checks each
+version independently, including 017 on stores already at 022. The address
+stays in the encrypted contact snapshot. Lookups and suppression use a keyed
+digest. Email verification belongs to the sender session.
+
+Billing reuses the promotion and redemption tables from SQLite 018 and
+PostgreSQL 012. Each redemption records one order, base and effective amounts,
+the code, audience and any required account. Existing base prices remain intact.
+
+## Recipient imports and delivery · TASK-03a
+
+SQLite 024 and PostgreSQL 015 add the next eligible delivery time on all three queues, invitation origin and consent fields, and bookkeeping for email dispatches, events, UTC quotas and pauses. See ADR 0039.
+
+Email dispatches use keyed sender and address hashes. Daily totals include bulk reservations and transactional email separately. A provider refusal releases its reservation. A delivery report references the provider message and has unique event and message-kind constraints. Active pauses are unique by scope. See ADR 0039.
+
+## Invitation review · TASK-03d
+
+The per-host UTC quota counts guests once across email and SMS. A transaction reserves the quota and records an immutable stationery snapshot and versioned consent. Check requests make no reservation. Grouped counts include deliveries outside the recent history list.
+
+## Private cart · TASK-04
+
+SQLite 025 and PostgreSQL 016 add direct carts, lines, individual recipients, replay records and artwork associations, plus separate billing tables. Each line retains its own revision and a request digest. Account IDs never replace cart session ownership. See ADR 0040.

@@ -680,3 +680,48 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Check phone/keyboard/reduced-motion accessibility and offer an account only after the transaction.
   - Update specs, ADR, reference documents and project stories; owner closes stories manually.
   - **Blocked by:** DCB-E21-S03, DCB-E21-S04, DCB-E21-S05
+- **DCB-E21-S07 TASK-00 Review Twilio account coverage for personal cards and invitations** — Post-MVP. As the owner, I want to know which uses our current SMS registration covers before expanding delivery.
+  - Record the sender pool, registration and consent, coverage of each use, opt-out and geographic controls, 30-day health, throughput and cost, and both PROD flags in docs/specs/TWILIO_ACCOUNT_REVIEW.md. Identify anything inaccessible.
+  - Draft the seven support questions for owner review. Omit credentials, phone numbers and message contents. Update the historical setup status.
+  - Use read-only checks. No texts, support submissions, account changes or secret changes.
+- **DCB-E21-S08 TASK-01 Port personal card email, promotions and Terms to DEV** — Post-MVP. As a sender, I want to verify and send a private card by email or US text on DEV and use eligible promotions.
+  - Port the relevant origin/develop changes, including the unchanged SQLite 017 and PostgreSQL 011 migrations, promotion administration and styles, checkout options and first-response Terms HTML. Preserve the DEV design.
+  - Verify email delivery to a .test address in the DEV outbox and continued access to existing text cards. Keep explicit Send and the existing payment and consent protections.
+  - Run the build, planning checks and API, PostgreSQL, Worker, UI and connected tests, including the ported cases. Use test data and simulated providers only.
+- **DCB-E21-S09 TASK-02 Set the shared DEV card price to $2.99** — Post-MVP. As a card sender, I want the DEV price shown on the form to match the server quote and to require payment before sending.
+  - Set DCB_CARD_PRICE_MINOR to "299" on the main DEV Worker. Leave other environments unchanged.
+  - Check that /api/config reports a 299-cent premium card, the send form shows $2.99 and an unpaid card cannot be sent. Use fixtures only for messaging and payments.
+  - Before merging, confirm with the owner that STRIPE_PRICE_CARD_299 points to a DEV sandbox price of exactly 299 USD cents. Ask separately about DCB_PAY_TO_KEEP and preserve the existing setting without explicit approval.
+  - Run the seven checks in section 10. Record the difference between local acceptance and the shared DEV deployment.
+- **DCB-E21-S10 TASK-03a Read contacts safely and retry rate-limited messages** — Post-MVP. As a host, I want to import real contact exports without losing valid people and have rate-limited deliveries retry safely.
+  - Unit tests cover every example in 6.2, and a Google export, an Outlook export, a semicolon file, a "Mobile" column, and a file with one bad row in three. No good row is lost.
+  - `(202) 555-0123` works for invitations when typed or pasted.
+  - A simulated 429 returns to `pending` and sends later. A simulated network failure stays `uncertain` and is not resent.
+  - The standard invitation text is 2 segments or less.
+  - **Blocked by:** DCB-E21-S08
+- **DCB-E21-S11 TASK-03b Protect bulk email with caps, bounces and unsubscribe** — Post-MVP. As an account owner, I want bulk email to slow down or pause on troubled lists, with signed delivery reports and an opt-out across invitations and cards.
+  - In free mode the 81st bulk email of the day waits until tomorrow, and a sign-in code still goes out.
+  - Five bounces in the first 50 hold the rest. A repeated webhook event is counted once.
+  - **Blocked by:** DCB-E21-S10
+- **DCB-E21-S12 TASK-03c Choose invitation recipients and import contacts** — Post-MVP. As a host, I want to select specific people from a file, my device or pasted text and correct their details before sending invitations.
+  - On a real iPhone: export a list from Contacts, choose the file, tick people, and see their names filled in. The four on-screen steps match the phone's labels exactly. Photos in the pull request.
+  - Also checked on real devices: the Android contact picker, and a CSV from Google.
+  - A contacts file opens with nobody ticked. People who are not ticked never reach the server.
+  - A person from a file, the phone's contacts or Google has no Text choice, and the API and database refuse it. Typing a number by hand for that person makes Text available.
+  - A file with a phone column says the numbers were not used. People with no email are listed, not lost.
+  - **Blocked by:** DCB-E21-S11
+- **DCB-E21-S13 TASK-03d Check and deliver up to 500 invitations** — Post-MVP. As a host, I want to check everyone, confirm separate permissions and follow the delivery of up to 500 invitations or save-the-dates.
+  - 150 hand-entered numbers in one send are all accepted and texted once each in the DEV outbox.
+  - A 300-person CSV sends once in the DEV outbox. Repeating the request sends nothing more.
+  - "Check everything" blocks each "Must fix" item in 5.5 that applies to invitations.
+  - The people list, import and Check screens pass at all 21 sizes in 5.10, with normal and very long content.
+  - **Blocked by:** DCB-E21-S12
+- **DCB-E21-S14 TASK-04 Cart data and API** — Post-MVP. As a sender, I want my private cart to save each design, its recipients, optional personal notes and approved photos so that I can review them before checkout.
+  - One session cannot read or change another session's cart.
+  - Adding the same person twice to a line keeps one. The same person on two different lines keeps both.
+  - A bad address is reported by index and the rest are saved.
+  - A stale `revision` returns 409.
+  - `{{first_name}}` is filled in on each person's own card. A missing name uses the stand-in word. Names containing `{{`, HTML or emoji are shown as plain text.
+  - One uploaded photo works on a line with 10 people and on two lines.
+  - Tests pass on SQLite and PostgreSQL.
+  - **Blocked by:** DCB-E21-S13

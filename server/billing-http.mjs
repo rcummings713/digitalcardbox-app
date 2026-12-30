@@ -30,7 +30,7 @@ export async function billingHttp({
       const raw = Buffer.concat(chunks);
       const value = (await billing.paypalWebhook(raw, request.headers, {ignoreUnknown: !!directBilling}))
         ?? (await directBilling.paypalWebhook(raw, request.headers));
-      if (directBilling) { await directBilling.direct.wake(); await directBilling.direct.flushSms(); }
+      if (directBilling) { await directBilling.direct.wake(); await directBilling.direct.flushDelivery(); }
       return {value};
     }
     const raw = Buffer.concat(chunks),
@@ -41,7 +41,7 @@ export async function billingHttp({
       })) ?? (await directBilling.webhook(raw, signature));
     if (directBilling) {
       await directBilling.direct.wake();
-      await directBilling.direct.flushSms();
+      await directBilling.direct.flushDelivery();
     }
     return { value };
   }

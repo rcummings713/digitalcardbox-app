@@ -218,3 +218,34 @@ Artists may approve a complete rendition of the original for previews and recipi
 ## Published artist collection · 29 December 2026
 
 DEV uses the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
+
+## Personal Cards on DEV — 29 December 2026
+
+Choose email or US text for a single private card. Verify the matching sender
+contact, check the recipient and confirm permission. Apply an eligible promotion
+before checkout. The sender still chooses Send after any required purchase.
+The recipient can stop future card notifications on that channel.
+
+See [Personal Card email](../adr/0030-personal-card-email-and-paypal-beta.md)
+and [managed promotions](../adr/0036-promotions-and-managed-access.md). DEV
+keeps its existing price configuration and Studio roles.
+
+## Recipient imports and delivery · TASK-03a
+
+Invitation imports use email only. The browser can read local Google and Outlook CSV files, pasted addresses and contact cards. US numbers accept normal punctuation when entered directly.
+
+## Email limits · TASK-03b
+
+DCB_EMAIL_PLAN defaults to free. Bulk delivery allows up to 80 emails per UTC day and 2,400 per month. Codes and receipts have priority. Paid mode follows the seven-step ramp in the bulk spec and DCB_EMAIL_PAID_DAILY_LIMIT. Review the first 50 for 15 minutes before continuing a large send. The sender and site stops apply across batches. An owner can review pauses in administration.
+
+## Choosing people · TASK-03c
+
+Invite & share accepts pasted entries, CSV and vCard files. A supported device can provide names and emails through its native picker. Choose people starts with no contacts selected. A host can explicitly preselect an event spreadsheet within the limit. An imported phone is only a local hint when email is missing. To text that person, enter the number by hand. The only saved preference is that an import has happened.
+
+## Invitation review · TASK-03d
+
+Invite & share lets hosts select a saved invitation or save-the-date and review up to 500 people. The free review shows each destination and the expected split over delivery days. Waiting, sent, unsuccessful and uncertain deliveries have separate totals.
+
+## Private cart · TASK-04
+
+A private cart belongs to one direct session and can include 100 paid recipients across different cards. The same address may appear on separate lines. An optional greeting uses the given name or the chosen stand-in. A gift requires one person and a separate review.

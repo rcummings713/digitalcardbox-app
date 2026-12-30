@@ -1,0 +1,622 @@
+/* Load order: after direct-cards.css and site.css. Keep this order. */
+.bulk-page {
+  --bulk-gap: var(--space-4);
+}
+.bulk-stack,
+.bulk-layout {
+  display: grid;
+  gap: var(--bulk-gap);
+  align-items: start;
+  min-inline-size: 0;
+}
+.bulk-stack > *,
+.bulk-layout > * {
+  min-inline-size: 0;
+}
+.shell .bulk-page .direct-panel {
+  margin: 0;
+  container: bulk / inline-size;
+}
+.bulk-page .direct-intro {
+  margin-block-end: var(--space-4);
+}
+.bulk-page .direct-stepper {
+  margin-block: 0 var(--bulk-gap);
+}
+.shell .bulk-page :is(.primary, .secondary) {
+  min-block-size: 48px;
+  padding-block: 12px;
+  margin: 0;
+  justify-content: center;
+  text-align: center;
+}
+.shell .bulk-page .bulk-small {
+  min-block-size: var(--control-h);
+  padding-block: 10px;
+}
+.shell .bulk-page :is(textarea, .bulk-wide) {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+.shell .bulk-page textarea {
+  block-size: auto;
+  min-block-size: 96px;
+  resize: vertical;
+}
+.shell .bulk-page .direct-panel h2 {
+  margin: 0 0 var(--space-3);
+}
+.bulk-page .bulk-lead {
+  color: var(--muted);
+  font: var(--type-copy);
+  margin: 0;
+}
+.bulk-methods {
+  display: grid;
+  gap: var(--space-2);
+}
+@container bulk (width >= 480px) {
+  .bulk-methods {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+/* people lists */
+.bulk-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+.shell .bulk-page .bulk-count h2 {
+  margin: 0;
+}
+.bulk-flag {
+  color: var(--danger);
+  font: 600 14px/20px var(--font-body);
+}
+.bulk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bulk-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.bulk-person {
+  display: grid;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-3);
+  align-items: center;
+}
+.bulk-person > div:first-child {
+  min-inline-size: 0;
+}
+.bulk-person > div:first-child > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.bulk-person strong {
+  font: 600 15px/22px var(--font-body);
+}
+.bulk-person span {
+  font: var(--type-copy);
+  color: var(--muted);
+}
+.bulk-person .bulk-problem {
+  color: var(--danger);
+  font-weight: 600;
+}
+.bulk-fixes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.bulk-fixes > li + li {
+  border-top: 1px solid var(--line);
+}
+.bulk-fixes > .bulk-person {
+  background: var(--pastel-blush);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  padding: var(--space-3);
+}
+.bulk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.bulk-row > :nth-child(2) {
+  margin-inline-start: auto;
+}
+.bulk-person--links {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.bulk-person--links .bulk-row > :nth-child(2) {
+  margin: 0;
+}
+@container bulk (width >= 480px) {
+  .bulk-person {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .bulk-row > :nth-child(2) {
+    margin: 0;
+  }
+}
+.shell .bulk-page select {
+  inline-size: auto;
+  margin: 0;
+  min-block-size: var(--control-h);
+  padding-block: 8px;
+  border-radius: var(--radius-input);
+}
+.shell .bulk-page .text-link {
+  min-block-size: var(--control-h);
+  min-inline-size: var(--control-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font: var(--type-nav);
+}
+.bulk-row .text-link:last-child {
+  justify-content: flex-end;
+}
+
+/* choose people from a file, and the iPhone steps */
+.shell .bulk-page .bulk-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  padding-block: var(--space-3);
+  min-block-size: var(--control-h);
+  cursor: pointer;
+}
+.bulk-pick input {
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+}
+.bulk-pick span,
+.bulk-pick b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.bulk-pick span {
+  font: var(--type-copy);
+  color: var(--muted);
+}
+.bulk-pick b {
+  font: 600 15px/22px var(--font-body);
+  color: var(--ink);
+}
+.bulk-steps {
+  margin: 0 0 var(--space-4);
+  padding-inline-start: var(--space-5);
+  font: var(--type-copy);
+}
+.bulk-steps li {
+  padding-block: var(--space-1);
+}
+.shell .bulk-page .small {
+  margin: var(--space-3) 0 0;
+}
+
+/* totals and savings */
+.bulk-totals {
+  margin: 0;
+  font: var(--type-copy);
+}
+.bulk-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+.bulk-totals dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bulk-totals .bulk-saving {
+  color: var(--success);
+  font-weight: 600;
+}
+.bulk-totals .bulk-total {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-2);
+  padding-block: var(--space-3) 0;
+  font: 700 18px/24px var(--font-body);
+}
+.shell .bulk-page .bulk-offer {
+  max-inline-size: none;
+}
+.bulk-offer {
+  background: var(--pastel-mint);
+  color: var(--success);
+  border-radius: var(--radius-input);
+  padding: var(--space-3);
+  margin: var(--space-3) 0 0;
+  font: 600 14px/20px var(--font-body);
+}
+.bulk-cta {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.shell .bulk-aside :is(.primary, .secondary) {
+  padding-inline: var(--space-3);
+}
+
+/* cart lines */
+.bulk-line {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding-block: var(--space-4);
+}
+.bulk-line + .bulk-line {
+  border-top: 1px solid var(--line);
+}
+.bulk-line:first-child {
+  padding-top: 0;
+}
+.bulk-line:last-child {
+  padding-bottom: 0;
+}
+.bulk-line .bulk-row {
+  grid-column: 1 / -1;
+  gap: var(--space-4);
+}
+.bulk-line .bulk-row > :nth-child(2) {
+  margin: 0;
+}
+@container bulk (width >= 480px) {
+  .bulk-line {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: var(--space-4);
+  }
+  .bulk-line .bulk-row {
+    grid-column: auto;
+  }
+}
+.shell .bulk-page .direct-panel .bulk-title {
+  margin: 0;
+  font: var(--type-panel);
+}
+.bulk-line img,
+.bulk-proof img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--space-1);
+  box-shadow: var(--shadow-card);
+}
+
+/* check everything */
+.bulk-proof {
+  display: grid;
+  gap: var(--space-4);
+}
+.bulk-proof img {
+  inline-size: min(100%, 180px);
+  margin-inline: auto;
+}
+@container bulk (width >= 440px) {
+  .bulk-proof {
+    grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .bulk-proof img {
+    inline-size: 100%;
+  }
+}
+.bulk-proof p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bulk-envelope {
+  background: var(--surface-tint);
+  border-radius: var(--radius-input);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.bulk-envelope b {
+  display: block;
+  font: var(--type-section);
+  overflow-wrap: anywhere;
+}
+.bulk-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  max-inline-size: 320px;
+}
+.bulk-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  font: var(--type-copy);
+}
+.bulk-checks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.bulk-checks .dcb-symbol {
+  color: var(--success);
+}
+
+/* forms */
+.bulk-page .direct-form-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+@container bulk (width >= 480px) {
+  .bulk-page .direct-form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.shell .bulk-page .direct-panel :is(input:not([type="checkbox"]), textarea) {
+  margin: 6px 0 0;
+}
+.bulk-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+.shell .bulk-page .direct-check {
+  margin: 0;
+  padding-block: var(--space-2);
+  min-block-size: var(--control-h);
+  align-items: center;
+}
+.shell .bulk-page .bulk-gap {
+  margin-top: var(--space-4);
+}
+.shell .bulk-page .bulk-more {
+  margin-top: var(--space-3);
+}
+
+/* phone bottom bar: goes inside .audit-bottom-action.audit-phone, right after .bulk-page */
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-inline-size: 640px;
+  margin-inline: auto;
+}
+.bulk-bar p {
+  margin: 0;
+  flex: none;
+  font: 600 14px/20px var(--font-body);
+}
+.bulk-bar small {
+  display: block;
+  color: var(--success);
+  font: 600 12px/16px var(--font-body);
+}
+.shell .bulk-bar .primary {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* screen width and height */
+.bulk-desktop {
+  display: none;
+}
+@media (width >= 768px) {
+  .bulk-page {
+    --bulk-gap: var(--space-5);
+  }
+  .bulk-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(256px, 30%, 320px);
+  }
+  .bulk-layout--one {
+    grid-template-columns: minmax(0, 720px);
+  }
+  .bulk-desktop {
+    display: block;
+  }
+  .bulk-phone {
+    display: none !important;
+  }
+}
+@media (width >= 768px) and (height >= 560px) {
+  .bulk-aside {
+    position: sticky;
+    top: var(--space-5);
+  }
+}
+@media (width < 768px) {
+  .bulk-page .direct-stepper {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .bulk-page .direct-stepper li {
+    padding: var(--space-2) 2px;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+/* Tall phones: the bottom bar has the main button. Short phones: the button is in the page. */
+@media (width < 768px) and (height > 500px) {
+  .bulk-aside .bulk-cta,
+  .shell .bulk-page .bulk-inline {
+    display: none;
+  }
+}
+@media (width < 768px) and (height <= 500px) {
+  .shell .bulk-page ~ .audit-bottom-action {
+    display: none;
+  }
+}
+
+/* admin tab on phones */
+@media (max-width: 640px) {
+  .promotion-admin .flag-row {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .promotion-admin .promotion-actions .secondary {
+    flex: 1;
+  }
+}
+
+.recipient-picker {
+  margin-block: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.shell .recipient-picker .direct-panel {
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: var(--radius-input);
+}
+.shell .recipient-picker [hidden] {
+  display: none !important;
+}
+.recipient-picker :is(input, textarea, button, summary, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-size: max(14px, 1em);
+  scroll-margin-block: 84px;
+}
+.recipient-picker :is(summary, button, input:not([type="checkbox"]), select) {
+  min-block-size: 44px;
+}
+.recipient-picker summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.recipient-picker summary::before {
+  content: "+";
+  margin-inline-end: 8px;
+}
+.recipient-picker details[open] > summary::before {
+  content: "−";
+}
+.recipient-picker .bulk-fields > * {
+  min-inline-size: 0;
+  margin-block: 0;
+}
+.recipient-picker .bulk-fields > span:empty {
+  display: none;
+}
+.recipient-picker .bulk-person.needs-fix {
+  background: var(--pastel-blush);
+  padding: var(--space-3);
+}
+.recipient-picker .bulk-person .bulk-row {
+  flex-wrap: wrap;
+}
+.recipient-picker .contact-dialog {
+  box-sizing: border-box;
+  max-block-size: 90dvh;
+  inline-size: min(580px, calc(100vw - 24px));
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  color: var(--ink);
+  background: var(--canvas);
+  overscroll-behavior: contain;
+}
+.contact-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.contact-dialog .picker-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  position: sticky;
+  bottom: 0;
+  background: var(--canvas);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.contact-dialog .bulk-pick {
+  scroll-margin-block: 120px;
+}
+.shell .recipient-picker .bulk-pick input {
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+@media (max-height: 500px) {
+  .contact-dialog .picker-actions {
+    position: static;
+  }
+}
+
+.stationery-types {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-block: var(--space-4);
+}
+.stationery-types button {
+  min-block-size: 44px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.bulk-review,
+.stationery-history {
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+.bulk-review .bulk-fields > * {
+  margin: 0;
+  min-inline-size: 0;
+}
+.bulk-review .bulk-proof > * {
+  min-inline-size: 0;
+}
+.bulk-review .direct-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.shell .bulk-review .direct-check input {
+  inline-size: 22px;
+  block-size: 22px;
+  accent-color: var(--brand);
+  margin: 0;
+}
+.shell .bulk-review .bulk-submit {
+  inline-size: 100%;
+  padding-inline: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.shell .bulk-review .direct-panel {
+  padding: clamp(12px, 2vw, 22px);
+}
+@media (width < 768px) and (height > 500px) {
+  .shell .stationery-delivery:has(.bulk-continue) .bulk-continue,
+  .shell .bulk-review .bulk-submit {
+    position: sticky;
+    bottom: var(--space-2);
+    width: 100%;
+    z-index: 2;
+  }
+  .shell
+    .stationery-delivery:has(:focus-within)
+    :is(.bulk-continue, .bulk-submit) {
+    position: static;
+  }
+}

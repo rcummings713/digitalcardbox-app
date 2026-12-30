@@ -64,7 +64,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
   await page.goto("/checkout/return?order=" + id + "&paid=true");
   await expect(
     page.locator(".purchase-panel").getByRole("status"),
-  ).toContainText("Paid access is not confirmed");
+  ).toContainText("We haven’t confirmed a payment yet");
   await expect(
     page.getByRole("button", { name: /Download digital keepsake|Download keepsake archive/ }),
   ).toHaveCount(0);
@@ -115,9 +115,54 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
   ).toContainText("fully refunded");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
+      name: /Download digital keepsake|Download keepsake archive|Return to checkout/,
     }),
   ).toHaveCount(0);
+});
+
+test("refreshing an unfinished live card checkout keeps the same purchase available to resume", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = "ac99829c-5795-4d66-b142-a67e1e4e9284";
+  const prefix = "/api/invitations/checkout-refresh-test-token/billing";
+  const back = "/g/checkout-refresh-test-token/review";
+  const order = {
+    id, product: "premium-card", targetId: "private-draft", eventId: "private-event",
+    amountMinor: 299, currency: "usd", status: "pending", entitled: false,
+    testMode: false, provider: "stripe", attemptState: "open",
+  };
+  const hostedUrl = "https://checkout.stripe.com/c/pay/cs_live_Fixture123";
+  let checkoutRequests = 0;
+  await page.addInitScript(({ id, prefix, back }) => {
+    if (!sessionStorage.getItem("dcb-purchase-" + id))
+      sessionStorage.setItem("dcb-purchase-" + id, JSON.stringify({ prefix, back }));
+  }, { id, prefix, back });
+  await page.route("**/api/invitations/checkout-refresh-test-token", (route) =>
+    route.fulfill({ json: { csrfToken: "refresh-checkout-fixture" } }));
+  await page.route("**" + prefix + "/orders/" + id, (route) =>
+    route.fulfill({ json: { order } }));
+  await page.route("**" + prefix + "/orders/" + id + "/checkout", (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["x-csrf-token"]).toBe("refresh-checkout-fixture");
+    expect(route.request().postDataJSON()).toEqual({ provider: "stripe" });
+    checkoutRequests++;
+    return route.fulfill({ json: { order, url: hostedUrl } });
+  });
+  await page.route(hostedUrl, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Hosted checkout fixture</h1>" }));
+
+  await page.goto("/checkout/return?order=" + id + "&canceled=1");
+  const panel = page.locator(".purchase-panel");
+  await expect(panel.getByRole("status")).toContainText("We haven’t confirmed a payment yet");
+  await page.reload();
+  await expect(panel.getByRole("status")).toContainText("If you already paid, refresh");
+  await expect(panel).toContainText("$2.99");
+  await expect(panel).not.toContainText(/Stripe|Sandbox test mode|Checkout service/);
+  await expect(panel.getByRole("link", { name: "Review and send my card", exact: false })).toHaveCount(0);
+  expect(checkoutRequests).toBe(0);
+
+  await panel.getByRole("button", { name: "Return to checkout", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Hosted checkout fixture" })).toBeVisible();
+  expect(checkoutRequests).toBe(1);
 });
 
 test("an invalid or inaccessible purchase cannot reveal private content", async ({
@@ -127,7 +172,7 @@ test("an invalid or inaccessible purchase cannot reveal private content", async 
   await expect(page.getByRole("alert")).toContainText("not valid");
   await expect(
     page.getByRole("button", {
-      name: /Download digital keepsake|Download keepsake archive|Return to Stripe/,
+      name: /Download digital keepsake|Download keepsake archive|Return to checkout/,
     }),
   ).toHaveCount(0);
 });
@@ -169,7 +214,7 @@ test("a paid premium draft returns through the invitation-scoped receipt to revi
   await page.goto("/checkout/return?order=" + id + "&paid=true");
   await expect(
     page.locator(".purchase-panel").getByRole("status"),
-  ).toContainText("Paid access is not confirmed");
+  ).toContainText("We haven’t confirmed a payment yet");
   await expect(
     page.getByRole("link", { name: "Review and send my card ↗", exact: true }),
   ).toHaveCount(0);
@@ -273,18 +318,22 @@ test("purchase methods list available options and prevent unconfigured checkout 
   await page.route("**/api/billing/quotes", (route) => route.fulfill({ json: { order } }));
   await page.goto("/workspace/events/test-baby-shower/book");
   const purchase = page.getByRole("region", { name: "Digital keepsake purchase" });
-  for (const label of ["Credit card", "Apple Pay", "Google Pay"])
-    await expect(purchase.locator(".purchase-methods li").filter({ hasText: label })).toBeVisible();
-  await expect(purchase.locator(".purchase-methods li").filter({ hasText: "Amazon Pay" })).toHaveCount(0);
+  for (const name of ["Visa", "Mastercard", "American Express", "Discover", "Apple Pay", "Google Pay"])
+    await expect(purchase.getByRole("img", { name, exact: true })).toBeVisible();
+  await expect(purchase.getByRole("img", { name: /Amazon Pay|PayPal/ })).toHaveCount(0);
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase).toContainText("$14.99");
+  await expect(purchase.getByRole("img", { name: "Apple Pay" })).toBeVisible();
+  await expect(purchase.getByRole("img", { name: /Amazon Pay|PayPal/ })).toHaveCount(0);
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeDisabled();
-  await expect(purchase.getByRole("button", { name: "Continue to Stripe test checkout" })).toBeEnabled();
+  await expect(purchase.getByRole("button", { name: "Continue to checkout" })).toBeEnabled();
   paypalReady = true;
   await page.reload();
   await purchase.getByRole("button", { name: "Review book purchase" }).click();
   await expect(purchase.getByRole("radio", { name: /^Credit card/ })).toBeDisabled();
   await expect(purchase.getByRole("radio", { name: /^PayPal/ })).toBeChecked();
+  await expect(purchase.getByRole("img", { name: "PayPal" })).toBeVisible();
+  await expect(purchase.getByRole("img")).toHaveCount(1);
   let requestedProvider = "";
   await page.route("**/api/billing/orders/" + id + "/checkout", (route) => {
     requestedProvider = route.request().postDataJSON().provider;
@@ -294,7 +343,7 @@ test("purchase methods list available options and prevent unconfigured checkout 
   await page.route("https://www.sandbox.paypal.com/**", (route) => route.fulfill({
     contentType: "text/html", body: "<h1>Intercepted PayPal sandbox</h1>",
   }));
-  await purchase.getByRole("button", { name: "Continue to PayPal test checkout" }).click();
+  await purchase.getByRole("button", { name: "Continue to PayPal" }).click();
   await expect(page.getByRole("heading", { name: "Intercepted PayPal sandbox" })).toBeVisible();
   expect(requestedProvider).toBe("paypal");
 });
@@ -320,7 +369,7 @@ test("PayPal approval return requires an explicit CSRF-protected completion acti
     return route.fulfill({ json: { ok: true } });
   });
   await page.goto("/checkout/return?order=" + id + "&token=FORGEDTOKEN123&paid=true&PayerID=forged");
-  await expect(page.locator(".purchase-panel").getByRole("status")).toContainText("Paid access is not confirmed");
+  await expect(page.locator(".purchase-panel").getByRole("status")).toContainText("We haven’t confirmed a payment yet");
   expect(captures).toBe(0);
   await expect(page.getByRole("button", { name: "Complete PayPal test purchase", exact: true })).toHaveCount(0);
   canCapture = true;
@@ -349,8 +398,44 @@ test("PayPal checkout rejects foreign origins, live checkout, extra query fields
     "https://www.sandbox.paypal.com/checkoutnow?token=TEST1111111111111#outside",
   ]) {
     url = invalid;
-    await page.getByRole("button", { name: "Return to PayPal test checkout" }).click();
+    await page.getByRole("button", { name: "Return to checkout" }).click();
     await expect(page.getByRole("alert")).toContainText("link could not be verified");
     await expect(page).toHaveURL(new RegExp("/checkout/return\\?order=" + id + "$"));
   }
+});
+
+test("owner promotion management and developer grants fit phone and desktop layouts", async ({ page }) => {
+  const workspace = structuredClone(initialStore());
+  await page.route("**/api/host/workspace**", route => route.fulfill({json:workspace}));
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.account = {id:"owner-fixture",name:"Business Owner",email:"owner@example.test",role:"host",registered:true,adminRole:"owner",reducedMotion:false};
+    body.csrfToken = "owner-test-token";
+    return route.fulfill({json:body});
+  });
+  await page.route("**/api/admin/mfa", route => route.fulfill({json:{role:"owner",verified:true,factors:[]}}));
+  let promotion: Record<string,unknown> | undefined;
+  await page.route("**/api/admin/promotions", route => {
+    if (route.request().method()==="POST") {
+      expect(route.request().headers()["x-csrf-token"]).toBe("owner-test-token");
+      promotion = route.request().postDataJSON();
+      expect(promotion).toMatchObject({code:"HOLIDAY2026",kind:"price",value:100,product:"premium-card",audience:"public"});
+    }
+    return route.fulfill({json:{promotions:promotion?[{...promotion,starts_at:promotion.startsAt,ends_at:promotion.endsAt,max_uses:promotion.maxUses,reserved:0,completed:0,gross_minor:0,enabled:1}]:[]}});
+  });
+  await page.route("**/api/admin/access", route => route.fulfill({json:{grants:[]}}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/admin");
+  await expect(page.getByRole("heading",{name:"Create a promotion"})).toBeVisible();
+  await page.getByLabel("Promotion name").fill("Holiday card offer");
+  await page.getByLabel("Code",{exact:true}).fill("HOLIDAY2026");
+  await page.getByRole("button",{name:"Create promotion"}).click();
+  await expect(page.getByRole("heading",{name:"Holiday card offer · HOLIDAY2026"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("button",{name:"Developer access",exact:true}).click();
+  await expect(page.getByLabel("Developer account ID")).toBeVisible();
+  await expect(page.getByLabel("Verified developer email")).toBeVisible();
+  await page.setViewportSize({width:1440,height:900});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
