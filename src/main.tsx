@@ -8,7 +8,7 @@ import "./media.css";
 
 import { getEdition, rememberEdition } from "./ui/EditionArt";
 import { dataMode, request } from "./ui/api";
-import { availableOriginals, publishedCards, type Catalog } from "./ui/editorTemplates";
+import { availableOriginals, publishedCards, publishedStationery, type Catalog } from "./ui/editorTemplates";
 import { templates } from "./modules/media/catalog";
 
 import "./studio.css";
@@ -59,8 +59,10 @@ async function openTemplate(id: string) {
   if (!catalog.replaced.includes(kind + "/" + id) && availableOriginals(kind, catalog).length) return;
 
   // Retired bookmarks should lead to the same occasion, never to archived art.
-  const match = kind === "card" ? publishedCards(catalog.editions, prior.category)[0]
-    : catalog.editions.find(e => e.kind === kind && e.category === prior.category);
+  const milestone = prior.category === "Sweet 16" || prior.category === "Quinceañera";
+  const match = kind === "card"
+    ? publishedCards(catalog.editions, prior.category)[0] ?? (milestone ? publishedCards(catalog.editions, "Birthday")[0] : undefined)
+    : publishedStationery(catalog.editions, kind, prior);
   const url = new URL(location.href);
   if (match) {
     rememberEdition(match);

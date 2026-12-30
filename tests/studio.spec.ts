@@ -339,9 +339,13 @@ test("published artwork replaces the gallery, old bookmarks, occasion examples a
     const layer = art("heart", "front", "#8b4061");
     return { ...base, name, category, id, layers: [layer], design: { ...base.design, occasion: category, edition: id } };
   });
+  editions[10].keywords = "Wedding, Wedding invitations";
+  editions[11].keywords = "Wedding, Wedding invitations";
+  const party = { ...editions[11], id: crypto.randomUUID(), keywords: "Bachelor party, Wedding", name: "Party weekend" };
+  party.design = { ...party.design, edition: party.id };
   const oldArt: string[] = [];
   page.on("request", req => { if (new URL(req.url()).pathname.startsWith("/templates/")) oldArt.push(req.url()); });
-  await page.route("**/api/templates", route => route.fulfill({ json: { editions, replaced } }));
+  await page.route("**/api/templates", route => route.fulfill({ json: { editions: [party, ...editions], replaced } }));
   const artwork = (index: number) => page.locator('[data-art-layer="' + editions[index].layers[0].id + '"]');
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [path, index] of [

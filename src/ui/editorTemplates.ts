@@ -49,3 +49,19 @@ export function publishedCards(editions: Edition[], occasion: string, preferred?
   };
   return matches.sort((a, b) => rank(a) - rank(b));
 }
+
+// The first keyword on a Studio import is the event type. Categories also
+// include related events (for example, a bridal shower is filed under Wedding).
+export function publishedStationery(editions: Edition[], kind: Exclude<Collection, "card">,
+  prior: { category: string; description: string }) {
+  const options = editions.filter(e => e.kind === kind);
+  const specific = prior.description.match(/^(.+?) invitation ·/i)?.[1];
+  const occasion = specific || (prior.category === "Baby" ? "Baby shower" : prior.category);
+  const matches = options.filter(e => e.keywords.split(",")[0].trim().toLowerCase() === occasion.toLowerCase());
+  if (matches.length) {
+    const simple = matches.find(e => /formal invitation to follow/i.test(e.keywords));
+    return simple ?? matches[0];
+  }
+  if (specific && specific !== prior.category) return undefined;
+  return options.find(e => e.category === prior.category);
+}
