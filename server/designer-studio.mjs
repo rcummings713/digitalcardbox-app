@@ -407,16 +407,26 @@ function reviseImports(repo, session, input) {
       new Set(selection.map(s => s.id)).size !== selection.length)
     fail(422, "Choose different published imports.");
   const next = [];
-  for (const { id, revision, edition, draft } of selection) {
+  const renaming = selection[0].newName !== undefined;
+  for (const { id, revision, edition, draft, previousName, newName } of selection) {
     const row = repo.one(projectQuery + " WHERE p.id=?", id);
     if (!row || row.creator !== session.host.id || row.stage !== "published" || row.archived ||
         row.trashed || row.original || !row.live_id || row.live_id !== edition || row.revision !== revision ||
         (session.adminRole === "owner" ? row.assignee : !ownTestProject(session, row)))
       fail(409, "Check the current published versions before updating.");
     const previous = JSON.parse(row.draft);
-    const checked = blueprint(draft, true);
+    // Title batches reuse the approved draft on the server, including private layers.
+    if (renaming !== (newName !== undefined) || (renaming && draft !== undefined))
+      fail(422, "Review name changes separately from artwork corrections.");
+    if (renaming && (previousName !== previous.name || typeof newName !== "string" ||
+        newName !== newName.trim() || newName === previous.name))
+      fail(409, "Review the current and proposed design names.");
+    const checked = blueprint(renaming ? {...previous, name:newName} : draft, true);
+    if (renaming && JSON.stringify({...checked, name:previous.name}) !== row.draft)
+      fail(409, "Review changes to this design before renaming it.");
     if (!checked.importDigest || checked.design.template !== "blank" ||
-        ["kind", "name", "source", "importDigest", "credit", "rights"].some(k => checked[k] !== previous[k]))
+        (!renaming && checked.name !== previous.name) ||
+        ["kind", "source", "importDigest", "credit", "rights"].some(k => checked[k] !== previous[k]))
       fail(409, "Use the reviewed source, credit and rights for this project.");
     checkAssets(repo, checked, row, session);
     next.push({id, revision, edition, draft: checked});

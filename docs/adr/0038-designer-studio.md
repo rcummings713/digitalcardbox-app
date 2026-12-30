@@ -103,3 +103,7 @@ A reviewer can post a private comment or return a submission with changes reques
 A reviewer can save edits in the same workbench while the project stays in review. Publish checks the current revision, clearance, editable fields and artwork. A reviewer can publish their own edits. Each approval still creates an immutable public edition. Earlier customer designs resolve their original edition.
 
 See [Designer Studio](../specs/DESIGNER_STUDIO.md#review-comments-and-edits-in-dev), #72 and #24.
+
+## DEV design names
+
+Use the existing authenticated revision preview for name changes to the creator’s published imports. Keep artwork corrections separate. A name list identifies each project, live edition, revision and previous name. The server rebuilds the proposal from the approved draft and rejects any other change. Review and publish the whole list together. Historical editions keep their titles and artwork. See #24.

@@ -19,7 +19,61 @@ async function read(file:File):Promise<Package> {
     throw Error("Check artwork and source in " + file.name);
   return {draft:checked,images,revisionOf};
 }
+type NameChange = Target & { previousName:string; newName:string };
+
+function DesignNames({back}:{back:()=>void}) {
+  const [plan, setPlan] = useState<{selection:NameChange[]; preview:string}>();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  async function review(file:File) {
+    setBusy(true);
+    setPlan(undefined);
+    setStatus("Checking the published editions…");
+    try {
+      if (file.size > 256_000) throw Error("Choose a name list up to 256 KB.");
+      const rows = JSON.parse(await file.text());
+      if (!Array.isArray(rows) || !rows.length || rows.length > 200)
+        throw Error("Choose a list of 1 to 200 design names.");
+      const selection = rows.map(({id, revision, edition, previousName, newName}) => {
+        if (typeof previousName !== "string" || typeof newName !== "string")
+          throw Error("Include the previous and new name for each design.");
+        return {id, revision, edition, previousName, newName};
+      });
+      const {preview} = await studioPost<Preview>({action:"preview-dev-revisions", selection});
+      setPlan({selection,preview});
+      setStatus("Review the name changes below before publishing.");
+    } catch (error) { setStatus((error as Error).message); }
+    finally { setBusy(false); }
+  }
+  async function publish() {
+    if (!plan) return;
+    setBusy(true);
+    setStatus("Publishing design names…");
+    try {
+      const result = await studioPost<Preview>({action:"publish-dev-revisions", ...plan});
+      setStatus("Published " + result.publish + " design names in DEV. Previous editions are retained.");
+      setPlan(undefined);
+    } catch (error) { setStatus((error as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <main className="ds-library">
+    <button disabled={busy} onClick={back}>Back to DEV gallery</button>
+    <h1>Update design names in DEV</h1>
+    <p>Choose a JSON list for your published imports. Artwork, descriptions and saved designs stay unchanged.</p>
+    <input type="file" aria-label="Design name list" accept=".json" disabled={busy}
+      onChange={e=>{const file=e.target.files?.[0]; e.target.value=""; if(file) void review(file);}}/>
+    <p role="status">{status}</p>
+    {plan && <>
+      <button className="ds-primary" disabled={busy} onClick={()=>void publish()}>
+        Publish {plan.selection.length} design names in DEV
+      </button>
+      <ol>{plan.selection.map(row=><li key={row.id}>{row.previousName} → <strong>{row.newName}</strong></li>)}</ol>
+    </>}
+  </main>;
+}
+
 export function DevGallery({back}:{back:()=>void}) {
+  const [names, setNames] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const revising = !!entries[0]?.revisionOf;
   const [cleared,setCleared] = useState(false);
@@ -135,11 +189,13 @@ export function DevGallery({back}:{back:()=>void}) {
     setStatus(revising?"Published "+result.publish+" corrected editions in DEV. Previous editions are retained.":"Published "+result.publish+" designs and hid "+result.hide+" original listings in DEV.");
     setPlan(undefined);setEntries([]);setCleared(false);
   }
+  if (names) return <DesignNames back={()=>setNames(false)}/>;
   return <><header className="ds-top"><strong>Designer Studio · DEV gallery</strong>
     <button disabled={busy} onClick={back}>Back to library</button>
   </header>
   <main className="ds-library">
     <h1>Load reviewed Studio imports</h1>
+    {!entries.length && <button disabled={busy} onClick={()=>setNames(true)}>Update design names</button>}
     <p>Choose the prepared JSON files together. Upload corrections separately from new imports.
       Studio keeps the current gallery live until you publish. Keep this tab open during upload.</p>
     <input type="file" aria-label="Prepared Studio files" multiple accept=".json" disabled={busy}
