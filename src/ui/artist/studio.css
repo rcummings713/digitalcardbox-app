@@ -534,6 +534,18 @@ dialog.ds-app {
   overflow: auto;
   user-select: text;
 }
+/* The selected layer already draws the outline. Keep the photograph visible. */
+.ds-app .ds-surface .design-canvas:has(.scene-mount[data-medium="photo"]) .design-inline-input {
+  background: transparent;
+  border-color: transparent;
+  outline: none;
+  letter-spacing: -.02em;
+  line-height: 1.04;
+  text-shadow: 0 .12em .45em rgb(0 0 0 / .4), 0 .04em .08em rgb(0 0 0 / .25);
+}
+.ds-app .ds-surface .design-canvas:has(.scene-mount[data-light="true"]) .design-inline-input {
+  text-shadow: none;
+}
 .ds-app .ds-hit[data-typing="true"] {
   pointer-events: none;
 }

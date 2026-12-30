@@ -122,6 +122,7 @@ try {
     const original = await inline.inputValue();
     assert.notEqual(original, "Phone test");
     await page.keyboard.type("A new greeting");
+    assert.equal(await inline.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
     assert.equal(await sidebar.inputValue(), "A new greeting");
     await page.keyboard.press("Control+Enter");
     await click("Undo");
