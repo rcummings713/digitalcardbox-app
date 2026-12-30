@@ -1,5 +1,9 @@
 # Standalone card delivery setup
 
+## Production update · 30 December 2026
+
+The owner confirmed Twilio coverage for invitations and save-the-dates and authorized group personal cards. The production Worker enables DCB_BULK_CART, DCB_INVITATION_SMS_ENABLED, DCB_SENT_HISTORY and DCB_GUEST_DETAILS. Apply PostgreSQL 021 before deploying this version. Earlier setup milestones below describe their original release dates. DEV and UAT still use test outboxes.
+
 ## DEV email outbox — 29 December 2026
 
 In **Send a Digital Card**, choose a design, then **Email**. Use
@@ -215,12 +219,12 @@ Callback signatures follow [Twilio request validation](https://www.twilio.com/do
 
 ## Recipient imports and delivery · TASK-03a
 
-Cards and invitations use one daily allowance of 1,500 segments by default. DCB_SMS_DAILY_SEGMENTS sets the allowance. DCB_SMS_ORIGINS defaults to typed,pasted,opted_in. DCB_SMS_MAX_PER_ORDER is optional. The current 10DLC campaign covers single cards. Keep live invitations off during testing.
+Cards and invitations use one daily allowance of 1,500 segments by default. DCB_SMS_DAILY_SEGMENTS sets the allowance. DCB_SMS_ORIGINS defaults to typed,pasted,opted_in. DCB_SMS_MAX_PER_ORDER is optional. Keep imported phone numbers out of every send and use the isolated outboxes for testing.
 
 ## Invitation review · TASK-03d
 
-Event texts stay in the outbox until the live invitation gate and sender approval cover this use. Defer delivery outside 9 am to 9 pm local time. Never import a number from a contact list.
+Event texts require the invitation switch and a configured, approved Twilio sender. Defer delivery outside 9 am to 9 pm local time. Never import a number from a contact list.
 
 ## Private guest details · TASK-13
 
-The details form uses an initially unticked permission for up to three texts about one event. Test with outbox mode and fictional numbers. Guest opt-in cannot enable delivery to live numbers. Document any approved change to the 10DLC campaign before enabling live event SMS.
+The details form uses an initially unticked permission for up to three texts about one event. Test with outbox mode and fictional numbers. Live delivery also requires a host to add the guest, review the message and confirm permission. The queue checks the recorded event consent and suppression status again before sending.

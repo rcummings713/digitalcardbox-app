@@ -161,6 +161,7 @@ export async function detailsHttp({
   send,
   testing,
   sms,
+  testOutbox,
 }) {
   const host = path.match(/^\/api\/host\/events\/([A-Za-z0-9-]+)\/details$/),
     guest = path.match(/^\/api\/details\/([A-Za-z0-9_-]{43})$/);
@@ -174,6 +175,7 @@ export async function detailsHttp({
         title: event.title,
         hosts: event.hosts,
         consent: sms ? guestConsent : null,
+        testOutbox,
       });
     } else {
       const data = await readBody(request, 4096);
@@ -240,6 +242,13 @@ export function checkedGuests(repo, eventId, people, allowSms) {
     });
   }
   return result;
+}
+// A queued guest text must still have consent for this event and destination.
+export function guestTextPermitted(repo, eventId, phoneHash) {
+  return !!repo.one(
+    "SELECT 1 FROM event_contacts WHERE event_id=? AND phone_hash=? AND phone_origin='opted_in' AND consent_text=? AND consent_at IS NOT NULL AND added_at IS NOT NULL LIMIT 1",
+    eventId, phoneHash, guestConsent,
+  );
 }
 export function guestTexts(repo, direct, eventId, recipients, release = false) {
   const seen = new Set();

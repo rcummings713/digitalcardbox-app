@@ -1,4 +1,4 @@
-import { checkedGuests, guestTexts } from "./guest-details.mjs";
+import { checkedGuests, guestTextPermitted, guestTexts } from "./guest-details.mjs";
 import { checkedContacts } from "./contacts-service.mjs";
 import { consentRecord } from "../src/modules/contacts/consent.ts";
 import { validEmail, person } from "../src/modules/contacts/public.ts";
@@ -60,6 +60,9 @@ export class InvitationService {
     });
     this.sms = new SmsProvider(sms);
     this.flushing = false;
+  }
+  guestSmsReady() {
+    return this.configuration().smsReady && this.sms.origins.includes("opted_in");
   }
   configuration() {
     return {
@@ -327,7 +330,7 @@ export class InvitationService {
           this.repo,
           eventId,
           checkedContacts(this.repo, session, input.recipients),
-          this.sms.mode === "outbox",
+          this.guestSmsReady(),
         ),
       ),
       requestKey = text(input.requestKey, "send reference", 100);
@@ -762,7 +765,8 @@ export class InvitationService {
             if (
               (row.source === "guest" &&
                 row.channel === "sms" &&
-                this.sms.mode !== "outbox") ||
+                (!this.guestSmsReady() || row.phone_origin !== "opted_in" ||
+                  !guestTextPermitted(this.repo, row.event_id, row.recipient_hash))) ||
               !event ||
               event.status !== "published" ||
               !["open", "scheduled"].includes(

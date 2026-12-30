@@ -119,7 +119,7 @@ test("PostgreSQL fixes the new guest and personal card quotes at $2.99 without a
 
 test("every canonical SQLite application table and column has a PostgreSQL migration counterpart", async (t) => {
   const f = await fixture(t),
-    canonical = new SqliteReviewRepository(":memory:", { seed: false });
+    canonical = new SqliteReviewRepository(":memory:", { seed: false, sentHistory: true });
   t.after(() => canonical.close());
   const names = canonical.all(
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name<>'review_schema_versions'",

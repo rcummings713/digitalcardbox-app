@@ -102,6 +102,7 @@ export async function fixture(t, options = {}) {
       rateLimit: false,
       googleContacts:options.googleContacts,
       bulkCart: options.bulkCart ?? true,
+      sentHistory: options.sentHistory ?? false,
       ownerSubject: options.ownerSubject,
       services: { billing, auth, media, smsOptions: options.smsOptions },
     }),

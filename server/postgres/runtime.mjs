@@ -92,6 +92,8 @@ export async function postgresRuntime(
   const handler = createApiHandler(repo, {
     googleContacts: googleOptions(env),
     bulkCart: env.DCB_BULK_CART === "true",
+    sentHistory: env.DCB_SENT_HISTORY === "true",
+    guestDetails: !production || env.DCB_GUEST_DETAILS === "true",
     developerStudio: env.DCB_ENV === "dev",
     hosted,
     production,

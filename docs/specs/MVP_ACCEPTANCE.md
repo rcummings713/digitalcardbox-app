@@ -281,7 +281,7 @@ After a large import, check that the workspace still shows only the signed-in ho
 
 Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.
 
-## DEV sent cards
+## Sent cards in DEV, UAT and production
 
 Check the four signed-in header items, phone access and the Profile and
 Sent Cards links. Send before registration, then sign in with the verified
@@ -361,3 +361,7 @@ Verify both the owner and separately approved DEV administrator using independen
 ## Personal and group invitations, 30 December 2026
 
 With simulated Resend delivery, remove the business address. Send a personal invitation with the business name and one-click unsubscribe. Confirm the private alert address stays private. Reject a group at review and confirmation, keep earlier groups queued, then restore the business address and verify each remaining delivery exactly once. Verify the DEV outbox still handles 300 imported people.
+
+## Production activation, 30 December 2026
+
+Test migration 021 against a restored schema 20 snapshot. Verify group checkout, rollback switches, event links and private Sent Cards on PostgreSQL. Use provider fixtures to check opted-in guest texts, saved consent changes before dispatch, separate host approval, retries, opt-outs and duplicate delivery. Test the production UI up to verification without a live payment or message.

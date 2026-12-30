@@ -140,6 +140,10 @@
       },
       "vars": {
         "DCB_ENV": "prod",
+        "DCB_BULK_CART": "true",
+        "DCB_SENT_HISTORY": "true",
+        "DCB_GUEST_DETAILS": "true",
+        "DCB_INVITATION_SMS_ENABLED": "true",
         "DCB_CANVAS_EDITOR": "all",
         "STRIPE_MODE": "live",
         "PAYPAL_ENVIRONMENT": "live",

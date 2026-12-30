@@ -253,7 +253,7 @@ export function DetailLink({
     </details>
   );
 }
-type PublicInfo = { title: string; hosts: string; consent: string | null };
+type PublicInfo = { title: string; hosts: string; consent: string | null; testOutbox?: boolean };
 export default function GuestDetails({ token }: { token: string }) {
   const url = "/api/details/" + token;
   const [data, set] = useState<PublicInfo>(),
@@ -373,8 +373,8 @@ export default function GuestDetails({ token }: { token: string }) {
                 <span>{data.consent}</span>
               </label>
               <p>
-                We only keep your number if you choose texts. This preview uses
-                a test outbox.
+                We only keep your number if you choose texts.
+                {data.testOutbox && " This preview uses a test outbox."}
               </p>
             </>
           )}

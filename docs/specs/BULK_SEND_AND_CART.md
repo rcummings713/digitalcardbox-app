@@ -1218,7 +1218,7 @@ Resend's policy says all mail must go to people who have opted in to hear from t
 - [ ] A fresh, tested export of the live database. The live Supabase project is on the free plan, which has no automatic backups, and these migrations touch orders and payments.
 - [ ] The Twilio report (TASK-00) has been read by Robert.
 - [ ] The lawyer's changes to the consent, Terms and Privacy text are in.
-- [ ] `DCB_BULK_CART` is off on the first PROD release, then turned on after one real order placed and refunded by the owner.
+- [x] The first release kept `DCB_BULK_CART` off. The owner authorized the production cart on 30 December 2026, superseding the initial owner purchase and refund prerequisite. Keep the live payment and refund check open as operational follow-up. No charge or refund is implied by enabling the cart.
 - [ ] The same work has passed on UAT. `dev` and `develop` have drifted apart (96 and 118 commits), so agree with Robert how each task moves across.
 
 ### TASK-00: Look into the Twilio account
@@ -1564,7 +1564,7 @@ Acceptance:
 ### TASK-13: Ask people for their details
 
 ```yaml
-blocked_by: TASK-03. Texting these guests also needs a yes to question 7 in TASK-00.
+blocked_by: TASK-03. The owner confirmed invitation and save-the-date coverage on 30 December. No text reminders are included.
 files: [new server/guest-details.mjs, next free migrations, new src/ui/GuestDetails.tsx, src/ui/EventStationery.tsx, new ADR]
 ```
 
@@ -1652,3 +1652,7 @@ Checked 29 December 2026.
 - Punchbowl recipients: https://help.punchbowl.com/article/67-what-are-the-options-for-building-my-digital-card-recipient-list
 - TCPA damages and October 2026 FCC order: https://www.lw.com/en/insights/FCC-revamps-rules-on-consent-to-calls-and-texts-under-the-TCPA
 - Text price of $0.0083 per segment: recorded in ADR 0034 on `develop`. Check Twilio's current price before budgeting.
+
+## Production activation, 30 December 2026
+
+The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing.

@@ -239,7 +239,7 @@ Both host and sender CSRF proofs are required to add or authorize a cart batch. 
 
 ## Private guest details · TASK-13
 
-The guest link exposes only the event title, host display name and optional permission prompt. It expires when the event closes, can be revoked or rotated, and cannot read answers. Guest texts require event-bound opt-in and are limited to three per event and number in the test outbox. Production remains disabled pending review.
+The guest link exposes only the event title, host display name and optional permission prompt. It expires when the event closes, can be revoked or rotated, and cannot read answers. Guest texts require recorded event-specific permission and are limited to three per event and number. Recheck saved guest consent before provider dispatch. Suppressions, quiet hours, event state and the approved sender configuration still apply.
 
 ## Temporary administration on stable DEV, 30 December 2026
 
@@ -252,3 +252,9 @@ Recheck current identity, MFA, grant and expiry for protected actions. Record th
 A personal invitation or save-the-date to one distinct email address can go out without a postal line. It still needs a working sender, a signed delivery webhook, a private alert inbox and an HTTPS origin. Include TheDigitalCardBox, the host and the unsubscribe link. Never print the alert inbox in the footer.
 
 For live group email, require a configured business address before accepting the send. Apply the same distinction to saved batches, counting all email destinations including those already delivered. Keep any waiting group messages queued while the address is missing. Leave SMS, personal cards, test outboxes, consent, suppressions and limits unchanged.
+
+## Production activation, 30 December 2026
+
+The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing.
+
+Only a verified account may open its sent cards. Linking prior sends requires matching sender proof under ADR 0017. Never link by email alone. PostgreSQL migration 021 adds no historical ownership assignments.

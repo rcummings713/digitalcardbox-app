@@ -83,6 +83,8 @@ export function createApiHandler(
     studioUploads = false,
     googleContacts = null,
     bulkCart = false,
+    sentHistory = !production && ["dev", "test"].includes(environment),
+    guestDetails = !production,
     compositionDrafts = !production,
     canvasEditor = production || hosted ? "classic" : "all",
     includeNewCards = false,
@@ -96,7 +98,6 @@ export function createApiHandler(
   const media = services.media ?? new MediaService(repository);
   const studio = services.studio ?? new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && (!production || !!repository.artworkStore);
-  const sentHistory = ["dev", "test"].includes(environment) && !production;
   const reviewEnabled = developerStudio && !production && environment === "dev";
   const google=production?null:googleContacts;
   const auth = services.auth ?? new AuthService(repository);
@@ -293,7 +294,11 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
-      if(!production&&path.includes("/details")&&await detailsHttp({repo:repository,app,direct,session,requireCsrf,method,request,response,path,readBody:body,send,testing:hosted,sms:invitations.sms.mode==="outbox"}))return;
+      if (guestDetails && path.includes("/details") && await detailsHttp({
+        repo: repository, app, direct, session, requireCsrf, method, request, response, path,
+        readBody: body, send, testing: hosted && !production,
+        sms: invitations.guestSmsReady(), testOutbox: invitations.sms.mode === "outbox",
+      })) return;
       if(path.startsWith("/api/contacts/google/"))return await googleHttp({repo:repository,config:google,request,session,method,path,send,readBody:body,requireCsrf,throttle,wake:services.invitationWake});
       if(path.startsWith("/api/contacts")&&await contactsHttp({repo:repository,direct,session,requireCsrf,method,path,request,readBody:body,send}))return;
       if (await adminHttp({ wake:services.smsWake,
@@ -312,7 +317,7 @@ export function createApiHandler(
         ...(sentHistory ? { sentHistory: true } : {}),
         bulkCart,
         googleContacts:!!google,
-        guestDetails: !production,
+        guestDetails,
         compositionDrafts,
         canvasEditor: ["personal", "cards", "all"].includes(canvasEditor) ? canvasEditor : "classic",
         gifCount: media.gifs().length,
