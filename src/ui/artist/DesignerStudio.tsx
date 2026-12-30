@@ -1,6 +1,7 @@
 import { UploadGuide } from "./UploadGuide";
 import { DevGallery } from "./DevGallery";
 import { TemplateImport } from "./TemplateImport";
+import { ReviewForm, ReviewNotes } from "./ReviewNotes";
 import { ProjectHistory } from "./ProjectHistory";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -35,9 +36,12 @@ export type Project = {
   feedback: string;
   live_id: string | null;
   updated_at: string;
+  canReview: boolean;
+  reviewOnly: boolean;
 };
 type Removal = { canHide: boolean; canDelete: boolean; scopes: Collection[] };
 type Grant = Removal & {
+  canReview?: boolean;
   host_id: string;
   email: string;
   expires_at: string;
@@ -47,6 +51,7 @@ type Grant = Removal & {
 type Workspace = {
   devGallery?: boolean;
   collectionEdit?: boolean;
+  reviewEnabled?: boolean;
   removal: Removal;
   projects: Project[];
   scopes: Collection[];
@@ -121,7 +126,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
   const [play, setPlay] = useState(false);
   const project = data?.projects.find((p) => p.id === selected);
   const review = data?.projects.find((p) => p.id === reviewId);
-  const testProject = !owner && data?.devGallery && review && !review.original &&
+  const testProject = !owner && data?.devGallery && review && !review.reviewOnly && !review.original &&
     review.creator === review.assignee && !review.trashed;
   const navigate = (tab: string) => {
     setPage(tab);
@@ -191,6 +196,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
         setSelected("");
         const recovered = body.action === "recover" && result.projects.find(p => p.id === result.id);
         navigate(recovered && recovered.archived ? "Archived" : "Library");
+        if (body.action === "publish") setNotice("Template published to the gallery.");
+        if (body.action === "changes") setNotice("Changes requested.");
       }
       return true;
     } catch (e) {
@@ -210,6 +217,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
     data?.projects.filter(
       (p) =>
         (page === "Trash" ? p.trashed : !p.trashed && (page === "Review" ? p.stage === "review" : page === "Archived" ? p.archived : !p.archived)) &&
+        (!p.reviewOnly || page === "Review") &&
         (!filter || p.kind === filter) &&
         matches(
           [p.draft.name, p.draft.category, collections[p.kind], status[p.stage], p.draft.keywords].join(" "),
@@ -251,17 +259,21 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
         <Workbench
           key={project.id}
           project={project}
-          collectionScopes={data?.collectionEdit
+          collectionScopes={data?.collectionEdit && !project.canReview
             ? owner || project.creator === project.assignee ? data.scopes : data.removal.scopes
             : undefined}
           saving={busy}
+          reviewEnabled={!!data?.reviewEnabled}
           onBack={() => {
             setSelected("");
-            navigate("Library");
+            if (!project.canReview) navigate("Library");
           }}
-          onSave={(draft, submit) =>
-            action({ action: submit ? "submit" : "save", id: project.id, revision: project.revision, draft })
-          }
+          onSave={async (draft, submit) => {
+            const op = project.canReview ? "review-save" : submit ? "submit" : "save";
+            const ok = await action({ action: op, id: project.id, revision: project.revision, draft });
+            if (ok && project.canReview && submit) setSelected("");
+            return ok;
+          }}
         />
       ) : (
         <>
@@ -352,6 +364,17 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       </details>
                     )}
                     {review.feedback && <p>Feedback · {review.feedback}</p>}
+                    {data.reviewEnabled && <ReviewNotes key={review.id} id={review.id} revision={review.revision} />}
+                    {review.canReview && <>
+                      <ReviewForm key={review.id} disabled={busy} save={(op, input) => mutate(review, op, input)} />
+                      <div className="ds-inline">
+                        <button disabled={busy} onClick={() => setSelected(review.id)}>Edit in Designer Studio</button>
+                        <button className="ds-primary" disabled={busy} onClick={() => {
+                          if (confirm("Publish this revision and its complete visible image files to the public DEV gallery?"))
+                            void mutate(review, "publish");
+                        }}>Approve and publish</button>
+                      </div>
+                    </>}
                     <ProjectHistory key={review.id + "/" + review.revision} id={review.id} />
                     {owner && !review.trashed && (
                       <fieldset disabled={busy}>
@@ -383,7 +406,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                             </select>
                           </label>
                         )}
-                        {review.stage === "review" ? (
+                        {review.stage === "review" && !review.canReview && (
                           <>
                             <button
                               className="ds-primary"
@@ -413,9 +436,8 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                               Request changes
                             </button>
                           </>
-                        ) : (
-                          <>
-                            {previous && (
+                        )}
+                        {review.stage !== "review" && previous && (
                               <button
                                 onClick={() => {
                                   if (
@@ -428,12 +450,10 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                               >
                                 Restore as draft
                               </button>
-                            )}
-                          </>
                         )}
                       </fieldset>
                     )}
-                    {testProject && review.stage === "review" && (
+                    {testProject && review.stage === "review" && !review.canReview && (
                       <button className="ds-primary" disabled={busy} onClick={() => {
                         if (confirm("Publish this reviewed design and its complete visible images to the public DEV gallery?"))
                           void mutate(review, "publish");
@@ -484,6 +504,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                       scopes: f.getAll("scope"),
                       canHide: f.has("canHide"),
                       canDelete: f.has("canDelete"),
+                      ...(data.reviewEnabled ? { canReview: f.has("canReview") } : {}),
                       expiresAt: new Date(String(f.get("expires"))).toISOString(),
                     }).then((ok) => {
                       if (ok) {
@@ -519,18 +540,21 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                     <legend>Optional permissions</legend>
                     <label className="ds-check"><input type="checkbox" name="canHide" defaultChecked={editingGrant?.canHide} />Hide from gallery</label>
                     <label className="ds-check"><input type="checkbox" name="canDelete" defaultChecked={editingGrant?.canDelete} />Delete to Trash</label>
+                    {data.reviewEnabled && <label className="ds-check"><input type="checkbox" name="canReview" defaultChecked={editingGrant?.canReview} />Review and publish submitted templates in DEV</label>}
                   </fieldset>
                   <button className="ds-primary" disabled={busy}>{editingGrant ? "Save permissions" : "Grant or replace access"}</button>
                   {editingGrant && <button type="button" onClick={() => setEditingGrant(undefined)}>Cancel</button>}
                 </form>
-                <p className="ds-rule">Permissions cover assigned listings in the selected collections. Only the owner can publish or restore. Replacing access replaces all permissions.</p>
+                <p className="ds-rule">Hide and Delete cover assigned listings. {data.reviewEnabled
+                  ? "Review covers submitted templates in the selected collections. " : "The owner publishes and restores templates. "}
+                  Replacing access replaces all permissions.</p>
                 {notice && <p className="ds-bulk-summary" role="status">{notice}</p>}
                 {data.grants.map((g) => (
                   <div key={g.host_id}>
                     <div className="ds-row">
                       <b>{g.email}</b>
                       <span>{g.scopes.map((s) => collections[s]).join(", ")}
-                        <br /><small>{[g.canHide && "Hide", g.canDelete && "Delete"].filter(Boolean).join(" · ") || "No removal permissions"}</small></span>
+                        <br /><small>{[g.canHide && "Hide", g.canDelete && "Delete", data.reviewEnabled && g.canReview && "Review and publish"].filter(Boolean).join(" · ") || "No optional permissions"}</small></span>
                       <span>
                         {g.revoked_at
                           ? "Revoked"
@@ -594,6 +618,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
               </>
             ) : (
               <>
+                {notice && <p className="ds-bulk-summary" role="status">{notice}</p>}
                 <div className="ds-heading">
                   <h1>
                     {
@@ -740,7 +765,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                               {p.stage === "review" ? "Review" : "Manage"}
                             </button>
                             {!p.trashed && p.stage !== "review" && <button onClick={() => setSelected(p.id)}>Edit</button>}
-                            {!p.trashed && <button
+                            {!p.trashed && !p.reviewOnly && <button
                               disabled={busy}
                               onClick={() =>
                                 create({

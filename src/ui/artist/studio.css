@@ -784,3 +784,19 @@ dialog.ds-app {
 .ds-app .ds-access .ds-removal { margin: 0; padding: 0; border: 0; min-width: 0; }
 .ds-app .ds-removal legend { padding: 0; font-weight: 650; font-size: 13px; }
 .ds-app .ds-library .ds-rule { font-size: 13px; color: var(--muted); }
+
+.ds-app .ds-review-form,
+.ds-app .ds-review-notes {
+  min-width: 0;
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.ds-app .ds-review-notes summary { cursor: pointer; font-weight: 700; }
+.ds-app .ds-review-notes ol,
+.ds-app .ds-review-notes ul,
+.ds-app .ds-review-form ul { padding-inline-start: 1.3rem; }
+.ds-app .ds-note-list > ol > li + li { margin-block-start: 12px; }
+.ds-app .ds-note-list li p { white-space: pre-wrap; }
+.ds-app .ds-review-form input[type=file] { width: 100%; }
+.ds-app .ds-work > .ds-review-notes { margin: 0; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.ds-app .ds-work > .ds-review-notes .ds-note-list { max-height: min(28vh, 240px); overflow-y: auto; }

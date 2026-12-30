@@ -24,7 +24,7 @@ export function studioAdminExpiry(binding, issuer, hostId, now) {
 }
 
 // Both the session bridge and subject binding are written only after managed Auth verification.
-export function adminSession(repo, session, issuer, ownerSubject, developerStudio = false, studioGrant = "") {
+export function adminSession(repo, session, issuer, ownerSubject, developerStudio = false, studioGrant = "", reviewEnabled = false) {
   if (!session) return null;
   session = { ...session, artistScopes: [], managedAccountId: null, adminRole: null, adminMfa: false };
   if (!issuer) return session;
@@ -49,18 +49,20 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
     if (scopes.length) access.push({
       role: "designer", expiresAt: artistExpiresAt, scopes,
       canHide: removal.canHide, canDelete: removal.canDelete,
+      ...(reviewEnabled && removal.canReview ? { canReview: true } : {}),
     });
   }
   const tokens = JSON.parse(repo.decrypt(bridge.tokens_ciphertext));
   const jwt = claims(tokens.access_token);
   return { ...session, removal, studioExpiresAt, access,
     artistScopes: (studioExpiresAt || (developer && developerStudio)) ? collectionKeys : scopes,
+    reviewEnabled, reviewScopes: reviewEnabled && removal.canReview ? scopes : [],
     assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
     adminMfa: !!role && jwt.sub === bridge.subject && jwt.iss === issuer + "/auth/v1" &&
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }
 
-export async function adminHttp({ repo, auth, app, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production, developerStudio, studioGrant }) {
+export async function adminHttp({ repo, auth, app, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, download, production, developerStudio, studioGrant, reviewEnabled }) {
   if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
@@ -119,8 +121,8 @@ export async function adminHttp({ repo, auth, app, session, method, path, readBo
   if (user.id !== bridge.subject || !user.factors?.some(f => f.factor_type === "totp" && f.status === "verified"))
     fail(403, "Verify an active authenticator to continue.");
   if (studioPath(path)) {
-    const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio,studioGrant);
-    return designerHttp({repo,session,method,path,readBody,send,throttle,image,refreshDesigner,issuer:bridge.issuer,ownerSubject,production,developerStudio});
+    const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject,developerStudio,studioGrant,reviewEnabled);
+    return designerHttp({repo,session,method,path,readBody,send,throttle,image,download,refreshDesigner,issuer:bridge.issuer,ownerSubject,production,developerStudio});
   }
   if (session.adminRole !== "owner") fail(403, "Only the owner can manage developer access.");
   // Recheck a current owner subject inside the operation, with no external IO in the transaction.

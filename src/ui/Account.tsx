@@ -53,6 +53,7 @@ function Permissions({ grant }: { grant: Access }) {
         <br />Create designs, edit assigned templates and submit work for review.
         {grant.canHide && " You can hide assigned listings from the gallery."}
         {grant.canDelete && " You can move assigned templates to Trash."}
+        {grant.canReview && " You can review, edit and publish submitted templates in these DEV collections."}
       </>;
     case "operator":
       return "Manage feature settings, review feedback and view event summaries and activity.";
