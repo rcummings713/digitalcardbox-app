@@ -1,3 +1,4 @@
+import {bulkOptions} from "../send-limits.mjs";
 import { createHash } from "node:crypto";
 import { ReviewRepository } from "../postgres-runtime/adapters/repository.mjs";
 import { HostedReviewIdentity } from "../postgres-runtime/adapters/hosted-review-identity.mjs";
@@ -96,6 +97,7 @@ export async function postgresRuntime(
       media,
       billing,
       auth,
+      bulk:bulkOptions(env),
       smsOptions: smsOptions(env, hosted),
       directEmailOptions: { ...directEmailOptions(env, hosted), fetcher: services.directEmailFetcher },
       invitationOptions: { ...invitationOptions(env), fetcher: services.invitationFetcher },

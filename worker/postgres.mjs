@@ -86,7 +86,7 @@ export async function postgresFetch(request, env) {
       headers: { "Cache-Control": "no-store" },
     });
   const callback =
-    /^\/api\/(?:billing\/(?:stripe|paypal)\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+    /^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/(?:stripe|paypal)\/webhook|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
       path,
     );
   const ready =

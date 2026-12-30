@@ -1,3 +1,5 @@
+import {emailStatusHttp} from "./email-status-http.mjs";
+import {bulkOptions} from "./send-limits.mjs";
 import { publicTemplates, studioPath } from "./designer-studio.mjs";
 import { adminHttp, adminSession } from "./admin-access.mjs";
 import { maxStudioUploadRequest } from "./studio-upload.mjs";
@@ -86,6 +88,7 @@ export function createApiHandler(
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
+    bulk: services.bulk ?? bulkOptions(),
     dailySessionLimit: sessionLimits.direct,
     studio,
     sms: services.smsOptions ?? {
@@ -138,6 +141,7 @@ export function createApiHandler(
   );
   const vault = new VaultService(repository);
   const invitations = new InvitationService(repository, {
+    bulk:direct.bulk,
     emailMode: production ? "off" : "outbox",
     ...services.invitationOptions,
     sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
@@ -182,7 +186,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -193,6 +197,7 @@ export function createApiHandler(
       if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
         fail(405, "This method is not supported.");
       throttle(`all:${request.socket.remoteAddress}`, 600);
+      if(path.startsWith("/api/email/") && await emailStatusHttp(repository,direct,request,response,path,send))return;
       if (
         !read &&
         ![
@@ -253,7 +258,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
-      if (await adminHttp({
+      if (await adminHttp({ wake:services.smsWake,
         repo: repository, auth, app, billing, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
         requireCsrf, throttle, ownerSubject, send, image, production, studioGrant, developerStudio: developerStudio && !production,

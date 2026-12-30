@@ -15,6 +15,7 @@
   "migrations": [{ "tag": "review-v1", "new_sqlite_classes": ["ReviewStore"] }],
   "vars": {
     "DCB_ENV": "dev",
+    "DCB_EMAIL_PLAN": "free",
     "DCB_CARD_PRICE_MINOR": "299",
     "DCB_PAY_TO_KEEP": "true",
     "DCB_STUDIO_UPLOADS": "true",
@@ -32,6 +33,7 @@
   "previews": {
     "vars": {
       "DCB_ENV": "dev",
+      "DCB_EMAIL_PLAN": "free",
       "DCB_CARD_PRICE_MINOR": "299",
       "DCB_PAY_TO_KEEP": "true",
       "DCB_INCLUDE_NEW_CARDS": "true",

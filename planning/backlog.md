@@ -699,3 +699,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - A simulated 429 returns to `pending` and sends later. A simulated network failure stays `uncertain` and is not resent.
   - The standard invitation text is 2 segments or less.
   - **Blocked by:** DCB-E21-S08
+- **DCB-E21-S11 TASK-03b Protect bulk email with caps, bounces and unsubscribe** — Post-MVP. As an account owner, I want bulk email to slow down or pause on troubled lists, with signed delivery reports and an opt-out across invitations and cards.
+  - In free mode the 81st bulk email of the day waits until tomorrow, and a sign-in code still goes out.
+  - Five bounces in the first 50 hold the rest. A repeated webhook event is counted once.
+  - **Blocked by:** DCB-E21-S10

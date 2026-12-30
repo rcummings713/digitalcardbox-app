@@ -1,3 +1,4 @@
+import {bulkOptions} from "./send-limits.mjs";
 import { invitationOptions } from "./invitation-service.mjs";
 import { smsOptions } from "./sms-provider.mjs";
 import { AuthService, authOptions } from "./auth-service.mjs";
@@ -24,7 +25,8 @@ const server = createApiServer(repo, {
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
   studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
-    smsOptions: {
+    bulk:bulkOptions(process.env),
+      smsOptions: {
       ...smsOptions(process.env),
       publicOrigin:
         process.env.DCB_SMS_PUBLIC_ORIGIN || "http://localhost:5173",

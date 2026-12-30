@@ -74,7 +74,7 @@ export async function drain(run, limit = 5, end = Date.now() + 20000) {
 }
 export function nextDelivery(repo, table, condition, ...params) {
   const row = repo.one(
-    "SELECT min(CASE WHEN state='sending' THEN updated_at END) AS interrupted,min(CASE WHEN state='pending' THEN coalesce(not_before,created_at) END) AS due FROM " +
+    "SELECT min(CASE WHEN state='sending' THEN updated_at END) AS interrupted,min(CASE WHEN state='pending' AND (error_code IS NULL OR error_code<>'list_review') THEN coalesce(not_before,created_at) END) AS due FROM " +
       table +
       " WHERE state IN ('pending','sending') AND (" +
       condition +
