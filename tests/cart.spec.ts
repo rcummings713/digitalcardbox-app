@@ -1,6 +1,6 @@
 import { makeInvitations } from "../server/tests/mixed-fixture.mjs";
 import { googleFixture } from "../server/tests/google-fixture.mjs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { setup } from "../server/tests/helpers.mjs";
 import { stripeFixture } from "../server/tests/billing-fixture.mjs";
@@ -14,6 +14,18 @@ const cleanup: Array<() => Promise<void>> = [];
 test.afterEach(async () => {
   while (cleanup.length) await cleanup.pop()!();
 });
+async function providerReturn(route: Route, url: string, status = 303) {
+  // WebKit cannot fulfill intercepted requests with 3xx status codes.
+  if (test.info().project.use.browserName === "webkit") {
+    expect(new URL(url).origin).toBe(test.info().project.use.baseURL);
+    await route.fulfill({
+      contentType: "text/html",
+      body: "<script>location.replace(" + JSON.stringify(url) + ")</script>",
+    });
+    return;
+  }
+  await route.fulfill({ status, headers: { location: url } });
+}
 async function browserCart(page: Page, baseURL: string, google = false) {
   page.setDefaultTimeout(12000);
   const stripe = stripeFixture({ cardPriceMinor: 299 }),
@@ -60,12 +72,10 @@ async function browserCart(page: Page, baseURL: string, google = false) {
     const v = stripe.pay();
     const paid = await stripe.webhook(f.base, "checkout.session.completed", v);
     expect(paid.status).toBe(200);
-    await route.fulfill({
-      status: 303,
-      headers: {
-        location: baseURL + "/cart/checkout?order=" + v.client_reference_id,
-      },
-    });
+    await providerReturn(
+      route,
+      baseURL + "/cart/checkout?order=" + v.client_reference_id,
+    );
   });
   page.setDefaultTimeout(12000);
   page.on("pageerror", (e) => console.error(e.message));
@@ -116,7 +126,7 @@ async function browserCart(page: Page, baseURL: string, google = false) {
   }
   return { f, stripe, paypal, seed };
 }
-const btn = (page: Page, name: string) =>
+const btn = (page: Page, name: string | RegExp) =>
   page
     .getByRole("button", { name, exact: true })
     .filter({ visible: true })
@@ -155,7 +165,7 @@ for (const groups of [[10], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [2, 3, 5]]) {
       await expect(page.locator(".cart-note")).toContainText("Dear Friend1,");
       await btn(page, "Next").click();
       await expect(page.locator(".cart-note")).toContainText("Dear Friend2,");
-      await btn(page, "Continue to checkout").click();
+      await btn(page, /^(Continue to checkout|Checkout)$/).click();
       await expect(page.locator("#checkout-details")).toBeVisible();
       await page.reload();
       await verify(page);
@@ -199,6 +209,7 @@ test("cart browser designs a card and adds a typed text without a sender phone",
 }) => {
   test.setTimeout(90000);
   const { f } = await browserCart(page, baseURL!);
+  await page.setViewportSize({ width: 382, height: 580 });
   await page.goto("/send?template=studio-cherry-v1");
   await btn(page, "Continue").click();
   const box = page.getByLabel(/Type or paste names/);
@@ -207,6 +218,9 @@ test("cart browser designs a card and adds a typed text without a sender phone",
   await page
     .getByLabel("Message", { exact: true })
     .fill("Dear {{first_name}}, have a great day!");
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toBeFocused();
   await btn(page, "Check everything").click();
   await expect(page.locator(".cart-note")).toHaveText(
     "Dear Maya, have a great day!",
@@ -457,7 +471,7 @@ test("assign cards to ten people with ten different designs and one payment", as
     );
     if (i !== 9) await btn(page, "Next").click();
   }
-  await btn(page, "Continue to checkout").click();
+  await btn(page, /^(Continue to checkout|Checkout)$/).click();
   await verify(page);
   await btn(page, "Pay $26.90 and send").click();
   await expect(page.getByText(/· paid ·/)).toBeVisible();
@@ -483,7 +497,7 @@ test("Google picker returns to the original card, adds only selected email and d
       params.get("redirect_uri") +
       "?code=test-only&state=" +
       params.get("state");
-    await route.fulfill({ status: 302, headers: { location: result } });
+    await providerReturn(route, result, 302);
   });
   await page.goto("/cart/people?line=" + line);
   await btn(page, "Google Contacts").click();
@@ -546,7 +560,7 @@ for (const paid of [true, false])
       await expect(page.getByText("40 guests · $0.00")).toBeVisible();
       if (paid) {
         await btn(page, "Check everything").click();
-        await btn(page, "Continue to checkout").click();
+        await btn(page, /^(Continue to checkout|Checkout)$/).click();
         await verify(page);
         await btn(page, "Pay $14.95 and send").click();
         await expect(
@@ -640,15 +654,12 @@ test("PayPal cart return requires capture and permits one failed guest address c
     );
     expect(session.purchase_units[0].amount.value).toBe("32.28");
     session.status = "APPROVED";
-    await route.fulfill({
-      status: 303,
-      headers: {
-        location:
-          baseURL +
-          "/cart/checkout?order=" +
-          session.purchase_units[0].reference_id,
-      },
-    });
+    await providerReturn(
+      route,
+      baseURL +
+        "/cart/checkout?order=" +
+        session.purchase_units[0].reference_id,
+    );
   });
   await page.goto("/cart/checkout");
   await verify(page);
