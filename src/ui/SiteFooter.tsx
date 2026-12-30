@@ -41,8 +41,8 @@ export function SiteFooter() {
           <div>
             <strong>Explore</strong>
             <Link to="/about" onClick={focusAboutPage}>About The Digital Card Box</Link>
-            <Link to="/pricing">Pricing</Link>
             <Link to="/how-it-works">How It Works</Link>
+            <Link to="/pricing">Pricing</Link>
             <Link to="/cards#studio-templates">Templates</Link>
           </div>
           <div>
