@@ -27,6 +27,11 @@ export async function detailsChecks(t, setup) {
     phone: "2025550101",
   };
   const post = (data = {}) => guest.call(link, "POST", { ...input, ...data });
+  await repo.run("UPDATE events SET status='paused' WHERE id=?", event.id);
+  assert.equal((await guest.call(link)).status, 404);
+  assert.equal((await post()).status, 404);
+  assert.equal((await edit("replace", 1)).status, 409);
+  await repo.run("UPDATE events SET status='published' WHERE id=?", event.id);
   assert.equal((await post({ phone: "", allowSms: true })).status, 422);
   assert.deepEqual((await post()).data, { received: true });
   assert.deepEqual((await post({ name: "Imposter", allowSms: true })).data, {
