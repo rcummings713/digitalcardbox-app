@@ -402,12 +402,16 @@ export class DirectService {
       fail(409, "This animation is temporarily unavailable.");
     const note = design.blocks.find((b) => b.id === "message")?.text;
     if (!note?.trim()) fail(422, "Write a personal message before continuing.");
+    const gift=this.validateGift(input.gift,recipient);
+    return { sender, recipient, design, note, gift, ...(channel === "email" ? { channel } : {}) };
+  }
+  validateGift(value,recipient){
     let gift = null;
-    if (input.gift) {
+    if (value) {
       if (!this.repo.flags().gifts)
         fail(409, "External gift choices are paused.");
-      keys(input.gift, ["service", "kind", "identifier", "amountMinor"]);
-      const g = input.gift;
+      keys(value, ["service", "kind", "identifier", "amountMinor"]);
+      const g = value;
       if (
         !["Cash App", "Venmo", "Zelle", "PayPal"].includes(g.service) ||
         !["phone", "handle", "email"].includes(g.kind) ||
@@ -422,7 +426,7 @@ export class DirectService {
       let identifier;
       if (g.kind === "phone" && g.service !== "PayPal") {
         identifier = usPhone(g.identifier);
-        if (identifier !== recipient.phone)
+        if (recipient && identifier !== recipient.phone)
           fail(
             422,
             "Use the recipient’s mobile number or explicitly choose a payment handle/email.",
@@ -455,7 +459,7 @@ export class DirectService {
         amountMinor: g.amountMinor,
       };
     }
-    return { sender, recipient, design, note, gift, ...(channel === "email" ? { channel } : {}) };
+    return gift;
   }
   create(s, input, studioToken) {
     this.requireAvailable();

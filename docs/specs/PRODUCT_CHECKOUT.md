@@ -233,3 +233,7 @@ See [promotion setup and acceptance](PROMOTIONS_AND_ADMIN_SETUP.md).
 ## Invitation review · TASK-03d
 
 Standalone event invitations and save-the-dates remain free. Check everything gives the host a final list and an explicit send action. It creates no payment attempt.
+
+## Private cart · TASK-04
+
+A cart has one editable version, one updated total and no payment credentials. Only approved artwork from the current studio can enter the cart. Line edits check the current version. Different notes and envelope names are resolved for each person.

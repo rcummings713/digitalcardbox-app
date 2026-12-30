@@ -365,3 +365,7 @@ Email dispatches use keyed sender and address hashes. Daily totals include bulk 
 ## Invitation review · TASK-03d
 
 The per-host UTC quota counts guests once across email and SMS. A transaction reserves the quota and records an immutable stationery snapshot and versioned consent. Check requests make no reservation. Grouped counts include deliveries outside the recent history list.
+
+## Private cart · TASK-04
+
+SQLite 024 and PostgreSQL 016 add direct carts, lines, individual recipients, replay records and artwork associations, plus separate billing tables. Each line retains its own revision and a request digest. Account IDs never replace cart session ownership. See ADR 0040.

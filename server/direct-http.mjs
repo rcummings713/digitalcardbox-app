@@ -1,3 +1,4 @@
+import {cartHttp} from "./cart-http.mjs";
 import { fail, keys } from "./domain/events.mjs";
 export async function providerForm(request) {
   if (
@@ -23,7 +24,7 @@ export async function providerForm(request) {
   return params;
 }
 export async function directHttp({
-  direct,
+  cart,direct,
   app,
   hostSession,
   jar,
@@ -183,6 +184,7 @@ export async function directHttp({
     path === "/api/direct/verification"
   )
     fail(503, "Text delivery is not configured for this website address.");
+  if(/^\/api\/direct\/cart(?:\/|$)/.test(path))return cartHttp({cart,direct,s,path,method,request,readBody,jar,output,hostSession});
   if (path === "/api/direct/session/new" && method === "POST") {
     keys(await readBody(request), []);
     return output(direct.newSession(request.socket.remoteAddress));

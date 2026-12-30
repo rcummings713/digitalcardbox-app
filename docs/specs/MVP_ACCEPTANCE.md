@@ -291,3 +291,7 @@ In Invite & share, try an iPhone vCard with two names, a Google CSV and the Andr
 ## Invitation review · TASK-03d
 
 Use synthetic data to check 21 viewports, the import dialog, the list and the proof. Verify 150 texts and 300 unique email deliveries, including retries of the same request. Advance the test clock for the review interval and daily resets. Exercise the 500-person boundary and opt-outs before enqueue and again before delivery.
+
+## Private cart · TASK-04
+
+Use separate cookie jars. Repeat line and recipient requests. Submit a stale version, bad email, imported phone and a repeated address. Verify that valid people remain and a second line can use the same recipient. Test the name placeholder with punctuation, braces and emoji. Keep one approved photo attached to two lines through an edit.
