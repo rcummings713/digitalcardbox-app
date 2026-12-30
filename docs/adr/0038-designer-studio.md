@@ -85,3 +85,7 @@ Each artwork upload adds an audit row. The workspace refresh runs independently 
 Measure the printed text on the local poster before repairing the artwork. Compare glyph shapes with self-hosted fonts and sample the ink from high-contrast stroke interiors. A flat image contains no font identity. Artists review the approximation and may override it. Keep the reviewed typography on the native text field so the editor, saved design and recipient use the same data. A new edition updates the gallery while older designs retain their original reference.
 
 Imported blank-sheet designs allow 6–96 type units and a minimum height of 3 percent for footer captions. Other designs keep their existing limits. A field may include up to eight bounded per-line style records for differently colored dates, venues or headlines. Keep one plain-text value for editing, event bindings and undo. Explicit formatting overrides the corresponding property across the field. Never accept HTML, CSS strings or font URLs as type settings. The versioned design JSON uses the existing storage and review flow. See #24, #73 and #94.
+
+## Upload guidance in Designer Studio
+
+Show the same guide to every authorized Studio user. Open it over the current workspace so checking file limits or trying lettering leaves the upload, selection and unsaved work in place. Use the importer's named font options for the sample. Keep the examples local to the guide and make no changes to grants, asset access, draft storage or the publication checks. See #24.

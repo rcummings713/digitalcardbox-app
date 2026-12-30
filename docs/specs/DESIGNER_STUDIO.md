@@ -34,6 +34,15 @@ Only the owner can open **Artists → Edit access**. **Hide from gallery** and *
 
 Use **Manage → Hide from gallery** to stop new use of that listing. The owner can reverse this in **Archived → Manage → Return to gallery**. **Delete template** removes the assignment and puts the project in owner-only **Trash**. The owner can use **Manage → Recover template**. A recovered listing stays in **Archived** until explicitly returned or published. An unpublished independent draft returns to the private library. Assign again if needed. Finish pending reviews before removal. Existing customer designs, deliveries and exports retain the original artwork.
 
+## Open the upload guide
+
+Everyone with Designer Studio access can select **Upload guide** beside **Import template** in Library or Originals. Select **Start import** to open the file picker screen. You can also open the guide during import, editing or Proof. Close it with the × button or Escape to resume your work.
+
+- **Still designs** shows how to prepare a 5:7 background. Toggle **Show editable details** to compare a finished save the date with the clean artwork to upload. Keep a finished reference and a layered master for revisions.
+- **Animation** covers MP4 and GIF limits, timing, the still poster and cards with their own opening envelope.
+- **Text & photos** explains how to separate editable content. Try a sample name in the same named fonts as the importer and preview the ink. The sample stays in the guide.
+- **Final checks** covers choosing the collection, inspecting the background, trying edits at different proof sizes, checking credit and confirming permissions before submission.
+
 ## Build and proof a design
 
 - Select an artboard. For a card, work on the front, both inside faces, the back and the envelope settings. Invitations and save-the-dates use a single face.

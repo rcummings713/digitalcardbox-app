@@ -207,6 +207,8 @@ the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-
 
 Artists can turn finished stills and silent renditions of MP4 or GIF designs into private drafts. They check detected text, mark photos, choose fixed artwork and confirm the collection. Customers can edit native text while keeping the reviewed typeface, ink and spacing, and remove approved photos from their own copies. The owner reviews the complete artwork and rights before publication. See [Designer Studio](DESIGNER_STUDIO.md).
 
+All Designer Studio users can open the upload guide in the library, during import and in the editor. Its sample artwork and typeface controls leave the current import and draft unchanged.
+
 ## DEV gallery replacement
 
 The DEV owner can publish a reviewed collection and hide the built-in listings together. A separate DEV Studio administrator can test this workflow with their own imports for 30 days using their own authenticator. The business owner retains control over account access. Saved designs keep working. A greeting movie with its own envelope can open directly onto a single page. The reader keeps any additional content the sender supplies.

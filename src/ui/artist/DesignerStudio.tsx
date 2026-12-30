@@ -1,3 +1,4 @@
+import { UploadGuide } from "./UploadGuide";
 import { DevGallery } from "./DevGallery";
 import { TemplateImport } from "./TemplateImport";
 import { ProjectHistory } from "./ProjectHistory";
@@ -629,6 +630,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                           ＋ New design
                         </button>
                         <button disabled={busy} onClick={() => navigate("Import")}>Import template</button>
+                        <UploadGuide startImport={busy ? undefined : () => navigate("Import")} />
                         {data.devGallery && <button disabled={busy} onClick={() => navigate("DEV")}>Load DEV gallery</button>}
                       </>
                     )}

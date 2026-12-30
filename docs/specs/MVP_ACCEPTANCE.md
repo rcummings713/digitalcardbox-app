@@ -256,6 +256,8 @@ image ends immediately. Exercise private storage cleanup separately.
 
 Verify an artist can correct text, mark and erase a photo, inspect the repaired area and create a private draft. Check publication as the owner, then change the greeting and remove the picture as a customer. Confirm the fixed background remains intact. Reject unauthorized collections, private frame references and forged customer photo IDs. Check still, GIF and two-scene MP4 imports, single playback, the reduced-motion poster, archived edits and media exports. Use synthetic artwork for automated publication tests.
 
+Open Upload guide as an artist and owner. Check each topic on phone and desktop, try the typeface sample and compare the list with the importer. Close with Escape during an import and in Proof. Verify the file, edits, permissions and active Studio screen are unchanged. Start an import from the library guide.
+
 ## DEV collection checks
 
 Check that incomplete or stale selections cannot switch the gallery. Verify the owner and a separate DEV Studio administrator with independent MFA. Verify expiry during a session, a mismatched issuer or account, and denial in previews, TEST and production. Test a missing binding, CSRF, access to others’ drafts and media, unauthorized assignment and grant requests. Check private staging, all three collection counts, existing saved designs, archived originals and released artwork. Compare the original with the imported poster and the opening, middle and end of each animation. A movie with its own envelope must play without an extra opening or empty leaves. Check the sender’s added message separately.

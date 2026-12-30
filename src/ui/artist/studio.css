@@ -149,6 +149,9 @@ dialog.ds-app {
 .ds-app .ds-heading {
   margin-bottom: 24px;
 }
+.ds-app .ds-heading .ds-inline :is(input[type="search"], select) {
+  width: auto;
+}
 .ds-app .ds-library h1 {
   font: var(--type-title);
   margin: 12px 0;
