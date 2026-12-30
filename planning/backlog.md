@@ -693,3 +693,9 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Check that /api/config reports a 299-cent premium card, the send form shows $2.99 and an unpaid card cannot be sent. Use fixtures only for messaging and payments.
   - Before merging, confirm with the owner that STRIPE_PRICE_CARD_299 points to a DEV sandbox price of exactly 299 USD cents. Ask separately about DCB_PAY_TO_KEEP and preserve the existing setting without explicit approval.
   - Run the seven checks in section 10. Record the difference between local acceptance and the shared DEV deployment.
+- **DCB-E21-S10 TASK-03a Read contacts safely and retry rate-limited messages** — Post-MVP. As a host, I want to import real contact exports without losing valid people and have rate-limited deliveries retry safely.
+  - Unit tests cover every example in 6.2, and a Google export, an Outlook export, a semicolon file, a "Mobile" column, and a file with one bad row in three. No good row is lost.
+  - `(202) 555-0123` works for invitations when typed or pasted.
+  - A simulated 429 returns to `pending` and sends later. A simulated network failure stays `uncertain` and is not resent.
+  - The standard invitation text is 2 segments or less.
+  - **Blocked by:** DCB-E21-S08

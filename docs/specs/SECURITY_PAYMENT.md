@@ -185,3 +185,7 @@ The owner manages codes after multi-factor authentication. Billing checks the
 eligible account at quote and checkout. Internal discounts require verified
 TOTP and a current owner or developer grant. Studio access alone grants no
 promotion or checkout administration rights. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).
+
+## Recipient imports and delivery · TASK-03a
+
+Keep imported phone numbers out of the API. A provider 429 may be retried after its deadline. Treat a network error or 5xx as uncertain. No automatic retry follows an uncertain result.

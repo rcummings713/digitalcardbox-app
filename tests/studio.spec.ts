@@ -141,7 +141,7 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await expect(section.getByText("Review 2 guests for",{exact:false})).toBeVisible();
   await section.getByRole("checkbox",{name:"These guests agreed to receive this event message."}).check();
   await section.getByRole("button",{name:"Send invitations",exact:true}).click();
-  await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(3);
+  await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(2);
   await section.getByRole("link",{name:"Open the sent design ↗",exact:true}).click();
   await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

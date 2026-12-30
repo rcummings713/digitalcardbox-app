@@ -1,3 +1,4 @@
+import { rateLimited } from "./delivery.mjs";
 // Resend accepts a stable idempotency key per transactional message.
 export function emailReady(mode, key, from) {
   return mode === "outbox" || (mode === "resend" && /^re_[A-Za-z0-9_-]{10,}$/.test(key) && /^[^\r\n]+<[^\s<>@]+@[^\s<>@]+>$/.test(from));
@@ -13,6 +14,7 @@ export async function sendEmail({ mode, key, from, fetcher = (...args) => fetch(
       signal: AbortSignal.timeout(10000),
     });
     const raw = await response.text();
+    if (response.status === 429) return rateLimited(response,raw);
     if (raw.length > 32768 || (response.status >= 300 && response.status < 400)) return { state: "uncertain" };
     const data = JSON.parse(raw);
     if (!response.ok) return { state: response.status >= 500 ? "uncertain" : "failed" };

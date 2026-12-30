@@ -890,6 +890,7 @@ test("an unknown text-send outcome is never retried, early delivery wins and the
       .state,
     "delivered",
   );
+  direct.sms.dailySegments=200;
   direct.queue(row.session_id, row.id, null, "purchase");
   for (let n = 0; n < 200; n++) {
     try {
@@ -967,10 +968,15 @@ test("live SMS rejects shared-country-code destinations before storing a verific
 
 test("previously saved non-US SMS drafts and outbox entries cannot send through Twilio", async (t) => {
   const f = await setup(t);
-  await verified(f.host, "+14165550121");
+  await verified(f.host, "+12025550121");
   const card = await create(f.host);
   const row = f.repo.one("SELECT * FROM direct_cards WHERE id=?", card.id);
   const session = f.repo.one("SELECT * FROM direct_sessions WHERE id=?", row.session_id);
+  const phone = "+14165550121";
+  const legacy = new DirectService(f.repo);
+  f.repo.run("UPDATE direct_sessions SET phone_hash=?,phone_ciphertext=? WHERE id=?",legacy.digest("phone",phone), f.repo.encrypt(phone),session.id);
+  session.phone_hash=legacy.digest("phone",phone);
+  f.repo.run("UPDATE direct_cards SET sender_ciphertext=? WHERE id=?",f.repo.encrypt(JSON.stringify({...JSON.parse(f.repo.decrypt(row.sender_ciphertext)),phone})),row.id);
   let requests = 0;
   const direct = new DirectService(f.repo, {
     billing: f.billing,
@@ -1211,6 +1217,21 @@ test("SQLite 017 upgrades a DEV database at 022 without invalidating an existing
 
   // Recreate the pre-port schema, keeping the actual encrypted card and queue.
   f.repo.db.exec(`
+    DROP TABLE email_dispatches;
+    DROP TABLE sending_pauses;
+    DROP TABLE email_events;
+    DROP TABLE email_send_days;
+    DROP INDEX invitation_batch_state;
+    DROP INDEX invitation_recipient_state;
+    DROP INDEX email_message_provider;
+    DROP INDEX direct_sms_outbox_due;
+    DROP INDEX invitation_messages_due;
+    ALTER TABLE direct_sms_outbox DROP COLUMN not_before;
+    ALTER TABLE invitation_messages DROP COLUMN not_before;
+    ALTER TABLE invitation_messages DROP COLUMN phone_origin;
+    ALTER TABLE invitation_messages DROP COLUMN source;
+    ALTER TABLE invitation_batches DROP COLUMN consent_text;
+    DELETE FROM review_schema_versions WHERE version=23;
     DROP TABLE direct_email_outbox;
     DROP TABLE direct_email_verifications;
     DROP TABLE direct_email_suppressions;

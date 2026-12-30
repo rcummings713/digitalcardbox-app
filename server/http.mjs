@@ -143,7 +143,10 @@ export function createApiHandler(
     sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
     wake: services.invitationWake,
   });
-  services.registerInvitations?.(() => invitations.flush(direct));
+  services.registerInvitations?.(async () => {
+    if (!services.smsWake) await direct.flushDelivery();
+    await invitations.flush(direct);
+  });
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
