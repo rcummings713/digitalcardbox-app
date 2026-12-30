@@ -703,3 +703,10 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - In free mode the 81st bulk email of the day waits until tomorrow, and a sign-in code still goes out.
   - Five bounces in the first 50 hold the rest. A repeated webhook event is counted once.
   - **Blocked by:** DCB-E21-S10
+- **DCB-E21-S12 TASK-03c Choose invitation recipients and import contacts** — Post-MVP. As a host, I want to select specific people from a file, my device or pasted text and correct their details before sending invitations.
+  - On a real iPhone: export a list from Contacts, choose the file, tick people, and see their names filled in. The four on-screen steps match the phone's labels exactly. Photos in the pull request.
+  - Also checked on real devices: the Android contact picker, and a CSV from Google.
+  - A contacts file opens with nobody ticked. People who are not ticked never reach the server.
+  - A person from a file, the phone's contacts or Google has no Text choice, and the API and database refuse it. Typing a number by hand for that person makes Text available.
+  - A file with a phone column says the numbers were not used. People with no email are listed, not lost.
+  - **Blocked by:** DCB-E21-S11

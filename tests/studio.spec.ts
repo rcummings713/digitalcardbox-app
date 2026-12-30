@@ -99,6 +99,8 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
   await expect(page.getByRole("heading",{level:1})).toContainText("A little hello");
   await page.goto("/workspace/events/test-baby-shower/invitation");
+  await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
+  await page.evaluate(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
   for(const title of ["Garden version","Modern version"]) {
     await page.getByRole("button",{name:"Create blank",exact:true}).click();
     await page.getByLabel("Design name",{exact:true}).fill(title);
@@ -131,16 +133,54 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await page.getByLabel("Saved design",{exact:true}).selectOption({label:"Garden version"});
   await page.getByRole("button",{name:"Use this design",exact:true}).click();
   const section=page.locator(".stationery-delivery");
-  await section.getByLabel("Name (optional)",{exact:true}).fill("Alex");
-  await section.getByLabel("Phone",{exact:true}).fill("+14155550123");
-  await section.getByRole("button",{name:"Add guest",exact:true}).click();
-  await section.getByLabel("Upload guest CSV",{exact:true}).setInputFiles({
-    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\n'),
+  const people=section.getByRole("dialog",{name:"Choose people"});
+  await section.getByRole("button",{name:"Choose from contacts"}).click();
+  await expect(section.getByText("Open Contacts and tap Lists.")).toBeVisible();
+  const fileChooser=page.waitForEvent("filechooser");
+  await section.getByRole("button",{name:"Choose the contacts file"}).click();
+  await (await fileChooser).setFiles({name:"family.vcf",mimeType:"text/vcard",buffer:Buffer.from(
+   "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Maya Lee\r\nEMAIL:maya@example.test\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Mom\r\nTEL:2025550199\r\nEND:VCARD"
+  )});
+  await expect(people.locator(":checked")).toHaveCount(0);
+  await people.getByRole("checkbox",{name:/Mom/}).check();
+  await people.getByRole("button",{name:"Add selected"}).click();
+  await section.getByRole("button",{name:"Add details for Mom"}).click();
+  const number=section.getByLabel("Enter a US mobile number");
+  await expect(number).toHaveValue("");
+  await number.fill("2025550198");
+  await section.getByRole("button",{name:"Save details"}).click();
+  await expect(section.getByText(/12025550198/)).toBeVisible();
+  await section.getByRole("button",{name:"Remove Mom"}).click();
+  await page.evaluate(()=>{
+   Object.defineProperty(window,"ContactsManager",{value:{}});
+   Object.defineProperty(navigator,"contacts",{value:{select:async(fields:string[],options:{multiple:boolean})=>{
+    if(fields.join(",")!=="name,email"||!options.multiple)throw Error("Unexpected contact request");
+    return [{name:["Selected on device"],email:["bad","device@example.test"],tel:["2025550101"]}];
+   }}});
   });
+  await section.getByRole("button",{name:"Choose from contacts"}).click();
+  await expect(people.getByRole("checkbox",{name:/device@example.test/})).not.toBeChecked();
+  await expect(people.getByText(/2025550101/)).toHaveCount(0);
+  await people.getByRole("button",{name:"Cancel"}).click();
+  await section.getByRole("textbox",{name:/Type or paste/}).fill("Alex (415) 555-0123");
+  await section.getByRole("button",{name:"Add people",exact:true}).click();
+  await section.getByLabel("Recipients file",{exact:true}).setInputFiles({
+    name:"guests.csv",mimeType:"text/csv",buffer:Buffer.from('name,email,phone\r\n"River, Jordan",river@example.test,+14155550124\r\nSkip,skip@example.test,+14155550125\r\n'),
+  });
+  const dialog=section.getByRole("dialog",{name:"Choose people"});
+  await expect(dialog.getByText(/didn’t use the phone/)).toBeVisible();
+  await expect(dialog.locator("input:checked")).toHaveCount(0);
+  await dialog.getByRole("checkbox",{name:/River/}).check();
+  await dialog.getByRole("button",{name:"Add selected"}).click();
+  await expect(section.getByText("skip@example.test")).toHaveCount(0);
+  const sent=page.waitForRequest(r=>r.url().endsWith("/stationery/send")&&r.method()==="POST");
   await section.getByRole("button",{name:"Review recipients",exact:true}).click();
   await expect(section.getByText("Review 2 guests for",{exact:false})).toBeVisible();
   await section.getByRole("checkbox",{name:"These guests agreed to receive this event message."}).check();
   await section.getByRole("button",{name:"Send invitations",exact:true}).click();
+  const payload=(await sent).postData()!;
+  expect(payload).not.toMatch(/skip@example|device@example|maya@example|5550199|5550124|5550125/);
+  expect(payload).toContain("river@example.test");
   await expect(section.getByText("Test outbox",{exact:true})).toHaveCount(2);
   await section.getByRole("link",{name:"Open the sent design ↗",exact:true}).click();
   await expect(page.getByRole("link",{name:"Open the card box ↗",exact:true})).toBeVisible();
