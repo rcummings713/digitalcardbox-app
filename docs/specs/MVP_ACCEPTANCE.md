@@ -269,3 +269,25 @@ Compare unedited stills at two sizes, reduced motion and timed playback with the
 Verify that the SQLite query plan uses the Studio history index for a current-revision Trash check with thousands of unrelated uploads. Verify that a daily database limit stops a DEV transfer with reset guidance and that retrying the same files preserves earlier editions.
 
 After a large import, check that the workspace still shows only the signed-in host’s latest 50 actions. Verify that the query uses the actor and time index and avoids a full scan and sort. Include a host with no activity.
+
+## DEV email and promotions — TASK-01
+
+- Verify a sender using the session's test outbox. Send a single card to a
+  `.test` address. Open the private link in a separate browser and check that
+  sender contact details stay private. Check opt-out and revocation.
+- Reject non-test addresses on hosted DEV. Check that switching delivery
+  channels clears consent. Reopen a text card created before SQLite 017.
+- Check promotion limits, restricted accounts, revocation, role boundaries,
+  payment totals, complimentary completion and explicit Send with fixtures.
+- Fetch `/terms` without running scripts. Both email and SMS terms must be
+  present in the initial HTML.
+
+## Recipient imports and delivery · TASK-03a
+
+Check that exports keep usable rows, a phone column triggers a warning, and imported SMS fails in both API and storage. Simulate provider refusal and timeout separately. Confirm a delayed retry occurs once and a timeout is never retried.
+
+In Invite & share, try an iPhone vCard with two names, a Google CSV and the Android contact picker. Select one row and inspect the request. Check that no other person or phone hint reaches the server. Verify native export and file labels on hardware before release. Simulating data in browser tests covers the application portion only.
+
+## Invitation review · TASK-03d
+
+Use synthetic data to check 21 viewports, the import dialog, the list and the proof. Verify 150 texts and 300 unique email deliveries, including retries of the same request. Advance the test clock for the review interval and daily resets. Exercise the 500-person boundary and opt-outs before enqueue and again before delivery.

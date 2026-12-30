@@ -1,3 +1,5 @@
+import {emailStatusHttp} from "./email-status-http.mjs";
+import {bulkOptions} from "./send-limits.mjs";
 import { publicTemplates, studioPath } from "./designer-studio.mjs";
 import { adminHttp, adminSession } from "./admin-access.mjs";
 import { maxStudioUploadRequest } from "./studio-upload.mjs";
@@ -86,12 +88,14 @@ export function createApiHandler(
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
+    bulk: services.bulk ?? bulkOptions(),
     dailySessionLimit: sessionLimits.direct,
     studio,
     sms: services.smsOptions ?? {
       mode: hosted ? "off" : "outbox",
       publicOrigin: publicSiteUrl,
     },
+    emailDelivery: services.directEmailOptions ?? { mode: production ? "off" : "outbox", publicOrigin: publicSiteUrl, testRecipientsOnly: hosted },
     wake: services.smsWake,
   });
   direct.billing = new DirectBillingService(
@@ -137,12 +141,16 @@ export function createApiHandler(
   );
   const vault = new VaultService(repository);
   const invitations = new InvitationService(repository, {
+    bulk:direct.bulk,
     emailMode: production ? "off" : "outbox",
     ...services.invitationOptions,
     sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
     wake: services.invitationWake,
   });
-  services.registerInvitations?.(() => invitations.flush(direct));
+  services.registerInvitations?.(async () => {
+    if (!services.smsWake) await direct.flushDelivery();
+    await invitations.flush(direct);
+  });
   const buckets = new Map();
   function throttle(key, max, period = 60000) {
     if (!rateLimit) return;
@@ -178,7 +186,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access"].includes(path))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -189,6 +197,7 @@ export function createApiHandler(
       if (!["GET", "POST", "PATCH", "DELETE"].includes(method))
         fail(405, "This method is not supported.");
       throttle(`all:${request.socket.remoteAddress}`, 600);
+      if(path.startsWith("/api/email/") && await emailStatusHttp(repository,direct,request,response,path,send))return;
       if (
         !read &&
         ![
@@ -222,16 +231,22 @@ export function createApiHandler(
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/orders\/[^/]+\/checkout$/.test(path)
+          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote)$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
       const studioGrant = hosted && environment === "dev" && !production && developerStudio &&
         auth.origin && auth.origin === (secureCookies ? "https://" : "http://") + request.headers.host
         ? devStudioAdmin : "";
-      const session = path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
+      const isPurchase = method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path);
+      const session = isPurchase || path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
         ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant)
         : resolvedSession;
+      if (isPurchase && session?.adminMfa) {
+        const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
+        const user = await auth.provider.verifiedUser(JSON.parse(repository.decrypt(bridge.tokens_ciphertext)).access_token);
+        session.adminMfa = user.id === bridge.subject && !!user.factors?.some(f => f.factor_type === "totp" && f.status === "verified");
+      }
       const accountAccess = () => session.adminRole
         ? { adminRole: session.adminRole, access: session.access }
         : { adminRole: null };
@@ -243,8 +258,8 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
-      if (await adminHttp({
-        repo: repository, auth, app, session, method, path,
+      if (await adminHttp({ wake:services.smsWake,
+        repo: repository, auth, app, billing, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
         requireCsrf, throttle, ownerSubject, send, image, production, studioGrant, developerStudio: developerStudio && !production,
       })) return;
@@ -319,17 +334,21 @@ export function createApiHandler(
         }
         fail(405, "Choose a draft to update.");
       }
-      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);
+      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|check|send))?$/);
       if (stationery) {
         const [, eventId, operation] = stationery;
         if (read && !operation) return send(200, invitations.list(app, session, eventId));
         if (method !== "POST") fail(405, "Use POST to update stationery.");
         requireCsrf();
-        const input = await body(request, operation === "send" ? 65536 : 32768);
+        const input = await body(request, ["send","check"].includes(operation) ? 262144 : 32768);
         if (operation === "select") return send(200, invitations.select(app, session, eventId, input, jar.dcb_studio));
+        if(operation==="check"){
+          throttle("stationery-check:"+session.host.id,30);
+          return send(200,invitations.queue(app,session,eventId,input,publicSiteUrl||origin,direct,true));
+        }
         if (operation === "send") {
           throttle("stationery:" + session.host.id, 10);
-          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin);
+          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin,direct);
           if (services.invitationWake) await invitations.wake(1000);
           else await invitations.flush(direct);
           return send(result.repeated ? 200 : 202, result);

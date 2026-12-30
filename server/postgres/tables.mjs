@@ -1,5 +1,9 @@
 // Logical repository names map to private, module-owned PostgreSQL tables.
 export const tables = {
+  email_send_days: "platform.email_send_days",
+  email_events: "platform.email_events",
+  sending_pauses: "platform.sending_pauses",
+  email_dispatches: "platform.email_dispatches",
   designer_grants: "identity.designer_grants",
   template_projects: "cards.template_projects",
   template_editions: "cards.template_editions",
@@ -25,6 +29,9 @@ export const tables = {
   studio_jobs: "cards.studio_artwork",
   direct_sessions: "cards.direct_sessions",
   direct_verifications: "cards.direct_verifications",
+  direct_email_verifications: "cards.direct_email_verifications",
+  direct_email_outbox: "platform.direct_email_outbox",
+  direct_email_suppressions: "platform.direct_email_suppressions",
   direct_cards: "cards.direct_cards",
   ai_card_jobs: "ai.requests",
   usage_counters: "ai.usage_buckets",
