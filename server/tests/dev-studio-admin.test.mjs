@@ -221,3 +221,26 @@ test("Studio looks up the current revision without scanning other projects' hist
     assert.ok(!plan.some(step => step.startsWith("SCAN t ")), plan.join("\n"));
   }
 });
+
+test("workspace reads only the current actor's latest activity after a large import", async t => {
+  const {repo, host, tester} = await fixture(t);
+  const actor = await login(host, tester);
+  const other = repo.one("SELECT id FROM hosts WHERE id<>? LIMIT 1", actor).id;
+  repo.run(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<6000)
+    INSERT INTO audit SELECT 'upload-'||i, CASE WHEN i%2=0 THEN ? ELSE ? END, NULL,
+      'Studio upload '||i, strftime('%Y-%m-%dT%H:%M:%fZ', ?, '+'||i||' seconds') FROM n`,
+    actor, other, repo.now());
+  const all = repo.all.bind(repo);
+  let plan;
+  t.mock.method(repo, "all", (sql, ...params) => {
+    if (sql.includes("FROM audit WHERE actor_id=")) {
+      plan = all("EXPLAIN QUERY PLAN " + sql, ...params).map(row => row.detail).join("\n");
+    }
+    return all(sql, ...params);
+  });
+  const result = await host.call("/api/host/workspace");
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.audit, Array.from({length: 50}, (_, i) => "Studio upload " + (6000 - i * 2)));
+  assert.match(plan, /SEARCH audit USING INDEX audit_actor_recent/);
+  assert.doesNotMatch(plan, /SCAN audit|TEMP B-TREE/);
+});

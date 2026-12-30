@@ -106,3 +106,5 @@ To update your own published imports, select the correction packages separately.
 ### Interrupted DEV transfers
 
 A short upload limit clears automatically. A daily database limit pauses the transfer until [Cloudflare resets the free allowance at midnight UTC](https://developers.cloudflare.com/durable-objects/platform/pricing/). Keep the tab open and choose **Upload or resume private imports** after the reset. Sign in with the same verified account if prompted. If you reload, select the same packages again. Studio checks the current editions again and reuses matching uploads. Confirm the counts before publishing.
+
+Every artwork upload remains in the activity history. SQLite 022 lets the workspace read the signed-in account’s latest 50 actions without scanning the full log while Studio is open. Check blank name lines with sample names on desktop and phone before publishing a correction.

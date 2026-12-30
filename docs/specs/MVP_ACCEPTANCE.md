@@ -263,3 +263,5 @@ Check that incomplete or stale selections cannot switch the gallery. Verify the 
 Compare unedited stills at two sizes, reduced motion and timed playback with the source. Verify the first frame and final poster. Edit a name, remove a photo and replay. Check that neither the old wording nor the photo returns. Disable the original rendition for erased content and replacement backgrounds. For corrections, reject stale previews and changes to authorship, source or rights. Check that retrying a transfer creates no duplicate asset and the old edition remains readable.
 
 Verify that the SQLite query plan uses the Studio history index for a current-revision Trash check with thousands of unrelated uploads. Verify that a daily database limit stops a DEV transfer with reset guidance and that retrying the same files preserves earlier editions.
+
+After a large import, check that the workspace still shows only the signed-in host’s latest 50 actions. Verify that the query uses the actor and time index and avoids a full scan and sort. Include a host with no activity.

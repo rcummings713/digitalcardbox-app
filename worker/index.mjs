@@ -1,5 +1,6 @@
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
+import migration22 from "../server/migrations/022-workspace-activity.sql";
 import migration21 from "../server/migrations/021-template-project-history.sql";
 import migration20 from "../server/migrations/020-designer-studio.sql";
 import migration18 from "../server/migrations/018-promotions-access.sql";
@@ -109,6 +110,7 @@ export class ReviewStore extends DurableObject {
           { version: 19, sql: migration19 },
           { version: 20, sql: migration20 },
           { version: 21, sql: migration21 },
+          { version: 22, sql: migration22 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),

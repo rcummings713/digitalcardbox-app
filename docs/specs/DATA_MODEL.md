@@ -336,3 +336,7 @@ Cards reuses the existing project, edition and artwork tables. The draft JSON ma
 ### Studio history lookups · SQLite 021
 
 The SQLite review store indexes `template_history(project, revision DESC, action)` for current-revision Trash checks and the per-project timeline. This complements the time index used by the activity feed. Existing projects, editions, permissions, media and history rows are unchanged. See [ADR 0038](../adr/0038-designer-studio.md).
+
+### Workspace activity · SQLite 022
+
+The SQLite review store indexes `audit(actor_id, created_at DESC)`. A workspace refresh can return the latest 50 actions for its signed-in host without scanning or sorting all prior uploads. The audit rows, retention and host filter stay unchanged.
