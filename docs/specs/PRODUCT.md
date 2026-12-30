@@ -290,3 +290,7 @@ With a configured DEV connection, a signed-in sender can import names and email 
 ## Invitations in the cart · TASK-11
 
 Send free from an event or choose Add to cart. Invitation-only carts skip payment. Mixed orders pay only for cards. A closed event leaves card delivery intact and is identified on the receipt.
+
+## Private guest details · TASK-13
+
+A host can collect names and email addresses on a private, revocable event link. Every answer starts as New and requires a host action before inclusion. The separate text permission is optional. Without it, the phone number is discarded. Collecting an answer never initiates delivery.

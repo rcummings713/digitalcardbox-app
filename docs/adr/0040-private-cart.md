@@ -6,4 +6,4 @@ Keep the design, contact details, stand-in word, notes, gifts and sender encrypt
 
 One approved studio job can be associated with several lines and cards through join tables. An unclaimed photo can expire only when those associations no longer protect it. Clear abandoned cart content after 30 days. Purchased content has its own retention rules.
 
-Migrations 025 and PostgreSQL 016 reserve separate cart order, payment, refund and discount records. A promotion redemption can reference exactly one event, direct or cart order. Existing orders retain their original pricing and receipt routes. The direct checkout flow is unchanged in this step.
+Migrations SQLite 026 and PostgreSQL 016 reserve separate cart order, payment, refund and discount records. A promotion redemption can reference exactly one event, direct or cart order. Existing orders retain their original pricing and receipt routes. The direct checkout flow is unchanged in this step.

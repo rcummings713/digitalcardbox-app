@@ -32,6 +32,7 @@ const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ def
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
 const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
 const GoogleContactsCallback=lazy(()=>import("./ui/GoogleContactsCallback"));
+const GuestDetails=lazy(()=>import("./ui/GuestDetails"));
 const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
 const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
@@ -75,7 +76,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
-  const standalone = parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox";
+  const standalone = parts[0]==="details" || parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox";
   useLayoutEffect(() => {
     let destination;
     if (path === "/prototype/index.html" || path === "/host") destination = "/workspace";
@@ -122,6 +123,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   } else if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
+  else if (parts[0]==="details"&&parts.length===2) content=<GuestDetails key={parts[1]} token={parts[1]}/>;
   else if (path === "/contacts/google/callback") content=<GoogleContactsCallback/>;
   else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
   else if (path === "/card-boxes/inbox") content = <SampleRecipient />;

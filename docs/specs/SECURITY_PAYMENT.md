@@ -236,3 +236,7 @@ A dedicated Google project, session-bound state and PKCE protect the one-time im
 ## Invitations in the cart · TASK-11
 
 Both host and sender CSRF proofs are required to add or authorize a cart batch. Payment callbacks can release only the previously approved snapshot. Free guest counts never determine a payment or price break.
+
+## Private guest details · TASK-13
+
+The guest link exposes only the event title, host display name and optional permission prompt. It expires when the event closes, can be revoked or rotated, and cannot read answers. Guest texts require event-bound opt-in and are limited to three per event and number in the test outbox. Production remains disabled pending review.

@@ -4,6 +4,7 @@ import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration24 from "../server/migrations/024-sent-cards.sql";
 import migration23 from "../server/migrations/023-template-review.sql";
+import migration30 from "../server/migrations/030-guest-details.sql";
 import migration29 from "../server/migrations/029-cart-invitations.sql";
 import migration28 from "../server/migrations/028-google-contacts.sql";
 import migration27 from "../server/migrations/027-contacts.sql";
@@ -129,6 +130,7 @@ export class ReviewStore extends DurableObject {
           { version: 27, sql: migration27 },
           { version: 28, sql: migration28 },
           { version: 29, sql: migration29 },
+          { version: 30, sql: migration30 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -503,7 +505,7 @@ export default {
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");
-    if (/^\/(card|sent|cart|order|contacts)(?:\/|$)/.test(new URL(request.url).pathname)) {
+    if (/^\/(card|sent|cart|order|contacts|details)(?:\/|$)/.test(new URL(request.url).pathname)) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
       response.headers.set("Cache-Control", "private, no-store");
     }

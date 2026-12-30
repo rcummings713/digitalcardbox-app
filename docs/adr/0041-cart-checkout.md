@@ -6,4 +6,4 @@ The server locks a cart revision, snapshots the verified buyer, exact consent wo
 
 Only a waiting item may be queued. The transaction also creates one email receipt. Replays and later refunds leave sent cards alone. At release, a suppressed address or exhausted personal limit marks the item unsent for refund review. Refund requests reserve specific item IDs and reuse the same provider request key on retries. A full refund or dispute revokes the order. A PayPal capture claim excludes cancellation. Stripe cancellation requires a verified expired checkout before edits resume.
 
-The DEV-only Studio review migration took SQLite 023 while the stack was open. Use 024 for delivery and 025 for carts, with PostgreSQL 015 and 016 unchanged. Apply the integrated stack to fresh previews. Earlier previews used separate stores and must not be promoted in isolation.
+DEV Studio review and Sent Cards took SQLite 023 and 024 while the stack was open. Use 025 for delivery and 026 for carts, with PostgreSQL 015 and 016 unchanged. Apply the integrated stack to fresh previews. Earlier previews used separate stores and must not be promoted in isolation.

@@ -37,6 +37,7 @@ export async function makeCart(t, setup, n = 12, texts = 0) {
   const id = await addLine(host);
   const recipients = Array.from({ length: n }, (_, i) => ({
     name: "Friend " + i,
+    ...(i === 0 ? { firstName: "Maya" } : {}),
     ...(i < texts
       ? { phone: "+120255501" + String(i).padStart(2, "0") }
       : { email: "friend" + i + "@example.test" }),
@@ -143,6 +144,11 @@ export async function paymentChecks(t, setup, provider) {
     ).n;
   assert.equal(await count("recipient"), 12);
   assert.equal(await count("receipt"), 1);
+  const mail = (await host.call("/api/direct/email/outbox")).data.messages;
+  for (const [index, greeting] of ["Maya", "Friend"].entries()) {
+    const message = mail.find((m) => m.to === "friend" + index + "@example.test");
+    assert.ok(message.body.startsWith("Hi " + greeting + ",\n\n"));
+  }
   assert.equal((await host.call(path)).data.order.entitled, true);
   const ids = (
     await repo.all(

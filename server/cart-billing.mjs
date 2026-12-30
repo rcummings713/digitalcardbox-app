@@ -419,6 +419,7 @@ export class CartBillingService extends BillingService {
         const item = randomUUID(),
           recipient = {
             name: p.name || p.nameOnCard || line.fallback,
+            firstName: p.firstName || line.fallback,
             phone: p.phone || "",
             email: p.email || "",
           };

@@ -1334,7 +1334,7 @@ test("SQLite 017 upgrades a DEV database at 022 without invalidating an existing
     ALTER TABLE direct_sessions DROP COLUMN email_hash;
     DELETE FROM review_schema_versions WHERE version=17;
   `);
-  assert.equal(f.repo.one("SELECT max(version) AS version FROM review_schema_versions").version, 29);
+  assert.equal(f.repo.one("SELECT max(version) AS version FROM review_schema_versions").version, 30);
   const upgraded = new SqliteReviewRepository(f.path);
   upgraded.close();
 

@@ -349,3 +349,7 @@ Check state expiry, replay, cross-session denial, primary addresses, no default 
 ## Invitations in the cart · TASK-11
 
 Use five cards plus forty save-the-dates, ten repeated sender actions or provider retries, an event paused before settlement, stale design revisions, missing account proof and invitation-only checkout. Confirm only five cards are charged and one batch is queued.
+
+## Private guest details · TASK-13
+
+Check host isolation, anonymous retries, unselected mobile permission, the three-text ceiling, link replacement, revocation and event closure. Verify private response headers and the 20-per-hour address and 500-per-event limits.

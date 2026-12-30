@@ -1,3 +1,4 @@
+import { checkedGuests, guestTexts } from "./guest-details.mjs";
 import { checkedContacts } from "./contacts-service.mjs";
 import { consentRecord } from "../src/modules/contacts/consent.ts";
 import { validEmail, person } from "../src/modules/contacts/public.ts";
@@ -225,13 +226,21 @@ export class InvitationService {
           recipient.phoneOrigin ?? (source === "typed" ? "typed" : null),
         phone = raw ? normalizePhone(raw).phone : "";
       if (
-        !["typed", "csv", "device", "vcard", "google", "saved"].includes(
-          source,
-        ) ||
-        (!["typed", "saved"].includes(source) &&
+        ![
+          "typed",
+          "csv",
+          "device",
+          "vcard",
+          "google",
+          "saved",
+          "guest",
+        ].includes(source) ||
+        (!["typed", "saved", "guest"].includes(source) &&
           (raw || recipient.smsSelected)) ||
         (recipient.smsSelected &&
-          (!["typed", "pasted"].includes(phoneOrigin) ||
+          ((source === "guest"
+            ? phoneOrigin !== "opted_in"
+            : !["typed", "pasted"].includes(phoneOrigin)) ||
             !this.sms.origins.includes(phoneOrigin)))
       )
         fail(
@@ -310,7 +319,12 @@ export class InvitationService {
     if (!checkOnly && (input.confirmed !== true || input.terms !== true))
       fail(422, "Confirm that your guests agreed to receive this invitation.");
     const recipients = this.recipients(
-        checkedContacts(this.repo, session, input.recipients),
+        checkedGuests(
+          this.repo,
+          eventId,
+          checkedContacts(this.repo, session, input.recipients),
+          this.sms.mode === "outbox",
+        ),
       ),
       requestKey = text(input.requestKey, "send reference", 100);
     const sms = recipients.some((r) => r.smsSelected);
@@ -449,6 +463,7 @@ export class InvitationService {
         quiet: sms && !!quietUntil(this.repo.clock(), event.timezone),
       };
     }
+    guestTexts(this.repo, direct, eventId, recipients);
     const quota = this.repo.run(
       "INSERT INTO usage_counters AS quota(scope,period,used) VALUES(?,?,?) ON CONFLICT(scope,period) DO UPDATE SET used=quota.used+excluded.used WHERE quota.used+excluded.used<=500",
       "invitation:host:" + session.host.id,
@@ -578,7 +593,7 @@ export class InvitationService {
     this.repo.audit(hostId, "Event invitations queued.", eventId);
     return { batchId: id, repeated: false, link: url };
   }
-  settleInvitations(orderId, cancel = false) {
+  settleInvitations(orderId, direct, cancel = false) {
     for (const row of this.repo.all(
       "SELECT * FROM cart_invitation_holds WHERE order_id=? AND status='held'",
       orderId,
@@ -599,6 +614,8 @@ export class InvitationService {
           "invitation:host:" + row.host_id,
           row.period,
         );
+      if (!open)
+        guestTexts(this.repo, direct, row.event_id, batch.recipients, true);
       if (cancel)
         this.repo.run("DELETE FROM cart_invitation_holds WHERE id=?", row.id);
       else
@@ -721,6 +738,9 @@ export class InvitationService {
               payload = JSON.parse(this.repo.decrypt(row.payload_ciphertext));
             const event = this.repo.ownedEvent(batch.host_id, row.event_id);
             if (
+              (row.source === "guest" &&
+                row.channel === "sms" &&
+                this.sms.mode !== "outbox") ||
               !event ||
               event.status !== "published" ||
               !["open", "scheduled"].includes(

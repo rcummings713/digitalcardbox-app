@@ -154,3 +154,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.shell .guest-details { max-inline-size: 38rem; margin-block:var(--space-6); }
+.detail-link { margin-block:var(--space-3); }
+.detail-link > summary { min-block-size:44px; padding-block:12px; cursor:pointer; font-weight:600; }
+.detail-link .bulk-person { grid-template-columns:minmax(0,1fr); }
+.guest-details .direct-check span { min-inline-size:0; overflow-wrap:anywhere; }

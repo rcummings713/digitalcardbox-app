@@ -237,3 +237,7 @@ Standalone event invitations and save-the-dates remain free. Check everything gi
 ## Private cart · TASK-04
 
 A cart has one editable version, one updated total and no payment credentials. Only approved artwork from the current studio can enter the cart. Line edits check the current version. Different notes and envelope names are resolved for each person.
+
+## Private guest details · TASK-13
+
+Invitees never add to the number of paid cards. An invitation-only cart bypasses payment, and a mixed checkout records an independent result for every approved batch. See ADR 0044. The private order page shows closed or changed events separately from card delivery. Guest data collection creates no charge.

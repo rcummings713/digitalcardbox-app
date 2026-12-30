@@ -17,7 +17,11 @@ import { ImportGuide, rememberImport } from "./ImportGuide";
 import "./direct-cards.css";
 import "./recipient-picker.css";
 
-export type Recipient = ParsedPerson & { note?: string; contactId?: string };
+export type Recipient = ParsedPerson & {
+  note?: string;
+  contactId?: string;
+  guestContactId?: string;
+};
 const label = (p: Recipient) =>
   p.name || p.email || p.phone || "Unnamed person";
 const target = (p: Recipient) => (p.channel === "sms" ? p.phone : p.email);
@@ -384,19 +388,22 @@ export function RecipientPicker({
                       signed &&
                       !issue &&
                       p.name &&
+                      p.source !== "guest" &&
                       p.source !== "saved" && (
                         <SavePeople key={target(p)} people={[p]} single />
                       )}
-                    <button
-                      type="button"
-                      className="text-link"
-                      onClick={() => start(p, i)}
-                      aria-label={
-                        (issue ? "Add details for " : "Edit ") + label(p)
-                      }
-                    >
-                      {issue ? "Add details" : "Edit"}
-                    </button>
+                    {p.source !== "guest" && (
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => start(p, i)}
+                        aria-label={
+                          (issue ? "Add details for " : "Edit ") + label(p)
+                        }
+                      >
+                        {issue ? "Add details" : "Edit"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="text-link"

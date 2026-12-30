@@ -9,7 +9,7 @@ export type ParsedPerson = {
   phone: string;
   channel: Channel;
   phoneOrigin?: "typed" | "pasted" | "opted_in";
-  source: "typed" | "csv" | "vcard" | "device" | "google" | "saved";
+  source: "typed" | "csv" | "vcard" | "device" | "google" | "saved" | "guest";
   problem?:
     | "email"
     | "phone"
@@ -50,7 +50,8 @@ export function person(input: Partial<ParsedPerson> = {}): ParsedPerson {
     email = input.email?.trim().toLowerCase() || "",
     source = input.source || "typed";
   const typed =
-    source === "typed" || (source === "saved" && !!input.phoneOrigin);
+    source === "typed" ||
+    ((source === "saved" || source === "guest") && !!input.phoneOrigin);
   const number = typed && input.phone ? normalizePhone(input.phone) : null;
   const channel = typed
     ? input.channel || (!email && number ? "sms" : "email")
