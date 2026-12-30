@@ -9,7 +9,7 @@ import { authFixture } from "../../tests/auth-fixture.mjs";
 import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
 import { PrivateArtwork } from "../artwork.mjs";
-import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, copyFile, readdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -187,14 +187,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql", "013-flat-keepsake.sql", "014-designer-studio.sql"])
+  for (const name of await readdir(new URL("../migrations/", import.meta.url)))
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "015-failing.sql"),
+    join(directory, "999-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(

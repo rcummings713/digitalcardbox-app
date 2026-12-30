@@ -1,5 +1,6 @@
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
+import migration23 from "../server/migrations/023-delivery-retry.sql";
 import migration22 from "../server/migrations/022-workspace-activity.sql";
 import migration21 from "../server/migrations/021-template-project-history.sql";
 import migration20 from "../server/migrations/020-designer-studio.sql";
@@ -114,6 +115,7 @@ export class ReviewStore extends DurableObject {
           { version: 20, sql: migration20 },
           { version: 21, sql: migration21 },
           { version: 22, sql: migration22 },
+          { version: 23, sql: migration23 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),
@@ -232,16 +234,9 @@ export class ReviewStore extends DurableObject {
     await this.ready;
     await this.direct.flushDelivery();
     await this.flushInvitations?.();
-    const config = this.direct.configuration();
-    const pending = this.repo.one("SELECT (SELECT count(*) FROM direct_sms_outbox WHERE state IN ('pending','sending') AND ?=1) + (SELECT count(*) FROM direct_email_outbox WHERE state IN ('pending','sending') AND ?=1) AS n", Number(config.smsReady), Number(config.emailReady)).n;
-    if (pending) {
-      const next = this.direct.quotaPaused
-        ? new Date(
-            new Date().toISOString().slice(0, 10) + "T00:00:00Z",
-          ).getTime() +
-          86400000 +
-          1000
-        : Date.now() + 60000;
+    const due=this.direct.nextDeliveryTime();
+    if(Number.isFinite(due)){
+      const next=Math.max(Date.now()+2000,due);
       const scheduled = await this.smsStorage.getAlarm();
       if (scheduled === null || scheduled <= Date.now() || next < scheduled) await this.smsStorage.setAlarm(next);
     }

@@ -277,3 +277,7 @@ After a large import, check that the workspace still shows only the signed-in ho
   payment totals, complimentary completion and explicit Send with fixtures.
 - Fetch `/terms` without running scripts. Both email and SMS terms must be
   present in the initial HTML.
+
+## Recipient imports and delivery · TASK-03a
+
+Check that exports keep usable rows, a phone column triggers a warning, and imported SMS fails in both API and storage. Simulate provider refusal and timeout separately. Confirm a delayed retry occurs once and a timeout is never retried.

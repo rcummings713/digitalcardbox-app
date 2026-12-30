@@ -1,3 +1,4 @@
+import { rateLimited } from "./delivery.mjs";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { fail } from "./domain/events.mjs";
@@ -15,6 +16,13 @@ export function smsOptions(env = {}, hosted = false) {
         ? env.DCB_AUTH_ORIGIN || env.BILLING_RETURN_ORIGIN || ""
         : ""),
     viralApproved: env.DCB_SMS_VIRAL_APPROVED === "true",
+    dailySegments: Number(env.DCB_SMS_DAILY_SEGMENTS || 1500),
+    maxPerOrder: env.DCB_SMS_MAX_PER_ORDER
+      ? Number(env.DCB_SMS_MAX_PER_ORDER)
+      : Infinity,
+    origins: (env.DCB_SMS_ORIGINS ?? "typed,pasted,opted_in")
+      .split(",")
+      .map((s) => s.trim()),
     testRecipientsOnly: hosted,
   };
 }
@@ -26,6 +34,9 @@ export class SmsProvider {
     messagingServiceSid = "",
     publicOrigin = "",
     viralApproved = false,
+    dailySegments = 1500,
+    maxPerOrder = Infinity,
+    origins = ["typed", "pasted", "opted_in"],
     testRecipientsOnly = false,
     fetcher = (...a) => fetch(...a),
   } = {}) {
@@ -35,6 +46,15 @@ export class SmsProvider {
       authToken,
       messagingServiceSid,
       viralApproved,
+      dailySegments:
+        Number.isSafeInteger(dailySegments) && dailySegments > 0
+          ? dailySegments
+          : 0,
+      maxPerOrder:
+        maxPerOrder === Infinity || Number.isSafeInteger(maxPerOrder)
+          ? maxPerOrder
+          : 0,
+      origins,
       testRecipientsOnly,
       fetcher,
     });
@@ -120,6 +140,7 @@ export class SmsProvider {
       return { state: "uncertain", errorCode: "unexpected_redirect" };
     }
     const raw = await response.text();
+    if (response.status === 429) return rateLimited(response, raw);
     if (raw.length > 32768)
       return { state: "uncertain", errorCode: "unexpected_response" };
     let data;

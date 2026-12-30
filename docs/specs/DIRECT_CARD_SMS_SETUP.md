@@ -212,3 +212,7 @@ Verified reference material: [Twilio Messages API](https://www.twilio.com/docs/m
 [Zelle use](https://www.zelle.com/faq/how-to-use).
 
 Callback signatures follow [Twilio request validation](https://www.twilio.com/docs/usage/security).
+
+## Recipient imports and delivery · TASK-03a
+
+Cards and invitations use one daily allowance of 1,500 segments by default. DCB_SMS_DAILY_SEGMENTS sets the allowance. DCB_SMS_ORIGINS defaults to typed,pasted,opted_in. DCB_SMS_MAX_PER_ORDER is optional. The current 10DLC campaign covers single cards. Keep live invitations off during testing.

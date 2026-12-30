@@ -2087,6 +2087,24 @@
           "target_date": null,
           "estimate_hours": null,
           "depends_on": []
+        },
+        {
+          "id": "DCB-E21-S10",
+          "title": "TASK-03a Read contacts safely and retry rate-limited messages",
+          "story": "As a host, I want to import real contact exports without losing valid people and have rate-limited deliveries retry safely.",
+          "acceptance": [
+            "Unit tests cover every example in 6.2, and a Google export, an Outlook export, a semicolon file, a \"Mobile\" column, and a file with one bad row in three. No good row is lost.",
+            "`(202) 555-0123` works for invitations when typed or pasted.",
+            "A simulated 429 returns to `pending` and sends later. A simulated network failure stays `uncertain` and is not resent.",
+            "The standard invitation text is 2 segments or less."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S08"
+          ]
         }
       ]
     }

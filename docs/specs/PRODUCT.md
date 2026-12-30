@@ -223,3 +223,7 @@ The recipient can stop future card notifications on that channel.
 See [Personal Card email](../adr/0030-personal-card-email-and-paypal-beta.md)
 and [managed promotions](../adr/0036-promotions-and-managed-access.md). DEV
 keeps its existing price configuration and Studio roles.
+
+## Recipient imports and delivery · TASK-03a
+
+Invitation imports use email only. The browser can read local Google and Outlook CSV files, pasted addresses and contact cards. US numbers accept normal punctuation when entered directly.

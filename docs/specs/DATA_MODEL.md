@@ -353,3 +353,7 @@ digest. Email verification belongs to the sender session.
 Billing reuses the promotion and redemption tables from SQLite 018 and
 PostgreSQL 012. Each redemption records one order, base and effective amounts,
 the code, audience and any required account. Existing base prices remain intact.
+
+## Recipient imports and delivery · TASK-03a
+
+SQLite 023 and PostgreSQL 015 add the next eligible delivery time on all three queues, invitation origin and consent fields, and bookkeeping for email dispatches, events, UTC quotas and pauses. See ADR 0039.

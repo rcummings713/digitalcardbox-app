@@ -1,3 +1,5 @@
+import { normalizePhone } from "../src/modules/contacts/phone.ts";
+import { drain, pace, reserveSms, smsText, nextDelivery } from "./delivery.mjs";
 import { requireEdition } from "./designer-studio.mjs";
 import {
   randomUUID,
@@ -18,14 +20,9 @@ import { emailReady, sendEmail } from "./email-provider.mjs";
 import { cashAppWebsite } from "../src/modules/gifts/public.ts";
 import { fictionalIdentifier, providerRoute } from "../src/modules/gifts/routing.ts";
 export function usPhone(value) {
-  const raw = String(value || "").trim();
-  if (!/^\+?[\d ()-]{10,24}$/.test(raw))
-    fail(422, "Enter a valid US mobile number.");
-  let digits = raw.replace(/\D/g, "");
-  if (digits.length === 10) digits = "1" + digits;
-  if (!/^1[2-9]\d{2}[2-9]\d{6}$/.test(digits))
-    fail(422, "Enter a valid US mobile number.");
-  return "+" + digits;
+  const {phone} = normalizePhone(String(value || ""));
+  if(!phone) fail(422,"Enter a valid US mobile number.","sms_destination_unsupported");
+  return phone;
 }
 function name(value, label) {
   const s = text(value, label, 120);
@@ -824,11 +821,11 @@ export class DirectService {
   async flushEmail() {
     if (!this.configuration().emailReady) return;
     this.repo.run("UPDATE direct_email_outbox SET state='uncertain',error_code='interrupted_send',updated_at=? WHERE state='sending' AND updated_at<?", this.repo.now(), new Date(this.repo.clock().getTime() - 120000).toISOString());
-    for (let i = 0; i < 8; i++) {
+    await drain(async () => {
       let work;
       try {
         work = this.repo.transaction(() => {
-          const row = this.repo.one("SELECT * FROM direct_email_outbox WHERE state='pending' ORDER BY created_at,id LIMIT 1");
+          const row = this.repo.one("SELECT * FROM direct_email_outbox WHERE state='pending' AND (not_before IS NULL OR not_before<=?) ORDER BY CASE WHEN verification_id IS NOT NULL THEN 0 WHEN kind='recipient' THEN 2 ELSE 1 END,created_at,id LIMIT 1", this.repo.now());
           if (!row) return null;
           const message = this.emailMessage(row);
           if (message.expired) {
@@ -840,15 +837,21 @@ export class DirectService {
           return claim.changes ? { row, message } : { skip: true };
         });
       } catch (error) {
-        if (error.status === 429) { this.quotaPaused = true; break; }
+        if (error.status === 429) { this.quotaPaused = true; return false; }
         throw error;
       }
-      if (!work) break;
-      if (work.skip) continue;
+      if (!work) return false;
+      if (work.skip) return true;
       const { row, message } = work;
+      await pace(this.repo,"email",this.emailDelivery.mode==="resend");
       const result = await sendEmail(this.emailDelivery, message.to, message.subject, message.body, "dcb-personal-" + row.id);
-      this.repo.run("UPDATE direct_email_outbox SET state=?,provider_id=?,error_code=?,updated_at=? WHERE id=? AND state='sending'", result.state === "test-queued" ? "accepted" : result.state, result.sid || null, result.errorCode || null, this.repo.now(), row.id);
-    }
+      this.repo.run("UPDATE direct_email_outbox SET state=?,provider_id=?,error_code=?,not_before=?,updated_at=? WHERE id=? AND state='sending'", result.state === "test-queued" ? "accepted" : result.state, result.sid || null, result.errorCode || null, result.notBefore || null, this.repo.now(), row.id);
+      return true;
+    });
+  }
+  nextDeliveryTime(){
+    const config=this.configuration();
+    return Math.min(config.smsReady?nextDelivery(this.repo,"direct_sms_outbox","1=1"):Infinity,config.emailReady?nextDelivery(this.repo,"direct_email_outbox","1=1"):Infinity);
   }
   async flushDelivery() {
     await this.flushSms();
@@ -893,7 +896,7 @@ export class DirectService {
       return {
         to: recipient.phone,
         expired: c.status !== "sent",
-        body: `TheDigitalCardBox: ${sender.name.slice(0, 40)} sent you a private card. Open ${origin}/card/${this.repo.decrypt(c.recipient_token_ciphertext)} Reply STOP to stop texts.`,
+        body: smsText(sender.name.slice(0,40))+" sent you a card on TheDigitalCardBox: "+origin+"/card/"+this.repo.decrypt(c.recipient_token_ciphertext)+" Reply STOP to opt out",
       };
     const status =
       row.kind === "purchase"
@@ -916,12 +919,12 @@ export class DirectService {
       this.repo.now(),
       new Date(this.repo.clock().getTime() - 120000).toISOString(),
     );
-    for (let i = 0; i < 8; i++) {
+    await drain(async () => {
       let row, message;
       try {
         row = this.repo.transaction(() => {
           const r = this.repo.one(
-            "SELECT * FROM direct_sms_outbox WHERE state='pending' ORDER BY created_at,rowid LIMIT 1",
+            "SELECT * FROM direct_sms_outbox WHERE state='pending' AND (not_before IS NULL OR not_before<=?) ORDER BY CASE WHEN verification_id IS NOT NULL THEN 0 ELSE 1 END,created_at,rowid LIMIT 1",this.repo.now(),
           );
           if (!r) return null;
           message = this.message(r);
@@ -936,18 +939,12 @@ export class DirectService {
             );
             return { skip: true };
           }
-          // Conservative segment quota, shared by verification, delivery and receipts.
-          const ascii = /^[\x20-\x7e\n\r]*$/.test(message.body);
-          const size = ascii
-            ? message.body.length +
-              (message.body.match(/[\\^{}\[\]~|]/g) || []).length
-            : message.body.length;
-          const segments =
-            size <= (ascii ? 160 : 70)
-              ? 1
-              : Math.ceil(size / (ascii ? 153 : 67));
-          for (let n = 0; n < segments; n++)
-            this.quota("sms:segments:global", 200);
+          const due=reserveSms(this.repo,this.sms,message.body);
+          if(due){
+            this.repo.run("UPDATE direct_sms_outbox SET not_before=? WHERE id=? AND state='pending'",due,r.id);
+            this.quotaPaused=true;
+            return {skip:true};
+          }
           this.repo.run(
             "UPDATE direct_sms_outbox SET state='sending',attempts=attempts+1,updated_at=? WHERE id=? AND state='pending'",
             this.repo.now(),
@@ -958,19 +955,21 @@ export class DirectService {
       } catch (e) {
         if (e.status === 429) {
           this.quotaPaused = true;
-          break;
+          return false;
         }
         throw e;
       }
-      if (!row) break;
-      if (row.skip) continue;
+      if (!row) return false;
+      if (row.skip) return true;
+      await pace(this.repo,"sms",this.sms.mode==="twilio",message.body);
       const result = await this.sms.send(message.to, message.body, row.id);
       this.repo.run(
-        "UPDATE direct_sms_outbox SET state=CASE WHEN state IN ('delivered','failed','suppressed') THEN state WHEN provider_sid IS NOT NULL AND ?='uncertain' THEN state ELSE ? END,provider_sid=coalesce(provider_sid,?),error_code=CASE WHEN state IN ('delivered','failed','suppressed') THEN error_code ELSE ? END,updated_at=? WHERE id=?",
+        "UPDATE direct_sms_outbox SET state=CASE WHEN state IN ('delivered','failed','suppressed') THEN state WHEN provider_sid IS NOT NULL AND ?='uncertain' THEN state ELSE ? END,provider_sid=coalesce(provider_sid,?),error_code=CASE WHEN state IN ('delivered','failed','suppressed') THEN error_code ELSE ? END,not_before=?,updated_at=? WHERE id=?",
         result.state,
         result.state,
         result.sid || null,
         result.errorCode || null,
+        result.notBefore || null,
         this.repo.now(),
         row.id,
       );
@@ -978,7 +977,8 @@ export class DirectService {
         this.repo.transaction(() =>
           this.suppress(this.digest("phone", message.to)),
         );
-    }
+      return true;
+    },this.sms.mode==="twilio"?1:5);
   }
   outbox(s) {
     if (this.sms.mode !== "outbox")
