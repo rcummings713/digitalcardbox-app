@@ -10,7 +10,7 @@ const cleanup = [];
 const auth = authFixture({ mfa: true });
 const f = await setup(
   { after: (fn) => cleanup.push(fn) },
-  { ownerSubject: auth.initial.id, authOptions: auth.options, developerStudio: true },
+  { ownerSubject: auth.initial.id, authOptions: auth.options, developerStudio: true, environment: "dev" },
 );
 process.env.VITE_DATA_MODE = "server";
 process.env.DCB_API_PORT = new URL(f.base).port;
@@ -192,6 +192,37 @@ try {
     await page.getByAltText("Uncropped source").waitFor();
     await click("Envelope");
     await click("Front");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fill("Review comment", "Please update the listing description.");
+    await page.getByLabel("Attach documents").setInputFiles({
+      name: "change-request.txt", mimeType: "text/plain", buffer: Buffer.from("Private design reference"),
+    });
+    assert.ok(await page.locator(".ds-app").evaluate(element => element.scrollWidth <= element.clientWidth));
+    await click("Request changes");
+    await page.getByRole("status").filter({ hasText:"Changes requested." }).waitFor();
+    page = artistPage;
+    await click("Library");
+    await click("Refresh");
+    await click("Edit");
+    await page.getByText("Review comments (1)", { exact:true }).click();
+    await page.getByText("Please update the listing description.").waitFor();
+    const attachment = await page.getByRole("link", { name:"change-request.txt" }).getAttribute("href");
+    const download = await page.request.get(attachment);
+    assert.match(download.headers()["content-disposition"], /^attachment/);
+    assert.equal(await download.text(), "Private design reference");
+    await click("Submit for review");
+    await page.getByText("In review", { exact:true }).waitFor();
+    page = owner;
+    await click("Refresh");
+    await click("Review");
+    await click("Edit in Designer Studio");
+    await page.getByRole("navigation", { name:"Studio panels" }).getByRole("button", { name:"Inspector" }).click();
+    await click("Listing");
+    await fill("Description", "Revised in Designer Studio.");
+    await click("Save and return to review");
+    await page.getByRole("heading", { name:"Bluebell Proof" }).waitFor();
+    await page.getByText("Revised in Designer Studio.", { exact:true }).waitFor();
+    await page.setViewportSize({ width: 1440, height: 920 });
     await click("Approve and publish");
     await page.getByText("Published", { exact: true }).waitFor();
     for (const kind of ["card", "invitation", "save-the-date"]) {
@@ -261,6 +292,7 @@ try {
     await page.getByText("Uploaded artwork", {exact:true}).first().waitFor();
     const catalog = async () => (await page.request.get("/api/templates")).json();
     const published = (await catalog()).editions.find(item => item.name === "Bluebell Proof");
+    assert.equal(published.description, "Revised in Designer Studio.");
     await click("Hide from gallery");
     await page.getByRole("heading", {name:"Template library"}).waitFor();
     assert.ok(!(await catalog()).editions.some(item => item.id === published.id));

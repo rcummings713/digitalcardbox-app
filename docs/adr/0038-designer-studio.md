@@ -94,6 +94,16 @@ Show the same guide to every authorized Studio user. Open it over the current wo
 
 Allow an independent project’s draft to move among greeting cards, invitations and save-the-dates through Listing and Save draft. The server checks the project revision, source and destination permissions, artwork and matching design document. Collection-linked built-in listings keep their original mapping. A change updates the draft and its project collection together and records it in template history. The gallery reads the approved edition’s collection until the moved draft is published. Restoring an earlier edition as a draft restores its collection too. Use the existing project, edition and history records. See #24.
 
+## DEV review feedback and delegated publication
+
+The owner or an artist explicitly granted **Review and publish** can review submitted templates in DEV. The artist grant sets collection scope and expiry. Check the verified account and active authenticator on each request. The review permission opens the pending submissions in scope, including their current artwork. The owner retains grant management, assignment, version restoration and Trash recovery. The temporary DEV Studio administrator’s self-publication permission stays separate.
+
+A reviewer can post a private comment or return a submission with changes requested. Both actions record the revision reviewed and advance the project revision. Documents attach to the comment in the same transaction. Allow up to three PDF, DOCX or UTF-8 text files of 450 KB each. Check the format, encrypt the bytes with the environment data key, and serve authenticated downloads as attachments. SQLite 023 keeps comments and documents in Cards-owned tables outside public edition data. Existing owner notes remain available where stored.
+
+A reviewer can save edits in the same workbench while the project stays in review. Publish checks the current revision, clearance, editable fields and artwork. A reviewer can publish their own edits. Each approval still creates an immutable public edition. Earlier customer designs resolve their original edition.
+
+See [Designer Studio](../specs/DESIGNER_STUDIO.md#review-comments-and-edits-in-dev), #72 and #24.
+
 ## DEV design names
 
 Use the existing authenticated revision preview for name changes to the creator’s published imports. Keep artwork corrections separate. A name list identifies each project, live edition, revision and previous name. The server rebuilds the proposal from the approved draft and rejects any other change. Review and publish the whole list together. Historical editions keep their titles and artwork. See #24.

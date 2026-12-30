@@ -8,6 +8,7 @@ type History = {
 };
 const activity: Record<string, string> = {
   create: "Created project", "bulk assign": "Bulk assignment", assign: "Changed assignment",
+  comment: "Posted review comment", "review-save": "Saved reviewer edits",
   save: "Saved edits", submit: "Submitted for review", publish: "Published",
   restore: "Restored earlier version", changes: "Requested changes", archive: "Hid listing",
   unarchive: "Returned to gallery", trash: "Moved to Trash", recover: "Recovered from Trash",

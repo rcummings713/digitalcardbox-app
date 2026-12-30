@@ -1,3 +1,4 @@
+import { ReviewNotes } from "./ReviewNotes";
 import { UploadGuide } from "./UploadGuide";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dropStalePrint } from "../../modules/design/print";
@@ -59,12 +60,14 @@ export function Workbench({
   project,
   collectionScopes,
   saving,
+  reviewEnabled,
   onSave,
   onBack,
 }: {
   project: Project;
   collectionScopes?: Collection[];
   saving: boolean;
+  reviewEnabled: boolean;
   onSave: (d: Blueprint, submit: boolean) => Promise<boolean>;
   onBack: () => void;
 }) {
@@ -337,7 +340,7 @@ export function Workbench({
       if (submit && draft.kind !== project.kind)
         throw new Error("Save the collection change before submitting for review.");
       const clean = validateBlueprint(draft, submit);
-      if (submit && !confirm("Submit this revision for owner review? Editing pauses until it is reviewed."))
+      if (submit && !project.canReview && !confirm("Submit this revision for owner review? Editing pauses until it is reviewed."))
         return;
       if (await onSave(clean, submit)) setDraft(clean);
     } catch (e) {
@@ -547,7 +550,7 @@ export function Workbench({
   return (
     <div className={"ds-work" + (proof ? " is-proof" : "")} data-panel={proof ? "Canvas" : panel}>
       <header className="ds-top">
-        <button onClick={back}>← Library</button>
+        <button onClick={back}>{project.canReview ? "← Review" : "← Library"}</button>
         <input
           aria-label="Design name"
           className="ds-title"
@@ -581,12 +584,13 @@ export function Workbench({
         </button>
         <UploadGuide initial={proof ? "Final checks" : "Text & photos"} />
         <button disabled={busy} onClick={() => void save()}>
-          Save draft
+          {project.canReview ? "Save edits" : "Save draft"}
         </button>
         <button className="ds-primary" disabled={busy} onClick={() => void save(true)}>
-          Submit for review
+          {project.canReview ? "Save and return to review" : "Submit for review"}
         </button>
       </header>
+      {reviewEnabled && <ReviewNotes id={project.id} revision={project.revision} compact />}
       {!proof && (
         <nav className="ds-small" aria-label="Studio panels">
           {["Canvas", "Layers", "Inspector"].map((name) => (

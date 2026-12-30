@@ -342,3 +342,8 @@ The SQLite review store indexes `template_history(project, revision DESC, action
 ### Workspace activity · SQLite 022
 
 The SQLite review store indexes `audit(actor_id, created_at DESC)`. A workspace refresh can return the latest 50 actions for its signed-in host without scanning or sorting all prior uploads. The audit rows, retention and host filter stay unchanged.
+
+
+### DEV template reviews · SQLite 023
+
+Cards owns `template_review_notes` and `template_review_files`. Each note references a project, reviewer and reviewed revision. Attachment metadata and encrypted bytes belong to that note. A single transaction records feedback, documents and the revision update. Only the owner, the authorized assigned artist and a reviewer who can currently access the submission can read the private records. Public editions use separate artwork and blueprint records. Restore the review tables with project history and the DEV encryption key. Identity reuses the artist grant scope array with the optional `allow:review` capability. See [ADR 0038](../adr/0038-designer-studio.md#dev-review-feedback-and-delegated-publication).

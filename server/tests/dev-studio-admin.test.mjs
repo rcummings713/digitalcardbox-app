@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { strToU8, zipSync } from "fflate";
 import { art } from "../../src/ui/artist/layers.ts";
 import { studioAdminExpiry } from "../admin-access.mjs";
 import { hash } from "../domain/identity.mjs";
@@ -278,4 +279,96 @@ test("workspace reads only the current actor's latest activity after a large imp
   assert.deepEqual(result.data.audit, Array.from({length: 50}, (_, i) => "Studio upload " + (6000 - i * 2)));
   assert.match(plan, /SEARCH audit USING INDEX audit_actor_recent/);
   assert.doesNotMatch(plan, /SCAN audit|TEMP B-TREE/);
+});
+
+test("scoped DEV reviewers attach private feedback, edit submissions and publish the revised edition", async t => {
+  const { host: reviewer, other: owner, operator: artist, guest, tester, provider, repo, base } = await fixture(t);
+  const artistUser = provider.add("review-artist@example.invalid");
+  const author = await login(artist, artistUser);
+  const reviewerId = await login(reviewer, tester);
+  await login(owner, provider.initial);
+  await verify(owner);
+  await verify(reviewer);
+  const artistGrant = { accountId: author, expectedEmail: artistUser.email,
+    scopes: ["card", "invitation"], expiresAt: new Date(clock().getTime() + 86400000).toISOString() };
+  await post(owner, "grant", artistGrant);
+  await verify(artist);
+  const card = draft("card", "e");
+  const blank = await post(artist, "create", { draft:card });
+  const { id } = blank;
+  const project = rev => ({ id, revision: rev });
+  const notes = studio + "/review/" + id;
+  const image = readFileSync(new URL("../../public/images/wedding-welcome-small.webp",import.meta.url)).toString("base64");
+  const { id: asset } = await post(artist, "upload", { ...project(1), image }, 201);
+  card.layers = [{ ...art("image", "front", "#222222"), asset }];
+  await post(artist, "submit", { ...project(1), draft:card });
+  const invitation = draft("invitation", "f");
+  const { id: other } = await post(artist, "create", { draft:invitation });
+  await post(artist, "submit", { id:other, revision:1, draft:invitation });
+  await post(reviewer, "publish", project(2), 404);
+  await post(owner, "grant", { ...artistGrant, accountId:reviewerId, expectedEmail:tester.email,
+    scopes:["card"], canReview:true });
+  assert.deepEqual((await reviewer.call(studio)).data.projects.map(row => [row.id, row.canReview, row.reviewOnly]), [[id,true,true]]);
+  assert.equal((await reviewer.call(studio + "/review/" + other)).status, 404);
+  await post(reviewer, "assign", project(2), 403);
+  await post(artist, "review-save", { ...project(2), draft:card }, 403);
+  await post(reviewer, "comment", { ...project(2), feedback:"Private feedback" }, 200);
+  await post(reviewer, "changes", { ...project(2), feedback:"Stale feedback" }, 409);
+  const bytes = Buffer.from("Private reference\n");
+  const file = { name:"Designer’s notes.txt", encoded:bytes.toString("base64") };
+  await post(reviewer, "changes", { ...project(3), feedback:"Update the headline.", attachments:[file, { ...file, name:"fake.pdf" }] }, 422);
+  assert.equal(repo.one("SELECT count(*) AS n FROM template_review_files").n, 0);
+  const document = { name:"Reference.docx", encoded:Buffer.from(zipSync({
+    "[Content_Types].xml": strToU8("<Types/>"), "_rels/.rels": strToU8("<Relationships/>"),
+    "word/document.xml": strToU8("<document/>"),
+  })).toString("base64") };
+  const pdf = { name:"Reference.pdf", encoded:Buffer.from("%PDF-1.7\n%%EOF\n").toString("base64") };
+  await post(reviewer, "changes", { ...project(3), feedback:"Update the headline.", attachments:[file, document, pdf] });
+  assert.equal((await reviewer.call(notes)).status, 404);
+  const returned = await artist.call(notes);
+  assert.equal(returned.status, 200);
+  assert.deepEqual(returned.data.map(note => [note.kind, note.revision, note.text]), [
+    ["changes", 3, "Update the headline."], ["comment", 2, "Private feedback"],
+  ]);
+  assert.equal(returned.data[0].files.length, 3);
+  const attachment = returned.data[0].files.find(item => item.name === file.name);
+  assert.equal(attachment.name, file.name);
+  assert.equal(attachment.size, bytes.length);
+  assert.notEqual(repo.one("SELECT ciphertext FROM template_review_files WHERE id=?", attachment.id).ciphertext, file.encoded);
+  const download = studio + "/review-file/" + attachment.id;
+  assert.equal((await guest.call(download)).status, 401);
+  assert.equal((await reviewer.call(download)).status, 404);
+  assert.equal((await guest.call("/api/templates/art/" + attachment.id)).status, 404);
+  const artistCookie = [...artist.jar.values()].map(cookie => cookie.pair).join("; ");
+  const response = await fetch(base + download, { headers: { cookie:artistCookie } });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-disposition"), /^attachment; filename\*=UTF-8''/);
+  assert.equal(response.headers.get("content-type"), "application/octet-stream");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  await post(artist, "submit", { ...project(4), draft:card });
+  const raw = await fetch(base + studio + "/art/" + asset, { headers:{ cookie:[...reviewer.jar.values()].map(cookie => cookie.pair).join("; ") } });
+  assert.equal(raw.status, 200);
+  await post(reviewer, "review-save", { ...project(5), draft:invitation }, 422);
+  await post(reviewer, "review-save", { ...project(5), draft:{ ...card, name:"Reviewer’s revised template" } });
+  assert.equal((await guest.call("/api/templates")).data.editions.length, 0);
+  await post(owner, "publish", project(5), 409);
+  await post(reviewer, "publish", project(6));
+  const [published] = (await guest.call("/api/templates")).data.editions;
+  assert.equal(published.name, "Reviewer’s revised template");
+  assert.doesNotMatch(JSON.stringify(published), /headline|feedback|notes\.txt|Private reference/);
+  assert.equal((await artist.call(notes)).data.length, 2);
+  await post(owner, "revoke", { accountId:reviewerId });
+  await post(artist, "submit", { ...project(7), draft:card });
+  await post(reviewer, "publish", project(8), 404);
+});
+
+test("UAT owner cannot enable delegated review or open private review endpoints", async t => {
+  const { other:owner, host, tester, provider } = await fixture(t, { environment:"test" });
+  const id = await login(host, tester);
+  await login(owner, provider.initial);
+  await verify(owner);
+  await post(owner, "grant", { accountId:id, expectedEmail:tester.email, scopes:["card"],
+    canReview:true, expiresAt:new Date(clock().getTime() + 86400000).toISOString() }, 422);
+  assert.equal((await owner.call(studio + "/review/" + randomUUID())).status, 404);
 });
