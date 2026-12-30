@@ -1,3 +1,5 @@
+import { decodeSign } from "./helpers/sign";
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import jsQR from "jsqr";
 import AxeBuilder from "@axe-core/playwright";
@@ -227,14 +229,61 @@ test("shared typography follows the role of each heading, row and control", asyn
   }
 });
 
-test("site typography leaves the keepsake cover and printable sign lettering intact", async ({ page }) => {
+test("site typography leaves the keepsake cover lettering intact", async ({ page }) => {
   await page.goto("/workspace/events/alex-maya/book");
   await expect(page.locator(".book-cover h2")).toHaveCSS("font-family", /Fraunces Display/);
   await expect(page.locator(".book-cover .script-accent")).toHaveCSS("font-family", /La Belle Aurore/);
+});
+
+test("Invite & share and the generator print and download identical event artwork", async ({ page }) => {
   await page.goto("/workspace/events/alex-maya/share");
-  await page.getByRole("button", { name: "Print a table sign" }).click();
-  await expect(page.locator(".table-sign-controls select")).toHaveCSS("font-family", /Plus Jakarta Sans/);
-  await expect(page.locator(".table-sign h2")).toHaveCSS("font-family", /Forum/);
+  const url = await page.getByLabel("Guest invitation link").inputValue();
+  const preview = page.locator(".designed-sign img");
+  const customize = page.getByRole("link", { name: "Customize QR sign" });
+  const back = page.locator(".qr-preview").getByRole("link", { name: "Back to Invite & share" });
+  async function checkOutput(plain = false) {
+    const action = plain ? "QR code" : "sign";
+    const link = page.locator(".sign-actions").getByRole("link", { name: "Download " + action, exact: true });
+    await expect(link).toBeVisible();
+    const src = await preview.getAttribute("src");
+    await expect(link).toHaveAttribute("href", src!);
+    const download = page.waitForEvent("download");
+    await link.click();
+    const png = await readFile(await (await download).path());
+    await page.evaluate(() => { window.print = () => document.body.dataset.printed = "yes"; });
+    await page.getByRole("button", { name: "Print " + action, exact: true }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
+    await page.evaluate(() => delete document.body.dataset.printed);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("#root")).toBeHidden();
+    await expect(page.locator(".qr-print-sheet img")).toBeVisible();
+    await expect(page.locator(".qr-print-sheet img")).toHaveAttribute("src", src!);
+    await page.emulateMedia({ media: "screen" });
+    return png;
+  }
+  const original = await checkOutput();
+  await customize.click();
+  expect((await checkOutput()).equals(original)).toBe(true);
+  await page.getByLabel("Event Title").fill("Our reception");
+  await page.getByRole("button", { name: "Mint", exact: true }).click();
+  await page.getByRole("button", { name: "Welcome Easel" }).click();
+  await page.getByLabel("Include the $2.99 card price").uncheck();
+  const custom = await checkOutput();
+  expect(custom.equals(original)).toBe(false);
+  await back.click();
+  await expect(page.locator(".share-sign")).toContainText("Our reception");
+  await expect(page.locator(".share-sign")).not.toContainText("$2.99");
+  expect((await checkOutput()).equals(custom)).toBe(true);
+  expect(await decodeSign(preview, 2400, 3000)).toBe(url);
+  await customize.click();
+  await page.getByRole("button", { name: "QR code only" }).click();
+  const plain = await checkOutput(true);
+  await back.click();
+  expect((await checkOutput(true)).equals(plain)).toBe(true);
+  expect(await decodeSign(preview, 1280, 1280)).toBe(url);
+  await customize.click();
+  await page.getByRole("button", { name: "Welcome Easel" }).click();
+  expect((await checkOutput()).equals(custom)).toBe(true);
 });
 
 test("More opens the same destinations on Home, Event QR and Card Studio", async ({ browser }) => {
@@ -1128,7 +1177,7 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   await expect(page.getByRole("link", { name: "Back to TheDigitalCardBox Home" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("link", { name: "Create Free Card Box" })).toHaveAttribute("href", "/start");
   await expect(page.getByRole("link", { name: "Event QR Boxes" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: "Download QR code" })).toHaveAttribute("download", /QR.png$/);
+  await expect(page.getByRole("link", { name: "Download sign" })).toHaveAttribute("download", /sign.png$/);
   await page.getByRole("button", { name: "Graduation", exact: true }).click();
   await page.getByLabel("Event Title").fill("Class of 2027");
   await page.getByRole("button", { name: "Welcome Easel" }).click();
@@ -1155,16 +1204,7 @@ test("the QR sign designer updates the preview and keeps the destination scannab
   await expect(preview.locator("article")).toHaveCSS("background-color", "rgb(230, 244, 236)");
   const url = new URL("/sample-card-box", page.url()).href;
   await expect(page.getByLabel("QR destination")).toHaveValue(url);
-  const pixels = await preview.getByRole("img").evaluate(async el => {
-    const img = el as HTMLImageElement;
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 400;
-    const context = canvas.getContext("2d")!;
-    context.drawImage(img, 0, 0, 400, 400);
-    return Array.from(context.getImageData(0, 0, 400, 400).data);
-  });
-  expect(jsQR(new Uint8ClampedArray(pixels), 400, 400)?.data).toBe(url);
+  expect(await decodeSign(preview.getByRole("img"), 2400, 3000)).toBe(url);
 });
 
 test("homepage opens the QR designer for event boxes and Card Studio for digital cards", async ({ page }) => {

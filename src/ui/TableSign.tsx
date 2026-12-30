@@ -1,58 +1,60 @@
-import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
-import { TemplateArt } from "./TemplateArt";
-import { palettes } from "../modules/design/contracts";
-import { formatDate, type Occasion } from "./model";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { signArtwork, type SignArtwork } from "./sign-artwork";
+import { SymbolIcon as Icon } from "./HomeArtwork";
 
-const formats = [
-  { name: "5 × 7 table card", width: 5, height: 7, style: "botanical" },
-  { name: "8 × 10 welcome sign", width: 8, height: 10, style: "celebration" },
-  { name: "4 × 6 place card", width: 4, height: 6, style: "quiet" },
-  { name: "Invitation insert", width: 3.5, height: 5, style: "botanical" },
-];
-
-export function TableSign({ event, url }: { event: Occasion; url: string }) {
-  const modal = useRef<HTMLDialogElement>(null);
-  const [choice, setChoice] = useState(0);
-  const [showPrice, setShowPrice] = useState(true);
-  const [qr, setQr] = useState("");
+function useSignImage(sign: SignArtwork) {
+  const [result, setResult] = useState<{ sign: SignArtwork; src: string }>();
   useEffect(() => {
     let active = true;
-    void QRCode.toDataURL(url, { width: 720, margin: 4, errorCorrectionLevel: "M" })
-      .then(value => { if (active) setQr(value); })
-      .catch(() => { if (active) setQr(""); });
-    return () => { active = false; };
-  }, [url]);
-  const format = formats[choice]!;
-  const palette = event.invitation ? palettes[event.invitation.palette] : null;
-  return (
-    <>
-      <button type="button" className="secondary" onClick={() => modal.current?.showModal()}>Print a table sign</button>
-      <dialog className="table-sign-dialog" ref={modal} aria-label="Print a table sign">
-        <form method="dialog" className="table-sign-controls">
-          <button className="secondary" autoFocus>Close</button>
-        </form>
-        <div className="table-sign-controls">
-          <label htmlFor="table-sign-format">Sign size</label>
-          <select id="table-sign-format" value={choice} onChange={e => setChoice(Number(e.target.value))}>
-            {formats.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
-          </select>
-          <label className="table-price-option"><input type="checkbox" checked={showPrice} onChange={e => setShowPrice(e.target.checked)} /> Include the $2.99 card price</label>
-          <button type="button" className="primary" disabled={!qr} onClick={() => window.print()}>Print or save PDF</button>
-          <p>Use actual size and turn off browser headers and footers. The page includes a ⅛-inch border for trimming.</p>
-        </div>
-        <style>{`@media print { @page { size: ${format.width + .25}in ${format.height + .25}in; margin: 0 } }`}</style>
-        <article className={`table-sign table-sign-${format.style}`} style={{ aspectRatio: `${format.width + .25} / ${format.height + .25}`, ...(palette ? { backgroundColor: palette.paper, color: palette.ink, borderColor: palette.accent } : {}) }}>
-          {event.invitation && palette && event.invitation.template !== "blank" &&
-            <div className="table-sign-art" aria-hidden="true"><TemplateArt id={event.invitation.template}
-              paper={palette.paper} ink={palette.ink} accent={palette.accent} /></div>}
-          <p>{formatDate(event.date)}</p>
-          <h2>{event.hosts || event.title}</h2>
-          {qr && <img src={qr} alt="QR code that opens the private event card box" width={720} height={720} />}
-          <p>Scan to write a card</p>
-          {showPrice && <p>Cards are $2.99 each</p>}
-        </article>
-      </dialog>
-    </>
-  );
+    let src = "";
+    const frame = requestAnimationFrame(async () => {
+      try {
+        const canvas = await signArtwork(sign);
+        if (!active) return;
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
+        if (!active || !blob) throw Error("PNG unavailable");
+        src = URL.createObjectURL(blob);
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        if (active) setResult({ sign, src });
+      } catch {
+        if (active) setResult({ sign, src: "" });
+      }
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      if (src) URL.revokeObjectURL(src);
+    };
+  }, [sign]);
+  // Never offer a previous event or an earlier edit while the new image renders.
+  return result?.sign === sign ? result.src : undefined;
+}
+
+export function TableSign({ sign, label }: { sign: SignArtwork; label: string }) {
+  const src = useSignImage(sign);
+  const { width, height } = sign;
+  const plain = width === height;
+  const filename = plain ? "TheDigitalCardBox-event-QR.png" : "TheDigitalCardBox-event-sign.png";
+  const download = plain ? "Download QR code" : "Download sign";
+  return <>
+    <article className="designed-sign" style={{ aspectRatio: width / height, background: plain ? "white" : sign.theme }}>
+      {src ? <a className="qr-panel" href={src} download={filename} title={download}>
+        <img src={src} alt={label} />
+      </a> : <p role="status">{src === "" ? "QR could not load. Use the guest link instead." : "Preparing your QR code…"}</p>}
+      {!plain && <span className="sr-only">{[sign.heading, sign.title, sign.details, sign.message, sign.methods, sign.footer].filter(Boolean).join(" · ")}</span>}
+    </article>
+    <div className="sign-actions">
+      <button className="secondary" type="button" disabled={!src} onClick={() => window.print()}>
+        <Icon name="print" />{plain ? "Print QR code" : "Print sign"}
+      </button>
+      {src && <a className="secondary" href={src} download={filename}>{download}</a>}
+    </div>
+    {src && createPortal(<div className="qr-print-sheet" aria-hidden="true">
+      <style>{`@media print { @page { size: ${width}in ${height}in; margin: 0 } }`}</style>
+      <img src={src} alt="" style={{ width: width + "in", height: height + "in" }} />
+    </div>, document.body)}
+  </>;
 }

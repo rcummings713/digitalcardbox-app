@@ -265,3 +265,16 @@ video action “Play walkthrough”. Keep the original square photograph in full
 so the frame includes both heads. The second photo and gift slider remain
 local examples. Existing cards, media credits, artist imports, accessibility
 controls and exports keep working.
+
+### Shared event QR artwork on DEV, 29 December 2026
+
+For #16, render the selected sign once as a high-resolution PNG. Use the
+same image for the preview, download and single printed sheet on both
+Invite & share and the generator. Keep the print sheet outside the site
+layout so navigation, responsive scaling and print background preferences
+cannot alter the artwork. QR code only uses an unbranded square with the
+same guest URL and four-module quiet zone.
+
+Keep sign overrides in memory by event and clear them on account change
+or reload. Resolve the URL and permitted gift services from the current
+workspace every time. Leave the event and separate save-the-date unchanged.

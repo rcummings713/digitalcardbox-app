@@ -22,6 +22,7 @@ import { GuestPage } from "./ui/GuestPages";
 import { HomeLink, Link } from "./ui/shared";
 import credits from "./ui/media-credits.html?raw";
 import { SiteFooter } from "./ui/SiteFooter";
+import { SignProvider } from "./ui/EventQr";
 import { StoreProvider, useStore } from "./ui/state";
 import { SignIn } from "./ui/AuthPages";
 import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
@@ -214,7 +215,9 @@ function Shell({ failedTemplateRoute }: AppProps) {
           {storageError}
         </p>
       )}
-      <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
+      <SignProvider>
+        <Suspense fallback={<p role="status">Loading…</p>}>{content}</Suspense>
+      </SignProvider>
     </main>
   );
   const primaryLinks = [

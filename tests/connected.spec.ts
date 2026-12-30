@@ -1,9 +1,9 @@
+import { decodeSign } from "./helpers/sign";
 import { seedHostSession } from "./helpers/host-session";
 const connectedBaseURL = `http://127.0.0.1:${process.env.DCB_CONNECTED_UI_PORT || "4175"}`;
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import jsQR from "jsqr";
 async function login(page: Page, email = "host@digitalcardbox.test") {
   await page.goto("/workspace");
   await page.getByLabel("Email address", { exact: true }).fill(email);
@@ -101,42 +101,26 @@ test("host creates and publishes, separate guests send real cards, and the host 
   const invitation = await page
     .getByLabel("Guest invitation link")
     .inputValue();
-  const decodeQr = async (label: string) => {
-    const code = page.getByAltText(label);
-    await expect(code).toBeVisible();
-    const pixels = await code.evaluate(async element => {
-      const image = element as HTMLImageElement;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 640;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0, 640, 640);
-      return {
-        data: Array.from(context.getImageData(0, 0, 640, 640).data),
-        naturalWidth: image.naturalWidth,
-      };
-    });
-    expect(pixels.naturalWidth).toBe(1280);
-    return jsQR(new Uint8ClampedArray(pixels.data), 640, 640)?.data;
-  };
-  const decoded = await decodeQr("QR code for this event’s guest link");
+  const decoded = await decodeSign(page.getByAltText("QR code for this event’s guest link"), 1500, 2100);
   expect(decoded).toBe(invitation);
   await page.getByRole("link", { name: "Customize QR sign" }).click();
   await expect(page.getByLabel("QR destination")).toHaveValue(invitation);
   await expect(page.getByLabel("Event Title")).toHaveValue("Our end-to-end little star");
   await page.getByLabel("Event Title").fill("Only on the table sign");
-  expect(await decodeQr("QR code for your private card box")).toBe(invitation);
+  expect(await decodeSign(page.getByAltText("QR code for your private card box"), 1500, 2100)).toBe(invitation);
   const backToShare = page.locator(".qr-intro").getByRole("link", { name: "Back to Invite & share" });
   await expect(backToShare).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await backToShare.click();
   await expect(page).toHaveURL(eventBase + "/share");
+  await expect(page.locator(".share-sign")).toContainText("Only on the table sign");
   await expect(page.getByLabel("Guest invitation link")).toHaveValue(invitation);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("link", { name: "Customize QR sign" }).click();
   await page.getByRole("region", { name: "Live QR Sign Preview" })
     .getByRole("link", { name: "Back to Invite & share" }).click();
   await expect(page.getByLabel("Guest invitation link")).toHaveValue(invitation);
+  await expect(page.locator(".share-sign")).toContainText("Only on the table sign");
   await page.goto(eventBase + "/overview");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our end-to-end little star");
   const guestContext = await browser.newContext({

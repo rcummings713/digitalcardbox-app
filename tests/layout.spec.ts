@@ -504,7 +504,7 @@ test("event QR editing reflows beside or above the live sign and prints the sign
   await expect(page.locator(".site-footer")).toBeHidden();
   await expect(page.locator(".site-header")).toBeHidden();
   await expect(page.locator(".qr-controls")).toBeHidden();
-  await expect(sign).toBeVisible();
+  await expect(page.locator(".qr-print-sheet img")).toBeVisible();
 });
 
 test("Card Studio offers readable live controls and preserves changes on resize", async ({ page }) => {
