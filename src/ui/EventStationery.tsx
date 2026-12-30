@@ -1,3 +1,5 @@
+import {parseCsv} from "../modules/contacts/csv";
+import {normalizePhone} from "../modules/contacts/phone";
 import { useEffect, useRef, useState } from "react";
 import type { DesignDocument } from "../modules/design/contracts";
 import { DesignCanvas } from "./DesignEditor";
@@ -15,6 +17,7 @@ export type SavedDesign = {
   revision: number;
 };
 type Recipient = {
+  source?: "csv"|"typed";
   name: string;
   email: string;
   phone: string;
@@ -63,70 +66,7 @@ export async function postStationery<T>(
   );
 }
 export function parseGuestCsv(source: string): Recipient[] {
-  const records: string[][] = [];
-  let row: string[] = [],
-    field = "",
-    quoted = false,
-    closed = false;
-  const endField = () => {
-    row.push(field.trim());
-    field = "";
-    closed = false;
-  };
-  const endRow = () => {
-    endField();
-    if (row.some(Boolean)) records.push(row);
-    row = [];
-  };
-  source = source.replace(/^\uFEFF/, "");
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    if (quoted) {
-      if (char !== '"') field += char;
-      else if (source[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else {
-        quoted = false;
-        closed = true;
-      }
-    } else if (char === ",") endField();
-    else if (char === "\n" || char === "\r") {
-      endRow();
-      if (char === "\r" && source[i + 1] === "\n") i++;
-    } else if (char === '"' && !field && !closed) quoted = true;
-    else if (!closed && char !== '"') field += char;
-    else if (!closed || !/\s/.test(char))
-      throw new Error("Check the quotation marks in your CSV.");
-  }
-  if (quoted) throw new Error("Check the quotation marks in your CSV.");
-  endRow();
-  const columns = records.shift()?.map((value) => value.toLowerCase()) || [];
-  if (
-    new Set(columns).size !== columns.length ||
-    !columns.some((c) => c === "email" || c === "phone")
-  )
-    throw new Error(
-      "Include an email or phone column. You can also include a name column.",
-    );
-  if (!records.length || records.length > 100)
-    throw new Error("Include 1 to 100 guests in the CSV.");
-  const at = (row: string[], key: string) => row[columns.indexOf(key)] || "";
-  return records.map((row, i) => {
-    const email = at(row, "email"),
-      phone = at(row, "phone");
-    if (row.length !== columns.length || (!email && !phone))
-      throw new Error(
-        "Check the columns and contact details on guest row " + (i + 1) + ".",
-      );
-    return {
-      name: at(row, "name"),
-      email,
-      phone,
-      emailSelected: !!email,
-      smsSelected: !!phone,
-    };
-  });
+  return parseCsv(source).people.map(({name,email})=>({name,email,phone:"",source:"csv",emailSelected:true,smsSelected:false}));
 }
 function recipientError(guest: Recipient) {
   if (!guest.emailSelected && !guest.smsSelected)
@@ -136,8 +76,8 @@ function recipientError(guest: Recipient) {
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email.trim())
   )
     return "Enter a valid email address.";
-  if (guest.smsSelected && !/^\+[1-9]\d{7,14}$/.test(guest.phone.trim()))
-    return "Enter a phone number with its country code, such as +14155550123.";
+  if (guest.smsSelected && !normalizePhone(guest.phone).phone)
+    return "Enter a phone number in the US, such as (202) 555-0123.";
   return "";
 }
 const states: Record<string, string> = {
@@ -402,8 +342,8 @@ export function EventStationery({ event }: { event: Occasion }) {
                       e.target.value = "";
                       if (!file) return;
                       try {
-                        if (file.size > 65536)
-                          throw new Error("Choose a CSV under 64 KB.");
+                        if (file.size > 1048576)
+                          throw new Error("Choose a CSV up to 1 MB.");
                         const list = parseGuestCsv(await file.text());
                         if (recipients.length + list.length > 100)
                           throw new Error("Use up to 100 guests per send.");
@@ -416,8 +356,7 @@ export function EventStationery({ event }: { event: Occasion }) {
                   />
                 </label>
                 <p className="small">
-                  Use columns name, email and phone. Include the + country code
-                  in phone numbers.
+                  Imported guests get email only. We don't use phone columns. Check any guests missing an email before sending.
                 </p>
               </>
             )}

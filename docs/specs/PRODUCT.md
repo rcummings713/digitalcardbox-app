@@ -214,3 +214,18 @@ All Designer Studio users can open the upload guide in the library, during impor
 The DEV owner can publish a reviewed collection and hide the built-in listings together. A separate DEV Studio administrator can test this workflow with their own imports for 30 days using their own authenticator. The business owner retains control over account access. Saved designs keep working. A greeting movie with its own envelope can open directly onto a single page. The reader keeps any additional content the sender supplies.
 
 Artists may approve a complete rendition of the original for previews and recipients. Unchanged fields retain the artist’s lettering. Personalization uses the editable layers over repaired artwork. Customers must be able to remove an approved photo without it returning during playback or export.
+
+## Personal Cards on DEV — 29 December 2026
+
+Choose email or US text for a single private card. Verify the matching sender
+contact, check the recipient and confirm permission. Apply an eligible promotion
+before checkout. The sender still chooses Send after any required purchase.
+The recipient can stop future card notifications on that channel.
+
+See [Personal Card email](../adr/0030-personal-card-email-and-paypal-beta.md)
+and [managed promotions](../adr/0036-promotions-and-managed-access.md). DEV
+keeps its existing price configuration and Studio roles.
+
+## Recipient imports and delivery · TASK-03a
+
+Invitation imports use email only. The browser can read local Google and Outlook CSV files, pasted addresses and contact cards. US numbers accept normal punctuation when entered directly.

@@ -221,3 +221,11 @@ The digital book itself includes only currently eligible, consented cards from
 the purchased snapshot. The host keeps private reading access without a purchase.
 Guest cards in the $2.99 collection require verified payment even if a legacy
 client omits its native design.
+
+## Customer promotions and complimentary checkout — 29 December 2026
+
+The server reserves one use per quote and records the original and effective
+amounts. Stripe checkout verifies the subtotal, discount and final amount.
+Complimentary orders require verified Stripe completion and have no charge to
+refund. PayPal requires a positive total. External gifts remain separate.
+See [promotion setup and acceptance](PROMOTIONS_AND_ADMIN_SETUP.md).

@@ -25,6 +25,7 @@
     "@tesseract.js-data/eng": "1.0.0",
     "fflate": "0.8.4",
     "gifuct-js": "2.1.2",
+    "libphonenumber-js": "1.13.19",
     "pg": "8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",

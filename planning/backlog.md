@@ -680,3 +680,22 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Check phone/keyboard/reduced-motion accessibility and offer an account only after the transaction.
   - Update specs, ADR, reference documents and project stories; owner closes stories manually.
   - **Blocked by:** DCB-E21-S03, DCB-E21-S04, DCB-E21-S05
+- **DCB-E21-S07 TASK-00 Review Twilio account coverage for personal cards and invitations** — Post-MVP. As the owner, I want to know which uses our current SMS registration covers before expanding delivery.
+  - Record the sender pool, registration and consent, coverage of each use, opt-out and geographic controls, 30-day health, throughput and cost, and both PROD flags in docs/specs/TWILIO_ACCOUNT_REVIEW.md. Identify anything inaccessible.
+  - Draft the seven support questions for owner review. Omit credentials, phone numbers and message contents. Update the historical setup status.
+  - Use read-only checks. No texts, support submissions, account changes or secret changes.
+- **DCB-E21-S08 TASK-01 Port personal card email, promotions and Terms to DEV** — Post-MVP. As a sender, I want to verify and send a private card by email or US text on DEV and use eligible promotions.
+  - Port the relevant origin/develop changes, including the unchanged SQLite 017 and PostgreSQL 011 migrations, promotion administration and styles, checkout options and first-response Terms HTML. Preserve the DEV design.
+  - Verify email delivery to a .test address in the DEV outbox and continued access to existing text cards. Keep explicit Send and the existing payment and consent protections.
+  - Run the build, planning checks and API, PostgreSQL, Worker, UI and connected tests, including the ported cases. Use test data and simulated providers only.
+- **DCB-E21-S09 TASK-02 Set the shared DEV card price to $2.99** — Post-MVP. As a card sender, I want the DEV price shown on the form to match the server quote and to require payment before sending.
+  - Set DCB_CARD_PRICE_MINOR to "299" on the main DEV Worker. Leave other environments unchanged.
+  - Check that /api/config reports a 299-cent premium card, the send form shows $2.99 and an unpaid card cannot be sent. Use fixtures only for messaging and payments.
+  - Before merging, confirm with the owner that STRIPE_PRICE_CARD_299 points to a DEV sandbox price of exactly 299 USD cents. Ask separately about DCB_PAY_TO_KEEP and preserve the existing setting without explicit approval.
+  - Run the seven checks in section 10. Record the difference between local acceptance and the shared DEV deployment.
+- **DCB-E21-S10 TASK-03a Read contacts safely and retry rate-limited messages** — Post-MVP. As a host, I want to import real contact exports without losing valid people and have rate-limited deliveries retry safely.
+  - Unit tests cover every example in 6.2, and a Google export, an Outlook export, a semicolon file, a "Mobile" column, and a file with one bad row in three. No good row is lost.
+  - `(202) 555-0123` works for invitations when typed or pasted.
+  - A simulated 429 returns to `pending` and sends later. A simulated network failure stays `uncertain` and is not resent.
+  - The standard invitation text is 2 segments or less.
+  - **Blocked by:** DCB-E21-S08

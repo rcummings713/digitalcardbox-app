@@ -16,7 +16,7 @@ jobs:
     if: github.event.deleted != true
     runs-on: ubuntu-latest
     # Allow the DEV browser and connected suites to finish on slower runners.
-    timeout-minutes: ${{ github.ref == 'refs/heads/dev' && 25 || 15 }}
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/feature/bulk-send') && 40 || github.ref == 'refs/heads/dev' && 25 || 15 }}
     services:
       postgres:
         # The ECR mirror hit its public download limit on the DEV workflow.
