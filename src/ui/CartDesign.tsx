@@ -125,6 +125,9 @@ export function CartDesign({
             {"$" + (cart.unitMinor / 100).toFixed(2)} per person. No account
             needed.
           </p>
+          <Link className="secondary" to="/cart/assign">
+            Different card for each person
+          </Link>
           <Link className="text-link" to="/cart">
             View cart
           </Link>
