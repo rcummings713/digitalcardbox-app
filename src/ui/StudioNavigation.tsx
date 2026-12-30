@@ -3,7 +3,7 @@ import { StudioIcon } from "./StudioIcons";
 import type { DesignDocument } from "../modules/design/contracts";
 import { EditionArt } from "./EditionArt";
 import { useEditorTemplates } from "./editorTemplates";
-import { createDesign, palettes, designPhotos } from "../modules/design/contracts";
+import { createDesign, palettes, photoAsset } from "../modules/design/contracts";
 import { designPanel, panelLabels, panelNames, textPanel, paperFinish } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
 import { TemplateArt } from "./TemplateArt";
@@ -27,7 +27,7 @@ function Proof({ value, face, art }: { value: DesignDocument; face: PanelName; a
     {value.edition && <EditionArt id={value.edition} face={face} />}
     <PanelDecor panel={panel} />
     {value.images?.map(image => {
-      const src = image.source === "upload" ? art : designPhotos[image.source].url;
+      const src = image.source === "upload" ? art : photoAsset(image.source).url;
       return !image.hidden && (image.panel || "front") === face && src && <img key={image.id} alt="" src={src}
         style={{ left: image.x + "%", top: image.y + "%", width: image.width + "%", height: image.height + "%",
           objectFit: image.fit, objectPosition: (image.focusX ?? 50) + "% " + (image.focusY ?? 50) + "%",
@@ -54,13 +54,13 @@ export function StudioPages({ value, face, art, choose, hide, grid }: {
         <button key={name} type="button" title={card ? panelLabels[name] : "Page 1"}
           aria-label={card ? panelLabels[name] : "Page 1"} aria-pressed={face === name} onClick={() => choose(name)}>
           <Proof face={name} value={value} art={art} />
-          <span className="sheet-count">{card ? grid ? panelLabels[name] : name === "insideLeft" ? "Left" : name === "insideRight" ? "Right" : panelLabels[name] : index + 1}</span>
+          <span className="sheet-count">{grid && card ? panelLabels[name] : index + 1}</span>
         </button>)}
       {card && <button type="button" aria-pressed={face === "envelope"} title="Envelope" aria-label="Envelope" onClick={() => choose("envelope")}>
         <span className="proof-envelope" style={{ background: value.envelope?.color || palettes[value.palette].paper }}>
           <StudioIcon name="To" />
         </span>
-        <span className="sheet-count">Envelope</span>
+        <span className="sheet-count">{grid ? "Envelope" : 5}</span>
       </button>}
     </nav>
   </div>;

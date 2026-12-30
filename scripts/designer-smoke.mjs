@@ -10,7 +10,7 @@ const cleanup = [];
 const auth = authFixture({ mfa: true });
 const f = await setup(
   { after: (fn) => cleanup.push(fn) },
-  { ownerSubject: auth.initial.id, authOptions: auth.options },
+  { ownerSubject: auth.initial.id, authOptions: auth.options, developerStudio: true, environment: "dev" },
 );
 process.env.VITE_DATA_MODE = "server";
 process.env.DCB_API_PORT = new URL(f.base).port;
@@ -58,7 +58,7 @@ try {
     await page.goto("/admin");
     await click("Open Designer Studio");
     const owner = page;
-    page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 920 } });
+    page = await browser.newPage({ baseURL, hasTouch: true, viewport: { width: 1440, height: 920 } });
     page.setDefaultTimeout(9000);
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", (d) => d.accept());
@@ -88,7 +88,69 @@ try {
     assert.equal(await page.getByLabel("New template collection").locator("option").count(), 1);
     await page.getByLabel("Search templates").fill("rosewater");
     await page.locator(".ds-grid article").first().getByRole("button", { name: "Copy" }).click();
-    await fill("Design name", "Bluebell Proof");
+    const greeting = page.locator('.ds-hit[aria-label="Edit Cover greeting"]');
+    const inline = page.locator(".ds-surface .design-inline-input");
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024]]) {
+      await page.setViewportSize({ width, height });
+      await fill("Design name", "Bluebell Proof");
+      const panels = page.getByRole("navigation", { name: "Studio panels" });
+      for (const panel of ["Layers", "Inspector", "Canvas"]) {
+        await panels.getByRole("button", { name: panel }).click();
+        const view = { Layers: ".ds-stack", Inspector: ".ds-inspector", Canvas: ".ds-surface" }[panel];
+        await page.locator(view).waitFor();
+        assert.ok(await page.locator(".ds-app").evaluate((el) => el.scrollWidth <= el.clientWidth), panel + " at " + width);
+      }
+      assert.ok(await page.locator(".ds-surface").evaluate((el) => el.clientWidth >= 200));
+      await click("Zoom in");
+      if (width === 390) {
+        await greeting.tap();
+        assert.ok(await inline.evaluate(el => document.activeElement === el));
+        await inline.fill("Phone test");
+        await page.keyboard.press("Escape");
+        assert.equal(await inline.count(), 0);
+      }
+      await click("120%");
+      await click("Proof");
+      assert.equal(await greeting.count(), 0);
+      await page.locator(".ds-surface").waitFor();
+      await click("Exit proof");
+    }
+    await page.setViewportSize({ width: 1440, height: 920 });
+    assert.equal(await page.getByLabel("Design name").inputValue(), "Bluebell Proof");
+    const sidebar = page.getByLabel("Editable text");
+    await greeting.click();
+    const original = await inline.inputValue();
+    assert.notEqual(original, "Phone test");
+    await page.keyboard.type("A new greeting");
+    assert.equal(await inline.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+    assert.equal(await sidebar.inputValue(), "A new greeting");
+    await page.keyboard.press("Control+Enter");
+    await click("Undo");
+    assert.equal(await sidebar.inputValue(), original);
+    await greeting.press("F2");
+    await inline.fill("Discard this");
+    await page.keyboard.press("Escape");
+    await click("Redo");
+    assert.equal(await sidebar.inputValue(), "A new greeting");
+    await click("Undo");
+    const drag = async (target, dx, dy) => {
+      const box = await target.boundingBox();
+      const x = box.x + box.width/2, y = box.y + box.height/2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 8 });
+      await page.mouse.up();
+    };
+    const bounds = await greeting.boundingBox();
+    await drag(greeting, 0, 27);
+    assert.equal(await inline.count(), 0);
+    assert.ok((await greeting.boundingBox()).y > bounds.y + 20);
+    await click("Undo");
+    await greeting.click();
+    await drag(greeting.locator(".ds-corner"), -32, 18);
+    assert.equal(await inline.count(), 0);
+    assert.ok((await greeting.boundingBox()).width < bounds.width - 20);
+    await click("Undo");
     await click("Add sparkle");
     await click("Duplicate");
     await click("Undo");
@@ -123,7 +185,16 @@ try {
     await page.locator(".ds-inspector").evaluate((element) => (element.scrollTop = element.scrollHeight));
     await page.screenshot({ path: output + "/studio.png" });
     await click("T Text");
-    await fill("Editable text", "With love");
+    await page.locator(".ds-hit[data-active=true]").click();
+    await inline.fill("With love");
+    assert.equal(await sidebar.inputValue(), "With love");
+    await inline.press("Control+Enter");
+    const newText = page.locator('.ds-hit[aria-label="Edit Text"]');
+    await click("Lock Text");
+    assert.equal(await newText.count(), 0);
+    await click("Unlock Text");
+    await newText.press("Enter");
+    assert.equal(await inline.inputValue(), "With love");
     await fill("Tracking · em", "0.08");
     await page.keyboard.press("Enter");
     await click("Inside left");
@@ -146,6 +217,7 @@ try {
     await click("Front");
     await click("Proof");
     await click("390 px");
+    await page.locator(".ds-surface").getByText("With love", { exact: true }).waitFor();
     await click("Exit proof");
     await click("Listing");
     await fill("Public artist credit", "Test artist");
@@ -174,6 +246,38 @@ try {
     await page.getByAltText("Uncropped source").waitFor();
     await click("Envelope");
     await click("Front");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fill("Review comment", "Please update the listing description.");
+    await page.getByLabel("Attach documents").setInputFiles({
+      name: "change-request.txt", mimeType: "text/plain", buffer: Buffer.from("Private design reference"),
+    });
+    assert.ok(await page.locator(".ds-app").evaluate(element => element.scrollWidth <= element.clientWidth));
+    await click("Request changes");
+    await page.getByRole("status").filter({ hasText:"Changes requested." }).waitFor();
+    page = artistPage;
+    await click("Library");
+    await click("Refresh");
+    await click("Edit");
+    await page.getByText("Review comments (1)", { exact:true }).click();
+    await page.getByText("Please update the listing description.").waitFor();
+    const attachment = await page.getByRole("link", { name:"change-request.txt" }).getAttribute("href");
+    const download = await page.request.get(attachment);
+    assert.match(download.headers()["content-disposition"], /^attachment/);
+    assert.equal(await download.text(), "Private design reference");
+    await click("Submit for review");
+    await page.getByText("In review", { exact:true }).waitFor();
+    page = owner;
+    await click("Refresh");
+    await page.locator(".ds-grid article").filter({ hasText: "Bluebell Proof" })
+      .getByRole("button", { name: "Review", exact: true }).click();
+    await click("Edit in Designer Studio");
+    await page.getByRole("navigation", { name:"Studio panels" }).getByRole("button", { name:"Inspector" }).click();
+    await click("Listing");
+    await fill("Description", "Revised in Designer Studio.");
+    await click("Save and return to review");
+    await page.getByRole("heading", { name:"Bluebell Proof" }).waitFor();
+    await page.getByText("Revised in Designer Studio.", { exact:true }).waitFor();
+    await page.setViewportSize({ width: 1440, height: 920 });
     await click("Approve and publish");
     await page.getByText("Published", { exact: true }).waitFor();
     for (const kind of ["card", "invitation", "save-the-date"]) {
@@ -182,6 +286,32 @@ try {
       await page.getByLabel("Design name").waitFor();
       await click("← Library");
     }
+    await page.getByLabel("New template collection").selectOption("card");
+    await click("＋ New design");
+    await fill("Design name", "Collection change proof");
+    await click("Listing");
+    const collection = page.getByLabel("Collection", { exact: true });
+    await collection.selectOption("invitation");
+    assert.equal(await collection.inputValue(), "invitation");
+    await click("Undo");
+    assert.equal(await collection.inputValue(), "card");
+    await click("Redo");
+    await click("Save draft");
+    await page.getByText("Saved · r2").waitFor();
+    await page.reload();
+    await click("Open Designer Studio");
+    await page.getByRole("button", { name: "Open Collection change proof", exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await click("Inspector");
+    await click("Listing");
+    assert.equal(await collection.inputValue(), "invitation");
+    await collection.selectOption("save-the-date");
+    await click("Save draft");
+    await page.getByText("Saved · r3").waitFor();
+    await click("← Library");
+    const moved = page.locator(".ds-grid article").filter({ hasText: "Collection change proof" });
+    await moved.getByText(/Save the dates ·/).waitFor();
+    await page.setViewportSize({ width: 1440, height: 920 });
     await click("Artists");
     await click("Bulk assign");
     await click("Preview assignment");
@@ -217,6 +347,8 @@ try {
     await page.getByText("Uploaded artwork", {exact:true}).first().waitFor();
     const catalog = async () => (await page.request.get("/api/templates")).json();
     const published = (await catalog()).editions.find(item => item.name === "Bluebell Proof");
+    assert.equal(published.description, "Revised in Designer Studio.");
+    assert.ok(published.design.blocks.some(block => block.text === "With love"));
     await click("Hide from gallery");
     await page.getByRole("heading", {name:"Template library"}).waitFor();
     assert.ok(!(await catalog()).editions.some(item => item.id === published.id));
@@ -258,7 +390,10 @@ try {
     await page.reload();
     await page.locator(".design-canvas [data-art-layer]").first().waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByText("Bluebell Proof", { exact: true }).first().waitFor();
+    await page.locator(".design-canvas [data-art-layer]").first().waitFor();
+    await click("Templates");
+    await page.getByRole("button", { name: "Bluebell Proof", exact: true, pressed: true }).waitFor();
+    await page.keyboard.press("Escape");
     await page.screenshot({ path: output + "/customer.png" });
     assert.equal(await page.locator(".ds-app").count(), 0);
     assert.deepEqual(errors, []);

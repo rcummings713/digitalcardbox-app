@@ -3,7 +3,7 @@ import { useStore } from "./state";
 import { Link } from "./shared";
 
 export function ProfileMenu({ route }: { route: string }) {
-  const { account, data, actions, busy, mode } = useStore();
+  const { account, data, actions, busy, mode, configuration } = useStore();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -67,9 +67,9 @@ export function ProfileMenu({ route }: { route: string }) {
             <strong>{name}</strong>
             <span>{account?.email || "Design workspace"}</span>
           </div>
-          <Link to="/workspace">
-            My card boxes
-          </Link>
+          <Link to="/workspace/account?section=profile">Profile</Link>
+          {account?.registered && configuration.sentHistory &&
+            <Link to="/workspace/account?section=sent">Sent Cards</Link>}
           <Link to="/workspace/account">
             Account &amp; settings
           </Link>

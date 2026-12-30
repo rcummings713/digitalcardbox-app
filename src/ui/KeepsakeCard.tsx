@@ -336,7 +336,7 @@ export function KeepsakeCard({
               setPlaying(!playing);
             }}
           >
-            {onDemandAnimation ? (playing ? "Pause" : "Play") : (playing ? "Pause GIF" : "Play GIF")}
+            {onDemandAnimation ? (playing ? "Pause" : "Play") : (playing ? "Pause animation" : "Play animation")}
           </button>
           {reduced && (
             <span className="sr-only">

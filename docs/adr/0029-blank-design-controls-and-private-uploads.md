@@ -36,18 +36,8 @@ record, with rate and storage caps specific to uploads. It prunes only expired,
 unclaimed uploaded pictures. Existing event, guest and standalone recipient
 artwork authorization determines who can read a claimed picture.
 
-`DCB_STUDIO_UPLOADS=true` enables the binary upload route on the isolated DEV
-and TEST runtimes. UAT reviewers can use synthetic photos to verify the full
-editor and delivery workflow before the PostgreSQL production cutover.
+`DCB_STUDIO_UPLOADS=true` on the DEV preview enables the binary upload route.
 Production intake and private-media readiness are separate release gates.
-
-The production candidate supports the same opt-in with an encrypted private
-R2 binding. It reserves the artwork reference and bounded byte count before
-writing the object. A retry of the same image uses its original reference.
-The production schedule removes expired unclaimed uploads from the private
-bucket and deletes their rows after object deletion. Claimed images retain
-their established card and invitation authorization. Enable it after reviewing
-private-media recovery and retention.
 
 ## Folded-card preview extension
 
@@ -82,6 +72,25 @@ Lettering cover blocks may use sizes up to 120 in the existing design
 coordinate system. Other layers retain their existing bounds. New cards
 start without the legacy inside-left line. The reader preserves earlier
 stored panel text and reconstructs the stock line for version 1.
+
+## Stable DEV editor review, 24 December 2026
+
+The owner enabled the existing private picture and Canva export imports on
+stable DEV. Both use the same session, size limits and access checks as the DEV
+preview. Test with a separate browser session to verify that an unclaimed
+image stays private. The production and TEST settings stay unchanged.
+
+## Elements and Uploads, 28 December 2026
+
+Elements is the single tab for adding built-in artwork, including stock
+photos. Its search covers the decorative elements and the stock photo
+library. Uploads accepts personal photos and imported backgrounds when
+enabled. Existing image layers retain their placement and editing controls.
+The editor falls back to a local image element when bitmap decoding is
+unavailable. When canvas cannot encode WebP, a same-origin browser worker
+converts the resized pixels to the same bounded still WebP. The worker loads
+on demand and has its own WebAssembly permission. Uploaded photos use the
+existing private asset endpoint and the active design references the image by ID.
 
 ## Host card box covers · 28 December 2026
 

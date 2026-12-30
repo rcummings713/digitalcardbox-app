@@ -161,7 +161,10 @@
   .footer-redesign .footer-layout {
     display: block;
   }
-  .footer-redesign .footer-layout .footer-wordmark,
+  .footer-redesign .footer-layout .footer-wordmark {
+    display: flex;
+    margin: 4px auto 12px;
+  }
   .footer-redesign .footer-layout nav strong {
     display: none;
   }
@@ -361,7 +364,7 @@
 .studio-motion-tile { display: grid; place-items: center; inline-size: 80%; min-height: 34px; background: #f5ece7; border-radius: 5px; }
 .studio-motion-picker [role="group"]:not(.studio-motion-grid) { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
 @media (prefers-reduced-motion: no-preference) {
-  .studio-motion-tile:not([data-motion="none"]) { animation: 1.2s ease-in-out infinite alternate; }
+  .studio-motion-tile:not([data-motion="none"]) { animation: var(--motion-tile-duration) ease-in-out; }
   .studio-motion-tile[data-motion="fade"] { animation-name: dcb-motion-fade; }
   .studio-motion-tile:is([data-motion="rise"], [data-motion="stagger"]) { animation-name: dcb-motion-rise; }
   .studio-motion-tile[data-motion="zoom"] { animation-name: dcb-motion-zoom; }
@@ -499,7 +502,7 @@
   .design-editor .editor-inspector { max-block-size: min(480px, calc(100dvh - 190px)); }
 }
 @media (min-width: 768px) and (max-width: 1023px) and (max-height: 650px) {
-  .design-editor .design-dock-options button { min-block-size: 44px; }
+  .design-editor .design-dock-options button { min-block-size: 42px; }
 }
 .studio-motion-picker > .motion-preview-controls { position: sticky; top: 0; z-index: 2; background: #fffdf9; padding-block: 3px; }
 
@@ -740,7 +743,7 @@
 .design-editor .envelope-swatches > button, .envelope-swatches input[type="color"] {
   flex: 0 0 44px; inline-size: 44px; min-inline-size: 44px; block-size: 44px; border-radius: 50%;
 }
-.design-editor .envelope-swatches input[type="color"] {
+.envelope-swatches input[type="color"] {
   padding: var(--space-1); border: 0; margin: 0;
   background: conic-gradient(var(--pink-medium), var(--brand), var(--pink-light), var(--pink-medium));
 }
@@ -789,7 +792,7 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
     background: var(--canvas);
   }
   .studio-next-action > :is(a, button) { inline-size: 100%; }
-  .shell:has(.classic-editor .studio-next-action) .site-footer.footer-redesign {
+  .shell:has(.studio-next-action) .site-footer.footer-redesign {
     padding-block-start: calc(var(--space-6) + var(--space-3));
     padding-block-end: calc(var(--next-bar-h) + var(--space-4));
   }
@@ -856,65 +859,5 @@ html[data-motion="reduce"] .design-editor[data-design-kind="card"] .editor-stage
   }
   .streamlined-guest:has(.audit-bottom-action) .design-editor[data-design-kind="card"][data-tools-open="true"] .editor-stage > .design-presentation {
     inline-size: min(100%, 420px, max(144px, calc((100dvh - 218px - var(--dock-h) - var(--tools-h) - var(--guest-action-h)) * 5 / 7)));
-  }
-}
-
-.classic-editor[data-design-kind="invitation"] { scroll-margin-block-start: var(--space-2); }
-
-/* Single-sheet stationery has at most four tools. Keep them together above
-   the paper on phones, including across the 600px container breakpoint. */
-@media (width < 768px) {
-  .classic-editor[data-design-kind="invitation"] {
-    --dock-h: 58px;
-    --toolbar-h: 104px;
-    /* Two 8px grid gaps and 8px clearance at each end. */
-    --paper-space: calc(100dvh - var(--toolbar-h) - var(--dock-h) - var(--workspace-bar-h, 0px) - 32px);
-    /* Keep at least 140×196 while editing. With tools closed, reserve space
-       for the credit and save row once the paper reaches 224×314. */
-    --tools-h: clamp(120px, var(--paper-space) - 196px, 240px);
-    --extra-space: clamp(0px, var(--paper-space) - 314px, 140px);
-  }
-  .classic-editor[data-design-kind="invitation"][data-tools-open="true"] {
-    --extra-space: var(--tools-h);
-    padding-block-end: 0;
-  }
-  .classic-editor[data-design-kind="invitation"] .editor-layout {
-    grid-template: "dock" auto "inspector" auto "stage" auto / minmax(0, 1fr);
-    gap: 8px;
-  }
-  .classic-editor[data-design-kind="invitation"] :is(.design-bottom-tools, .editor-inspector) {
-    position: static;
-    inline-size: min(100%, 480px);
-    justify-self: center;
-    border-radius: 12px;
-    box-shadow: none;
-  }
-  .classic-editor[data-design-kind="invitation"] .design-dock-options { display: flex; }
-  .classic-editor[data-design-kind="invitation"][data-tools-open] .editor-stage > .design-presentation {
-    inline-size: min(100%, 420px, max(140px, calc((var(--paper-space) - var(--extra-space)) * 5 / 7)));
-  }
-}
-@media (width < 1024px) {
-  .stationery-save { padding: 8px; margin-block-start: 8px; }
-  .stationery-save label { min-inline-size: 0; flex-basis: 120px; }
-}
-@media (540px <= width < 768px) {
-  .classic-editor[data-design-kind="invitation"] { --toolbar-h: 52px; }
-  .classic-editor[data-design-kind="invitation"] .editor-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
-@media (540px <= width < 768px) and (height <= 500px) {
-  .classic-editor[data-design-kind="invitation"] .editor-layout {
-    grid-template: "stage dock" auto "stage inspector" 1fr / minmax(0, 1fr) minmax(0, 1.15fr);
-  }
-  .classic-editor[data-design-kind="invitation"] .editor-inspector {
-    max-block-size: calc(100dvh - var(--toolbar-h) - var(--dock-h) - 16px);
-  }
-}
-@media (width >= 540px) and (height <= 500px) {
-  .classic-editor[data-design-kind="invitation"][data-tools-open] .editor-stage > .design-presentation {
-    inline-size: min(100%, max(140px, calc((100dvh - 68px) * 5 / 7)));
   }
 }

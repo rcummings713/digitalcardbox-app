@@ -1,3 +1,5 @@
+import { googleOptions } from "./google-contacts.mjs";
+import {bulkOptions} from "./send-limits.mjs";
 import { invitationOptions } from "./invitation-service.mjs";
 import { smsOptions } from "./sms-provider.mjs";
 import { AuthService, authOptions } from "./auth-service.mjs";
@@ -15,15 +17,22 @@ if (process.env.NODE_ENV === "production" || process.env.DCB_ENV === "prod")
     "The local test identity/database adapters cannot run in production.",
   );
 const port = Number(process.env.DCB_API_PORT || 8787);
+const dev = process.env.DCB_ENV === "dev";
 const repo = new SqliteReviewRepository(
   resolve(process.env.DCB_DATABASE_PATH || ".data/review.sqlite"),
+  { templateReview: dev, sentHistory: dev || process.env.DCB_ENV === "test" },
 );
 const server = createApiServer(repo, {
   ownerSubject: process.env.DCB_ADMIN_OWNER_SUBJECT || "",
+  environment: process.env.DCB_ENV,
+  developerStudio: dev,
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
+  googleContacts: googleOptions(process.env),
+        bulkCart: process.env.DCB_BULK_CART === "true",
   studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
-    smsOptions: {
+    bulk:bulkOptions(process.env),
+      smsOptions: {
       ...smsOptions(process.env),
       publicOrigin:
         process.env.DCB_SMS_PUBLIC_ORIGIN || "http://localhost:5173",

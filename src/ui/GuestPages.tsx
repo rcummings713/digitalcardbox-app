@@ -1,15 +1,15 @@
-import { coverPhotoUrl } from "../modules/events/covers";
 import { textLimits } from "../modules/limits";
 import { FieldLimit } from "./FieldLimit";
+import { GifPicker } from "./GifPicker";
+import { coverPhotoUrl } from "../modules/events/covers";
 import { findCardConcept } from "../modules/media/card-concepts";
+import { envelopeRecipientLimit } from "../modules/design/folded-card";
 import { isHumorTemplate } from "../modules/media/studio-collection";
 import { relationships, type Relationship } from "../modules/cards/keepsake";
 import { foldCard } from "../modules/design/folded-card";
 import { DraftConflict, DraftsRow, NewCardDialog, useCompositionDrafts } from "./CompositionDrafts";
 import { addressedTemplate, designFromTemplateAddress, useTemplateStep } from "./useTemplateStep";
 import { TemplateGallery } from "./TemplateGallery";
-import { PremiumCardChoices } from "./PremiumCardChoices";
-import { premiumEditions } from "../modules/cards/premium";
 import type { PremiumEdition } from "../modules/cards/premium";
 import { request } from "./api";
 import { PurchasePanel } from "./Billing";
@@ -17,18 +17,14 @@ import {
   DesignCanvas,
   DesignEditor,
   designArtworkUrl,
-  readDesignDraft,
 } from "./DesignEditor";
 import {
   validateDesign,
   withDesignGif,
   cardDesignWithNote,
   createDesign,
-  applyTemplate,
 } from "../modules/design/contracts";
 import type { DesignDocument } from "../modules/design/contracts";
-import { AiCardComposer } from "./AiCardComposer";
-import { GifPicker } from "./GifPicker";
 import { ProviderHandoff } from "./ProviderHandoff";
 import { reviewDestination } from "../modules/gifts/routing";
 import type { GiftHandoff } from "../modules/gifts/routing";
@@ -39,7 +35,6 @@ import { designs, eventWindow, formatDate, reference, uid } from "./model";
 import type { CardStyle, Entry, Occasion, Service } from "./model";
 import { Card, Empty, Heading, Link, Notice, copy, go } from "./shared";
 import { useStore } from "./state";
-import { WritingAssist } from "./WritingAssist";
 import type { InvitationResponse } from "./api";
 
 interface Draft {
@@ -68,7 +63,7 @@ function freshDraft(): Draft {
     id: uid(),
     name: "",
     note: "",
-    style: "studio-rosewater-v1",
+    style: "blank",
     consent: false,
     reference: reference(),
     submitted: false,
@@ -269,14 +264,9 @@ function GuestJourney({
       active = false;
     };
   }, [draft.premiumDraftId, draft.receiptId, mode, event.token]);
-  const [gifOpen, setGifOpen] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const [invitationPlaying, setInvitationPlaying] = useState(false);
   const guestDesign =
     step === "save-the-date" ? event.saveTheDate : event.invitation;
-  const [suggestions, setSuggestions] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
-  const [designCategory, setDesignCategory] = useState("All designs");
   const base = "/g/" + event.token;
   const state = authoritativeWindow || eventWindow(event);
   const canContribute = state === "open";
@@ -295,7 +285,6 @@ function GuestJourney({
   const [giftSaved, setGiftSaved] = useState(false);
   const [draftStorageError, setDraftStorageError] = useState(false);
   const previousVersion = useRef("");
-  const gifToggle = useRef<HTMLButtonElement>(null);
   const reduced =
     data.profile.reducedMotion ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -345,15 +334,6 @@ function GuestJourney({
     const stop = setTimeout(() => setInvitationPlaying(false), 4400);
     return () => clearTimeout(stop);
   }, [guestDesign?.gif, reduced]);
-  useEffect(() => {
-    if (!draft.gif || reduced) {
-      setPlaying(false);
-      return;
-    }
-    setPlaying(true);
-    const stop = setTimeout(() => setPlaying(false), 4400);
-    return () => clearTimeout(stop);
-  }, [draft.gif, reduced]);
   function update(value: Partial<Draft>) {
     setDraft((d) => {
       const next = { ...d, ...value };
@@ -469,7 +449,6 @@ function GuestJourney({
         setPreparing(false);
       }
     }
-    setPlaying(false);
     go(base + "/review");
   }
   async function submit() {
@@ -674,8 +653,8 @@ function GuestJourney({
             onClick={() => setInvitationPlaying(!invitationPlaying)}
           >
             {invitationPlaying
-              ? "Pause save-the-date GIF"
-              : "Play save-the-date GIF"}
+              ? "Pause save-the-date animation"
+              : "Play save-the-date animation"}
           </button>
         )}
         <p>
@@ -768,8 +747,8 @@ function GuestJourney({
                 onClick={() => setInvitationPlaying(!invitationPlaying)}
               >
                 {invitationPlaying
-                  ? "Pause invitation GIF"
-                  : "Play invitation GIF"}
+                  ? "Pause invitation animation"
+                  : "Play invitation animation"}
               </button>
             )}
           </div>
@@ -1124,7 +1103,9 @@ function GuestJourney({
             <TemplateGallery
               guest
               value={createDesign("card", event.type, "blank")}
-              defaultOccasion={/baby|gender reveal|sip and see/i.test(event.type) ? "Baby"
+              defaultOccasion={/baby shower|gender reveal/i.test(event.type) ? "Baby shower"
+                : /bridal shower/i.test(event.type) ? "Bridal shower"
+                : /baby|sip and see/i.test(event.type) ? "Baby"
                 : /wedding|bridal|engagement/i.test(event.type) ? "Wedding"
                 : /birthday|sweet 16|quince/i.test(event.type) ? "Birthday"
                 : /graduation/i.test(event.type) ? "Graduation"
@@ -1140,13 +1121,13 @@ function GuestJourney({
           <>
             <h1 className="composer-step">Leave a card · Personalize</h1>
             <DraftConflict library={compositions} onResume={openDesign} />
-            <DesignEditor value={draft.design} allowGif={false} guest
+            <DesignEditor value={draft.design} allowGif={false} dismissToolsOnBlur
               nextAction={<button type="button" className="primary" onClick={() => {
-                const signature = document.getElementById("guest-name");
-                signature?.focus({ preventScroll: true });
-                signature?.scrollIntoView({ block: "center" });
+                const name = document.getElementById("guest-name");
+                name?.focus({ preventScroll: true });
+                name?.scrollIntoView({ block: "center" });
               }}><span className="studio-action-label">Continue</span></button>}
-              sender={draft.name} recipient={event.hosts || event.title}
+              sender={draft.name} recipient={(event.hosts || event.title).slice(0, envelopeRecipientLimit)}
               onTemplates={gallery}
               draftStatus={compositions.status || (draftStorageError ? "Draft is open in this tab" : undefined)}
               artUrl={designArtworkUrl(draft.design, event.token)}
@@ -1164,6 +1145,17 @@ function GuestJourney({
                 <input type="file" id="guest-photo" accept="image/jpeg,image/png,image/webp"
                   onChange={e => void photo(e.target.files?.[0])} /></>
             )}
+            {data.flags.gifs && !draft.design.edition && <details className="guest-animation">
+              <summary>Choose an animation</summary>
+              <GifPicker selected={draft.gif} onChoose={(gif) => {
+                update({ gif });
+                compositions.save(withDesignGif(draft.design!, gif));
+              }} />
+              {draft.gif && <button type="button" className="secondary" onClick={() => {
+                update({ gif: undefined });
+                compositions.save(withDesignGif(draft.design!, undefined));
+              }}>Remove animation</button>}
+            </details>}
             {relationshipField}
             {event.includesNewCards ? (
               <p className="small">Your card goes to {event.hosts} to keep and share.</p>
@@ -1185,445 +1177,5 @@ function GuestJourney({
         )}
       </form>
     );
-  return (
-    <>
-      <Heading
-        eyebrow={"A note for " + event.hosts}
-        title="Find the card. Make it yours."
-      />
-      <ol className="guest-stepper">
-        <li aria-current="step">01 · Your card</li>
-        <li>02 · Review</li>
-        <li>03 · Optional gift</li>
-      </ol>
-      {draft.submitted ? (
-        <Empty title="Your card is already in the box.">
-          <Link to={base + "/thanks"} className="primary">
-            View your card
-          </Link>
-        </Empty>
-      ) : (
-        <form onSubmit={review} className="composer">
-          <div className="composer-controls">
-            <section className="panel">
-              <p className="eyebrow">01 · Start with a little beauty</p>
-              <PremiumCardChoices
-                value={draft.premiumEdition}
-                onChange={(edition) => {
-                  const option = premiumEditions.find((e) => e.id === edition);
-                  update({
-                    premiumEdition: edition,
-                    ...(option
-                      ? {
-                          style: option.template,
-                          artId: undefined,
-                          design: draft.design
-                            ? {
-                                ...applyTemplate(draft.design, option.template),
-                                premiumEdition: edition,
-                              }
-                            : undefined,
-                        }
-                      : {
-                          id: uid(),
-                          premiumDraftId: undefined,
-                          design: draft.design
-                            ? { ...draft.design, premiumEdition: undefined }
-                            : undefined,
-                        }),
-                  });
-                }}
-              />
-              <button
-                type="button"
-                className="secondary full"
-                onClick={() => {
-                  const saved = readDesignDraft("card");
-                  if (!saved) {
-                    notify(
-                      "Explore The Cards and save a design first, or choose a template here.",
-                    );
-                    return;
-                  }
-                  update({
-                    design: saved,
-                    premiumEdition: saved.premiumEdition,
-                    style: saved.template,
-                    gif: saved.gif,
-                    note:
-                      saved.blocks.find((b) => b.id === "message")?.text ||
-                      draft.note,
-                    name: draft.name,
-                  });
-                  notify("Your saved card design is ready to personalize.");
-                }}
-              >
-                Use my saved card design
-              </button>
-              {!draft.design && (
-                <button
-                  type="button"
-                  className="secondary full"
-                  onClick={() => {
-                    const design = createDesign(
-                      "card",
-                      event.type,
-                      draft.style === "ai-art" ? "botanical" : draft.style,
-                    );
-                    const filled = {
-                      ...design,
-                      blocks: design.blocks.map((b) =>
-                        b.id === "message"
-                          ? { ...b, text: draft.note }
-                          : b.id === "signature"
-                            ? {
-                                ...b,
-                                text:
-                                  "With love,\n" + (draft.name || "Your name"),
-                              }
-                            : b,
-                      ),
-                    };
-                    update({ design: withDesignGif(filled, draft.gif) });
-                  }}
-                >
-                  Edit text on this card
-                </button>
-              )}
-              {draft.design && (
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => update({ design: undefined })}
-                >
-                  Use the standard card layout
-                </button>
-              )}
-              <label htmlFor="design-category">
-                Browse {designs.length} designs
-              </label>
-              <select
-                id="design-category"
-                value={designCategory}
-                onChange={(event) => setDesignCategory(event.target.value)}
-              >
-                {[
-                  "All designs",
-                  ...new Set(designs.map((design) => design.category)),
-                ].map((category) => (
-                  <option key={category}>{category}</option>
-                ))}
-              </select>
-              <fieldset className="design-choices">
-                <legend>Choose your card design</legend>
-                {designs
-                  .filter(
-                    (design) =>
-                      designCategory === "All designs" ||
-                      design.category === designCategory,
-                  )
-                  .map((design) => (
-                    <label
-                      key={design.id}
-                      className={draft.style === design.id ? "chosen" : ""}
-                    >
-                      <input
-                        type="radio"
-                        name="design"
-                        value={design.id}
-                        checked={draft.style === design.id}
-                        onChange={() =>
-                          update({
-                            style: design.id,
-                            artId: undefined,
-                            design: draft.design
-                              ? applyTemplate(draft.design, design.id)
-                              : "collection" in design
-                                ? {
-                                    ...createDesign(
-                                      "card",
-                                      event.type,
-                                      design.id,
-                                    ),
-                                    blocks: createDesign(
-                                      "card",
-                                      event.type,
-                                      design.id,
-                                    ).blocks.map((b) =>
-                                      b.id === "message"
-                                        ? { ...b, text: draft.note }
-                                        : b.id === "signature"
-                                          ? {
-                                              ...b,
-                                              text:
-                                                "With love,\n" +
-                                                (draft.name || "Your name"),
-                                            }
-                                          : b,
-                                    ),
-                                  }
-                                : undefined,
-                          })
-                        }
-                      />
-                      <span
-                        className={"design-swatch swatch-" + design.id}
-                        style={{
-                          background: design.paper,
-                          color: design.accent,
-                          borderColor: design.accent,
-                        }}
-                        aria-hidden="true"
-                      />
-                      <span>{design.name}</span>
-                    </label>
-                  ))}
-                {draft.generatedArtId && (
-                  <label className={draft.style === "ai-art" ? "chosen" : ""}>
-                    <input
-                      type="radio"
-                      name="design"
-                      value="ai-art"
-                      checked={draft.style === "ai-art"}
-                      onChange={() =>
-                        update({ style: "ai-art", artId: draft.generatedArtId })
-                      }
-                    />
-                    <span className="design-swatch" aria-hidden="true">
-                      ✦
-                    </span>
-                    <span>Your AI card</span>
-                  </label>
-                )}
-              </fieldset>
-              {data.flags.assistance && (
-                <>
-                  <button
-                    type="button"
-                    className="secondary full"
-                    aria-expanded={aiOpen}
-                    aria-controls="ai-card-options"
-                    onClick={() => setAiOpen(!aiOpen)}
-                  >
-                    Make a card with AI
-                  </button>
-                  {aiOpen && (
-                    <div id="ai-card-options">
-                      <AiCardComposer
-                        token={event.token}
-                        csrfToken={actions.guestCsrf(event.token)}
-                        artId={draft.generatedArtId}
-                        onGenerated={(id) => update({ generatedArtId: id })}
-                        onChoose={(id) =>
-                          update({
-                            style: "ai-art",
-                            artId: id,
-                            design: undefined,
-                          })
-                        }
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </section>
-            <section className="panel">
-              <p className="eyebrow">02 · Add the part only you can write</p>
-              <label htmlFor="sender-name">Your name</label>
-              <input
-                id="sender-name"
-                required
-                maxLength={textLimits.sender}
-                aria-describedby="guest-sender-name-limit"
-                autoComplete="name"
-                value={draft.name}
-                onChange={(e) => update({ name: e.target.value })}
-              />
-              <FieldLimit id="guest-sender-name-limit" value={draft.name} limit={textLimits.sender} />
-              <label htmlFor="note">Your note</label>
-              <textarea
-                id="note"
-                required
-                rows={7}
-                maxLength={textLimits.message}
-                value={draft.note}
-                onChange={(e) => update({ note: e.target.value })}
-                placeholder="Start with a memory. End with a little love."
-                aria-describedby="note-count"
-              />
-              <FieldLimit id="note-count" value={draft.note} limit={textLimits.message} />
-              {data.flags.assistance && (
-                <>
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={() => setSuggestions(!suggestions)}
-                    aria-expanded={suggestions}
-                    aria-controls="writing-prompts"
-                  >
-                    Need a little starting point?
-                  </button>
-                  {suggestions && (
-                    <WritingAssist
-                      hosts={event.hosts}
-                      onChoose={(text) => update({ note: text.slice(0, textLimits.message) })}
-                    />
-                  )}
-                </>
-              )}
-            </section>
-            {draft.design && (
-              <section className="panel">
-                <details>
-                  <summary>Make the layout yours</summary>
-                  <DesignEditor
-                    guest
-                    value={draft.design}
-                    allowGif={false}
-                    artUrl={
-                      draft.style === "ai-art" && draft.artId
-                        ? `/api/invitations/${encodeURIComponent(event.token)}/art/${draft.artId}`
-                        : designArtworkUrl(draft.design)
-                    }
-                    onChange={(design) =>
-                      update({
-                        design,
-                        note:
-                          design.blocks.find((b) => b.id === "message")?.text ??
-                          draft.note,
-                      })
-                    }
-                  />
-                </details>
-              </section>
-            )}
-            <section className="panel">
-              <p className="eyebrow">03 · A memory, a little personality</p>
-              <label htmlFor="card-photo">
-                Add a photo <span className="optional">optional</span>
-              </label>
-              <input
-                id="card-photo"
-                type="file"
-                disabled={mode === "server"}
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => photo(e.target.files?.[0])}
-                aria-describedby="photo-help"
-              />
-              <p id="photo-help" className="small">
-                {mode === "server"
-                  ? "Private photo uploads are not connected yet. Your note and selected GIF can be sent without a photo."
-                  : "One JPG, PNG or WebP, up to 2 MB. Use an image you have permission to share."}
-              </p>
-              {draft.photo && (
-                <button
-                  className="text-link"
-                  type="button"
-                  onClick={() => update({ photo: undefined })}
-                >
-                  Remove photo
-                </button>
-              )}
-              {data.flags.gifs && (
-                <>
-                  <div className="buttons">
-                    <button
-                      type="button"
-                      className="secondary"
-                      ref={gifToggle}
-                      onClick={() => setGifOpen(!gifOpen)}
-                      aria-expanded={gifOpen}
-                      aria-controls="gif-library"
-                    >
-                      {draft.gif ? "Change GIF" : "Add a GIF"} +
-                    </button>
-                    {draft.gif && (
-                      <button
-                        className="text-link"
-                        type="button"
-                        onClick={() => update({ gif: undefined })}
-                      >
-                        Remove GIF
-                      </button>
-                    )}
-                  </div>
-                  {gifOpen && (
-                    <GifPicker
-                      selected={draft.gif}
-                      onChoose={(id) => {
-                        update({ gif: id });
-                        setPlaying(true);
-                        setGifOpen(false);
-                        requestAnimationFrame(() => gifToggle.current?.focus());
-                      }}
-                    />
-                  )}
-                </>
-              )}
-              {relationshipField}
-            {event.includesNewCards ? (
-              <p className="small">Your card goes to {event.hosts} to keep and share.</p>
-            ) : <label className="check">
-                <input
-                  type="checkbox"
-                  checked={draft.consent}
-                  onChange={(e) => update({ consent: e.target.checked })}
-                />
-                <span>
-                  Include my card and attached photo in the host’s event book.
-                  Otherwise, keep them for the host only.
-                </span>
-              </label>}
-            </section>
-            {error && (
-              <p role="alert" className="field-error">
-                {error}
-              </p>
-            )}
-            {draftStorageError && (
-              <Notice>
-                Your draft cannot be saved by this browser. Keep this page open
-                or remove a photo to free space.
-              </Notice>
-            )}
-            <button className="primary full" disabled={busy || preparing}>
-              {preparing ? "Preparing your card…" : "Review my card ↗"}
-            </button>
-          </div>
-          <aside className="card-preview-column">
-            <div
-              className="live-card"
-              role="region"
-              aria-label="Your card preview"
-              tabIndex={0}
-            >
-              <p className="eyebrow">Your words, taking shape</p>
-              <Card
-                guestToken={event.token}
-                entry={{
-                  ...draft,
-                  gif: data.flags.gifs ? draft.gif : undefined,
-                }}
-                animate={playing && !reduced}
-              />
-              {draft.gif && data.flags.gifs && !reduced && (
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={() => setPlaying(!playing)}
-                >
-                  {playing ? "Pause GIF" : "Play GIF"}
-                </button>
-              )}
-              <p className="small">
-                Your note stands on its own.
-                <br />
-                No gift is ever required.
-              </p>
-            </div>
-          </aside>
-        </form>
-      )}
-    </>
-  );
+  return null;
 }

@@ -29,9 +29,6 @@
 .public-shell .masthead {
   padding: 10px 20px 12px;
 }
-.public-shell .masthead .brand-logo {
-  width: 250px;
-}
 .public-shell main {
   padding-bottom: 28px;
 }
@@ -48,7 +45,6 @@
 .public-shell .site-footer {
   padding: 12px 20px 10px;
 }
-.public-shell .site-footer .footer-wordmark,
 .public-shell .site-footer > p:not(.copyright) {
   display: none;
 }
@@ -513,9 +509,6 @@
 @media screen and (max-width: 900px) {
   .public-shell .masthead {
     padding: 4px 12px 5px;
-  }
-  .public-shell .masthead .brand-logo {
-    width: 126px;
   }
   .public-shell .navigation-bar {
     min-height: 34px;
@@ -993,9 +986,6 @@
   }
 }
 @media screen and (max-width: 900px) and (max-height: 740px) {
-  .public-shell .masthead .brand-logo {
-    width: 108px;
-  }
   .discovery-intro .eyebrow {
     display: none;
   }

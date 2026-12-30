@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { textLimits } from "../modules/limits";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { request } from "./api";
 import { useStore } from "./state";
@@ -138,7 +138,6 @@ export function FeedbackPage() {
           {[
             "Overall experience",
             "Card designs",
-            "GIFs and AI",
             "Invitations and QR",
             "Something went wrong",
             "Suggestion",

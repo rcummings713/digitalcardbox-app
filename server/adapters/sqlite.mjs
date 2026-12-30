@@ -44,6 +44,16 @@ export class SqliteReviewRepository extends ReviewRepository {
       "018-promotions-access.sql",
       "019-flat-keepsake.sql",
       "020-designer-studio.sql",
+      "021-template-project-history.sql",
+      "022-workspace-activity.sql",
+      ...(options.templateReview ? ["023-template-review.sql"] : []),
+      ...(options.sentHistory ? ["024-sent-cards.sql"] : []),
+      "025-delivery-retry.sql",
+      "026-bulk-cart.sql",
+      "027-contacts.sql",
+      "028-google-contacts.sql",
+      "029-cart-invitations.sql",
+      "030-guest-details.sql",
     ].map((name) => ({
       version: Number(name.slice(0, 3)),
       sql: readFileSync(

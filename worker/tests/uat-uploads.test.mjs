@@ -7,9 +7,9 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
-import { Agent } from "../../server/tests/helpers.mjs";
+import { Agent, card } from "../../server/tests/helpers.mjs";
 
-test("native TEST enables private studio uploads for acceptance", { timeout: 60000 }, async (t) => {
+for (const target of ["TEST", "DEV"]) test("native " + target + " enables private studio uploads and enforces current pricing", { timeout: 60000 }, async (t) => {
   const probe = createServer();
   await new Promise(resolve => probe.listen(0, "127.0.0.1", resolve));
   const port = probe.address().port;
@@ -17,10 +17,10 @@ test("native TEST enables private studio uploads for acceptance", { timeout: 600
   const directory = await mkdtemp(join(tmpdir(), "dcb-test-uploads-"));
   const base = `http://127.0.0.1:${port}`;
   const worker = spawn(process.execPath, [
-    "node_modules/wrangler/bin/wrangler.js", "dev", "--env", "test",
+    "node_modules/wrangler/bin/wrangler.js", "dev",
+    ...(target === "DEV" ? ["--config", "wrangler.dev.jsonc"] : ["--env", "test"]),
     "--ip", "127.0.0.1", "--port", String(port), "--persist-to", directory,
-    "--var", "DCB_CARD_PRICE_MINOR:299", "--var", "DCB_PAY_TO_KEEP:true",
-    "--var", "DCB_CANVAS_EDITOR:all", "--var", "DCB_LOCAL_TEST:true", "--var", "AI_CARDS_ENABLED:false",
+    "--var", "DCB_LOCAL_TEST:true", "--var", "AI_CARDS_ENABLED:false",
   ], { env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: ["ignore", "pipe", "pipe"] });
   let logs = "";
   for (const stream of [worker.stdout, worker.stderr])
@@ -35,7 +35,7 @@ test("native TEST enables private studio uploads for acceptance", { timeout: 600
   });
   for (let attempt = 0; attempt < 160; attempt++) {
     if (await fetch(base + "/api/health").then(result => result.ok).catch(() => false)) break;
-    if (worker.exitCode !== null || attempt === 159) throw Error("TEST Worker startup failed: " + logs);
+    if (worker.exitCode !== null || attempt === 159) throw Error(target + " Worker startup failed: " + logs);
     await delay(150);
   }
   const owner = new Agent(base), other = new Agent(base);
@@ -43,12 +43,35 @@ test("native TEST enables private studio uploads for acceptance", { timeout: 600
   assert.equal(config.status, 200);
   assert.equal(config.data.studioUploads, true);
   assert.equal(config.data.canvasEditor, "all");
+  assert.equal(config.data.bulkCart, true);
+  assert.equal(config.data.guestDetails, true);
+  assert.equal(config.data.sentHistory, true);
   assert.equal(config.data.billing.prices["premium-card"], 299);
   assert.equal(config.data.billing.prices["event-book"], 1499);
   assert.equal(config.data.billing.payToKeep, true);
   const session = (await owner.call("/api/direct/session")).data;
   assert.equal(session.configuration.paidCollection, true);
   assert.equal(session.configuration.testMode, true);
+  {
+    assert.equal(config.data.compositionDrafts, true);
+    assert.equal(session.configuration.emailMode, "outbox");
+    assert.equal(session.configuration.smsMode, "outbox");
+    assert.equal(session.configuration.emailReady, true);
+    const host = new Agent(base), guest = new Agent(base);
+    assert.equal((await host.call("/api/review/session", "POST", {})).status, 200);
+    const created = await host.call("/api/host/events", "POST", {
+      title: "Current collection", hosts: "Test host", type: "Baby shower",
+      date: new Date().toISOString().slice(0, 10), timezone: "America/New_York",
+      location: "", welcome: "Sample event", cover: "flowers", status: "published",
+    });
+    assert.equal(created.status, 201);
+    const invitation = "/api/invitations/" + created.data.event.token;
+    assert.equal((await guest.call(invitation)).status, 200);
+    const unpaid = await guest.call(invitation + "/cards", "POST", card());
+    assert.equal(unpaid.status, 402);
+    assert.equal(unpaid.data.error.code, "premium_payment_required");
+    assert.equal((await host.call("/api/host/workspace")).data.entries.length, 0);
+  }
   for (const visitor of [owner, other])
     assert.equal((await visitor.call("/api/studio/session")).status, 200);
   const image = await readFile(new URL("../../public/images/wedding-welcome-small.webp", import.meta.url));

@@ -1,4 +1,24 @@
-# Standalone card and SMS setup
+# Standalone card delivery setup
+
+## DEV email outbox — 29 December 2026
+
+In **Send a Digital Card**, choose a design, then **Email**. Use
+`sender@example.test` and `recipient@example.test`. Confirm permission, get
+the code from **DEV email outbox** and verify the sender. Review the card,
+complete any required sandbox checkout with a fixture, then choose **Email my
+card**. Open the recipient link in a separate browser session. Check the
+recipient's email preferences. Hosted DEV keeps these messages in the sender's
+outbox and rejects non-test addresses.
+
+Personal Cards and invitations share the server email provider. Personal Cards
+use a separate queue and idempotency key. Live delivery requires an explicitly
+configured Resend sender and site origin. See [the email decision](../adr/0030-personal-card-email-and-paypal-beta.md)
+and the [current SMS account review](TWILIO_ACCOUNT_REVIEW.md).
+
+## Historical launch notes
+
+The December 3–9 steps below describe the original SMS launch. The current
+account and approval scope are recorded in the review above.
 
 9 December 2026: the owner has no Twilio account and wants to avoid paid upgrades
 initially. Follow [the exact PROD Twilio setup](TWILIO_PROD_SETUP.md). The current
@@ -104,10 +124,8 @@ fees. This work does not buy a number or send real messages without configuratio
 2. In **Messaging → Services**, create a Messaging Service for transactional card
    notifications. Record its **Messaging Service SID** (`MG…`). Add a US SMS-capable
    sending number to its Sender Pool. Restrict Messaging Geographic Permissions
-   to the smallest available region. Twilio may group the US and Canada under
-   `+1`. The application checks live SMS numbers against US numbering metadata
-   at verification, card creation, Send and dispatch. Use email for delivery
-   outside the US. A verified toll-free sender is an option;
+   to the United States; the app accepts +1-format numbers and does not perform
+   a paid carrier/country lookup. A verified toll-free sender is an option;
    US local long-code senders require the applicable A2P registration. Follow
    Twilio's current verification/registration instructions and any trial limits.
 3. Submit the real use case: consumer-initiated, one-time personal greeting-card
@@ -195,6 +213,14 @@ Verified reference material: [Twilio Messages API](https://www.twilio.com/docs/m
 
 Callback signatures follow [Twilio request validation](https://www.twilio.com/docs/usage/security).
 
-## Personal Card email delivery (18 December 2026)
+## Recipient imports and delivery · TASK-03a
 
-DEV and TEST use a session-scoped **DEV email outbox** with fictional `.test` addresses. PROD activates the email channel with the existing sending-only Resend key and verified sender domain: `DCB_DIRECT_EMAIL_MODE=resend`, `DCB_DIRECT_EMAIL_FROM=TheDigitalCardBox <cards@auth.thedigitalcardbox.com>`. The browser chooses email or available SMS, verifies the matching sender contact, creates the private card, purchases through the existing checkout, and explicitly sends. Email shares the protected server-side message adapter with invitations, using a separate durable queue and `dcb-personal-<message-id>` idempotency key. No SMS credential is needed for email. Recipient opt-out is channel-specific; sender OTP and receipt URLs remain private. Actual provider acceptance and controlled real payment are separate checks.
+Cards and invitations use one daily allowance of 1,500 segments by default. DCB_SMS_DAILY_SEGMENTS sets the allowance. DCB_SMS_ORIGINS defaults to typed,pasted,opted_in. DCB_SMS_MAX_PER_ORDER is optional. The current 10DLC campaign covers single cards. Keep live invitations off during testing.
+
+## Invitation review · TASK-03d
+
+Event texts stay in the outbox until the live invitation gate and sender approval cover this use. Defer delivery outside 9 am to 9 pm local time. Never import a number from a contact list.
+
+## Private guest details · TASK-13
+
+The details form uses an initially unticked permission for up to three texts about one event. Test with outbox mode and fictional numbers. Guest opt-in cannot enable delivery to live numbers. Document any approved change to the 10DLC campaign before enabling live event SMS.

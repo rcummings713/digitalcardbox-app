@@ -12,6 +12,7 @@ import QRCode from "qrcode";
 import type { CardStyle, Entry } from "./model";
 import { gifCollection } from "./model";
 import { KeepsakeCard } from "./KeepsakeCard";
+import { SiteBrand } from "./HomeArtwork";
 
 export function go(path: string, state: Record<string, unknown> = {}) {
   window.history.pushState(state, "", path);
@@ -37,6 +38,17 @@ export function Link({
     onClick?.();
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    // Gallery filters change the query string without remounting the page.
+    // Keep them intact when jumping to a section that is already here.
+    if (to.startsWith(location.pathname + "#")) {
+      const { hash } = e.currentTarget;
+      const section = document.getElementById(hash.slice(1));
+      if (section) {
+        if (location.hash === hash) section.scrollIntoView();
+        else location.hash = hash;
+        return;
+      }
+    }
     go(to, state);
   }
   return (
@@ -45,13 +57,10 @@ export function Link({
     </a>
   );
 }
-export function Logo({ compact = false }: { compact?: boolean }) {
-  return (
-    <span className={`brand-logo${compact ? " brand-logo-compact" : ""}`}>
-      <img src="/images/wordmark.svg" alt="TheDigitalCardBox" width="252" height="42" />
-    </span>
-  );
+export function HomeLink({ className = "" }: { className?: string }) {
+  return <Link to="/" className={`site-logo ${className}`.trim()} aria-label="TheDigitalCardBox home"><SiteBrand /></Link>;
 }
+
 export function Heading({
   eyebrow,
   title,
@@ -376,12 +385,13 @@ export function QR({
     let active = true;
     setError(false);
     setSrc("");
-    QRCode.toDataURL(url, {
+    const image = QRCode.toDataURL(url, {
       width: 1280,
       margin: 4,
       errorCorrectionLevel: "M",
       color: { dark: "#222222", light: "#ffffff" },
-    })
+    });
+    image
       .then((v) => {
         if (active) setSrc(v);
       })

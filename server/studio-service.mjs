@@ -4,7 +4,8 @@ import { hash, secret } from "./domain/identity.mjs";
 import { fail, keys, dayInZone, windowFor, guestCover } from "./domain/events.mjs";
 import { cardChoices, consume, AI_POLICY } from "./media-service.mjs";
 export class StudioService {
-  constructor(repo, media) {
+  constructor(repo, media, { dailySessionLimit = 20 } = {}) {
+    this.dailySessionLimit = dailySessionLimit;
     this.repo = repo;
     this.media = media;
   }
@@ -18,7 +19,7 @@ export class StudioService {
     );
     if (
       !job ||
-      job.event_id ||
+      job.event_id || job.cart_line_id ||
       (job.direct_card_id && job.direct_card_id !== cardId)
     )
       fail(404, "Choose your own approved artwork.");
@@ -28,10 +29,27 @@ export class StudioService {
       job.id,
     );
   }
+  claimCartArtwork(design, line, token){
+    const old=this.repo.one("SELECT job_id FROM direct_cart_artwork WHERE line_id=?",line);
+    if(old?.job_id===design?.artId)return;
+    if(old){
+      this.repo.run("DELETE FROM direct_cart_artwork WHERE line_id=?",line);
+      this.repo.run("UPDATE studio_jobs SET cart_line_id=(SELECT line_id FROM direct_cart_artwork WHERE job_id=? LIMIT 1) WHERE cart_line_id=?",old.job_id,line);
+    }
+    if(!design?.artId)return;
+    const session=this.requireSession(token);
+    const job=this.repo.one("SELECT id FROM studio_jobs WHERE id=? AND session_hash=? AND kind='card' AND state='approved' AND direct_card_id IS NULL AND event_id IS NULL",design.artId,session.token_hash);
+    if(!job)fail(404,"Choose your own approved artwork.");
+    this.repo.run("INSERT INTO direct_cart_artwork(line_id,job_id) VALUES(?,?)",line,job.id);
+    this.repo.run("UPDATE studio_jobs SET cart_line_id=? WHERE id=?",line,job.id);
+  }
+  linkCartArtwork(line,card){
+    this.repo.run("INSERT INTO direct_card_artwork(card_id,job_id) SELECT ?,job_id FROM direct_cart_artwork WHERE line_id=?",card,line);
+  }
   directArtwork(cardId) {
     const row = this.repo.one(
-      "SELECT image,mime FROM studio_jobs WHERE direct_card_id=? AND state='approved'",
-      cardId,
+      "SELECT image,mime FROM studio_jobs WHERE (direct_card_id=? OR id=(SELECT job_id FROM direct_card_artwork WHERE card_id=?)) AND state='approved'",
+      cardId,cardId,
     );
     if (!row) fail(404, "Artwork is unavailable.");
     return row;
@@ -50,7 +68,7 @@ export class StudioService {
         this.repo,
         "studio:sessions:" + hash(this.repo.key.toString("hex") + ip),
         dayInZone(this.repo.clock(), "America/New_York"),
-        20,
+        this.dailySessionLimit,
       );
       // Expiring browser identity must not erase referenced accepted artwork.
       // Unused sessions can be removed; referenced expired sessions are retained
@@ -124,7 +142,7 @@ export class StudioService {
       }
       if (!store) {
         this.repo.run(
-          "DELETE FROM studio_jobs WHERE choices LIKE 'photo:%' AND event_id IS NULL AND direct_card_id IS NULL AND session_hash IN (SELECT token_hash FROM studio_sessions WHERE expires_at<=?)",
+          "DELETE FROM studio_jobs WHERE choices LIKE 'photo:%' AND event_id IS NULL AND direct_card_id IS NULL AND cart_line_id IS NULL AND NOT EXISTS (SELECT 1 FROM direct_card_artwork WHERE job_id=studio_jobs.id) AND session_hash IN (SELECT token_hash FROM studio_sessions WHERE expires_at<=?)",
           this.repo.now(),
         );
       }
@@ -318,7 +336,7 @@ export class StudioService {
         404,
         "Your design artwork is unavailable. Choose a template or create another design.",
       );
-    if (row.direct_card_id)
+    if (row.direct_card_id || row.cart_line_id)
       fail(404, "This artwork belongs to a private direct card.");
     if (row.event_id) {
       if (

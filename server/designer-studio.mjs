@@ -1,19 +1,24 @@
+import { hasAdminAccess } from "./domain/admin.mjs";
+import { analyzeImport } from "./template-import.mjs";
+import { maxStudioImageBytes, templatePhoto } from "../src/modules/design/contracts.ts";
 import { assignTemplates } from "./template-assignment.mjs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fail, keys, checkCardText } from "./domain/events.mjs";
+import { recordReviewNote, reviewNotes } from "./template-review.mjs";
 import { studioImageBytes } from "./studio-upload.mjs";
-import { collectionKeys, originals, validateBlueprint } from "../src/modules/design/artist.ts";
+import { artworkAssets, collectionKeys, originals, starter, validateBlueprint } from "../src/modules/design/artist.ts";
 
 const uuid = /^[a-f0-9-]{36}$/;
 const active = (repo, grant) =>
   grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
 // Existing grants contain just collection names. Only the owner can issue the
-// two reserved capabilities. They are filtered out of the collection list.
+// reserved capabilities. They are filtered out of the collection list.
 function permissions(entries) {
   return {
     scopes: entries.filter(value => collectionKeys.includes(value)),
     canHide: entries.includes("allow:hide"),
     canDelete: entries.includes("allow:delete"),
+    ...(entries.includes("allow:review") ? { canReview: true } : {}),
   };
 }
 export function artistAccess(repo, host, issuer, subject) {
@@ -23,7 +28,9 @@ export function artistAccess(repo, host, issuer, subject) {
     issuer,
     subject,
   );
-  return permissions(active(repo, grant) ? JSON.parse(grant.scopes) : []);
+  return active(repo, grant)
+    ? { ...permissions(JSON.parse(grant.scopes)), expiresAt: grant.expires_at }
+    : permissions([]);
 }
 function recordChange(repo, actor, project, action, revision) {
   repo.run(
@@ -37,7 +44,7 @@ function recordChange(repo, actor, project, action, revision) {
   );
   repo.audit(actor, "Designer Studio " + action + " · " + project + " · " + revision);
 }
-function grantArtist(repo, actor, input, issuer, ownerSubject) {
+function grantArtist(repo, actor, input, issuer, ownerSubject, reviewEnabled) {
   const { accountId, action, scopes, expectedEmail, expiresAt } = input;
   if (typeof accountId !== "string" || !/^(visitor-)?[a-f0-9-]{36}$/.test(accountId))
     fail(422, "Choose a verified account.");
@@ -66,11 +73,13 @@ function grantArtist(repo, actor, input, issuer, ownerSubject) {
     )
       fail(422, "Choose collections and an expiry within one year.");
     if (new Set(scopes).size !== scopes.length ||
-        [input.canHide, input.canDelete].some(value => value !== undefined && typeof value !== "boolean"))
+        [input.canHide, input.canDelete, input.canReview].some(value => value !== undefined && typeof value !== "boolean") ||
+        (input.canReview && !reviewEnabled))
       fail(422, "Choose valid artist permissions.");
     const granted = [...scopes];
     if (input.canHide) granted.push("allow:hide");
     if (input.canDelete) granted.push("allow:delete");
+    if (input.canReview) granted.push("allow:review");
     repo.run("DELETE FROM designer_grants WHERE host_id=?", accountId);
     repo.run(
       "INSERT INTO designer_grants VALUES(?,?,?,?,?,?,NULL,?)",
@@ -84,30 +93,46 @@ function grantArtist(repo, actor, input, issuer, ownerSubject) {
     );
   }
   recordChange(repo, actor, accountId, action === "grant"
-    ? "grant · " + scopes.join(", ") + " · hide " + (input.canHide ? "on" : "off") + " · delete " + (input.canDelete ? "on" : "off")
+    ? "grant · " + scopes.join(", ") + " · hide " + (input.canHide ? "on" : "off") + " · delete " + (input.canDelete ? "on" : "off") + " · review " + (input.canReview ? "on" : "off")
     : action, 0);
 }
 // A trash entry is also archived, so earlier gallery readers keep it hidden.
 // Only the current revision determines membership. Restoration advances it.
 const projectQuery = "SELECT p.*, CASE WHEN t.id IS NULL THEN 0 ELSE 1 END AS trashed FROM template_projects p LEFT JOIN template_history t ON t.project=p.id AND t.revision=p.revision AND t.action='trash'";
-function visible(session, row) {
-  if (row.trashed) return session.adminRole === "owner";
+function projectScopes(session, row) {
+  return row.creator === session.host.id ? session.artistScopes : session.assignedScopes;
+}
+function editableProject(session, row) {
+  if (row.trashed) return hasAdminAccess(session);
   return (
-    session.adminRole === "owner" ||
-    (row.assignee === session.host.id && session.artistScopes.includes(row.kind))
+    hasAdminAccess(session) ||
+    (row.assignee === session.host.id && projectScopes(session, row).includes(row.kind))
   );
 }
+function canReview(session, row) {
+  return session.reviewEnabled && !row.trashed && row.stage === "review" &&
+    (hasAdminAccess(session) || session.reviewScopes.includes(row.kind));
+}
+function visible(session, row) {
+  return editableProject(session, row) || canReview(session, row);
+}
 function workspace(repo, session) {
-  const owner = session.adminRole === "owner";
+  const owner = hasAdminAccess(session);
   const rows = owner
     ? repo.all(projectQuery + " ORDER BY p.updated_at DESC")
-    : repo.all(projectQuery + " WHERE p.assignee=? ORDER BY p.updated_at DESC", session.host.id);
+    : session.reviewScopes.length
+      ? repo.all(projectQuery + " WHERE p.assignee=? OR (p.stage='review' AND p.kind IN (" +
+          session.reviewScopes.map(() => "?").join(",") + ")) ORDER BY p.updated_at DESC", session.host.id, ...session.reviewScopes)
+      : repo.all(projectQuery + " WHERE p.assignee=? ORDER BY p.updated_at DESC", session.host.id);
   return {
     scopes: owner ? collectionKeys : session.artistScopes,
     removal: session.removal,
+    reviewEnabled: session.reviewEnabled,
     projects: rows
       .filter((row) => visible(session, row))
-      .map((row) => ({ ...row, draft: JSON.parse(row.draft) })),
+      .map((row) => ({ ...row, draft: JSON.parse(row.draft),
+        canReview: canReview(session, row), reviewOnly: !editableProject(session, row),
+      })),
     grants: owner
       ? repo
           .all(
@@ -132,12 +157,18 @@ function blueprint(value, submit = false) {
   }
 }
 function usedAssets(draft) {
-  return [...new Set(draft.layers.filter((l) => l.shape === "image").map((l) => l.asset))];
+  return [...new Set(draft.layers.flatMap(artworkAssets))];
 }
 function assignedArtwork(repo, session, id) {
   return repo
     .all("SELECT * FROM template_projects WHERE assignee=?", session.host.id)
-    .some((row) => visible(session, row) && usedAssets(JSON.parse(row.draft)).includes(id));
+    .some((row) => editableProject(session, row) && usedAssets(JSON.parse(row.draft)).includes(id));
+}
+function reviewArtwork(repo, session, id) {
+  return session.reviewScopes.length > 0 && repo.all(
+    "SELECT * FROM template_projects WHERE stage='review' AND kind IN (" +
+      session.reviewScopes.map(() => "?").join(",") + ")", ...session.reviewScopes,
+  ).some(row => usedAssets(JSON.parse(row.draft)).includes(id));
 }
 function checkAssets(repo, draft, current, session) {
   const existing = current ? usedAssets(JSON.parse(current.draft)) : [];
@@ -148,20 +179,27 @@ function checkAssets(repo, draft, current, session) {
       (!asset.released &&
         asset.creator !== session.host.id &&
         !existing.includes(id) &&
-        session.adminRole !== "owner" &&
+        !hasAdminAccess(session) &&
         !assignedArtwork(repo, session, id))
     )
       fail(422, "Use an image from your uploads or this template.");
   }
 }
-function changeProject(repo, session, input) {
+function ownTestProject(session, row) {
+  return session.adminRole === "studio-admin" && row.creator === session.host.id &&
+    row.assignee === session.host.id && !row.original && !row.trashed;
+}
+
+// Only the gallery transaction can create/archive a built-in on the tester's behalf.
+// This argument never comes from a request body.
+function changeProject(repo, session, input, { archiveOriginal = false, allowCollectionEdit = false } = {}) {
   const actor = session.host.id,
-    owner = session.adminRole === "owner";
+    owner = hasAdminAccess(session);
   const { id, revision } = input;
   const action = input.action === "delete" ? "trash" : input.action;
   if (action === "create") {
     const draft = blueprint(input.draft);
-    if (!owner && (!session.artistScopes.includes(draft.kind) || input.original))
+    if (!owner && (!session.artistScopes.includes(draft.kind) || (input.original && !archiveOriginal)))
       fail(403, "Only the owner can replace an existing gallery design.");
     const original = input.original ?? null;
     if (
@@ -182,7 +220,7 @@ function changeProject(repo, session, input) {
       draft.kind,
       original,
       actor,
-      owner ? null : actor,
+      owner || archiveOriginal ? null : actor,
       JSON.stringify(draft),
       repo.now(),
     );
@@ -191,10 +229,15 @@ function changeProject(repo, session, input) {
   }
   if (!uuid.test(id) || typeof id !== "string") fail(422, "Choose a template.");
   const row = repo.one(projectQuery + " WHERE p.id=?", id);
-  if (!row || !visible(session, row)) fail(404, "Template unavailable.");
+  const hideBuiltIn = archiveOriginal && row?.original && action === "archive" && !row.trashed;
+  if (!row || (!visible(session, row) && !hideBuiltIn)) fail(404, "Template unavailable.");
   if (revision !== row.revision) fail(409, "This version changed. Reload the library before continuing.");
   const scoped = session.removal?.scopes.includes(row.kind);
-  if (!owner && !["save", "submit"].includes(action) &&
+  const reviewAction = ["comment", "changes", "review-save", "publish"].includes(action) && canReview(session, row);
+  if (!editableProject(session, row) && !hideBuiltIn && !reviewAction)
+    fail(403, "Only the assigned artist or owner can manage this project.");
+  const testAction = ownTestProject(session, row) && ["publish", "archive", "unarchive"].includes(action);
+  if (!owner && !hideBuiltIn && !testAction && !reviewAction && !["save", "submit"].includes(action) &&
       !(scoped && action === "archive" && session.removal.canHide) &&
       !(scoped && action === "trash" && session.removal.canDelete))
     fail(403, "The owner has not granted this permission.");
@@ -202,7 +245,7 @@ function changeProject(repo, session, input) {
   if (action === "recover" && !row.trashed) fail(409, "This template is not in Trash.");
   if (["archive", "unarchive", "trash"].includes(action) && row.stage === "review")
     fail(409, "Finish the review before removing this template.");
-  let { draft, stage, feedback, assignee, live_id, archived } = row;
+  let { kind, draft, stage, feedback, assignee, live_id, archived } = row;
   if (action === "assign") {
     assignee = input.assignee || null;
     if (assignee) {
@@ -211,26 +254,41 @@ function changeProject(repo, session, input) {
       if (!active(repo, grant) || !JSON.parse(grant.scopes).includes(row.kind))
         fail(422, "Choose an active designer for this collection.");
     }
-  } else if (action === "save" || action === "submit") {
-    if (stage === "review") fail(409, "This revision is under review.");
+  } else if (["save", "submit", "review-save"].includes(action)) {
+    if (action === "review-save" ? !reviewAction : stage === "review")
+      fail(409, "Reload the template to edit the current revision.");
     const next = blueprint(input.draft, action === "submit");
-    if (next.kind !== row.kind) fail(422, "A collection cannot change after creation.");
+    if (next.kind !== kind) {
+      if (action === "review-save") fail(422, "Return the template to change its collection.");
+      if (!allowCollectionEdit || row.original) fail(422, "This template's collection is fixed.");
+      if (action === "submit") fail(409, "Save the collection change before submitting for review.");
+      if (!owner && !projectScopes(session, row).includes(next.kind))
+        fail(403, "Your grant does not include the destination collection.");
+      kind = next.kind;
+    }
     checkAssets(repo, next, row, session);
     draft = JSON.stringify(next);
-    stage = action === "submit" ? "review" : "draft";
-  } else if (action === "changes") {
-    if (
-      stage !== "review" ||
-      typeof input.feedback !== "string" ||
-      !input.feedback.trim() ||
-      input.feedback.length > 1000
-    )
-      fail(422, "Add review feedback (up to 1,000 characters).");
-    feedback = input.feedback.trim();
-    stage = "changes";
+    stage = action === "save" ? "draft" : "review";
+  } else if (action === "comment" || action === "changes") {
+    if (reviewAction) {
+      recordReviewNote(repo, row, actor, action, input.feedback, input.attachments);
+    } else {
+      if (action === "comment" || input.attachments !== undefined || stage !== "review" ||
+          typeof input.feedback !== "string" || !input.feedback.trim() || input.feedback.length > 1000)
+        fail(422, "Add review feedback (up to 1,000 characters).");
+      feedback = input.feedback.trim();
+    }
+    if (action === "changes") stage = "changes";
   } else if (action === "publish") {
     if (stage !== "review") fail(409, "Review a submitted version first.");
     const approved = blueprint(JSON.parse(draft), true);
+    if (!owner && !reviewAction) {
+      for (const asset of usedAssets(approved)) {
+        const image = repo.one("SELECT creator,released FROM template_assets WHERE id=?", asset);
+        if (!image || (!image.released && image.creator !== actor))
+          fail(403, "Only the owner can publish artwork uploaded by another account.");
+      }
+    }
     const version = repo.one("SELECT count(*) AS n FROM template_editions WHERE project=?", id).n + 1;
     live_id = randomUUID();
     repo.run(
@@ -257,6 +315,7 @@ function changeProject(repo, session, input) {
     );
     if (!previous) fail(404, "Version not found.");
     draft = previous.content;
+    kind = JSON.parse(draft).kind;
     stage = "draft";
     feedback = "";
   } else if (action === "trash") {
@@ -270,8 +329,14 @@ function changeProject(repo, session, input) {
     if (!live_id && !row.original) fail(409, "No published version to archive.");
     archived = Number(action === "archive");
   } else fail(422, "Unknown template action.");
+  if (kind !== row.kind && assignee && assignee !== row.creator) {
+    const grant = repo.one("SELECT * FROM designer_grants WHERE host_id=?", assignee);
+    if (!active(repo, grant) || !JSON.parse(grant.scopes).includes(kind))
+      fail(422, "Change the assignment first or grant this artist access to the destination collection.");
+  }
   const result = repo.run(
-    "UPDATE template_projects SET draft=?,stage=?,feedback=?,assignee=?,live_id=?,archived=?,updated_at=?,revision=revision+1 WHERE id=? AND revision=?",
+    "UPDATE template_projects SET kind=?,draft=?,stage=?,feedback=?,assignee=?,live_id=?,archived=?,updated_at=?,revision=revision+1 WHERE id=? AND revision=?",
+    kind,
     draft,
     stage,
     feedback,
@@ -283,9 +348,101 @@ function changeProject(repo, session, input) {
     revision,
   );
   if (!result.changes) fail(409, "Reload the changed template.");
-  recordChange(repo, actor, id, action, revision + 1);
+  recordChange(repo, actor, id, kind === row.kind ? action : `${action} · collection ${row.kind} → ${kind}`, revision + 1);
   return id;
 }
+// DEV only. Keep the old gallery online until the exact reviewed set is ready.
+// Every change follows the normal Studio revision, rights, asset and audit checks.
+function refreshCatalog(repo, session, input) {
+  const { selection, action, preview } = input;
+  if (!Array.isArray(selection) || !selection.length || selection.length > 200 ||
+      !selection.every(p => typeof p?.id === "string" && uuid.test(p.id) && Number.isInteger(p.revision)) ||
+      new Set(selection.map(p => p.id)).size !== selection.length)
+    fail(422, "Select up to 200 different reviewed imports.");
+  const projects = repo.all("SELECT id,kind,original,creator,assignee,archived,stage,revision,live_id FROM template_projects ORDER BY id");
+  const byId = new Map(projects.map(p => [p.id,p]));
+  const byOriginal = new Map(projects.filter(p => p.original).map(p => [p.kind + "/" + p.original,p]));
+  const chosen = selection.map(({id,revision}) => {
+    const p = byId.get(id);
+    if (!p || p.creator !== session.host.id || p.revision !== revision || p.stage !== "review" ||
+        p.original || p.live_id || p.archived ||
+        (hasAdminAccess(session) ? p.assignee : !ownTestProject(session, p)))
+      fail(409, "Review your current imports before publishing.");
+    const draft = JSON.parse(repo.one("SELECT draft FROM template_projects WHERE id=?", id).draft);
+    if (!draft.importDigest) fail(422, "Select imported designs only.");
+    return { id, revision, kind:p.kind, digest:draft.importDigest };
+  });
+  if (!collectionKeys.every(kind => chosen.some(p => p.kind === kind)) ||
+      new Set(chosen.map(p => p.digest)).size !== chosen.length)
+    fail(422, "Include distinct imports for all three collections.");
+  if (projects.some(p => p.live_id && !p.archived))
+    fail(409, "A Studio publication is already live. Check the gallery before proceeding.");
+  const hide = [];
+  for (const kind of collectionKeys) {
+    for (const item of originals(kind)) {
+      const p = byOriginal.get(kind + "/" + item.id);
+      if (p?.archived) continue;
+      if (p?.stage === "review") fail(409, "Finish the outstanding original reviews first.");
+      hide.push({ kind, item, project:p });
+    }
+  }
+  const token = createHash("sha256").update(JSON.stringify([session.host.id,chosen,
+    hide.map(({kind,item,project})=>[kind,item.id,project?.id,project?.revision])])).digest("hex");
+  const summary = { hide:hide.length, publish:chosen.length };
+  if (action === "preview-dev-gallery") return { ...summary, preview:token };
+  if (preview !== token) fail(409, "The gallery changed. Preview this replacement again.");
+  for (const {id,revision} of chosen) changeProject(repo,session,{action:"publish",id,revision});
+  for (const {kind,item,project} of hide) {
+    const id = project?.id ?? changeProject(repo,session,{action:"create",original:item.id,draft:starter(kind,item)},{archiveOriginal:true});
+    changeProject(repo,session,{action:"archive",id,revision:project?.revision ?? 1},{archiveOriginal:true});
+  }
+  return summary;
+}
+
+// Reproof an exact set of previously published imports. No re-archiving,
+// replacement of other projects or in-place changes to historical editions.
+function reviseImports(repo, session, input) {
+  const { selection } = input;
+  if (!Array.isArray(selection) || !selection.length || selection.length > 200 ||
+      !selection.every(s => typeof s?.id === "string" && uuid.test(s.id) && Number.isInteger(s.revision)) ||
+      new Set(selection.map(s => s.id)).size !== selection.length)
+    fail(422, "Choose different published imports.");
+  const next = [];
+  const renaming = selection[0].newName !== undefined;
+  for (const { id, revision, edition, draft, previousName, newName } of selection) {
+    const row = repo.one(projectQuery + " WHERE p.id=?", id);
+    if (!row || row.creator !== session.host.id || row.stage !== "published" || row.archived ||
+        row.trashed || row.original || !row.live_id || row.live_id !== edition || row.revision !== revision ||
+        (hasAdminAccess(session) ? row.assignee : !ownTestProject(session, row)))
+      fail(409, "Check the current published versions before updating.");
+    const previous = JSON.parse(row.draft);
+    // Title batches reuse the approved draft on the server, including private layers.
+    if (renaming !== (newName !== undefined) || (renaming && draft !== undefined))
+      fail(422, "Review name changes separately from artwork corrections.");
+    if (renaming && (previousName !== previous.name || typeof newName !== "string" ||
+        newName !== newName.trim() || newName === previous.name))
+      fail(409, "Review the current and proposed design names.");
+    const checked = blueprint(renaming ? {...previous, name:newName} : draft, true);
+    if (renaming && JSON.stringify({...checked, name:previous.name}) !== row.draft)
+      fail(409, "Review changes to this design before renaming it.");
+    if (!checked.importDigest || checked.design.template !== "blank" ||
+        (!renaming && checked.name !== previous.name) ||
+        ["kind", "source", "importDigest", "credit", "rights"].some(k => checked[k] !== previous[k]))
+      fail(409, "Use the reviewed source, credit and rights for this project.");
+    checkAssets(repo, checked, row, session);
+    next.push({id, revision, edition, draft: checked});
+  }
+  const preview = createHash("sha256").update(JSON.stringify([session.host.id, next])).digest("hex");
+  const summary = { publish: next.length, hide: 0 };
+  if (input.action === "preview-dev-revisions") return { ...summary, preview };
+  if (input.preview !== preview) fail(409, "The proofs changed. Review the corrections again.");
+  for (const {id, revision, draft} of next) {
+    changeProject(repo, session, {action:"submit", id, revision, draft});
+    changeProject(repo, session, {action:"publish", id, revision:revision+1});
+  }
+  return summary;
+}
+
 // Historical editions stay addressable for saved, sent and archived designs.
 export function requireEdition(repo, design, previous) {
   if (!design) return;
@@ -293,12 +450,20 @@ export function requireEdition(repo, design, previous) {
   // The previous document must come from the authorized saved record.
   const continuing = previous && (previous.variant || previous.kind) === kind &&
     previous.template === design.template && previous.edition === design.edition;
-  if (continuing) return;
+  const selected = design.images?.filter(image => templatePhoto(image.source)) ?? [];
+  if (continuing && !selected.length) return;
   if (!design.edition) {
+    if (selected.length) fail(422, "Choose a photo from this template.");
     const hidden = repo.one(
       "SELECT id FROM template_projects WHERE kind=? AND original=? AND archived=1", kind, design.template,
     );
-    if (hidden) fail(422, "This template is no longer available. Choose another design.");
+    // Some historical keys were already outside the gallery before Studio
+    // archived it. Keep reads and edits of saved work, but refuse new uses.
+    const legacy = design.template !== "blank" && !originals(kind).some(item => item.id === design.template);
+    const retired = legacy && Number(repo.one(
+      "SELECT COUNT(*) AS total FROM template_projects WHERE kind=? AND original IS NOT NULL AND archived=1", kind,
+    ).total) >= originals(kind).length;
+    if (hidden || retired) fail(422, "This template is no longer available. Choose another design.");
     return;
   }
   const row = repo.one(
@@ -306,20 +471,40 @@ export function requireEdition(repo, design, previous) {
     design.edition,
   );
   const source = row && JSON.parse(row.content);
-  if (!source || row.archived || source.kind !== kind || source.design.template !== design.template)
+  if (!source || (row.archived && !continuing) || source.kind !== kind || source.design.template !== design.template)
     fail(422, "Choose an available version from the matching collection.");
+  if (selected.some(image => !source.layers.some(l =>
+    !l.hidden && l.customerPhoto && image.source === "template-" + l.asset)))
+    fail(422, "Choose a photo from this template.");
 }
 function released(row) {
-  const { rights, source, cleared, ...info } = JSON.parse(row.content);
+  const { rights, source, cleared, importDigest, ...info } = JSON.parse(row.content);
+  const photos = info.layers.filter(l => !l.hidden && l.customerPhoto);
+  const images = photos.map((l, i) => ({
+    id: "image-template-" + i, source: "template-" + l.asset, alt: "Template photo " + (i + 1),
+    x: l.x, y: l.y, width: l.width, height: l.height, fit: l.fit || "cover",
+    order: l.order, rotation: l.rotation, opacity: l.opacity / 100,
+    focusX: l.focusX, focusY: l.focusY, flipX: l.flip, flipY: l.flipY, frame: l.mask,
+    brightness: (l.brightness ?? 100) - 100, contrast: (l.contrast ?? 100) - 100,
+    saturation: (l.saturation ?? 100) - 100,
+    ...(info.kind === "card" ? { panel: l.panel } : {}),
+  }));
   return {
     ...info,
     id: row.id,
     project: row.project,
     edition_no: row.edition_no,
     layers: info.layers
-      .filter((l) => !l.hidden)
-      .map(({ label, group, locked, ...layer }) => ({ ...layer, label: layer.shape })),
-    design: { ...info.design, blocks: info.design.blocks.filter((b) => !b.hidden), edition: row.id },
+      .filter((l) => !l.hidden && !l.customerPhoto)
+      .map(({ label, group, locked, ...layer }) => {
+        const print = layer.originalPrint;
+        if (print) print.areas = print.areas.map(a => {
+          const index = photos.findIndex(p => p.id === a.id);
+          return index < 0 ? a : { ...a, id: images[index].id };
+        });
+        return { ...layer, label: layer.shape };
+      }),
+    design: { ...info.design, ...(images.length ? { images } : {}), blocks: info.design.blocks.filter((b) => !b.hidden), edition: row.id },
   };
 }
 export function publicTemplates(repo, path, send, image) {
@@ -347,7 +532,7 @@ export function publicTemplates(repo, path, send, image) {
   return true;
 }
 export function studioPath(path) {
-  return path === "/api/admin/studio" || /^\/api\/admin\/studio\/(art|versions|history)\/[a-f0-9-]{36}$/.test(path);
+  return path === "/api/admin/studio" || /^\/api\/admin\/studio\/(art|versions|history|review|review-file)\/[a-f0-9-]{36}$/.test(path);
 }
 export async function designerHttp({
   repo,
@@ -358,21 +543,41 @@ export async function designerHttp({
   send,
   throttle,
   image,
+  download,
   refreshDesigner,
   issuer,
   ownerSubject,
   production,
+  developerStudio,
 }) {
   const currentArtist = () => {
     const current = refreshDesigner();
-    if (!current.adminMfa || (current.adminRole !== "owner" && !current.artistScopes?.length))
+    if (!current.adminMfa || (!hasAdminAccess(current) && !current.artistScopes?.length))
       fail(403, "Designer access required.");
     return current;
   };
   const current = currentArtist();
+  const canLoadGallery = actor => !!developerStudio && !production &&
+    (hasAdminAccess(actor) || actor.adminRole === "studio-admin");
+  const devGallery = canLoadGallery(current);
+  const collectionEdit = !!developerStudio && !production;
   if (method === "GET") {
     const id = path.split("/").pop();
-    if (path.includes("/history/")) {
+    if (path.includes("/review/") || path.includes("/review-file/")) {
+      if (!current.reviewEnabled) fail(404, "Review unavailable.");
+      if (path.includes("/review-file/")) {
+        const file = repo.one(`SELECT f.name,n.project FROM template_review_files f
+          JOIN template_review_notes n ON n.id=f.note WHERE f.id=?`, id);
+        const project = file && repo.one(projectQuery + " WHERE p.id=?", file.project);
+        if (!project || !visible(current, project)) fail(404, "Document unavailable.");
+        const { ciphertext } = repo.one("SELECT ciphertext FROM template_review_files WHERE id=?", id);
+        download(file.name, Buffer.from(repo.decrypt(ciphertext), "base64"));
+      } else {
+        const project = repo.one(projectQuery + " WHERE p.id=?", id);
+        if (!project || !visible(current, project)) fail(404, "Review unavailable.");
+        send(200, reviewNotes(repo, id, current.host.id, hasAdminAccess(current)));
+      }
+    } else if (path.includes("/history/")) {
       const project = repo.one(projectQuery + " WHERE p.id=?", id);
       if (!project || !visible(current, project)) fail(404, "Template unavailable.");
       const events = repo.all(
@@ -384,11 +589,11 @@ export async function designerHttp({
         "SELECT a.creator AS actor,a.created_at AS recorded_at,h.email,h.name,a.id FROM template_assets a JOIN hosts h ON h.id=a.creator WHERE a.id IN (" +
           ids.map(() => "?").join(",") + ") ORDER BY a.created_at DESC", ...ids
       ) : [];
-      // Only the owner sees account email. Number contributors in first-event
+      // Only an administrator sees account email. Number contributors in first-event
       // order so even accounts with missing or matching names are distinguishable.
       const actors = [...new Set([...events].reverse().concat(images).map(row => row.actor))];
       const describe = row => {
-        if (current.adminRole === "owner") return row.email;
+        if (hasAdminAccess(current)) return row.email;
         if (row.actor === current.host.id) return "You";
         const name = row.name && row.name !== "My account" && !row.name.includes("@") ? row.name : "Contributor";
         return name + " · " + (actors.indexOf(row.actor) + 1);
@@ -402,14 +607,14 @@ export async function designerHttp({
       if (
         !asset ||
         (!asset.released &&
-          current.adminRole !== "owner" &&
+          !hasAdminAccess(current) &&
           asset.creator !== session.host.id &&
-          !assignedArtwork(repo, current, id))
+          !assignedArtwork(repo, current, id) && !reviewArtwork(repo, current, id))
       )
         fail(404, "Artwork unavailable.");
       image(repo.readArtwork(asset.image));
     } else if (path.includes("/versions/")) {
-      if (current.adminRole !== "owner") fail(403, "Owner access required.");
+      if (!hasAdminAccess(current)) fail(403, "Administrator access required.");
       send(
         200,
         repo
@@ -421,7 +626,7 @@ export async function designerHttp({
             draft: JSON.parse(row.content),
           })),
       );
-    } else send(200, workspace(repo, current));
+    } else send(200, { ...workspace(repo, current), devGallery, collectionEdit });
     return true;
   }
   if (method !== "POST" || path !== "/api/admin/studio") fail(405, "Use the studio form.");
@@ -435,6 +640,8 @@ export async function designerHttp({
     "expiresAt",
     "canHide",
     "canDelete",
+    "canReview",
+    "attachments",
     "image",
     "draft",
     "id",
@@ -442,12 +649,76 @@ export async function designerHttp({
     "assignee",
     "original",
     "feedback",
+    "evidence",
     "preview",
     "edition",
+    "selection",
   ]);
+  if (["stage-dev-import", "preview-dev-gallery", "replace-dev-gallery",
+       "preview-dev-revisions", "publish-dev-revisions"].includes(input.action)) {
+    if (!devGallery) fail(403, "DEV gallery administration required.");
+    const result = repo.transaction(() => {
+      const actor = currentArtist();
+      if (!canLoadGallery(actor)) fail(403, "DEV gallery administration required.");
+      if (input.action === "preview-dev-revisions" || input.action === "publish-dev-revisions")
+        return reviseImports(repo, actor, input);
+      if (input.action !== "stage-dev-import") return refreshCatalog(repo, actor, input);
+      const draft = blueprint(input.draft, true);
+      if (!draft.importDigest) fail(422, "Choose a prepared Studio import.");
+      const prior = repo.all("SELECT draft FROM template_projects WHERE original IS NULL");
+      if (prior.some(p => JSON.parse(p.draft).importDigest === draft.importDigest))
+        fail(409, "This file has a Studio project already. Check the library.");
+      const id = changeProject(repo,actor,{action:"create",draft});
+      changeProject(repo,actor,{action:"submit",id,revision:1,draft});
+      return { id, revision:2 };
+    });
+    send(200,result);
+    return true;
+  }
+  if (input.action === "analyze-import") {
+    const { projects } = workspace(repo, currentArtist());
+    send(200, analyzeImport(input.evidence, projects.filter(project => !project.reviewOnly)));
+    return true;
+  }
   if (["preview-assignment", "assign-templates"].includes(input.action)) {
     const summary = repo.transaction(() => assignTemplates(repo, currentArtist(), issuer, input));
     send(200, summary);
+    return true;
+  }
+  // A DEV request can group small frame sheets within the same byte, request
+  // and time limits as a single upload. All files stay private pending approval.
+  if (input.action === "upload-dev-sheets") {
+    if (!devGallery) fail(403, "DEV gallery administration required.");
+    throttle("designer-upload:" + session.host.id, 15);
+    if (!Array.isArray(input.image) || !input.image.length || input.image.length > 10 ||
+        !Array.isArray(input.selection) || input.selection.length !== input.image.length ||
+        !input.selection.every(id => typeof id === "string" && uuid.test(id)))
+      fail(422, "Choose one to ten artwork files.");
+    const bytes = input.image.map(studioImageBytes);
+    if (bytes.reduce((n, b) => n + b.length, 0) > maxStudioImageBytes)
+      fail(422, "Keep the combined upload within the artwork limit.");
+    // Stable DEV uses inline storage. A retry after a lost response must not
+    // leave a second private copy. Bind the package key to both actor and bytes.
+    if (repo.artworkStore) fail(409, "Use individual Studio uploads for this store.");
+    const ids = repo.transaction(() => {
+      const actor = currentArtist();
+      if (!canLoadGallery(actor)) fail(403, "DEV gallery administration required.");
+      const saved = [];
+      for (const [index, image] of bytes.entries()) {
+        const hex = createHash("sha256").update(JSON.stringify([actor.host.id, input.selection[index]]))
+          .update(image).digest("hex");
+        const id = [hex.slice(0,8),hex.slice(8,12),"4"+hex.slice(13,16),"8"+hex.slice(17,20),hex.slice(20,32)].join("-");
+        const prior = repo.one("SELECT creator FROM template_assets WHERE id=?", id);
+        if (prior && prior.creator !== actor.host.id) fail(409, "Recheck the artwork selection.");
+        if (!prior) {
+          repo.run("INSERT INTO template_assets VALUES(?,?,?,0,?)", id, actor.host.id, image, repo.now());
+          recordChange(repo, actor.host.id, id, "upload", 1);
+        }
+        saved.push(id);
+      }
+      return saved;
+    });
+    send(201, {ids});
     return true;
   }
   if (input.action === "upload") {
@@ -463,7 +734,8 @@ export async function designerHttp({
         if (input.id !== undefined) {
           const project = repo.one(projectQuery + " WHERE p.id=?", input.id);
           if (!project || !visible(current, project)) fail(404, "Template unavailable.");
-          if (project.trashed || project.stage === "review" || project.revision !== input.revision)
+          if (project.trashed || (project.stage === "review" && !canReview(current, project)) ||
+              project.revision !== input.revision)
             fail(409, "Reload this project before uploading artwork.");
           recordChange(repo, actor, project.id, "upload artwork", project.revision);
         }
@@ -480,12 +752,16 @@ export async function designerHttp({
   const id = repo.transaction(() => {
     const actor = currentArtist();
     if (["grant", "revoke"].includes(input.action)) {
-      if (actor.adminRole !== "owner") fail(403, "Only the owner can manage artists.");
-      grantArtist(repo, actor.host.id, input, issuer, ownerSubject);
+      if (!hasAdminAccess(actor)) fail(403, "Administrator access required to manage artists.");
+      if (actor.adminRole === "dev-admin" &&
+          (input.accountId === actor.host.id || (input.action === "grant" &&
+            Date.parse(input.expiresAt) > Date.parse(actor.studioExpiresAt))))
+        fail(422, "Choose another account and an expiry within your DEV administrator term.");
+      grantArtist(repo, actor.host.id, input, issuer, ownerSubject, actor.reviewEnabled);
       return null;
     }
-    return changeProject(repo, actor, input);
+    return changeProject(repo, actor, input, { allowCollectionEdit: collectionEdit });
   });
-  send(200, { id, ...workspace(repo, currentArtist()) });
+  send(200, { id, ...workspace(repo, currentArtist()), devGallery, collectionEdit });
   return true;
 }

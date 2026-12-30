@@ -10,6 +10,9 @@ export const fontGroups = [
     ['crimson-text', 'Crimson Text'],
   ] },
   { label: 'Sans serif', fonts: [
+    ['josefin-sans', 'Josefin Sans'],
+    ['montserrat', 'Montserrat'],
+    ['nunito', 'Nunito'],
     ['sans', 'Modern sans'],
     ['inter', 'Inter'],
     ['dm-sans', 'DM Sans'],
@@ -29,6 +32,9 @@ export const fontGroups = [
     ['marck-script', 'Marck Script'],
   ] },
   { label: 'Display', fonts: [
+    ['righteous', 'Righteous'],
+    ['limelight', 'Limelight'],
+    ['caprasimo', 'Caprasimo'],
     ['cinzel', 'Cinzel'],
     ['abril-fatface', 'Abril Fatface'],
     ['fraunces', 'Fraunces'],

@@ -83,11 +83,12 @@
 }
 .cover-actions {
   display: flex;
-  gap: .25rem 1rem;
+  gap: var(--space-2) var(--space-4);
   flex-wrap: wrap;
   align-items: center;
   margin-top: .875rem;
 }
+.cover-actions .text-link { min-height: var(--control-h); }
 .cover-picker .cover-upload {
   position: relative;
   overflow: hidden;

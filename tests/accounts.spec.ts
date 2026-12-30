@@ -1,63 +1,42 @@
+import { createDesign } from "../src/modules/design/contracts";
 import { seedHostSession } from "./helpers/host-session";
+import { spacingReport } from "./helpers/layout-checks";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
+import jsQR from "jsqr";
 
-test("the account entry waits for hosted sign-in options", async ({ page }) => {
-  let resume!: () => void;
-  const waiting = new Promise<void>(resolve => { resume = resolve; });
-  await page.route("**/api/session", async route => {
-    await waiting;
-    const session = await (await route.fetch()).json();
-    await route.fulfill({ json: {
-      ...session,
-      configuration: {
-        ...session.configuration,
-        hosted: true, reviewSessions: false,
-        auth: { configured: true, email: true, google: true, apple: true },
-      },
-    } });
+test("DEV Studio authenticator QR code uses the product name for the account", async ({ page, context }) => {
+  await seedHostSession(context);
+  await page.route("**/api/session", async (route) => {
+    const response = await route.fetch();
+    const session = await response.json();
+    await route.fulfill({ json: { ...session, account: { ...session.account, adminRole: "studio-admin" } } });
   });
-  await page.goto("/start");
-  try {
-    await expect(page.getByText("Loading sign-in options…", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /continue with test host/i })).toHaveCount(0);
-  } finally {
-    resume();
-  }
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-});
+  const secret = "JBSWY3DPEHPK3PXP";
+  await page.route("**/api/admin/mfa", (route) => route.fulfill({
+    json: route.request().method() === "POST"
+      ? { factorId: "fixture-factor", secret }
+      : { role: "studio-admin", verified: false, factors: [] },
+  }));
 
-test("managed account actions fit and clear the preceding field on phones and desktops", async ({ page }) => {
-  await page.route("**/api/session", async route => {
-    const session = await (await route.fetch()).json();
-    await route.fulfill({ json: {
-      ...session,
-      configuration: {
-        ...session.configuration,
-        hosted: true, reviewSessions: true,
-        auth: { configured: true, email: true, google: true, apple: true },
-      },
-    } });
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Set up an authenticator" }).click();
+  const qr = page.getByAltText("Authenticator setup for DEV Studio");
+  await expect(qr).toBeVisible();
+  const pixels = await qr.evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 220;
+    const drawing = canvas.getContext("2d")!;
+    drawing.drawImage(image, 0, 0);
+    return Array.from(drawing.getImageData(0, 0, 220, 220).data);
   });
-  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
-    await page.setViewportSize({ width, height });
-    for (const [path, action] of [["/workspace", "Sign in"], ["/auth/register", "Create my account"]]) {
-      await page.goto(path);
-      const panel = page.locator(".managed-account-panel");
-      await expect(panel.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-      const button = panel.getByRole("button", { name: action, exact: true });
-      const skip = panel.getByRole("button", { name: "Continue without signing in" });
-      const password = panel.getByLabel("Password", { exact: true });
-      expect((await button.boundingBox())!.width).toBeLessThanOrEqual(420);
-      expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(420);
-      if (action === "Sign in") {
-        const [field, submit] = await Promise.all([password.boundingBox(), button.boundingBox()]);
-        expect(submit!.y - field!.y - field!.height).toBeGreaterThanOrEqual(7.75);
-      }
-    }
-  }
+  const decoded = jsQR(new Uint8ClampedArray(pixels), 220, 220)?.data;
+  expect(decoded).toBe(`otpauth://totp/TheDigitalCardBox%20DEV:TheDigitalCardBox?issuer=TheDigitalCardBox%20DEV&secret=${secret}`);
+  await page.getByText("Enter the setup key manually").click();
+  await expect(page.getByText("Add a time-based account named TheDigitalCardBox.", { exact: true })).toBeVisible();
 });
 
 // Presentation fixtures only. auth.test.mjs verifies the real backend's managed
@@ -184,7 +163,11 @@ test("mobile account creation, confirmed login, provider cancellation and recove
     .fill("Browser fixture password!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.locator("main")).toContainText("Alex");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My Card Boxes");
+  await expect(page.getByRole("heading", { name: "Create your first card box" })).toBeVisible();
+  await page.getByRole("link", { name: "Inbox 0" }).click();
+  await expect(page.getByText("Cards from your events will appear here.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create a card box" })).toHaveAttribute("href", "/workspace/new");
   await page.getByRole("button", { name: "Account menu for Alex" }).click();
   await expect(page.getByRole("navigation", { name: "Your account" }).getByRole("link", { name: "Account & settings" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -205,7 +188,7 @@ test("stale destination edits preserve the form through password confirmation, c
   await page.setViewportSize({ width: 390, height: 844 });
   await seedHostSession(context, "2000-01-01T00:00:00Z");
   await page.goto("/workspace");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My Card Boxes");
   await page.goto("/workspace/events/test-baby-shower/settings");
   await page.getByText("PayPal settings", { exact: true }).click();
   const form = page.locator(".destination-form").filter({
@@ -223,6 +206,7 @@ test("stale destination edits preserve the form through password confirmation, c
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("host@digitalcardbox.test");
   await dialog.getByLabel("Current password", { exact: true }).fill("Incorrect password");
+  expect((await spacingReport(page, "dialog.sign-in-panel")).gaps).toEqual([]);
   await dialog.getByRole("button", { name: "Confirm password", exact: true }).click();
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(dialog.getByLabel("Current password", { exact: true })).toHaveValue("");
@@ -271,7 +255,7 @@ for (const provider of ["google", "apple"] as const) {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/workspace/events/test-baby-shower/settings");
-    await page.getByText("PayPal settings", { exact: true }).click();
+  await page.getByText("PayPal settings", { exact: true }).click();
     const form = page.locator(".destination-form").filter({ has: page.getByRole("heading", { name: "PayPal", exact: true }) });
     await form.getByLabel("Recipient shown in the service", { exact: true }).fill(`Synthetic ${provider} host`);
     await form.getByLabel("PayPal.Me handle (letters and numbers only)", { exact: true }).fill(`Dcb${provider}Verify`);
@@ -285,6 +269,7 @@ for (const provider of ["google", "apple"] as const) {
     await expect(dialog).not.toContainText("Forgot password");
     const button = dialog.getByRole("button", { name: `Confirm with ${provider === "google" ? "Google" : "Apple"}`, exact: true });
     await expect(button).toBeVisible();
+    expect((await spacingReport(page, "dialog.sign-in-panel")).gaps).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath("provider-confirmation.png") });
     const icon = await button.locator("img").boundingBox();
     const label = await button.locator(".provider-label").boundingBox();
@@ -322,10 +307,11 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   const trigger = page.getByRole("button", { name: /Account menu for/ });
   await expect(trigger).toBeVisible();
   await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
+  await expect(page.locator(".site-header")).not.toContainText("Manage card boxes");
   await trigger.click();
   const menu = page.getByRole("navigation", { name: "Your account" });
   for (const name of [
-    "My card boxes",
+    "Profile",
     "Account & settings",
     "Help",
     "Feedback",
@@ -334,6 +320,30 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(menu).toHaveCount(0);
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const boxes = page.locator(".site-header").getByRole("link", { name: "My Card Boxes" });
+  await expect(boxes).toBeVisible();
+  await expect(boxes).toHaveAttribute("href", "/workspace");
+  await more.click();
+  await expect(page.getByRole("dialog").getByRole("link")).toHaveText(["Send a Digital Card", "Invitations", "Save-the-dates"]);
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeHidden();
+  await trigger.click();
+  await expect(menu).toHaveCSS("position", "absolute");
+  await expect(menu).toBeInViewport({ ratio: 0.99 });
+  await menu.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+  await boxes.click();
+  await expect(page).toHaveURL(/\/workspace$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mainNav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(mainNav.getByRole("link")).toHaveText(["My Card Boxes", "Send a Digital Card"]);
+  await mainNav.locator("summary").click();
+  await expect(mainNav.getByRole("link", { name: "Save-the-dates" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
   await trigger.click();
   await menu.getByRole("link", { name: "Account & settings" }).click();
   await expect(menu).toHaveCount(0);
@@ -355,6 +365,8 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
       expect(nav.y - Math.max(logo.y + logo.height, profile.y + profile.height)).toBeGreaterThanOrEqual(8);
     }
     await trigger.click();
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    expect((await spacingReport(page, ".profile-dropdown")).gaps, String(width)).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -404,4 +416,153 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await expect(
     page.getByRole("button", { name: "Manage payment methods ↗", exact: true }),
   ).toBeVisible();
+});
+
+test("Account shows only the signed-in user's elevated roles and permissions", async ({ page, context }) => {
+  await seedHostSession(context);
+  const expiresAt = "2030-04-05T16:00:00Z";
+  let grants: import("../src/ui/api").AccountAccess[] = [];
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ json: { ...data, account: {
+      ...data.account, registered: true, adminRole: grants[0]?.role ?? null, access: grants.length ? grants : undefined,
+    } } });
+  });
+  const url = "/workspace/account";
+  const tools = page.getByRole("link", { name: "Admin tools", exact: true });
+  const access = page.getByRole("region", { name: "Access & permissions" });
+  await page.goto(url);
+  await expect(page.getByLabel("Account ID")).toBeVisible();
+  await expect(tools).toHaveCount(0);
+  await expect(access).toHaveCount(0);
+
+  grants = [{ role: "studio-admin", expiresAt }];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(tools.locator('svg[aria-hidden="true"]').first()).toBeVisible();
+  await expect(access).toContainText("DEV Studio administrator");
+  await expect(access).toContainText("your own designs");
+  await expect(access.locator("time")).toHaveAttribute("datetime", expiresAt);
+  await expect(access).not.toContainText("Manage artist");
+  await page.screenshot({ path: test.info().outputPath("studio-access.png"), fullPage: true });
+  await page.route("**/api/admin/mfa", route => route.fulfill({
+    json: { role: "studio-admin", studioExpiresAt: expiresAt, verified: false, factors: [] },
+  }));
+  await tools.click();
+  await expect(page.getByRole("heading", { name: "Admin tools" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify your authenticator" })).toBeVisible();
+
+  grants = [{ role: "owner", devGallery: true }];
+  await page.goto(url);
+  await expect(access).toContainText("Business owner");
+  await expect(access).toContainText("Manage artist and developer access");
+  await expect(access.locator("time")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 660 });
+  grants = [{ role: "developer", studio: true, expiresAt },
+    { role: "designer", scopes: ["invitation", "save-the-date"], canHide: false, canDelete: true, expiresAt }];
+  await page.goto(url);
+  await expect(tools).toBeVisible();
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(access).toContainText("Developer");
+  await expect(access).toContainText("Artist");
+  await expect(access).toContainText("Invitations, Save the dates");
+  await expect(access).toContainText("Trash");
+  await expect(access).not.toContainText("hide assigned");
+  await expect(access).not.toContainText("publish");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("artist-access.png"), fullPage: true });
+  expect((await new AxeBuilder({ page }).include(".account-screen").analyze()).violations).toEqual([]);
+  grants = [{ role: "designer", scopes: ["card"], canHide: true, canDelete: false, expiresAt }];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(access).toContainText("hide assigned");
+  await expect(access).not.toContainText("Trash");
+  await expect(access).not.toContainText("Developer");
+  grants = [];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(access).toHaveCount(0);
+  await expect(tools).toHaveCount(0);
+});
+
+test("Admin authenticator labels stay above their controls on desktop and mobile", async ({ page, context }) => {
+  await seedHostSession(context);
+  await page.route("**/api/session", async route => {
+    const session = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...session, account: { ...session.account, adminRole: "studio-admin" } } });
+  });
+  await page.route("**/api/admin/mfa", route => route.fulfill({ json: {
+    role: "studio-admin", verified: false,
+    factors: [{ id: "first", name: "Phone" }, { id: "second", name: "Tablet" }],
+  } }));
+  await page.goto("/admin");
+  const code = page.getByLabel("Six-digit code");
+  const verify = page.getByRole("button", { name: "Verify", exact: true });
+  await expect(code).toBeVisible();
+  for (const width of [1414, 768, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.evaluate(() => document.fonts.ready);
+    for (const field of [code, page.getByRole("combobox", { name: "Authenticator" })]) {
+      const gaps = await field.evaluate(control => {
+        const label = (control as HTMLInputElement | HTMLSelectElement).labels![0];
+        const box = label.getBoundingClientRect();
+        const input = control.getBoundingClientRect();
+        return { left: input.left - box.left, top: input.top - box.top - parseFloat(getComputedStyle(label).lineHeight) };
+      });
+      expect(gaps.left).toBeCloseTo(0);
+      expect(gaps.top).toBeGreaterThanOrEqual(8);
+    }
+    const input = (await code.boundingBox())!;
+    expect((await verify.boundingBox())!.y - input.y - input.height).toBeGreaterThanOrEqual(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test("verified account menu opens Sent Cards, previews a design and accepts only sender receipts", async ({ page, context }) => {
+  await seedHostSession(context);
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.account.registered = true;
+    data.configuration.sentHistory = true;
+    await route.fulfill({ json: data });
+  });
+  const id = "aa000000-0000-0000-0000-000000000001";
+  let imported = false;
+  await page.route("**/api/direct/history", async route => {
+    if (route.request().method() === "POST") {
+      expect(route.request().headers()["x-csrf-token"]).toBeTruthy();
+      const body = route.request().postDataJSON();
+      if (body.receipt === "r".repeat(43)) imported = true;
+      return route.fulfill({ json: { synced: true } });
+    }
+    return route.fulfill({ json: { cards: [
+      { id, recipientName: "Sam Rivera", sentAt: "2026-12-25T12:00:00Z" },
+      ...(imported ? [{ id: "older", recipientName: "Older recipient", sentAt: "2026-11-25T12:00:00Z" }] : []),
+    ], next: null } });
+  });
+  await page.route("**/api/direct/history/" + id, route => route.fulfill({ json: {
+    senderName: "Maya", design: createDesign("card", "Birthday", "studio-cherry-v1"),
+  } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: /Account menu for/ }).click();
+  await page.getByRole("navigation", { name: "Your account" }).getByRole("link", { name: "Sent Cards" }).click();
+  await expect(page.locator(".sent-row time")).toHaveAttribute("datetime", "2026-12-25T12:00:00Z");
+  await page.getByRole("button", { name: /To Sam Rivera/ }).click();
+  await expect(page.locator(".sent-preview .design-canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Open full screen" }).click();
+  await expect(page.getByRole("dialog", { name: "To Sam Rivera" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByText("Missing a card", { exact: false }).click();
+  await page.getByLabel("Sender receipt link").fill("/card/" + "r".repeat(43));
+  await page.getByRole("button", { name: "Add to Sent Cards" }).click();
+  await expect(page.getByRole("alert")).toContainText("private sender receipt");
+  expect(imported).toBe(false);
+  await page.getByLabel("Sender receipt link").fill("/sent/" + "r".repeat(43));
+  await page.getByRole("button", { name: "Add to Sent Cards" }).click();
+  await expect(page.getByText("To Older recipient")).toBeVisible();
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

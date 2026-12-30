@@ -53,10 +53,7 @@ platform to refund it. The sender must check the person inside the provider.
 
 SMS uses an adapter and durable, per-message outbox. Local development has an
 explicit outbox; real delivery needs a dedicated Twilio account/Messaging Service,
-approved consumer-initiated one-off invitation use and credentials. The server
-checks the sender and recipient against US numbering metadata and rechecks every
-Twilio destination at dispatch, including older queued work. Shared or overseas
-`+1` destinations are rejected. Each message
+approved consumer-initiated one-off invitation use and credentials. Each message
 is queued with the card mutation; network calls occur after commit. Per-message
 signed callback paths bind carrier statuses even before the create call returns.
 Accepted, delivered, failed, suppressed and uncertain are distinct. An ambiguous
@@ -85,3 +82,19 @@ configured; other hosted environments default to delivery off. Stable DEV reuses
 its existing Stripe sandbox and webhook, while previews retain separate secrets
 and storage. Promotion updates the remote DEV branch and preserves concurrent
 uncommitted payment-method work in the other checkout.
+
+## DEV sent history, 29 December 2026
+
+The owner requests account history including eligible cards sent before signup.
+On explicit Send, a registered account can retain its own card using both
+session tokens. For earlier cards require the original unrestricted sender
+session and a verified account with the same sender email. A private sender
+receipt plus that verified email can recover its single card. An email, phone,
+recipient link or name alone grants no access. The test SMS outbox cannot
+establish real-world ownership of a phone. Never reassign an owned card.
+
+DEV migration 024 records only an account reference on the existing encrypted
+card. Recheck ownership and sent status for every page, preview and artwork
+read. A history link grants no access to orders, refund controls, gifts or
+other cards. Revocation removes a card from this view. TEST and production
+need their own migration and acceptance before promotion.

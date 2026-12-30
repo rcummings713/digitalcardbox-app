@@ -171,6 +171,8 @@ Official implementation references checked 30 October 2026:
 
 11 November owner update: the gallery shows whole portrait templates with no nested template/grid scrolling, one column on phones, twelve initial results and load-more/search across the complete collection. Selecting a template focuses the editor. Standard (1.8s), Slow (3.2s default) and Very slow (5.2s) entrance speeds include proportionate stagger, persist in the design and can be overridden in previews. Effects remain finite/stoppable; reduced motion and print remain still.
 
+28 December DEV animation timing: Quick, Standard and Slow now run for 1.6, 2.6 and 4.4 seconds per layer, with a 7.2-second Very slow preset supported in previews. See [STATIONERY_EDITOR.md](STATIONERY_EDITOR.md#finite-animation) for the current defaults and scene timing.
+
 
 15 November owner screenshot follow-up: 21 additional original Celebration
 designs join the Studio collection (45 current designs). New arrivals filters
@@ -184,6 +186,12 @@ document. See TEMPLATE_COLLECTION_REVIEW.md for the new review sheet and provena
 background and per-layer text colors, text presets and four image layers to the
 blank-design workflow. An image may come from the site library or from one
 privately uploaded picture. Image placement, sizing, fit, order and alt text
-are editable. To reuse a Canva design, download a single PNG or JPG page and
-choose **Images → Import from Canva**. Use native text layers for words you
+are editable. To use a PNG or JPG as the design background, choose
+**Uploads → Import a background image**. Use native text layers for words you
 want to edit here. Creator uploads require the isolated DEV preview flag.
+
+## Stable DEV editor review, 24 December 2026
+
+The Uploads tool supports Upload a picture and Import a background image on stable DEV.
+The latter accepts an exported image as the background. A new browser
+session cannot retrieve another session’s unclaimed upload. See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).

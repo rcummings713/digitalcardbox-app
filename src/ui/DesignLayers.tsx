@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { designPhotos } from "../modules/design/contracts";
+import { photoAsset } from "../modules/design/contracts";
 import type { DesignDocument, LayerPlacement } from "../modules/design/contracts";
 import { designPanel, withPanel, textPanel } from "../modules/design/folded-card";
 import type { PanelName } from "../modules/design/folded-card";
@@ -18,7 +18,7 @@ export function designLayers(value: DesignDocument, page: PanelName): Layer[] {
       ...item, kind: "Text", label: item.text.trim().slice(0, 32) || item.label, depth: item.order ?? 50 + index,
     })),
     ...(value.images ?? []).filter(item => (item.panel ?? "front") === page).map((item, index): Layer => ({
-      ...item, kind: "Photos", label: item.alt || (item.source === "upload" ? "Uploaded picture" : designPhotos[item.source].label),
+      ...item, kind: "Photos", label: item.alt || (item.source === "upload" ? "Uploaded picture" : photoAsset(item.source).label),
       depth: item.order ?? 2 + index,
     })),
     ...(panel?.elements ?? []).map((item, index): Layer => ({

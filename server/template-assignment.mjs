@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "./domain/admin.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { fail } from "./domain/events.mjs";
 import { collectionKeys, originals, starter, validateBlueprint } from "../src/modules/design/artist.ts";
@@ -5,7 +6,7 @@ import { collectionKeys, originals, starter, validateBlueprint } from "../src/mo
 // Rebuild the exact set under the same write lock as edits, reviews and grants.
 // Only the server can supply original designs or choose project revisions.
 export function assignTemplates(repo, session, issuer, input) {
-  if (session.adminRole !== "owner" || !session.adminMfa) fail(403, "Only the owner can assign templates.");
+  if (!hasAdminAccess(session) || !session.adminMfa) fail(403, "Administrator access required to assign templates.");
   const { assignee, scopes, action, preview } = input;
   if (typeof assignee !== "string" || !Array.isArray(scopes) || !scopes.length ||
       new Set(scopes).size !== scopes.length || !scopes.every(k => collectionKeys.includes(k)))

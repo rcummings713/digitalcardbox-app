@@ -1,8 +1,13 @@
+import { hasAdminAccess } from "./domain/admin.mjs";
+import {discountHistory,changeDiscount} from "./bulk-discounts.mjs";
+import { hash } from "./domain/identity.mjs";
 import { artistAccess, studioPath, designerHttp } from "./designer-studio.mjs";
+import { collectionKeys } from "../src/modules/design/artist.ts";
 import { inspectStripeSetup } from "./billing-setup.mjs";
 import { supportedEvents } from "./billing-service.mjs";
 import { fail, keys } from "./domain/events.mjs";
 import { createPromotion, listPromotions, promotionCode } from "./promotions.mjs";
+
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const accountId = /^(?:visitor-)?[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -12,8 +17,19 @@ function claims(access) {
   catch { return {}; }
 }
 
+// The server generates the account ID and binds it to exactly one managed subject.
+// The deployer supplies only a fingerprint and a fixed issue time. Never match an email.
+export function studioAdminExpiry(binding, issuer, hostId, now) {
+  if (!binding || typeof binding !== "string" || !accountId.test(hostId)) return null;
+  const match = /^(\d{13})\.([a-f0-9]{64})$/.exec(binding);
+  if (!match || hash(issuer + "/" + hostId) !== match[2]) return null;
+  const issued = Number(match[1]);
+  const end = issued + 30 * 86400000;
+  return now >= issued && now < end ? new Date(end).toISOString() : null;
+}
+
 // Both the session bridge and subject binding are written only after managed Auth verification.
-export function adminSession(repo, session, issuer, ownerSubject) {
+export function adminSession(repo, session, issuer, ownerSubject, developerStudio = false, studioGrant = "", reviewEnabled = false, devAdminGrant = "") {
   if (!session) return null;
   session = { ...session, artistScopes: [], managedAccountId: null, adminRole: null, adminMfa: false };
   if (!issuer) return session;
@@ -24,18 +40,39 @@ export function adminSession(repo, session, issuer, ownerSubject) {
   const grant = repo.one("SELECT * FROM admin_access_grants WHERE host_id=? AND issuer=? AND subject=?", link.host_id, issuer, bridge.subject);
   const owner = uuid.test(ownerSubject || "") && bridge.subject === ownerSubject;
   const developer = grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
-  const removal = artistAccess(repo, link.host_id, issuer, bridge.subject);
+  const { expiresAt: artistExpiresAt, ...removal } = artistAccess(repo, link.host_id, issuer, bridge.subject);
   const { scopes } = removal;
-  const role = owner ? "owner" : developer ? "developer" : scopes.length ? "designer" : null;
+  const studioExpiresAt = developerStudio && !owner
+    ? studioAdminExpiry(studioGrant, issuer, link.host_id, repo.clock().getTime()) : null;
+  // A second private setting pins both the account and the existing grant's
+  // expiry. It is inert without the independently verified stable DEV grant.
+  const delegated = !!studioExpiresAt && reviewEnabled &&
+    devAdminGrant === Math.floor(Date.parse(studioExpiresAt) / 1000) + ":" + link.host_id;
+  const role = owner ? "owner" : delegated ? "dev-admin" : studioExpiresAt ? "studio-admin" : developer ? "developer" : scopes.length ? "designer" : null;
+  // Profile display only. Keep independent grants separate even when one role takes precedence.
+  const access = [];
+  if (owner) access.push({ role: "owner", devGallery: developerStudio });
+  else {
+    if (studioExpiresAt) access.push({ role: delegated ? "dev-admin" : "studio-admin", expiresAt: studioExpiresAt });
+    if (developer) access.push({ role: "developer", studio: developerStudio, expiresAt: grant.expires_at });
+    if (scopes.length) access.push({
+      role: "designer", expiresAt: artistExpiresAt, scopes,
+      canHide: removal.canHide, canDelete: removal.canDelete,
+      ...(reviewEnabled && removal.canReview ? { canReview: true } : {}),
+    });
+  }
   const tokens = JSON.parse(repo.decrypt(bridge.tokens_ciphertext));
   const jwt = claims(tokens.access_token);
-  return { ...session, removal, artistScopes: scopes, managedAccountId: link.host_id, adminRole: role,
+  return { ...session, removal, studioExpiresAt, access,
+    artistScopes: (studioExpiresAt || (developer && developerStudio)) ? collectionKeys : scopes,
+    reviewEnabled, reviewScopes: reviewEnabled && removal.canReview ? scopes : [],
+    assignedScopes: scopes, managedAccountId: link.host_id, adminRole: role,
     adminMfa: !!role && jwt.sub === bridge.subject && jwt.iss === issuer + "/auth/v1" &&
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }
 
-export async function adminHttp({ repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production }) {
-  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path)) return false;
+export async function adminHttp({ wake, repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, download, production, developerStudio, studioGrant, reviewEnabled, devAdminGrant }) {
+  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
   if (method !== "GET") requireCsrf();
@@ -48,7 +85,7 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
     if (user.id !== bridge.subject) fail(403, "Your verified account changed.");
     const factors = (user.factors || []).filter(f => f.factor_type === "totp" && uuid.test(f.id));
     if (method === "GET") {
-      send(200, { role: session.adminRole, designer: session.artistScopes.length > 0, verified: session.adminMfa && factors.some(f => f.status === "verified"),
+      send(200, { role: session.adminRole, studioExpiresAt: session.studioExpiresAt, designer: session.artistScopes.length > 0, verified: session.adminMfa && factors.some(f => f.status === "verified"),
         factors: factors.filter(f => f.status === "verified").map(f => ({ id: f.id, name: f.friendly_name || "Authenticator" })) });
       return true;
     }
@@ -92,11 +129,12 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
   const user = await auth.provider.verifiedUser(JSON.parse(repo.decrypt(bridge.tokens_ciphertext)).access_token);
   if (user.id !== bridge.subject || !user.factors?.some(f => f.factor_type === "totp" && f.status === "verified"))
     fail(403, "Verify an active authenticator to continue.");
+  const refreshDesigner = () => adminSession(repo, session, auth.provider.origin, ownerSubject,
+    developerStudio, studioGrant, reviewEnabled, devAdminGrant);
   if (studioPath(path)) {
-    const refreshDesigner = () => adminSession(repo,session,auth.provider.origin,ownerSubject);
-    return designerHttp({repo,session,method,path,readBody,send,throttle,image,refreshDesigner,issuer:bridge.issuer,ownerSubject,production});
+    return designerHttp({repo,session,method,path,readBody,send,throttle,image,download,refreshDesigner,issuer:bridge.issuer,ownerSubject,production,developerStudio});
   }
-  if (session.adminRole === "designer") fail(403,"This action is outside Designer Studio.");
+  if (!["owner", "dev-admin", "developer"].includes(session.adminRole)) fail(403,"This action is outside Designer Studio.");
   if (path === "/api/admin/diagnostics") {
     if (method !== "GET") fail(405, "Use GET for diagnostics.");
     throttle("admin-diagnostics:" + session.host.id, 3);
@@ -105,29 +143,55 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
       webhookSettingsVerified: check.webhook.settingsVerified, webhookDeliveryVerified: check.webhookDeliveryVerified });
     return true;
   }
-  if (session.adminRole !== "owner") fail(403, "Only the business owner can manage promotions and developer access.");
-  // Recheck a current owner subject inside the operation, with no external IO in the transaction.
-  const assertOwner = () => {
-    const current = adminSession(repo, session, auth.provider.origin, ownerSubject);
-    if (current.adminRole !== "owner" || !current.adminMfa) fail(403, "Administrator access changed.");
+  if (!hasAdminAccess(session)) fail(403, "Administrator access required.");
+  // Recheck the verified account, grant and expiry inside the operation, with no external IO in the transaction.
+  const assertAdmin = () => {
+    const current = refreshDesigner();
+    if (!hasAdminAccess(current) || !current.adminMfa) fail(403, "Administrator access changed.");
   };
+  if(path==="/api/admin/bulk-discounts"){
+    const input=method==="GET"?null:await readBody();
+    const value=repo.transaction(()=>{
+      assertAdmin();
+      const base=billing.configuration().prices["premium-card"];
+      if(method!=="GET")changeDiscount(repo,session.host.id,base,input,method);
+      return discountHistory(repo,base);
+    });
+    send(200,value);
+    return true;
+  }
+  if(path==="/api/admin/sending"){
+    if(method==="PATCH"){
+      const input=await readBody();
+      keys(input,["id"]);
+      repo.transaction(()=>{
+        assertAdmin();
+        if(typeof input.id!=="string"||!repo.run("UPDATE sending_pauses SET cleared_at=?,cleared_by=? WHERE id=? AND cleared_at IS NULL",repo.now(),session.host.id,input.id).changes)fail(404,"Pause not found.");
+        for(const table of ["invitation_messages","direct_email_outbox"]) repo.run("UPDATE "+table+" SET error_code=NULL,not_before=NULL WHERE state='pending' AND error_code='list_review'");
+        repo.audit(session.host.id,"Email pause cleared.");
+      });
+      await wake?.();
+    }else if(method!=="GET")fail(405,"Use GET or PATCH.");
+    send(200,{pauses:repo.all("SELECT id,reason,scope,created_at FROM sending_pauses WHERE cleared_at IS NULL ORDER BY created_at DESC LIMIT 100")});
+    return true;
+  }
   if (path === "/api/admin/promotions") {
     if (method === "POST") {
       const input = await readBody();
-      repo.transaction(() => { assertOwner(); createPromotion(repo, session.host.id, input); });
+      repo.transaction(() => { assertAdmin(); createPromotion(repo, session.host.id, input); });
     } else if (method === "PATCH") {
       const input = await readBody();
       keys(input, ["code", "enabled"]);
       if (typeof input.enabled !== "boolean") fail(422, "Choose whether to enable the promotion.");
       const code = promotionCode(input.code);
       repo.transaction(() => {
-        assertOwner();
+        assertAdmin();
         if (!repo.one("SELECT code FROM billing_promotions WHERE code=?", code)) fail(404, "Promotion not found.");
         repo.run("UPDATE billing_promotions SET enabled=? WHERE code=?", Number(input.enabled), code);
         repo.audit(session.host.id, "Promotion status changed: " + code);
       });
     } else if (method !== "GET") fail(405, "Use GET, POST or PATCH.");
-    assertOwner();
+    assertAdmin();
     send(200, { promotions: listPromotions(repo) });
     return true;
   }
@@ -136,15 +200,17 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
     keys(input, ["accountId", "expectedEmail", "expiresAt", "action"]);
     if (!accountId.test(input.accountId || "") || !["grant", "revoke"].includes(input.action)) fail(422, "Choose a verified developer account.");
     repo.transaction(() => {
-      assertOwner();
+      assertAdmin();
       const link = repo.one("SELECT a.*,h.email FROM auth_subjects a JOIN hosts h ON h.id=a.host_id WHERE a.host_id=? AND a.issuer=?", input.accountId, bridge.issuer);
-      if (!link || link.subject === ownerSubject) fail(422, "Choose a different verified account.");
+      if (!link || link.subject === ownerSubject || link.host_id === session.host.id) fail(422, "Choose a different verified account.");
       if (input.action === "revoke") {
         repo.run("UPDATE admin_access_grants SET revoked_at=? WHERE host_id=?", repo.now(), input.accountId);
       } else {
         if (typeof input.expectedEmail !== "string" || link.email.toLowerCase() !== input.expectedEmail.trim().toLowerCase())
           fail(422, "The account ID and verified developer email must match.");
         const expires = Date.parse(input.expiresAt);
+        if (session.adminRole === "dev-admin" && expires > Date.parse(session.studioExpiresAt))
+          fail(422, "Access must end by your DEV administrator expiry.");
         if (!Number.isFinite(expires) || expires <= repo.clock().getTime() || expires > repo.clock().getTime() + 366 * 86400000)
           fail(422, "Choose an access expiration within one year.");
         repo.run("DELETE FROM admin_access_grants WHERE host_id=?", input.accountId);
@@ -154,7 +220,7 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
       repo.audit(session.host.id, "Developer access " + input.action + ": " + input.accountId);
     });
   } else if (method !== "GET") fail(405, "Use GET or POST.");
-  assertOwner();
+  assertAdmin();
   send(200, { grants: repo.all("SELECT g.host_id,g.granted_at,g.expires_at,g.revoked_at,h.email FROM admin_access_grants g JOIN hosts h ON h.id=g.host_id ORDER BY g.granted_at DESC") });
   return true;
 }

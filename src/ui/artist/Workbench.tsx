@@ -1,7 +1,11 @@
+import { ReviewNotes } from "./ReviewNotes";
+import { UploadGuide } from "./UploadGuide";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { collections, shapes, validateBlueprint, type Blueprint } from "../../modules/design/artist";
-import { palettes, type DesignBlock } from "../../modules/design/contracts";
-import { panelNames, panelLabels, type PanelName } from "../../modules/design/folded-card";
+import { dropStalePrint } from "../../modules/design/print";
+import { collections, shapes, validateBlueprint, type Blueprint, type Collection } from "../../modules/design/artist";
+import { canUseCollection, changeCollection } from "../../modules/design/studio-collection-change";
+import { importedType, palettes, type DesignBlock } from "../../modules/design/contracts";
+import { panelNames, panelLabels, textPanel, type PanelName } from "../../modules/design/folded-card";
 import { DesignCanvas } from "../DesignEditor";
 import { EnvelopeFace } from "../EnvelopeFace";
 import { normalizePhoto } from "../photoUpload";
@@ -27,6 +31,8 @@ import {
 } from "./layers";
 
 type Gesture = {
+  pointerId: number;
+  tapText?: DesignBlock;
   x: number;
   y: number;
   box: DOMRect;
@@ -54,12 +60,16 @@ const bar = ["Left", "Center X", "Right", "Space X", "Top", "Center Y", "Bottom"
 const label = (l: Layer) => l.label || "Untitled";
 export function Workbench({
   project,
+  collectionScopes,
   saving,
+  reviewEnabled,
   onSave,
   onBack,
 }: {
   project: Project;
+  collectionScopes?: Collection[];
   saving: boolean;
+  reviewEnabled: boolean;
   onSave: (d: Blueprint, submit: boolean) => Promise<boolean>;
   onBack: () => void;
 }) {
@@ -68,6 +78,7 @@ export function Workbench({
   const [after, setAfter] = useState<Blueprint[]>([]);
   const [face, setFace] = useState<PanelName>("front");
   const [ids, select] = useState<string[]>([]);
+  const [panel, setPanel] = useState("Canvas");
   const [tab, setTab] = useState("Design");
   const [proof, setProof] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -81,6 +92,12 @@ export function Workbench({
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [working, setWorking] = useState<Blueprint>();
+  const [typing, setTyping] = useState<{
+    block: DesignBlock;
+    start: Blueprint;
+    before: Blueprint[];
+    after: Blueprint[];
+  }>();
   const [proofWidth, setProofWidth] = useState("Fit");
   const [tool, setTool] = useState<"canvas" | "envelope">("canvas");
   const [overflows, setOverflows] = useState<string[]>([]);
@@ -149,11 +166,13 @@ export function Workbench({
     );
   }
 
-  function edit(next: Blueprint, merge = false) {
+  function edit(next: Blueprint, merge: boolean | "typing" = false) {
     if (busy) return;
-    if (!merge || Date.now() - historyTime.current > 400) setBefore((prev) => [...prev.slice(-79), draft]);
-    historyTime.current = merge ? Date.now() : 0;
+    if (!merge || (merge === true && Date.now() - historyTime.current > 400))
+      setBefore((prev) => [...prev.slice(-79), draft]);
+    historyTime.current = merge === true ? Date.now() : 0;
     setAfter([]);
+    if (draft.kind === next.kind) next = dropStalePrint(draft, next);
     const newImage = next.layers.some(
       (layer) =>
         layer.asset &&
@@ -163,13 +182,41 @@ export function Workbench({
     setDraft(newImage || draft.design.template !== next.design.template ? { ...next, cleared: false } : next);
     setError("");
   }
+  function typeOnCanvas(block: DesignBlock) {
+    if (busy || proof || block.hidden || block.locked) return;
+    choose([block.id]);
+    setTyping({ block, start: draft, before, after });
+  }
   function travel(redo = false) {
     const from = redo ? after : before;
     if (!from.length || busy) return;
     (redo ? setBefore : setAfter)((prev) => [...prev, draft]);
     (redo ? setAfter : setBefore)(from.slice(0, -1));
-    setDraft(from.at(-1)!);
+    const next = from.at(-1)!;
+    if (draft.kind !== next.kind) resetPage();
+    setDraft(next);
     historyTime.current = 0;
+  }
+  function resetPage() {
+    setFace("front");
+    setTool("canvas");
+    select([]);
+    setPen(false);
+  }
+  function selectCollection(kind: Collection) {
+    if (kind === draft.kind) return;
+    try {
+      const next = changeCollection(draft, kind);
+      const hasOtherFaces = draft.layers.some(l => l.panel !== "front") ||
+        draft.design.blocks.some(b => textPanel(b) !== "front" && b.text.trim()) ||
+        panelNames.some(face => face !== "front" && draft.design.pages?.[face].elements.length);
+      if (card && kind !== "card" && hasOtherFaces &&
+          !confirm("Keep only the front of this greeting card? Invitations and save the dates use one page.")) return;
+      resetPage();
+      edit(next);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
   function choose(newIds: string[]) {
     select(newIds);
@@ -186,9 +233,9 @@ export function Workbench({
   function add(newLayers: Layer[]) {
     if (
       newLayers.filter(isArt).length + draft.layers.length > 64 ||
-      newLayers.filter((l) => !isArt(l)).length + draft.design.blocks.length > (card ? 20 : 6)
+      newLayers.filter((l) => !isArt(l)).length + draft.design.blocks.length > (card ? 20 : draft.importDigest ? 16 : 6)
     ) {
-      setError("This design has room for 64 artwork layers and " + (card ? 20 : 6) + " text layers.");
+      setError("This design has room for 64 artwork layers and " + (card ? 20 : draft.importDigest ? 16 : 6) + " text layers.");
       return;
     }
     const next = {
@@ -241,9 +288,10 @@ export function Workbench({
                 ...(card ? { panel: face } : {}),
                 x: l.x + 2,
                 y: l.y + 2,
-                size: Math.min(l.size, card && face === "front" ? 120 : 40),
+                size: Math.min(l.size, card && face === "front" ? 120 : draft.importDigest ? importedType.max : 40),
                 locked: false,
               },
+          !!draft.importDigest,
         ),
       ),
     );
@@ -279,7 +327,7 @@ export function Workbench({
       const { image } = await normalizePhoto(f);
       const { id } = await studioPost<{ id: string }>({ action: "upload", image, id: project.id, revision: project.revision });
       if (replace) {
-        patch({ asset: id }, [replace], false);
+        patch({ asset: id, sequence: undefined }, [replace], false);
         return;
       }
       add([
@@ -302,9 +350,12 @@ export function Workbench({
   }
   async function save(submit = false) {
     if (busy) return;
+    setTyping(undefined);
     try {
+      if (submit && draft.kind !== project.kind)
+        throw new Error("Save the collection change before submitting for review.");
       const clean = validateBlueprint(draft, submit);
-      if (submit && !confirm("Submit this revision for owner review? Editing pauses until it is reviewed."))
+      if (submit && !project.canReview && !confirm("Submit this revision for owner review? Editing pauses until it is reviewed."))
         return;
       if (await onSave(clean, submit)) setDraft(clean);
     } catch (e) {
@@ -322,7 +373,11 @@ export function Workbench({
     ];
   }
   function begin(e: PointerEvent, layer?: Layer, operation: Gesture["action"] = "move") {
-    if (busy || proof || (e.button !== 0 && e.button !== 1)) return;
+    if (busy || proof || !e.isPrimary || gesture.current || (e.button !== 0 && e.button !== 1)) return;
+    if ((e.target as Element).closest(".design-inline-input")) return;
+    // Pointer capture prevents the browser's normal focus change when dragging.
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest(".ds-work"))
+      document.activeElement.blur();
     e.preventDefault();
     e.stopPropagation();
     const action = pan.current || e.button === 1 ? "pan" : pen ? "ink" : operation;
@@ -349,6 +404,9 @@ export function Workbench({
       if (layer.locked || !targets.includes(layer.id)) return;
     }
     const g: Gesture = {
+      pointerId: e.pointerId,
+      tapText: action === "move" && layer && !isArt(layer) && !e.shiftKey && targets.length === 1
+        && e.target === e.currentTarget ? layer : undefined,
       x: e.clientX,
       y: e.clientY,
       box,
@@ -365,9 +423,13 @@ export function Workbench({
   }
   function move(e: PointerEvent) {
     const g = gesture.current;
-    if (!g) return;
+    if (!g || g.pointerId !== e.pointerId) return;
     const dx = e.clientX - g.x,
       dy = e.clientY - g.y;
+    if (g.tapText) {
+      if (Math.hypot(dx, dy) < 5) return;
+      g.tapText = undefined;
+    }
     if (g.action === "pan") {
       stage.current!.scrollTo(g.scroll[0] - dx, g.scroll[1] - dy);
       return;
@@ -409,9 +471,11 @@ export function Workbench({
       }),
     );
   }
-  function finish(cancel = false) {
+  function finish(cancel = false, pointerId?: number) {
     const g = gesture.current;
-    if (g && !cancel && working) {
+    if (!g || (pointerId !== undefined && pointerId !== g.pointerId)) return;
+    if (!cancel && g.tapText) typeOnCanvas(g.tapText);
+    else if (!cancel && working) {
       if (g.action === "ink") {
         add([working.layers.at(-1)!]);
         setPen(true);
@@ -510,15 +574,11 @@ export function Workbench({
   const size =
     proof && proofWidth !== "Fit"
       ? proofWidth + "px"
-      : "calc(min(" +
-        (proof ? "84vw" : "100vw - 640px") +
-        ", (100dvh - 222px) * .71428) * " +
-        (proof ? 1 : zoom) +
-        ")";
+      : `calc(var(--artboard-width) * ${proof ? 1 : zoom})`;
   return (
-    <div className={"ds-work" + (proof ? " is-proof" : "")}>
+    <div className={"ds-work" + (proof ? " is-proof" : "")} data-panel={proof ? "Canvas" : panel}>
       <header className="ds-top">
-        <button onClick={back}>← Library</button>
+        <button onClick={back}>{project.canReview ? "← Review" : "← Library"}</button>
         <input
           aria-label="Design name"
           className="ds-title"
@@ -550,13 +610,24 @@ export function Workbench({
         >
           {proof ? "Exit proof" : "Proof"}
         </button>
+        <UploadGuide initial={proof ? "Final checks" : "Text & photos"} />
         <button disabled={busy} onClick={() => void save()}>
-          Save draft
+          {project.canReview ? "Save edits" : "Save draft"}
         </button>
         <button className="ds-primary" disabled={busy} onClick={() => void save(true)}>
-          Submit for review
+          {project.canReview ? "Save and return to review" : "Submit for review"}
         </button>
       </header>
+      {reviewEnabled && <ReviewNotes id={project.id} revision={project.revision} compact />}
+      {!proof && (
+        <nav className="ds-small" aria-label="Studio panels">
+          {["Canvas", "Layers", "Inspector"].map((name) => (
+            <button key={name} aria-pressed={panel === name} onClick={() => setPanel(name)}>
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="ds-tools">
         {proof ? (
           <>
@@ -770,20 +841,37 @@ export function Workbench({
                 data-draw={pen}
                 onPointerDown={(e) => begin(e)}
                 onPointerMove={move}
-                onPointerUp={() => finish()}
-                onPointerCancel={() => finish(true)}
-                onLostPointerCapture={() => finish(true)}
+                onPointerUp={(e) => finish(false, e.pointerId)}
+                onPointerCancel={(e) => finish(true, e.pointerId)}
+                onLostPointerCapture={(e) => finish(true, e.pointerId)}
               >
                 {tool === "envelope" && draft.design.envelope ? (
                   <EnvelopeFace envelope={draft.design.envelope} recipient="Jordan" sender="Alex" preview />
                 ) : (
-                  <div inert>
+                  <div inert={!typing}>
                     <DesignCanvas
                       key={proof ? "proof" : "edit"}
                       still={!proof}
                       animate={proof}
                       value={live.design}
-                      proof={live.layers}
+                      studioEdit={typing && {
+                        id: typing.block.id,
+                        original: typing.block.text,
+                        height: typing.block.height,
+                        finish: () => setTyping(undefined),
+                      }}
+                      onText={(id, text, _height, history) => {
+                        if (!typing || typing.block.id !== id) return;
+                        if (history === "cancel") {
+                          // Escape must restore the approved print and the redo stack too.
+                          setDraft(typing.start);
+                          setBefore(typing.before);
+                          setAfter(typing.after);
+                        } else {
+                          edit(changeLayers(draft, [id], () => ({ text })), history === "continue" ? "typing" : false);
+                        }
+                      }}
+                      proof={working ? dropStalePrint(draft, working).layers : live.layers}
                       face={card ? face : undefined}
                     />
                   </div>
@@ -801,6 +889,21 @@ export function Workbench({
                           <div
                             key={l.id}
                             className="ds-hit"
+                            data-layer-id={l.id}
+                            data-typing={typing?.block.id === l.id}
+                            role={!isArt(l) && !l.locked ? "button" : undefined}
+                            tabIndex={!isArt(l) && !l.locked ? 0 : undefined}
+                            aria-label={!isArt(l) && !l.locked ? "Edit " + label(l) : undefined}
+                            title={isArt(l) ? "Drag to move" : "Click to type or drag to move"}
+                            onClick={(e) => {
+                              if (!e.detail && !isArt(l)) typeOnCanvas(l);
+                            }}
+                            onKeyDown={(e) => {
+                              if (isArt(l) || !["Enter", "F2", " "].includes(e.key)) return;
+                              e.preventDefault();
+                              e.stopPropagation();
+                              typeOnCanvas(l);
+                            }}
                             data-active={ids.includes(l.id)}
                             style={{
                               left: l.x + "%",
@@ -815,6 +918,7 @@ export function Workbench({
                           >
                             {single?.id === l.id && !l.locked && (
                               <>
+                                {!isArt(l) && <span className="ds-move" title="Drag to move text" />}
                                 <span className="ds-corner" onPointerDown={(e) => begin(e, l, "size")} />
                                 <span className="ds-rotate" onPointerDown={(e) => begin(e, l, "rotate")} />
                               </>
@@ -874,7 +978,12 @@ export function Workbench({
             </nav>
             <fieldset disabled={busy}>
               {tab === "Listing" ? (
-                <Publishing draft={draft} edit={(d) => edit(d, true)} />
+                <Publishing draft={draft} edit={(d) => edit(d, true)}
+                  collectionScopes={collectionScopes?.filter(kind => !project.original && canUseCollection(draft, kind))}
+                  original={!!project.original}
+                  live={!!project.live_id && !project.archived}
+                  collectionChanged={draft.kind !== project.kind}
+                  onCollection={selectCollection} />
               ) : tab === "Paper" ? (
                 <Paper draft={draft} face={face} edit={edit} />
               ) : pen ? (
@@ -897,7 +1006,7 @@ export function Workbench({
               ) : !selected.length ? (
                 <>
                   <h3>{panelLabels[face]}</h3>
-                  <p>Select a layer to edit its properties, or drop an image on the canvas.</p>
+                  <p>Click text to type. Drag a layer to move it, or drop an image on the canvas.</p>
                   <Color name="New shape color" value={ink} onChange={setInk} />
                   <Paper draft={draft} face={face} edit={edit} />
                 </>
@@ -953,6 +1062,11 @@ export function Workbench({
                           e.target.value = "";
                         }}
                       />
+                      {!single.sequence && <label className="ds-check">
+                        <input type="checkbox" checked={!!single.customerPhoto}
+                          onChange={e => patch({customerPhoto:e.target.checked})} />
+                        Customers can edit or delete this photo
+                      </label>}
                       <button onClick={() => replacement.current?.click()}>Replace photo</button>
                     </>
                   )}
@@ -974,14 +1088,6 @@ export function Workbench({
           <button onClick={() => setError("")}>Dismiss</button>
         </div>
       )}
-      <div className="ds-small">
-        <h2>Open Studio on a larger screen</h2>
-        <p>
-          The editor needs 1,024 pixels of width. You can review and manage templates from the library on this
-          device.
-        </p>
-        <button onClick={back}>Back to library</button>
-      </div>
     </div>
   );
 }

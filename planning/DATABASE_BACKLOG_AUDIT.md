@@ -125,12 +125,18 @@ or implicit anonymous-buyer linking. PostgreSQL compatibility is tested locally;
 managed PROD migration and recovery-receipt refresh are not part of DEV deployment.
 Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
 
-18 December 2026: DCB-E21 owns direct-card email verification, delivery and suppression. Additive SQLite 017 / PostgreSQL 011 extend the existing direct-card aggregate and add private email verification and outbox/suppression tables. DCB-E18 retains migration, isolation and recovery ownership. Existing purchases under DCB-E10 use the same separate PayPal/Stripe attempts; external gift activity is unconfirmed.
-
-18 December 2026 — ADR 0036 extends #72 and #103–105/#111 with managed owner/developer grants and Billing promotions. SQLite 018 and PostgreSQL 012 add scoped grants and immutable redemption snapshots with fixed original/effective amounts. DCB-E18 retains migration and recovery acceptance. No new payment or identity epic is required.
-
-21 December 2026. DCB-E10 #102 and #103 use SQLite 019 and PostgreSQL 013 to admit the flat $14.99 keepsake price alongside historical orders. Existing snapshot and entitlement records remain authoritative. DCB-E18 retains migration and recovery ownership. See [ADR 0037](../docs/adr/0037-flat-keepsake.md).
-
-21 December 2026. [ADR 0038](../docs/adr/0038-designer-studio.md) adds SQLite 020 and PostgreSQL 014 for DCB-E02 #72 artist grants and DCB-E04 #24, DCB-E12 #77 and DCB-E20 #94 projects, editions, assets and audit history. DCB-E18 retains database isolation, migration and coordinated database and private artwork restore acceptance. Existing customer designs keep their original keys.
+27 December 2026. #72 reuses the deployed managed access and Designer Studio migrations for DEV. DCB-E18 retains migration and recovery ownership. Bulk assignment uses existing projects and history. Preserve edition identifiers and all private media when integrating the redesign.
 
 27 December 2026. #72 and #77 use the existing artist grant, project and history records for delegated removal and attribution. Include history when restoring Trash. Preserve earlier editions and media for #24 and #94. DCB-E18 retains recovery ownership. No new migration.
+
+[ADR 0037](../docs/adr/0037-flat-keepsake.md) implements the flat digital keepsake price for #102 and #103 with SQLite 019 and PostgreSQL 013. DCB-E18 retains migration and recovery ownership. Existing orders keep their base amounts, provider references and entitlements.
+
+Studio imports (#24) use SQLite review migration 021 to index history by project, descending revision and action. An isolated query-plan check covers a publication with 4,500 unrelated history entries. This change leaves PostgreSQL provisioning and the broader #64 index and load review open.
+
+SQLite 022 supports the workspace refresh after large Studio imports (#24, #64). A test with 6,000 synthetic actions verifies the host filter, the latest 50 results and the indexed query plan. The PostgreSQL schema and the remaining foundation scope are unchanged.
+
+## DEV sent history, 29 December 2026
+
+DCB-E21 #110 owns SQLite 024 and the account-scoped view of existing direct
+cards. The optional owner reference and index add no parallel card, contact
+or billing record. See ADR 0017. Production database work stays separate.

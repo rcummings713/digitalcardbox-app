@@ -2,15 +2,6 @@
 
 12 December 2026 account-verification correction: Google and Apple customers confirm sensitive actions through their sign-in provider, without creating an app password. The same-account, session/CSRF-bound provider flow preserves the pending form and fifteen-minute security window. Ordinary login callbacks and token refresh do not extend it. See [ADR 0025](../adr/0025-provider-account-verification.md).
 
-**Deployment policy — 12 December 2026:** at the owner's explicit request,
-checked `master` builds now deploy to PROD automatically, with no required
-reviewer step. [ADR 0006](../adr/0006-deployment-environments.md) supersedes older
-per-deployment approval references. Master PR/Build checks, the master-only
-PROD environment rule, separate credentials/data, and feature/provider/recovery
-acceptance remain required. Restore deployment reviewers only on a later owner
-request.
-
-
 
 ## Owner free-tier verification stage — 9 December 2026
 
@@ -23,7 +14,7 @@ fills full `recovery_verified_at`. The actual 41-table PROD export/isolated loca
 PostgreSQL 17.12 restore passed. Default managed recovery requirements remain
 unchanged. Auth/media/deletion-aware full recovery and scheduled independent
 exports remain unverified. Preserve keys, data, authorization, fixed live
-prices, signed callbacks, explicit Send and required deployment checks.
+prices, signed callbacks, explicit Send and the owner's deployment approval.
 Real inbox/purchase/refund/device acceptance remains separate. No paid upgrade,
 Twilio activation or real charge occurred. See [free recovery commands](BACKUP_RECOVERY.md#free-tier-application-recovery).
 
@@ -67,7 +58,7 @@ Integrated guest-gift checkout is a separate phase requiring written provider ap
 
 ## Deployment credentials
 
-DEV, TEST and PROD use distinct Cloudflare account-owned API tokens restricted to their existing individual Worker with the Editor role, held as GitHub environment secrets. Keep the account ID as a non-secret environment variable. The current static UI needs no whole-account, domain-route, Pages, KV, R2, Containers or Workers CI policy. Do not use a broad template token as if it were project-isolated. Never expose deployment credentials in browser bundles, source files, command arguments or logs. Existing Cloudflare Git-connected builds must be disconnected before the checked GitHub Actions pipeline is treated as the sole automatic production path. New Workers, custom domains and future storage bindings require separately reviewed scopes under ADR 0006.
+DEV, TEST and PROD use distinct Cloudflare account-owned API tokens restricted to their existing individual Worker with the Editor role, held as GitHub environment secrets. Keep the account ID as a non-secret environment variable. The current static UI needs no whole-account, domain-route, Pages, KV, R2, Containers or Workers CI policy. Do not use a broad template token as if it were project-isolated. Never expose deployment credentials in browser bundles, source files, command arguments or logs. Existing Cloudflare Git-connected builds must be disconnected before the GitHub production approval is treated as the sole automatic production path. New Workers, custom domains and future storage bindings require separately reviewed scopes under ADR 0006.
 
 
 5 November DEV: PayPal accepts a structured PayPal.Me handle and only a fixed HTTPS profile route; it uses all existing ownership/version/window/CSRF and acknowledgment checks. Current and snapshotted routing identifiers are application-encrypted using the existing key, with an idempotent upgrade of legacy plaintext. This is not full-database encryption or a production KMS/identity rollout. See STATIONERY_EDITOR.md and ADR 0011 for scope and rollback compatibility.
@@ -155,21 +146,9 @@ for writes. The service encrypts draft designs and scopes reads and changes to
 the verified owner. Anonymous browser drafts carry the design only. Signed-in
 designs stay out of the anonymous browser cache. See [ADR 0030](../adr/0030-private-composition-drafts.md).
 
-18 December beta extension (ADR 0030): verify the sender’s exact email through a session-bound, short-lived six-digit code before email card creation, quote and Send. Preserve per-contact/IP quotas, bounded code attempts, encrypted sender/recipient snapshots, one-time queue claims, idempotency keys, explicit consent, opt-out and revocation. Do not disclose email addresses or private receipt URLs to the recipient. Unknown provider outcomes remain uncertain and are not automatically resent. PayPal's separate, existing product-purchase adapter retains exact merchant/order/mode/amount and signed-webhook validation. Customer payment credentials remain on the provider-hosted page.
-
-## 18 December 2026 — promotion authorization
-
-The server owns promo eligibility, exact frozen prices and redemption limits. Restricted codes require the matched managed account, with verified TOTP MFA for internal orders. The owner bootstrap uses the configured issuer and exact subject. Developer grants expire and revoke server-side. A signed and retrieved Stripe session must match the base subtotal, discount, payable total, currency, order, attempt and product. A complimentary order requires verified zero-cost completion without a PaymentIntent. Positive amounts retain signed refund/dispute processing. The existing separate, unconfirmed gift workflow remains. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).
-
-## Delegated artwork access · ADR 0038
-
-Each designer grant binds a verified account, issuer and subject to selected collections and an expiry within 366 days. The server checks the active authenticator, role and project assignment. Writes require CSRF protection and recheck the grant inside the transaction. Only the owner grants access, sees activity across accounts, assigns projects, reviews for publication and retires listings. A designer grant confers no checkout, diagnostics, campaign management, customer data or infrastructure permissions. Developer grants remain independent.
-
-Allow only validated still images and bounded drawing and text data. Visible image layers release the entire file on publication. Private review notes, source records, rights evidence and hidden layers stay outside the public catalog. A retired public edition remains retrievable for old cards. See [Designer Studio](DESIGNER_STUDIO.md) for operational checks.
-
 ## Designer Studio access · 27 December 2026
 
-Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, recover, return listings or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment.
+Require verified managed subjects and authenticator verification for Designer Studio. Only the owner may grant access, assign, recover, return listings or publish. Enforce active grants, selected collections and assignee on the server. Bulk assignment exposes the project’s source and rights notes to the assigned artist. Confirm a fresh preview before writing, skip other artists’ work, archived and in-review projects, and audit each assignment. In DEV only, a managed developer grant also permits creating and copying templates in all collections with MFA. Existing assignments from the owner require a separate artist grant. Production developer permissions remain unchanged.
 
 Hide and Delete require independent, explicit permissions for assigned work. Both default off. Reject forged capabilities, expired grants, stale revisions and pending reviews. Project history requires current MFA and visibility. Only the owner sees contributor emails and trashed projects. Exclude hidden listings from new design selection and creation, while preserving previously saved records and historical editions.
 
@@ -177,3 +156,99 @@ Host cover photos use the private upload controls in [ADR 0029](../adr/0029-blan
 Check session ownership and purpose when claiming a photo and current event
 visibility on each guest read. Serve private bytes with `no-store`. A cover
 change must revoke the previous photo without affecting invitation artwork.
+
+## Template import controls · 28 December 2026
+
+Apply Studio account, MFA, CSRF and collection gates to imports. Restrict recognition and its model to local assets. Only dedicated encoding and recognition workers may compile WebAssembly. Validate every poster, photo and frame sheet with the still-image policy. Treat file fingerprints and source notes as private. Check ownership before linking assets, and customer photo references against the matching public edition on every save. A hidden layer never releases an otherwise private asset. Public photos remain public after an individual removes one from their copy.
+
+## Daily session limits for test environments
+
+Per IP address, DEV and UAT allow 50 new review hosts and 300 new personal-card sessions per UTC day, plus 200 new Studio sessions per Eastern day. The defaults remain 5, 30 and 20 respectively. Production disables review hosts. Requests that reuse an existing session do not consume another slot. Upload, verification, message, AI, storage and short-term request limits remain unchanged.
+
+## DEV collection controls
+
+On shared DEV, the owner and one temporary Studio administrator may stage and publish their own reviewed collections with MFA and CSRF protection. Bind the test role to the managed issuer and the unique linked account ID in deployment configuration. Check the fixed 30-day window, stable origin and verified session on every request and recheck privileges inside each transaction. Exclude previews, UAT and production. Never authorize by email or browser metadata.
+
+The test role permits publication and reversible hiding of the tester’s own projects. Only the confirmed gallery operation can hide built-in originals. Preserve the owner’s exclusive control of roles, assignments and Trash. Do not release another contributor’s private media. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.
+
+An intact rendition is public artwork. Require explicit review of every word, photo and frame before including it. Keep raw movie files and audio out of the gallery. Recheck access to every referenced image, including optional posters and sheets. DEV corrections bind the preview to the operator, prior editions, revisions and corrected drafts. Restrict them to the operator’s own published imports with unchanged source, collection, credit and rights. Groups of up to ten images share the existing single request byte limit and upload throttle.
+
+## DEV sent history
+
+Bind new sends to the current registered session with host and sender CSRF
+checks. Recover earlier sends only with the verified account email and the
+original unrestricted session or a matching private sender receipt. The latter
+authorizes one card. Accept receipt secrets only in the POST body. Do not
+expose contacts, receipt tokens, recipient links, gifts or purchases in history.
+Scope each sent-card read to its owner and current sent status. See ADR 0017.
+
+## Personal Card email and promotion access — 29 December 2026
+
+Verify the exact sender address for email delivery. Keep sender receipts,
+verification codes and recipient links separate. Hosted DEV limits sender
+verification and email recipients to `.test` and scopes the outbox to the
+sender. An opt-out suppresses future recipient messages on that channel.
+Production email requires explicit configuration and a matching HTTPS origin.
+
+The owner manages codes after multi-factor authentication. Billing checks the
+eligible account at quote and checkout. Internal discounts require verified
+TOTP and a current owner or developer grant. Studio access alone grants no
+promotion or checkout administration rights. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).
+
+## Recipient imports and delivery · TASK-03a
+
+Keep imported phone numbers out of the API. A provider 429 may be retried after its deadline. Treat a network error or 5xx as uncertain. No automatic retry follows an uncertain result.
+
+## Email safety · TASK-03b
+
+Verify the raw body of POST /api/email/status using RESEND_WEBHOOK_SECRET. Store the event reference once and match only a known provider message. Hard bounces and complaints suppress the address for cards and invitations. The one-click link has a keyed signature. GET only displays the choice. POST applies it. Only the MFA-verified owner can clear a delivery pause. Clearing a pause never removes a recipient opt-out.
+
+Before live bulk delivery set a separate verified sending domain, DCB_BUSINESS_ADDRESS, DCB_OWNER_ALERT_EMAIL and an HTTPS origin. Verify authentication headers, Postmaster and Resend coverage separately. Never use a production recipient for automated checks. DEV uses synthetic fixtures and an outbox.
+
+## Invitation review · TASK-03d
+
+An authenticated host with current CSRF and recent authentication can check and send only a selected, published, in-window event. Both routes accept at most 256 KiB. Confirm the guest relationship and Terms, plus explicit permission when texting. Store the versioned permission text on the batch at its creation time. Apply the event time zone when a guest zone is unknown.
+
+## Private cart · TASK-04
+
+Cart reads use the direct session. Mutations require the existing request header, origin and CSRF checks. The server derives prices, validates US delivery and protects contact data with encryption and keyed hashes. A changed gift or recipient invalidates the gift review.
+
+## Cart checkout · TASK-05
+
+See ADR 0041. Require exact provider amount, quantity and price. Keep authorization and consent separate from settlement. Verify PayPal capture explicitly and expire Stripe checkout before allowing changes. Refund the selected items at their original paid amount.
+
+## Bulk discounts · TASK-12
+
+Only the owner with an active authenticator can enable or disable quantity pricing. Verify role and factor before the write and recheck the role in the transaction. Create a new schedule for every edit. Round to cents per card before multiplication. Reserve a code only when it beats the quantity price. A minimum total of 50 cents applies to a paid checkout.
+
+## Card screens · TASK-06
+
+The recipient editor replaces a reviewed list atomically with a PATCH to the line recipients route. Reject stale revisions before removing any previous recipients. Lock edits after checkout starts. Keep access to payment status and cancellation for outstanding orders when new cart creation is paused.
+
+## Private orders · TASK-07
+
+The private order link grants a 30-minute HttpOnly, SameSite=Strict session, scoped to one order and independent of the sender cart. Corrections require CSRF protection, current entitlement and a confirmed failure. Replace the card secret before queueing a corrected delivery. Never resend an uncertain message. Operator lookup and selected refunds require recent authentication.
+
+## One-time Google Contacts import · TASK-10
+
+A dedicated Google project, session-bound state and PKCE protect the one-time import. Production is disabled. See ADR 0043.
+
+## Invitations in the cart · TASK-11
+
+Both host and sender CSRF proofs are required to add or authorize a cart batch. Payment callbacks can release only the previously approved snapshot. Free guest counts never determine a payment or price break.
+
+## Private guest details · TASK-13
+
+The guest link exposes only the event title, host display name and optional permission prompt. It expires when the event closes, can be revoked or rotated, and cannot read answers. Guest texts require event-bound opt-in and are limited to three per event and number in the test outbox. Production remains disabled pending review.
+
+## Temporary administration on stable DEV, 30 December 2026
+
+This owner-approved exception to the Studio restriction in #72 requires both the original verified issuer and account grant and a separate private DCB_DEV_ADMIN_GRANT on the stable DEV Worker. The second value contains the original expiry in whole Unix seconds, a colon and the exact server-issued account ID from Profile. Never commit either value. A mismatch, renewed expiry, missing setting or different origin prevents elevation. The original millisecond expiry remains authoritative. Remove the second setting to return to Studio access immediately.
+
+Recheck current identity, MFA, grant and expiry for protected actions. Record the actual administrator as the actor. Temporary administrators cannot grant access to themselves, alter the owner identity or issue developer or artist access beyond their term. The owner keeps independent access. Preview, TEST and PROD ignore this grant.
+
+## Personal and group invitations, 30 December 2026
+
+A personal invitation or save-the-date to one distinct email address can go out without a postal line. It still needs a working sender, a signed delivery webhook, a private alert inbox and an HTTPS origin. Include TheDigitalCardBox, the host and the unsubscribe link. Never print the alert inbox in the footer.
+
+For live group email, require a configured business address before accepting the send. Apply the same distinction to saved batches, counting all email destinations including those already delivered. Keep any waiting group messages queued while the address is missing. Leave SMS, personal cards, test outboxes, consent, suppressions and limits unchanged.

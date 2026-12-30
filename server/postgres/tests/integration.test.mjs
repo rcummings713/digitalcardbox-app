@@ -1,6 +1,13 @@
+import {detailsChecks} from "../../tests/guest-details-fixture.mjs";
+import {mixedChecks} from "../../tests/mixed-fixture.mjs";
+import { googleChecks } from "../../tests/google-fixture.mjs";
+import {contactChecks} from "../../tests/contacts-fixture.mjs";
+import {orderChecks} from "../../tests/cart-order-fixture.mjs";
+import {paymentChecks} from "../../tests/cart-payment-fixture.mjs";
+import {cartChecks} from "../../tests/cart-fixture.mjs";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { fixture } from "./helpers.mjs";
 import { card, Agent } from "../../tests/helpers.mjs";
 import { stripeFixture } from "../../tests/billing-fixture.mjs";
@@ -9,7 +16,7 @@ import { authFixture } from "../../tests/auth-fixture.mjs";
 import { cardDesignWithNote, createDesign } from "../../../src/modules/design/contracts.ts";
 import { aiOptions } from "../../../src/modules/media/catalog.ts";
 import { PrivateArtwork } from "../artwork.mjs";
-import { mkdtemp, copyFile, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, copyFile, readdir, writeFile, rm, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -213,14 +220,14 @@ test("PostgreSQL migration failures roll back DDL and edited applied migrations 
   const f = await fixture(t),
     directory = await mkdtemp(join(tmpdir(), "dcb-pg-migration-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const name of ["001-application.sql", "002-private-artwork.sql", "003-product-wallets.sql", "004-request-limits.sql", "005-direct-payment-methods.sql", "006-account-billing.sql", "007-invitation-delivery.sql", "008-private-keepsake.sql", "009-composition-drafts.sql", "010-card-collection-pricing.sql", "011-direct-card-email.sql", "012-promotions-access.sql", "013-flat-keepsake.sql", "014-designer-studio.sql"])
+  for (const name of await readdir(new URL("../migrations/", import.meta.url)))
     await copyFile(
       new URL("../migrations/" + name, import.meta.url),
       join(directory, name),
     );
   const location = pathToFileURL(directory + "/");
   await writeFile(
-    join(directory, "015-failing.sql"),
+    join(directory, "999-failing.sql"),
     "CREATE TABLE platform.must_rollback(id TEXT); SELECT 1/0;",
   );
   await assert.rejects(
@@ -394,6 +401,10 @@ test("production account drafts are encrypted and invitation email uses the sche
       env: {
         DCB_COMPOSITION_DRAFTS: "true",
         DCB_INVITATION_EMAIL_MODE: "resend",
+        DCB_AUTH_ORIGIN: "https://qa.example.test",
+        DCB_BUSINESS_ADDRESS: "123 Synthetic Lane, Test City",
+        DCB_OWNER_ALERT_EMAIL: "owner@example.test",
+        RESEND_WEBHOOK_SECRET: randomUUID(),
         RESEND_API_KEY: "re_test_production_fixture_only",
         DCB_INVITATION_EMAIL_FROM: "TheDigitalCardBox <invitations@example.test>",
       },
@@ -441,7 +452,27 @@ test("production account drafts are encrypted and invitation email uses the sche
     requestKey: randomUUID(), designId: saved.data.id, designRevision: 1, confirmed: true,
     recipients: [{ name: "Fixture", email: "delivered@resend.dev", emailSelected: true }],
   };
-  assert.equal((await f.host.call(stationery + "/send", "POST", params)).status, 202);
+  assert.equal((await f.host.call(stationery + "/send", "POST", params)).status, 422);
+  params.terms = true;
+  const group = {
+    ...params,
+    requestKey: randomUUID(),
+    recipients: [...params.recipients, { email: "second@example.test", emailSelected: true }],
+  };
+  const settings = f.production.direct.bulk;
+  const postal = settings.address;
+  settings.address = "";
+  for (const path of ["/check", "/send"]) {
+    const result = await f.host.call(stationery + path, "POST", group);
+    assert.equal(result.status, 503);
+    assert.match(JSON.stringify(result.data), /Group email is unavailable/);
+  }
+  settings.address = postal;
+  assert.equal((await f.host.call(stationery + "/send", "POST", group)).status, 202);
+  // Configuration changed between checkout and the scheduled delivery.
+  settings.address = "";
+  const sent = await f.host.call(stationery + "/send", "POST", params);
+  assert.equal(sent.status, 202, JSON.stringify(sent.data));
   assert.equal(messages.length, 0);
   await f.production.flushInvitations();
   assert.equal((await f.host.call(stationery + "/send", "POST", params)).status, 200);
@@ -452,10 +483,20 @@ test("production account drafts are encrypted and invitation email uses the sche
   const email = JSON.parse(messages[0].options.body);
   assert.deepEqual(email.to, ["delivered@resend.dev"]);
   assert(email.text.includes("/g/" + event.token + "/stationery/"));
+  assert.match(email.text, /TheDigitalCardBox\nUnsubscribe/);
+  assert(!email.text.includes(postal));
+  assert(!email.text.includes(settings.owner));
+  assert.equal(email.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
   const delivery = (await f.host.call(stationery)).data.messages;
-  assert.equal(delivery[0].state, "accepted");
-  const row = await f.repo.one("SELECT recipient_ciphertext FROM invitation_messages WHERE event_id=?", event.id);
-  assert(!row.recipient_ciphertext.includes(email.to[0]));
+  assert.deepEqual(delivery.map((row) => row.state).sort(), ["accepted", "pending", "pending"]);
+  const rows = await f.repo.all("SELECT recipient_ciphertext FROM invitation_messages WHERE event_id=?", event.id);
+  assert(rows.every((row) => !row.recipient_ciphertext.includes(email.to[0])));
+  settings.address = postal;
+  await f.production.flushInvitations();
+  await f.production.flushInvitations();
+  assert.equal(messages.length, 3);
+  for (const msg of messages.slice(1))
+    assert(JSON.parse(msg.options.body).text.includes(postal));
 });
 
 test("PostgreSQL migrations repeat safely and runtime credentials cannot change schema, key identity or audit history", async (t) => {
@@ -829,7 +870,7 @@ test("PostgreSQL stores and serves the selected stationery send snapshot", async
   assert.equal(saved.status,200,JSON.stringify(saved.data));
   const chosen = await f.host.call(path+"/select","POST",{designId:saved.data.id,designRevision:1,eventRevision:f.event.revision});
   assert.equal(chosen.status,200,JSON.stringify(chosen.data));
-  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
+  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,terms:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
   assert.equal(queued.status,202,JSON.stringify(queued.data));
   assert.equal((await f.host.call(path)).data.messages[0].state,"test-queued");
   const delivery = await f.guest.call(f.path+"/stationery/"+queued.data.batchId);
@@ -945,3 +986,17 @@ test("PostgreSQL freezes the $14.99 keepsake subtotal and settles the discounted
   assert.equal((await f.host.call(path)).data.order.entitled, true);
   await assert.rejects(f.admin.query("UPDATE billing.order_items SET amount_minor = 1498 WHERE order_id = $1", [order.id]), {code:"23514"});
 });
+
+test("PostgreSQL cart isolates sessions, revisions and invalid rows",async t=>cartChecks(await fixture(t)));
+
+for(const provider of ["stripe","paypal"])test("PostgreSQL cart purchase and selected refunds with "+provider,t=>paymentChecks(t,fixture,provider));
+
+test("PostgreSQL cart limited receipt and corrections",t=>orderChecks(t,fixture));
+
+test("PostgreSQL contacts verify origin and ownership",async t=>contactChecks(await fixture(t)));
+
+test("PostgreSQL Google contacts scopes, ownership, replay and expiry",t=>googleChecks(t,fixture));
+
+for(const mode of ["open","closed","free"])test("PostgreSQL mixed invitations "+mode,t=>mixedChecks(t,fixture,mode));
+
+test("PostgreSQL guest details are private and respect consent",t=>detailsChecks(t,fixture));

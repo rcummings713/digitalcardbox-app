@@ -14,7 +14,9 @@ Creators can change design/default and individual-layer typography, bold/italic/
 
 ## Finite animation
 
-Page, artwork and individual text layers support Still, Soft fade, Gentle rise, Slow zoom, One after another and Paper float. **Preview design** plays the received-design presentation; **Show still design** immediately reveals the complete still version. Replay is explicit. Automatic presentation stops within 4.4 seconds; effects never flash or loop indefinitely. Reduced-motion preferences and print use still content. Editable canvases and template-search thumbnails remain static. Motion choices are stored with the design and rendered in invitations, save-the-dates, delivered cards and book/card previews. GIFs retain their existing poster, pause and license behavior.
+Page, artwork and individual layers support Still, Soft fade, Gentle rise, Slow zoom, One after another and Paper float. **Play page animation** previews the selected effect in the editor. Quick runs for 1.6 seconds per layer, Standard for 2.6 seconds and Slow for 4.4 seconds. Previews can also use the saved Very slow preset at 7.2 seconds. Standard is the fallback when a design has no saved speed. Illustrated scenes use Slow by default where motion is enabled. Wisteria Walk and other hinged scenes ease in and out, with the panels taking about 3 seconds to open on Slow.
+
+Staggered layers finish after their individual delays. Effect samples play once when the Animate tool opens. Choose an effect to preview it on the canvas. Replay is explicit. Stop reveals the complete still design where playback controls are shown. Reduced-motion preferences and print use still content. Template-search thumbnails remain static. Motion choices are stored with the design and rendered in invitations, save-the-dates, delivered cards and book/card previews. GIFs retain their existing poster, pause and license behavior.
 
 ## Save-the-dates
 
@@ -262,19 +264,64 @@ Foil stops aim for 4.5:1 contrast across paper colors and use solid ink when
 the gradient cannot meet that threshold. Reduced motion uses a solid finish
 and forced colors follow the browser's text color.
 
-## Round 21 preview and card gallery
+## 26 December 2026 · Stable DEV template controls
 
-Editable and rendered card layers use the same fitting rule and preserve the
-stored text and block geometry. Guests set their signature in the editor.
-Preview opens by tapping the envelope, with Close in the top toolbar. The card
-gallery uses Occasion, For, Tone and browser-local Favorites.
+Start a card, invitation or save-the-date from its gallery. In the editor, use
+Templates to switch designs in place. Use Undo to return to the previous
+layout and wording. File contains reset, grid view and fit to page. On a phone
+it also contains the template name and favorite action. Desktop provides a
+left tool rail, thumbnail strip and bottom zoom control. Phones move tools to a
+swipeable bottom strip and open details in a sheet. At 844×390, check that the side rail, page thumbnails and zoom footer return
+and that an active selection has its toolbar above the design.
 
-## 28 December 2026 · Customer canvas in production
+On a touchscreen, tap once to select text. Choose Edit or tap the same layer
+again to type. Check that the keyboard toolbar lets you format the text
+without leaving the field. Format groups emphasis, alignment and lists.
+Advanced controls letter and line spacing. Position groups layer order,
+page alignment and rotation. Nudge moves the selection one screen pixel.
+Use More to copy a text style or lock an object. Adjust changes brightness,
+contrast and saturation. Filters previews the selected photo with each
+available treatment. Rotate the device during an edit and check that the
+same layer stays selected.
 
-Use the DEV layout and interactions for customer editing after a gallery choice, direct link or draft resume. Preserve the production entry routes. Desktop has a left tool rail, contextual formatting, zoom, page grid and full-screen controls. A phone has a bottom tool strip. Tap text once to select it, then tap again or use Edit to type. A mouse click enters text directly. Keep the typing hint, keyboard editing, undo and redo. File contains the template name, favorites, last save time and reset. Uploads includes private photos and flat PNG/JPG background imports. Elements, Layers, Styles and Animate remain available.
+Select a native text layer to type, change lettering and spacing or apply
+effects. Drag a corner to resize the box, a side to adjust its width, or the
+rotation handle to turn it. Arrow keys operate the move, resize and rotation
+controls. For a photo, Replace changes the library image while keeping the
+frame and placement. Crop changes the focus inside the frame. Picture uploads and
+background image imports use the same private image path. An imported
+image has no independently selectable text or objects.
 
-Show the four labeled faces and envelope as thumbnails, the layer count, a prompt for crowded pages and a visible Continue action on phones. Keep the production recipient preview. Continue moves to the next step, including signature and consent for guests. Sending still requires a separate explicit action. Preserve host event fields, version selection and private saving. Template changes must preserve user content or warn before replacement. Keep artist credits and the independent Designer Studio workflow under ADR 0038.
+Verify the same changes in the recipient preview and after reopening the
+draft. Check phone portrait and landscape, tablet and desktop layouts. A
+card has four faces and its envelope. Invitations and save-the-dates each
+have one sheet. There is no Canva account connection in this workflow.
 
-Keep the production site header, linked wordmark, menus and footer. The editor toolbar sits below the site navigation. The desktop controls for zoom, timer and pages sit above the site footer. Use the production theme for buttons, selection, panels and workspace. Keep template artwork, chosen colors and design typography independent of the interface. Retain the production compact card treatment on short screens and let full screen use the entire viewport.
+## 28 December 2026 · Short phone screens
 
-Viewing keeps the current page or envelope on the canvas and hides editing tools. Choose Viewing from Editing, or from File where the toolbar is compact. Browse pages, zoom or open Preview without changing the design. Select Editing from Viewing to resume with the same undo history. Preview still opens the recipient experience and closes back to the selected mode. The envelope, backdrop and seal color pickers align with their preset swatches.
+Open tools in a scrollable panel with the current page visible above it.
+On short portrait screens, keep the thumbnails in a vertical strip beside
+the page. Elements opens with shapes ready to insert. Starter layouts remain
+below the searchable categories.
+
+Tap **Expand** or swipe up on the panel header to browse more choices. Tap
+**Show card** or swipe down on the header to return to the split view.
+Selecting a shape or photo also brings the page back. Keep the search,
+page and edits when changing panel size. While typing in a tool, put the
+panel in the available space above the keyboard. Close the panel to return
+to the full canvas. Check 385 × 571 and 320 × 520 as well as taller phones,
+including rotation while editing the back of a card.
+
+## Viewing and recipient preview
+
+Choose **Viewing** in the mode menu, or from **File** on a compact toolbar.
+Viewing keeps the current page or envelope on a read-only canvas. Page
+navigation, grid view and zoom remain available wherever the toolbar offers
+them. Choose **Editing** to resume with the same undo history. **Preview**
+opens the recipient experience and returns to the selected mode on close.
+
+## Personal and group invitations, 30 December 2026
+
+A personal invitation or save-the-date to one distinct email address can go out without a postal line. It still needs a working sender, a signed delivery webhook, a private alert inbox and an HTTPS origin. Include TheDigitalCardBox, the host and the unsubscribe link. Never print the alert inbox in the footer.
+
+For live group email, require a configured business address before accepting the send. Apply the same distinction to saved batches, counting all email destinations including those already delivered. Keep any waiting group messages queued while the address is missing. Leave SMS, personal cards, test outboxes, consent, suppressions and limits unchanged.

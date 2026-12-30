@@ -22,9 +22,9 @@ const flags: { key: Feature; title: string; description: string }[] = [
   },
   {
     key: "gifs",
-    title: "GIF library",
+    title: "Legacy card media",
     description:
-      "Allow guests to choose an optional animated sticker. Existing cards are preserved.",
+      "Allow submissions with animations from the original collection. Existing cards are preserved.",
   },
   {
     key: "assistance",
@@ -213,7 +213,7 @@ function ReviewAdmin({ tab }: { tab: string }) {
                 Manage feature availability
               </Link>
               <p className="small">
-                Sign-in, live transaction data and licensed GIF search each have
+                Sign-in and live transaction data each have
                 separate integration work tracked in the backlog.
               </p>
             </section>
@@ -226,7 +226,7 @@ function ReviewAdmin({ tab }: { tab: string }) {
 
 export function Admin({ tab }: { tab: string }) {
   const { mode, account } = useStore();
-  if (mode === "server" && (account?.registered || ["promotions", "access"].includes(tab))) return <PromotionAdmin key={account?.id} />;
+  if (mode === "server" && account?.adminRole) return <PromotionAdmin key={account?.id} />;
   return mode === "server" ? (
     <ConnectedAdmin tab={tab} />
   ) : (
@@ -267,7 +267,7 @@ function ConnectedAdmin({ tab }: { tab: string }) {
   return (
     <>
       <Heading
-        eyebrow="Site administration"
+        eyebrow="Admin tools"
         title="The whole picture, thoughtfully."
       />
       <Notice>

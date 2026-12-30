@@ -60,7 +60,7 @@ export function DesignFileTools({ value, onChange }: {
                 parsed.version !== 1
               )
                 throw new Error(
-                  "Choose a file exported by this editor. A Canva image does not contain editable text layers.",
+                  "Choose a .dcb.json file exported by this editor to import editable layers.",
                 );
               const next = validateDesign(parsed.design, value.kind);
               if (next.variant !== value.variant)

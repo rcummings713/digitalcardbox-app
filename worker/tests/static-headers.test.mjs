@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -42,22 +42,48 @@ test("the static production configuration applies browser security headers to ro
     await delay(150);
   }
   assert(ready, logs);
+  await t.test("legacy Designs URLs redirect to Card Studio and leave the sitemap", async () => {
+    for (const path of ["/designs", "/designs/?next=https://example.org", "/designs.html"]) {
+      const response = await fetch(base + path, { redirect: "manual" });
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get("location"), base + "/cards");
+    }
+    const sitemap = await (await fetch(base + "/sitemap.xml")).text();
+    assert.doesNotMatch(sitemap, /\/designs/);
+    for (const path of ["/cards", "/invitations", "/save-the-dates"]) {
+      assert(sitemap.includes(path + "</loc>"));
+    }
+  });
   for (const path of ["/", "/workspace/account", "/g/closed-link", "/terms"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
     assert.match(response.headers.get("content-security-policy"), /script-src 'self'/);
+    assert.doesNotMatch(response.headers.get("content-security-policy"), /wasm-unsafe-eval/);
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000");
     assert.match(response.headers.get("permissions-policy"), /camera=\(\)/);
-    const html = await response.text();
-    assert.match(html, /<title>TheDigitalCardBox<\/title>/);
     if (path === "/terms") {
+      const html = await response.text();
+      assert.match(html, /<title>Terms · TheDigitalCardBox<\/title>/);
       assert.match(html, /property="og:title" content="Terms · TheDigitalCardBox"/);
       assert.match(html, /<h1>Terms of Service<\/h1>/);
+      assert.match(html, /<h2>Personal Card email terms<\/h2>/);
       assert.match(html, /<h2>SMS Terms<\/h2>/);
       assert.match(html, /Message and data rates may apply\./);
     }
   }
+  const recognition = await fetch(base + "/assets/ocr/worker.min.js");
+  assert.equal(recognition.status,200);
+  assert.match(recognition.headers.get("content-security-policy"), /wasm-unsafe-eval/);
+  assert.match((await fetch(base + "/assets/ocr/core.js")).headers.get("content-type"), /javascript/);
+  assert.equal((await fetch(base + "/assets/ocr/eng.traineddata.gz")).status,200);
+  const encoder = (await readdir("dist/assets")).find(file => /^photo-webp\.worker-[\w-]+\.js$/.test(file));
+  assert(encoder, "the build emits the photo encoder worker");
+  const encoderResponse = await fetch(`${base}/assets/${encoder}`);
+  assert.equal(encoderResponse.status, 200);
+  assert.match(encoderResponse.headers.get("content-type"), /javascript/);
+  assert.equal(encoderResponse.headers.get("content-security-policy"),
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'");
 });

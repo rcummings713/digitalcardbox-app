@@ -1,3 +1,4 @@
+import { BulkDiscountAdmin } from "./BulkDiscountAdmin";
 import { keepsakePriceMinor } from "../modules/billing/pricing";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { request } from "./api";
@@ -6,7 +7,7 @@ import { useStore } from "./state";
 
 const DesignerStudio = lazy(() => import("./artist/DesignerStudio"));
 type Factor = { id: string; name: string };
-type Access = { role: "owner" | "developer" | "designer"; designer?:boolean; verified: boolean; factors: Factor[] };
+type Access = { role: "owner" | "dev-admin" | "developer" | "designer" | "studio-admin"; studioExpiresAt?:string; designer?:boolean; verified: boolean; factors: Factor[] };
 type Promotion = {
   code: string; name: string; kind: string; value: number; product: string; audience: string;
   starts_at: string; ends_at: string; max_uses: number; reserved: number; completed: number; gross_minor: number; enabled: number;
@@ -15,17 +16,44 @@ type Grant = { host_id: string; email: string; expires_at: string; revoked_at: s
 const money = (minor: number) => (minor / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const localDate = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
+const studioAuthenticatorAccount = "TheDigitalCardBox";
+const studioAuthenticatorIssuer = "TheDigitalCardBox DEV";
+
+function StudioSetup({ secret }: { secret: string }) {
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    let active = true;
+    const issuer = encodeURIComponent(studioAuthenticatorIssuer);
+    const account = encodeURIComponent(studioAuthenticatorAccount);
+    const uri = `otpauth://totp/${issuer}:${account}?issuer=${issuer}&secret=${encodeURIComponent(secret)}`;
+    void import("qrcode").then(module => module.default.toDataURL(uri, { width: 220, margin: 4 }))
+      .then(value => { if (active) setQr(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [secret]);
+  return <div>
+    {qr && <><p>Scan this code in your authenticator app.</p>
+      <img width={220} height={220} src={qr} alt="Authenticator setup for DEV Studio" /></>}
+    <details><summary>Enter the setup key manually</summary>
+      <p>Add a time-based account named {studioAuthenticatorAccount}.</p>
+      <strong style={{ overflowWrap: "anywhere" }}>{secret}</strong>
+    </details>
+    <p>Keep the setup key and QR code private. Enter the current code below.</p>
+  </div>;
+}
+
 export function PromotionAdmin() {
   const { account } = useStore();
   const [access, setAccess] = useState<Access>();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
+  type Pauses={pauses:{id:string;reason:string;scope:string;created_at:string}[]};
+  const [pauses,setPauses]=useState<Pauses["pauses"]>();
   const [grants, setGrants] = useState<Grant[]>([]);
   const [factorId, setFactorId] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [page, setPage] = useState<"promotions" | "access">("promotions");
+  const [page, setPage] = useState<"promotions" | "bulk" | "access">("promotions");
   const [studio,setStudio] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Record<string, boolean>>();
   const [kind, setKind] = useState("price");
@@ -40,7 +68,7 @@ export function PromotionAdmin() {
     const result = await request<Access>("/api/admin/mfa");
     setAccess(result);
     setFactorId(result.factors[0]?.id || "");
-    if (result.role === "owner" && result.verified) {
+    if ((result.role === "owner" || result.role === "dev-admin") && result.verified) {
       const [p, g] = await Promise.all([
         request<{promotions: Promotion[]}>("/api/admin/promotions"),
         request<{grants: Grant[]}>("/api/admin/access"),
@@ -54,17 +82,25 @@ export function PromotionAdmin() {
     try { await work(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   useEffect(() => { void act(load); }, [account?.id]);
+  const manages = access?.role === "owner" || access?.role === "dev-admin";
   return <div className="admin-content promotion-admin">
-    <Heading title="Administration" eyebrow="TheDigitalCardBox" />
+    <Heading title="Admin tools" eyebrow="TheDigitalCardBox" />
     {error && <p className="notice" role="alert">{error}</p>}
     {!access && !busy && <Link to="/workspace/account">Return to your account</Link>}
+    {access?.role === "dev-admin" && access.studioExpiresAt && <p className="notice">
+      Temporary DEV administrator until {new Date(access.studioExpiresAt).toLocaleString()}. Access you grant must end by then.
+    </p>}
+    {access?.role === "studio-admin" && access.studioExpiresAt && <p className="notice">
+      DEV Studio administrator until {new Date(access.studioExpiresAt).toLocaleString()}. Use your own authenticator.
+    </p>}
     {access && !access.verified && <section className="panel">
       <h2>Verify your authenticator</h2>
       {access.factors.length === 0 && !secret && <button className="primary" disabled={busy} onClick={() => void act(async () => {
         const e = await mutate<{factorId: string; secret: string}>("/api/admin/mfa", {action: "enroll"});
         setFactorId(e.factorId); setSecret(e.secret);
       })}>Set up an authenticator</button>}
-      {secret && <p>In your authenticator app, add a time-based account named DigitalCardBox and enter this setup key <strong>{secret}</strong>.</p>}
+      {secret && access.role === "studio-admin" && <StudioSetup key={secret} secret={secret} />}
+      {secret && access.role !== "studio-admin" && <p>In your authenticator app, add a time-based account named DigitalCardBox and enter this setup key <strong>{secret}</strong>.</p>}
       {access.factors.length > 1 && <label>Authenticator<select value={factorId} onChange={e => setFactorId(e.target.value)}>{access.factors.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
       {factorId && <form onSubmit={e => { e.preventDefault(); void act(async () => {
         await mutate("/api/admin/mfa", {action: "verify", factorId, code});
@@ -74,11 +110,13 @@ export function PromotionAdmin() {
         <button className="primary" disabled={busy}>Verify</button>
       </form>}
     </section>}
-    {access?.verified && (access.role === "owner" || access.designer || access.role === "designer") &&
+    {access?.verified && (manages || access.designer || access.role === "designer") &&
       <section className="panel"><h2>Designer Studio</h2>
-        <p>{access.role === "owner" ? "Manage templates, artists, publication and earlier versions." : "Open your assigned collections and submit artwork for review."}</p>
+        <p>{manages ? "Manage templates, artists, publication and earlier versions."
+          : access.role === "studio-admin" ? "Review and publish your own designs, or load a prepared DEV gallery."
+          : "Open your assigned collections and submit artwork for review."}</p>
         <button className="primary" onClick={()=>setStudio(true)}>Open Designer Studio</button>
-        {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={access.role==="owner"} close={()=>setStudio(false)}/></Suspense>}
+        {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={manages} close={()=>setStudio(false)}/></Suspense>}
       </section>}
     {access?.verified && access.role === "developer" && <section className="panel">
       <h2>Developer access</h2><p>Your account is authorized for internal complimentary checkout. Use the internal promotion code supplied by the owner when testing a purchase.</p>
@@ -87,9 +125,14 @@ export function PromotionAdmin() {
       <button className="secondary" disabled={busy} onClick={() => void act(async () => { setDiagnostics(await request<Record<string, boolean>>("/api/admin/diagnostics")); })}>Check provider readiness</button>
       {diagnostics && <dl className="purchase-details">{Object.entries({testMode: "Sandbox mode",checkoutEnabled: "Checkout enabled",pricingVerified: "Stripe prices verified",webhookSettingsVerified: "Webhook settings verified",webhookDeliveryVerified: "Signed webhook received"}).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{diagnostics[key] ? "Yes" : "No"}</dd></div>)}</dl>}
     </section>}
-    {access?.verified && access.role === "owner" && <>
-      <nav className="admin-tabs" aria-label="Management"><button aria-current={page === "promotions" ? "page" : undefined} onClick={() => setPage("promotions")}>Promotions</button><button aria-current={page === "access" ? "page" : undefined} onClick={() => setPage("access")}>Developer access</button></nav>
-      {page === "promotions" ? <>
+    {access?.verified && manages && <>
+      <details className="panel"><summary>Bulk email pauses</summary>
+        <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await request<Pauses>("/api/admin/sending")).pauses))}>Check pauses</button>
+        {pauses?.length===0&&<p>No active pauses.</p>}
+        {pauses?.map(p=><p key={p.id}>{p.scope==="site"?"Whole site":"Sender"} · {new Date(p.created_at).toLocaleString()} · {p.reason} <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await mutate<Pauses>("/api/admin/sending",{id:p.id},"PATCH")).pauses))}>Clear pause</button></p>)}
+      </details>
+      <nav className="admin-tabs" aria-label="Management"><button aria-current={page === "promotions" ? "page" : undefined} onClick={() => setPage("promotions")}>Promotions</button><button aria-current={page === "bulk" ? "page" : undefined} onClick={() => setPage("bulk")}>Bulk discounts</button><button aria-current={page === "access" ? "page" : undefined} onClick={() => setPage("access")}>Developer access</button></nav>
+      {page === "bulk" ? <BulkDiscountAdmin mutate={mutate}/> : page === "promotions" ? <>
         <section className="panel"><h2>Create a promotion</h2>
           <form className="form-grid" onSubmit={event => {
             event.preventDefault(); const f = new FormData(event.currentTarget);
@@ -115,7 +158,7 @@ export function PromotionAdmin() {
             <label>Maximum reserved orders<input name="limit" type="number" min="1" max="100000" defaultValue="100" required /></label>
             <button className="primary" disabled={busy}>Create promotion</button>
           </form>
-          <p className="small">Each order reserves one use when its price is quoted. Pausing a promotion prevents new quotes.</p>
+          <p className="small">Each purchased card uses one redemption. The better of a promotion or a bulk discount applies. The code stays unused when the bulk price wins. Pausing a promotion prevents new quotes.</p>
         </section>
         <section className="panel"><h2>Promotions</h2>
           {promotions.length === 0 && <p>No promotions have been created.</p>}
@@ -130,7 +173,7 @@ export function PromotionAdmin() {
           </article>)}
         </section>
       </> : <section className="panel"><h2>Developer access</h2>
-        <p>Have the developer sign up, confirm their email, and share the account ID from their profile. Grants allow authenticator-protected internal testing.</p>
+        <p>Have the developer sign up, confirm their email, and share the account ID from their profile. Grants allow authenticator-protected internal testing. Developers can create and submit designs in DEV. Grant artist access separately to assign existing templates.</p>
         <form className="form-grid" onSubmit={event => {
           event.preventDefault(); const f = new FormData(event.currentTarget);
           void act(async () => {
