@@ -340,3 +340,16 @@ The SQLite review store indexes `template_history(project, revision DESC, action
 ### Workspace activity · SQLite 022
 
 The SQLite review store indexes `audit(actor_id, created_at DESC)`. A workspace refresh can return the latest 50 actions for its signed-in host without scanning or sorting all prior uploads. The audit rows, retention and host filter stay unchanged.
+
+## Personal Card email and promotion records — 29 December 2026
+
+SQLite 017 and PostgreSQL 011 add email verification, delivery and suppression
+records. Each card defaults to SMS, so an existing encrypted card, its private
+links and queued texts survive the upgrade. The SQLite adapter checks each
+version independently, including 017 on stores already at 022. The address
+stays in the encrypted contact snapshot. Lookups and suppression use a keyed
+digest. Email verification belongs to the sender session.
+
+Billing reuses the promotion and redemption tables from SQLite 018 and
+PostgreSQL 012. Each redemption records one order, base and effective amounts,
+the code, audience and any required account. Existing base prices remain intact.

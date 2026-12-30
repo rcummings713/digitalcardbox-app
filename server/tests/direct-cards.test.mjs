@@ -909,15 +909,89 @@ test("an unknown text-send outcome is never retried, early delivery wins and the
   assert.equal(calls, 2);
 });
 
+const twilioOptions = {
+  mode: "twilio",
+  accountSid: "AC" + "a".repeat(32),
+  authToken: "private-fixture-token-not-real",
+  messagingServiceSid: "MG" + "b".repeat(32),
+  publicOrigin: "https://example.com",
+  viralApproved: true,
+};
+
+test("live SMS rejects shared-country-code destinations before storing a verification or card", async (t) => {
+  const requests = [];
+  const f = await setup(t, {
+    allowedOrigins: [twilioOptions.publicOrigin],
+    smsOptions: {
+      ...twilioOptions,
+      fetcher: async (_url, init) => {
+        requests.push(new URLSearchParams(init.body));
+        return Response.json({ sid: "SM" + "c".repeat(32) });
+      },
+    },
+  });
+  const origin = { origin: twilioOptions.publicOrigin };
+  await f.host.call("/api/direct/session");
+  for (const phone of ["+14165550122", "+12425550122", "+18005550122"]) {
+    const verification = await f.host.call(
+      "/api/direct/verification", "POST", { phone, smsConsent: true }, origin,
+    );
+    assert.equal(verification.status, 422);
+    assert.equal(verification.data.error.code, "sms_destination_unsupported");
+  }
+  assert.equal(requests.length, 0);
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_verifications").n, 0);
+
+  const verification = await f.host.call(
+    "/api/direct/verification", "POST", { phone: "(202) 555-0121", smsConsent: true }, origin,
+  );
+  assert.equal(verification.status, 200, JSON.stringify(verification.data));
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].get("To"), "+12025550121");
+  const code = requests[0].get("Body").match(/code: (\d{6})/)[1];
+  const confirm = await f.host.call(
+    "/api/direct/verification/confirm", "POST",
+    { challengeId: verification.data.challengeId, code }, origin,
+  );
+  assert.equal(confirm.status, 200);
+
+  const foreignDraft = await f.host.call("/api/direct/cards", "POST", payload({
+    recipient: { name: "Sam Recipient", phone: "+14165550122" },
+  }));
+  assert.equal(foreignDraft.status, 422);
+  assert.equal(foreignDraft.data.error.code, "sms_destination_unsupported");
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_cards").n, 0);
+  await create(f.host);
+  assert.equal(requests.length, 1);
+});
+
+test("previously saved non-US SMS drafts and outbox entries cannot send through Twilio", async (t) => {
+  const f = await setup(t);
+  await verified(f.host, "+14165550121");
+  const card = await create(f.host);
+  const row = f.repo.one("SELECT * FROM direct_cards WHERE id=?", card.id);
+  const session = f.repo.one("SELECT * FROM direct_sessions WHERE id=?", row.session_id);
+  let requests = 0;
+  const direct = new DirectService(f.repo, {
+    billing: f.billing,
+    sms: { ...twilioOptions, fetcher: () => { requests++; } },
+  });
+  await assert.rejects(
+    direct.send(session, row.id, { confirmed: true }),
+    (error) => error.code === "sms_destination_unsupported",
+  );
+  assert.equal(f.repo.one("SELECT status FROM direct_cards WHERE id=?", card.id).status, "draft");
+
+  direct.queue(row.session_id, row.id, null, "purchase");
+  await direct.flushSms();
+  const message = f.repo.one("SELECT state, error_code FROM direct_sms_outbox WHERE kind='purchase'");
+  assert.equal(message.state, "failed");
+  assert.equal(message.error_code, "sms_destination_unsupported");
+  assert.equal(requests, 0);
+});
+
 test("Twilio keeps credentials on its fixed HTTPS endpoint and accepts signed callbacks while new sends are paused", async () => {
-  const options = {
-    mode: "twilio",
-    accountSid: "AC" + "a".repeat(32),
-    authToken: "private-fixture-token-not-real",
-    messagingServiceSid: "MG" + "b".repeat(32),
-    publicOrigin: "https://example.com",
-    viralApproved: true,
-  };
+  const options = twilioOptions;
   let requests = 0;
   const sms = new SmsProvider({
     ...options,
@@ -1079,4 +1153,84 @@ test("hosted DEV defaults to a reserved-number outbox while other hosted environ
     smsOptions({ DCB_ENV: "dev", DCB_SMS_MODE: "twilio" }, true).mode,
     "twilio",
   );
+});
+
+
+test("email cards verify their sender and deliver privately while SMS is off", async (t) => {
+  const stripe = payments();
+  const f = await setup(t, { smsOptions: { mode: "off" }, billingOptions: { ...stripe.options, fetcher: stripe.fetcher } });
+  await f.host.call("/api/direct/session");
+  const form = payload({ deliveryChannel: "email", recipient: { name: "Sam Recipient", email: "sam@example.test" } });
+  assert.equal((await f.host.call("/api/direct/cards", "POST", form)).status, 403);
+  const issued = await f.host.call("/api/direct/email/verification", "POST", { email: form.sender.email, emailConsent: true });
+  assert.equal(issued.status, 200, JSON.stringify(issued.data));
+  const out = await f.host.call("/api/direct/email/outbox");
+  const code = out.data.messages.find(m => m.kind === "verification").body.match(/code: (\d{6})/)[1];
+  await f.other.call("/api/direct/session");
+  assert.equal((await f.other.call("/api/direct/email/verification/confirm", "POST", { challengeId: issued.data.challengeId, code })).status, 422);
+  const checked = await f.host.call("/api/direct/email/verification/confirm", "POST", { challengeId: issued.data.challengeId, code });
+  assert.equal(checked.data.verifiedEmail, form.sender.email);
+  assert.equal(checked.data.verifiedPhone, null);
+  assert.equal((await f.host.call("/api/direct/cards", "POST", { ...form, sender: { ...form.sender, email: "other@example.test" } })).status, 403);
+  form.design.premiumEdition = "gilded";
+  const c = await create(f.host, form);
+  assert.equal(c.deliveryChannel, "email");
+  assert.equal((await create(f.host, form)).id, c.id);
+  assert.equal((await f.host.call(`/api/direct/cards/${c.id}/send`, "POST", { confirmed: true })).status, 402);
+  const order = await purchase(f, stripe, c);
+  assert.equal((await stripe.webhook(f.base, "checkout.session.completed", stripe.pay())).status, 200);
+  const state = await f.host.call(order.path);
+  assert.equal(state.data.card.order.entitled, true);
+  const sent = await f.host.call(`/api/direct/cards/${c.id}/send`, "POST", { confirmed: true });
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal((await f.host.call(`/api/direct/cards/${c.id}/send`, "POST", { confirmed: true })).status, 200);
+  assert.equal(f.repo.one("SELECT count(*) n FROM direct_email_outbox WHERE card_id=? AND kind='recipient'", c.id).n, 1);
+  assert.equal(f.repo.one("SELECT count(*) n FROM direct_sms_outbox WHERE card_id=?", c.id).n, 0);
+  const token = sent.data.card.cardPath.split("/").pop();
+  const received = await f.guest.call("/api/direct/received/" + token);
+  assert.equal(received.status, 200);
+  assert.equal(received.data.deliveryChannel, "email");
+  assert.ok(!JSON.stringify(received.data).includes(form.sender.email));
+  assert.ok(!JSON.stringify(received.data).includes(form.recipient.email));
+  assert.equal((await f.guest.call("/api/direct/received/" + token + "/opt-out", "POST", { actionToken: received.data.actionToken })).status, 200);
+  const next = await create(f.host, { ...form, requestKey: crypto.randomUUID() });
+  assert.equal((await f.host.call(`/api/direct/cards/${next.id}/send`, "POST", { confirmed: true })).status, 409);
+  await f.host.call(`/api/direct/cards/${c.id}/revoke`, "POST", {});
+  assert.equal((await f.guest.call("/api/direct/received/" + token)).status, 404);
+});
+
+test("SQLite 017 upgrades a DEV database at 022 without invalidating an existing SMS link", async (t) => {
+  const f = await setup(t);
+  await verified(f.host);
+  const card = await create(f.host);
+  const sent = await f.host.call("/api/direct/cards/" + card.id + "/send", "POST", { confirmed: true });
+  assert.equal(sent.status, 200);
+  const path = "/api/direct/received/" + sent.data.card.cardPath.split("/").pop();
+  const before = await f.guest.call(path);
+  assert.equal(before.status, 200);
+
+  // Recreate the pre-port schema, keeping the actual encrypted card and queue.
+  f.repo.db.exec(`
+    DROP TABLE direct_email_outbox;
+    DROP TABLE direct_email_verifications;
+    DROP TABLE direct_email_suppressions;
+    DROP INDEX direct_recipient_email;
+    ALTER TABLE direct_cards DROP COLUMN recipient_email_hash;
+    ALTER TABLE direct_cards DROP COLUMN delivery_channel;
+    ALTER TABLE direct_sessions DROP COLUMN email_verified_at;
+    ALTER TABLE direct_sessions DROP COLUMN email_ciphertext;
+    ALTER TABLE direct_sessions DROP COLUMN email_hash;
+    DELETE FROM review_schema_versions WHERE version=17;
+  `);
+  assert.equal(f.repo.one("SELECT max(version) AS version FROM review_schema_versions").version, 22);
+  const upgraded = new SqliteReviewRepository(f.path);
+  upgraded.close();
+
+  const after = await f.guest.call(path);
+  assert.equal(after.status, 200);
+  assert.equal(after.data.deliveryChannel, "sms");
+  assert.equal(after.data.senderName, before.data.senderName);
+  assert.deepEqual(after.data.design, before.data.design);
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_email_outbox").n, 0);
+  assert.equal(f.repo.one("SELECT count(*) AS n FROM direct_sms_outbox WHERE card_id=? AND kind='recipient'", card.id).n, 1);
 });

@@ -49,7 +49,7 @@ test("migrations 007–022 preserve version-6 cards, purchases, destinations, se
     key: Buffer.from(f.repo.key),
   };
   f.repo.db.exec(
-    "DROP INDEX studio_direct_art; ALTER TABLE studio_jobs DROP COLUMN direct_card_id; DROP TABLE direct_sms_suppressions; DROP TABLE direct_sms_outbox; DROP TABLE billing_direct_refunds; DROP TABLE billing_direct_attempts; DROP TABLE billing_direct_orders; DROP TABLE direct_verifications; DROP TABLE direct_cards; DROP TABLE direct_sessions; DELETE FROM runtime_settings WHERE key IN ('direct_cards_enabled','direct_sms_enabled');",
+    "DROP TABLE direct_email_outbox; DROP TABLE direct_email_verifications; DROP TABLE direct_email_suppressions; DROP INDEX studio_direct_art; ALTER TABLE studio_jobs DROP COLUMN direct_card_id; DROP TABLE direct_sms_suppressions; DROP TABLE direct_sms_outbox; DROP TABLE billing_direct_refunds; DROP TABLE billing_direct_attempts; DROP TABLE billing_direct_orders; DROP TABLE direct_verifications; DROP TABLE direct_cards; DROP TABLE direct_sessions; DELETE FROM runtime_settings WHERE key IN ('direct_cards_enabled','direct_sms_enabled');",
   );
   f.repo.db.exec("DROP INDEX audit_actor_recent");
   f.repo.db.exec(
