@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+const mobileWebKit = process.env.DCB_CONNECTED_WEBKIT === "1";
 const database =
   process.env.DCB_CONNECTED_DATABASE ||
   join(mkdtempSync(join(tmpdir(), "dcb-connected-")), "review.sqlite");
@@ -28,8 +29,15 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${directUiPort}`,
     headless: true,
+    ...(mobileWebKit && {
+      browserName: "webkit" as const,
+      isMobile: true,
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+    }),
     launchOptions:
-      process.platform === "darwin"
+      !mobileWebKit && process.platform === "darwin"
         ? {
             executablePath:
               "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
