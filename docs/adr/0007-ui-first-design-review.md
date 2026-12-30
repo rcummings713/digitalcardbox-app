@@ -243,6 +243,8 @@ Desktop navigation and the mobile menu share their main links. The footer
 always shares the public homepage so private addresses stay private.
 On DEV, lead Explore with “About The Digital Card Box” above “How It Works”.
 Use “The Digital Card Box” alone as the page heading.
+On production, the owner places “How It Works” between
+“About The Digital Card Box” and “Pricing” in Explore.
 
 This supersedes the separate Studio start menu and Home-only footer links.
 Invitation pages keep their reduced navigation. The organizer, private
