@@ -1,3 +1,4 @@
+import { request, type SessionResponse } from "./api";
 import { useEffect, useState } from "react";
 import type { DesignDocument } from "../modules/design/contracts";
 import type { DirectGift, DirectSession } from "../modules/direct/contracts";
@@ -14,6 +15,7 @@ export type Line = {
   gift: DirectGift | null;
   giftReviewed: boolean;
   recipients: Recipient[];
+  invitationCount?: number;
   kind: string;
 };
 export type Cart = {
@@ -33,8 +35,9 @@ export type Quote = Price & {
   sms: number;
 };
 export type Order = {
-  entitled:boolean;
-  refundedMinor:number;
+  invitationBatches?: { people: number; status: string }[];
+  entitled: boolean;
+  refundedMinor: number;
   id: string;
   status: string;
   amountMinor: number;
@@ -63,7 +66,7 @@ export function wire(p: Recipient) {
     channel: p.channel,
     phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
     source: p.source,
-    contactId:p.source==="saved"?p.contactId:undefined,
+    contactId: p.source === "saved" ? p.contactId : undefined,
     note: p.note,
   };
 }
@@ -95,11 +98,24 @@ export function useCart() {
       active = false;
     };
   }, []);
-  const call = <T>(
+  const call = async <T>(
     path: string,
     body?: unknown,
     method = body === undefined ? "GET" : "POST",
-  ) => directRequest<T>("/cart" + path, method, body, session?.csrfToken);
+  ) => {
+    const needsHost =
+      (path === "/send-free" || path === "/checkout") &&
+      cart?.lines.some((l) => l.kind !== "card");
+    return directRequest<T>(
+      "/cart" + path,
+      method,
+      body,
+      session?.csrfToken,
+      needsHost
+        ? (await request<SessionResponse>("/api/session")).csrfToken
+        : null,
+    );
+  };
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError("");

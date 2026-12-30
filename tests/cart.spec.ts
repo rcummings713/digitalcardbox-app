@@ -1,3 +1,4 @@
+import { makeInvitations } from "../server/tests/mixed-fixture.mjs";
 import { googleFixture } from "../server/tests/google-fixture.mjs";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -505,3 +506,60 @@ test("Google picker returns to the original card, adds only selected email and d
   expect(f.repo.one("SELECT count(*) n FROM google_contact_imports").n).toBe(0);
   expect(f.repo.one("SELECT count(*) n FROM contacts").n).toBe(0);
 });
+for (const paid of [true, false])
+  test(
+    "mixed cart browser " +
+      (paid
+        ? "five cards and forty save-the-dates"
+        : "free invitations without payment"),
+    async ({ page, baseURL }) => {
+      test.setTimeout(150000);
+      const { seed, f, stripe } = await browserCart(page, baseURL!);
+      if (paid) await seed([5]);
+      const { event } = await makeInvitations(
+        f.host,
+        paid ? "save-the-date" : "invitation",
+      );
+      await signInForCart(page, baseURL!, f);
+      await page.goto("/workspace/events/" + event.id + "/share");
+      const panel = page.locator(".stationery-delivery");
+      if (paid)
+        await panel
+          .getByRole("button", { name: "Save the date", exact: true })
+          .click();
+      await panel
+        .getByLabel(/Type or paste names/)
+        .fill(
+          Array.from(
+            { length: 40 },
+            (_, i) => "Guest" + i + ", guest" + i + "@example.test",
+          ).join("\n"),
+        );
+      await btn(page, "Add people").click();
+      await btn(page, "Check everything").click();
+      await expect(btn(page, "Send free")).toBeDisabled();
+      await panel.getByRole("checkbox", { name: /I know these/ }).check();
+      await panel.getByRole("checkbox", { name: /I agree to/ }).check();
+      await btn(page, "Add to cart").click();
+      await expect(page.getByText("40 guests · $0.00")).toBeVisible();
+      if (paid) {
+        await btn(page, "Check everything").click();
+        await btn(page, "Continue to checkout").click();
+        await verify(page);
+        await btn(page, "Pay $14.95 and send").click();
+        await expect(
+          page.getByText(/40 invitations · Queued for free/),
+        ).toBeVisible();
+        expect(stripe.sessions.size).toBe(1);
+      } else {
+        await btn(page, "Send 40 invitations").click();
+        await expect(
+          page.getByText("40 invitations queued for free."),
+        ).toBeVisible();
+        expect(stripe.sessions.size).toBe(0);
+      }
+      expect(f.repo.one("SELECT count(*) n FROM invitation_messages").n).toBe(
+        40,
+      );
+    },
+  );

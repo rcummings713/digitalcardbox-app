@@ -1,4 +1,4 @@
-import {SavePeople} from "./ContactForm";
+import { SavePeople } from "./ContactForm";
 import { useEffect, useState } from "react";
 import { permissions } from "../modules/contacts/consent";
 import { directRequest } from "./directRequest";
@@ -138,7 +138,17 @@ export default function OrderStatus({ token }: { token: string }) {
             </button>
             <span role="status">{message}</span>
           </section>
-          <SavePeople people={data.items}/>
+          {data.order.invitationBatches?.map((b, i) => (
+            <p role="status" key={i}>
+              {b.people} invitations ·{" "}
+              {b.status === "released"
+                ? "Queued for free"
+                : b.status === "closed"
+                  ? "Not sent. The card box closed or its link changed."
+                  : "Waiting for payment"}
+            </p>
+          ))}
+          <SavePeople people={data.items} />
           <ul className="bulk-stack cart-items">
             {data.items.map((item) => {
               const url = item.path

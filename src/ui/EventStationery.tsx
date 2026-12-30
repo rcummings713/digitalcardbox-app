@@ -14,7 +14,9 @@ import type { DesignDocument } from "../modules/design/contracts";
 import { DesignCanvas } from "./DesignEditor";
 import { request, type SessionResponse } from "./api";
 import type { Occasion } from "./model";
-import { Link } from "./shared";
+import { directRequest, openSession } from "./directRequest";
+import { cartCount, type Cart } from "./useCart";
+import { go, Link } from "./shared";
 import { useStore } from "./state";
 
 export type StationeryKind = "invitation" | "save-the-date";
@@ -72,7 +74,7 @@ const states: Record<string, string> = {
   cancelled: "Cancelled",
 };
 export function EventStationery({ event }: { event: Occasion }) {
-  const { mode, actions, notify } = useStore();
+  const { mode, actions, notify, configuration } = useStore();
   const [data, setData] = useState<Delivery>();
   const [kind, setKind] = useState<StationeryKind>("invitation");
   const [designId, setDesignId] = useState("");
@@ -217,6 +219,29 @@ export function EventStationery({ event }: { event: Occasion }) {
     setBusy(false);
     setReview(true);
   }
+  async function addToCart(consent: Consent) {
+    setBusy(true);
+    setError("");
+    try {
+      const [sender, host] = await Promise.all([
+        openSession(),
+        request<SessionResponse>("/api/session"),
+      ]);
+      const cart = await directRequest<Cart>(
+        "/cart/invitations",
+        "POST",
+        { eventId: event.id, batch: { ...payload(), ...consent } },
+        sender.csrfToken,
+        host.csrfToken,
+      );
+      cartCount(cart);
+      go("/cart");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function send(consent: Consent) {
     if (!selected || !estimate) return;
     setBusy(true);
@@ -346,12 +371,15 @@ export function EventStationery({ event }: { event: Occasion }) {
                     {recipients.length === 1 ? "guest" : "guests"} · Free
                   </strong>
                 }
+                addToCart={configuration.bulkCart ? addToCart : undefined}
                 action={
-                  "Send " +
-                  recipients.length +
-                  " " +
-                  (kind === "invitation" ? "invitation" : "save-the-date") +
-                  (recipients.length === 1 ? "" : "s")
+                  configuration.bulkCart
+                    ? "Send free"
+                    : "Send " +
+                      recipients.length +
+                      " " +
+                      (kind === "invitation" ? "invitation" : "save-the-date") +
+                      (recipients.length === 1 ? "" : "s")
                 }
                 issues={issues}
                 estimate={estimate}

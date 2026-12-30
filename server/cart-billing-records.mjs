@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { quietUntil } from "./delivery.mjs";
 
 export class CartBillingRecords {
-  constructor(repo, direct) {
+  constructor(repo, direct, cart) {
+    this.cart = cart;
     Object.assign(this, { repo, direct });
   }
   order(id) {
@@ -57,6 +58,7 @@ export class CartBillingRecords {
   }
   reopen(o) {
     if (o.paid_at) return;
+    this.cart.invitations.settleInvitations(o.id, true);
     this.repo.run(
       "UPDATE direct_cards SET status='revoked' WHERE status='draft' AND id IN(SELECT card_id FROM billing_cart_order_items WHERE order_id=?)",
       o.id,
@@ -172,6 +174,7 @@ export class CartBillingRecords {
           item.card_id,
         );
     }
+    this.cart.invitations.settleInvitations(o.id);
     this.direct.queueEmail(o.session_id, items[0].card_id, null, "receipt");
   }
 }

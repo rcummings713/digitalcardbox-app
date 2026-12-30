@@ -21,6 +21,7 @@ type Props = {
   issues?: string[];
   warnings?: string[];
   summary: ReactNode;
+  addToCart?: (consent: Consent) => void;
   action: string;
   estimate?: Estimate;
   busy: boolean;
@@ -77,6 +78,7 @@ export function CheckEverything({
   warnings = [],
   summary,
   action,
+  addToCart,
   estimate,
   busy,
   card = false,
@@ -239,6 +241,22 @@ export function CheckEverything({
               onClick={() => onContinue(value)}
             >
               {action}
+            </button>
+          )}
+          {addToCart && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={
+                busy ||
+                !!problems.length ||
+                !value.terms ||
+                !value.confirmed ||
+                (sms && !value.smsConsent)
+              }
+              onClick={() => addToCart(value)}
+            >
+              Add to cart
             </button>
           )}
         </aside>

@@ -1,3 +1,4 @@
+import {mixedChecks} from "../../tests/mixed-fixture.mjs";
 import { googleChecks } from "../../tests/google-fixture.mjs";
 import {contactChecks} from "../../tests/contacts-fixture.mjs";
 import {orderChecks} from "../../tests/cart-order-fixture.mjs";
@@ -777,3 +778,5 @@ test("PostgreSQL cart limited receipt and corrections",t=>orderChecks(t,fixture)
 test("PostgreSQL contacts verify origin and ownership",async t=>contactChecks(await fixture(t)));
 
 test("PostgreSQL Google contacts scopes, ownership, replay and expiry",t=>googleChecks(t,fixture));
+
+for(const mode of ["open","closed","free"])test("PostgreSQL mixed invitations "+mode,t=>mixedChecks(t,fixture,mode));

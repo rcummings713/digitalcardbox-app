@@ -159,6 +159,7 @@ export function createApiHandler(
     sms: services.smsOptions ?? {mode: hosted ? "off" : "outbox"},
     wake: services.invitationWake,
   });
+  Object.assign(cart,{app,invitations});
   services.registerInvitations?.(async () => {
     if (!services.smsWake) await direct.flushDelivery();
     if(google){
@@ -261,7 +262,7 @@ export function createApiHandler(
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !historyPath && !accountSend && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout|lines\/[^/]+\/recipients))$/.test(path)
+          : path.startsWith("/api/direct/") && !historyPath && !accountSend && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout|invitations|send-free|lines\/[^/]+\/recipients))$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.

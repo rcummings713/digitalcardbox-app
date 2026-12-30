@@ -784,3 +784,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - No token is stored. Unpicked contacts are gone after 30 minutes. A reused or expired `state` is refused.
   - The CSP is unchanged.
   - **Blocked by:** DCB-E21-S13
+- **DCB-E21-S22 TASK-11 Invitations and cards in one order** — Post-MVP. As a host, I want to send published invitations with paid cards and pay only for the cards.
+  - A cart with 5 cards and 40 save-the-dates charges for 5 cards and sends all 45 once.
+  - If the card box is closed before payment settles, the cards still send and the host is told the invitations did not.
+  - **Blocked by:** DCB-E21-S18

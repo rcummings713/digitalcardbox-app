@@ -25,7 +25,40 @@ export async function cartHttp({
             ? Number(request.headers["if-match"])
             : undefined,
         }
-      : await readBody(request, match?.[3] ? 131072 : 65536);
+      : await readBody(
+          request,
+          tail === "/invitations" ? 262144 : match?.[3] ? 131072 : 65536,
+        );
+  if (
+    method === "POST" &&
+    ["/invitations", "/send-free", "/checkout"].includes(tail)
+  ) {
+    if (
+      tail !== "/checkout" ||
+      cart.view(s).lines.some((l) => l.kind !== "card")
+    ) {
+      if (
+        !hostSession?.host ||
+        !hostSession.csrf_token ||
+        request.headers["x-dcb-account-csrf"] !== hostSession.csrf_token
+      )
+        fail(403, "Confirm your signed-in host account.");
+    }
+    if (tail === "/invitations")
+      return output(
+        cart.repo.transaction(() =>
+          cart.addInvitations(s, hostSession, input, request.headers.origin),
+        ),
+      );
+    if (tail === "/send-free") {
+      const result = cart.repo.transaction(() =>
+        cart.sendFree(s, hostSession, input),
+      );
+      await cart.invitations.wake(1000);
+      await cart.invitations.flush(direct);
+      return output(result);
+    }
+  }
   if (match?.[3] && write)
     input.recipients = checkedContacts(
       cart.repo,

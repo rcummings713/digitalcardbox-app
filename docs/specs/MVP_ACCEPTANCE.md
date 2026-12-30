@@ -345,3 +345,7 @@ Choose ten recipients on one screen. Review shared and distinct notes and check 
 ## One-time Google Contacts import · TASK-10
 
 Check state expiry, replay, cross-session denial, primary addresses, no default selections and discarded import rows on both databases. Exercise the same-origin browser callback with a synthetic provider.
+
+## Invitations in the cart · TASK-11
+
+Use five cards plus forty save-the-dates, ten repeated sender actions or provider retries, an event paused before settlement, stale design revisions, missing account proof and invitation-only checkout. Confirm only five cards are charged and one batch is queued.

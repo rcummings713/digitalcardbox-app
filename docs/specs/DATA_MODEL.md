@@ -394,3 +394,7 @@ SQLite 027 and PostgreSQL 017 add contacts and contact_requests. Contact details
 ## One-time Google Contacts import · TASK-10
 
 SQLite 028 and PostgreSQL 018 store the single-use hashed reference, session binding, account, expiry and encrypted verifier or pending email list. The first read deletes the import. No Google access or refresh token is retained.
+
+## Invitations in the cart · TASK-11
+
+SQLite 029 and PostgreSQL 019 add cart_invitation_holds under Events. Checkout reserves the event batch with a unique event and request key. Release or closure clears its encrypted payload. Cancellation removes the hold and restores the host quota.
