@@ -96,7 +96,7 @@ test("Studio tester uses independent MFA and can replace DEV originals without a
   await verify(owner);
   assert.equal((await owner.call(mfa)).data.role,"owner");
   assert.equal((await owner.call("/api/admin/access")).status,200);
-  for (const path of ["/api/admin/access","/api/admin/summary"])
+  for (const path of ["/api/admin/access","/api/admin/summary","/api/admin/promotions","/api/admin/bulk-discounts","/api/admin/diagnostics"])
     assert.equal((await host.call(path)).status,403);
   assert.equal((await host.call(studio,"POST",{action:"create"},{"x-csrf-token":""})).status,403);
   for (const action of ["grant","revoke","preview-assignment","assign-templates"]) await post(host,action,{},403);

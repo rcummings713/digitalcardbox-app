@@ -257,7 +257,7 @@ export class PayPalProvider {
       order.amount_minor > 99999999
     )
       fail(422, "Invalid purchase amount or currency.");
-    const returnUrl = this.origin + (order.directContact ? "/send?order=" : "/checkout/return?order=") + orderId;
+    const returnUrl = this.origin + (order.returnPath ?? (order.directContact ? "/send?order=" : "/checkout/return?order=")) + orderId;
     const result = await this.api("v2/checkout/orders", {
       intent: "CAPTURE",
       purchase_units: [{
@@ -268,6 +268,10 @@ export class PayPalProvider {
         amount: {
           currency_code: "USD",
           value: (order.amount_minor / 100).toFixed(2),
+          ...(order.discount_minor>0 ? {breakdown:{
+            item_total:{currency_code:"USD",value:(order.subtotal_minor/100).toFixed(2)},
+            discount:{currency_code:"USD",value:(order.discount_minor/100).toFixed(2)},
+          }} : {}),
         },
       }],
       payment_source: { paypal: { experience_context: {

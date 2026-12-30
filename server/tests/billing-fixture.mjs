@@ -8,6 +8,7 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
   const sessions = new Map(),
     refunds = new Map(),
     disputes = new Map(),
+    coupons = new Map(),
     calls = [];
   const amounts = {
     price_card_test: cardPriceMinor,
@@ -51,6 +52,13 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
         recurring: null,
         type: "one_time",
       };
+    } else if (path === "customers" && init.method === "POST") {
+      result = { id: "cus_fixture" + (++serial), livemode: liveMode };
+    } else if (path === "coupons") {
+      const params = new URLSearchParams(init.body);
+      const id = init.headers["Idempotency-Key"];
+      result = { id, amount_off: Number(params.get("amount_off")), currency: "usd", livemode: liveMode };
+      coupons.set(id, result);
     } else if (path === "webhook_endpoints")
       result = { data: webhooks, has_more: false };
     else if (path === "checkout/sessions" && init.method === "POST") {
@@ -102,7 +110,9 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
             (liveMode ? "live" : "test") +
             "_review" +
             (++serial).toString().padStart(5, "0"),
-          price = params.get("line_items[0][price]");
+          quantity = Number(params.get("line_items[0][quantity]")),
+          price = params.get("line_items[0][price]"),
+          discount = coupons.get(params.get("discounts[0][coupon]"))?.amount_off || 0;
         result = {
           id,
           livemode: liveMode,
@@ -111,10 +121,13 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
           payment_status: "unpaid",
           payment_intent: null,
           payment_method_types: methods,
-          amount_total: amounts[price],
+          amount_subtotal: quantity * amounts[price],
+          amount_total: quantity * amounts[price] - discount,
+          total_details: { amount_discount: discount },
           currency: "usd",
           url: "https://checkout.stripe.com/c/pay/" + id,
           client_reference_id: params.get("client_reference_id"),
+          ...(params.has("customer") ? {customer: params.get("customer")} : {}),
           retryKey: key,
           metadata: {
             dcb_order_id: params.get("metadata[dcb_order_id]"),
@@ -124,15 +137,24 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
             has_more: false,
             data: [
               {
-                quantity: 1,
-                amount_total: amounts[price],
-                price: { id: price },
+                quantity,
+                amount_total: quantity * amounts[price] - discount,
+                price: { id: price, unit_amount: amounts[price] },
               },
             ],
           },
         };
         sessions.set(id, result);
       }
+    } else if (path.endsWith("/expire")) {
+      result = sessions.get(path.split("/")[2]);
+      if (result.status !== "open") return Response.json({error:"closed"},{status:400});
+      result.status="expired";
+    } else if (path === "refunds" && init.method === "POST") {
+      const q=new URLSearchParams(init.body);
+      const id="re_fixture_"+(++serial);
+      result={id,payment_intent:q.get("payment_intent"),amount:Number(q.get("amount")),currency:"usd",status:"succeeded"};
+      refunds.set(id,result);
     } else if (path.startsWith("checkout/sessions/"))
       result = sessions.get(path.slice(18));
     else if (path.startsWith("refunds/")) result = refunds.get(path.slice(8));
@@ -149,9 +171,10 @@ export function stripeFixture({ liveMode = false, cardPriceMinor = 499 } = {}) {
   };
   function pay(id = [...sessions.keys()][0]) {
     const row = sessions.get(id);
-    row.payment_status = "paid";
+    if (row.status==="expired") throw new Error("Checkout expired");
+    row.payment_status = row.amount_total === 0 ? "no_payment_required" : "paid";
     row.status = "complete";
-    row.payment_intent = "pi_" + id;
+    row.payment_intent = row.amount_total === 0 ? null : "pi_" + id;
     return row;
   }
   async function webhook(
