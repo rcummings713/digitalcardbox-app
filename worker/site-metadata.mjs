@@ -38,8 +38,8 @@ export function renderPageMetadata(response, url, production) {
   const description = page?.[1] || (guest ? "Open your host’s private invitation to write a card." : "Create a card box or send a digital card.");
   const origin = production ? canonicalOrigin : url.origin;
   const indexable = production && !!page;
-  const redesignedHome = !production && path === "/";
-  const socialImage = origin + (redesignedHome
+  const isHome = path === "/";
+  const socialImage = origin + (isHome
     ? "/images/home-link-preview-v2.jpg"
     : "/images/card-box-sharing.webp");
   if (!indexable) response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
@@ -50,13 +50,13 @@ export function renderPageMetadata(response, url, production) {
     .on('meta[name="description"]', { element(element) { element.setAttribute("content", description); } })
     .on('meta[name="robots"]', { element(element) { if (indexable) element.remove(); } })
     .on("head", { element(element) {
-      const pageUrl = (redesignedHome ? origin : canonicalOrigin) + path;
+      const pageUrl = (isHome ? origin : canonicalOrigin) + path;
       const canonical = page ? `<link rel="canonical" href="${pageUrl}">` : "";
       const tags = {
         "og:site_name": brand, "og:title": title, "og:description": description,
         "og:type": "website", "og:image": socialImage, "og:image:width": "1200", "og:image:height": "630",
       };
-      if (redesignedHome) {
+      if (isHome) {
         tags["og:url"] = pageUrl;
         tags["og:image:alt"] = "TheDigitalCardBox homepage with a sample wedding QR sign, card box and birthday card.";
       }

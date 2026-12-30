@@ -278,3 +278,11 @@ same guest URL and four-module quiet zone.
 Keep sign overrides in memory by event and clear them on account change
 or reload. Resolve the URL and permitted gift services from the current
 workspace every time. Leave the event and separate save-the-date unchanged.
+
+### Homepage links in production, 30 December 2026
+
+Use the same homepage image in all three environments (#85). A condition
+on the production flag kept the older image in production even when the
+build contained the new one. Select the image by page and use the public
+production domain for its URL. Test the initial HTML and the image served
+by the production Worker. Keep private guest links out of preview metadata.
