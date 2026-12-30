@@ -454,6 +454,23 @@ test("production account drafts are encrypted and invitation email uses the sche
   };
   assert.equal((await f.host.call(stationery + "/send", "POST", params)).status, 422);
   params.terms = true;
+  const group = {
+    ...params,
+    requestKey: randomUUID(),
+    recipients: [...params.recipients, { email: "second@example.test", emailSelected: true }],
+  };
+  const settings = f.production.direct.bulk;
+  const postal = settings.address;
+  settings.address = "";
+  for (const path of ["/check", "/send"]) {
+    const result = await f.host.call(stationery + path, "POST", group);
+    assert.equal(result.status, 503);
+    assert.match(JSON.stringify(result.data), /Group email is unavailable/);
+  }
+  settings.address = postal;
+  assert.equal((await f.host.call(stationery + "/send", "POST", group)).status, 202);
+  // Configuration changed between checkout and the scheduled delivery.
+  settings.address = "";
   const sent = await f.host.call(stationery + "/send", "POST", params);
   assert.equal(sent.status, 202, JSON.stringify(sent.data));
   assert.equal(messages.length, 0);
@@ -466,10 +483,20 @@ test("production account drafts are encrypted and invitation email uses the sche
   const email = JSON.parse(messages[0].options.body);
   assert.deepEqual(email.to, ["delivered@resend.dev"]);
   assert(email.text.includes("/g/" + event.token + "/stationery/"));
+  assert.match(email.text, /TheDigitalCardBox\nUnsubscribe/);
+  assert(!email.text.includes(postal));
+  assert(!email.text.includes(settings.owner));
+  assert.equal(email.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
   const delivery = (await f.host.call(stationery)).data.messages;
-  assert.equal(delivery[0].state, "accepted");
-  const row = await f.repo.one("SELECT recipient_ciphertext FROM invitation_messages WHERE event_id=?", event.id);
-  assert(!row.recipient_ciphertext.includes(email.to[0]));
+  assert.deepEqual(delivery.map((row) => row.state).sort(), ["accepted", "pending", "pending"]);
+  const rows = await f.repo.all("SELECT recipient_ciphertext FROM invitation_messages WHERE event_id=?", event.id);
+  assert(rows.every((row) => !row.recipient_ciphertext.includes(email.to[0])));
+  settings.address = postal;
+  await f.production.flushInvitations();
+  await f.production.flushInvitations();
+  assert.equal(messages.length, 3);
+  for (const msg of messages.slice(1))
+    assert(JSON.parse(msg.options.body).text.includes(postal));
 });
 
 test("PostgreSQL migrations repeat safely and runtime credentials cannot change schema, key identity or audit history", async (t) => {
