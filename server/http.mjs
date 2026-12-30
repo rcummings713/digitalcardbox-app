@@ -1,3 +1,4 @@
+import {CartBillingService} from "./cart-billing.mjs";
 import { CartService } from "./cart-service.mjs";
 import {emailStatusHttp} from "./email-status-http.mjs";
 import {bulkOptions} from "./send-limits.mjs";
@@ -138,6 +139,7 @@ export function createApiHandler(
     },
   );
   const cart=new CartService(repository,direct,studio);
+  cart.billing=new CartBillingService(repository,direct,cart);
   const composition = new CompositionDrafts(repository);
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
@@ -371,7 +373,7 @@ export function createApiHandler(
       }
       const purchase = await billingHttp({
         billing,
-        directBilling: direct.billing,
+        directBilling: direct.billing,cartBilling:cart.billing,
         app,
         session,
         jar,

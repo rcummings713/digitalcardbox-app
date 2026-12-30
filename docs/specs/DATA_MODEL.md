@@ -374,3 +374,7 @@ The per-host UTC quota counts guests once across email and SMS. A transaction re
 ## Private cart · TASK-04
 
 SQLite 025 and PostgreSQL 016 add direct carts, lines, individual recipients, replay records and artwork associations, plus separate billing tables. Each line retains its own revision and a request digest. Account IDs never replace cart session ownership. See ADR 0040.
+
+## Cart checkout · TASK-05
+
+SQLite 024 and 025 supersede the provisional migration numbers in the handoff. Each order records a cart revision and contact snapshot. A unique item links each draft to its paid amount and delivery state. Keep item refund reservations across provider timeouts and retain verification records separately.

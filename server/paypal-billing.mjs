@@ -164,9 +164,10 @@ export async function paypalWebhook(billing, raw, headers, {ignoreUnknown = fals
         const existing = repo.one(`SELECT * FROM ${billing.tables.refunds} WHERE provider_refund_id=?`, refundId);
         if (existing && (existing.attempt_id !== attempt.id || existing.amount_minor !== refund.amountMinor))
           fail(409, "PayPal refund reference was already used.");
-        repo.run(`INSERT INTO ${billing.tables.refunds} VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id)
+        repo.run(`INSERT INTO ${billing.tables.refunds}(provider_refund_id,attempt_id,amount_minor,currency,status,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(provider_refund_id)
           DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at`, refundId, attempt.id,
           refund.amountMinor, "usd", status, repo.now());
+        if (order.quantity) records.reconcileItems(order.id);
         const total = records.refundTotal(order.id);
         if (total > order.amount_minor) fail(409, "Refund total exceeds the purchase.");
         if (total >= order.amount_minor) { records.status(order.id, "refunded"); records.revoke(order); }

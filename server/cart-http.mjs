@@ -25,6 +25,39 @@ export async function cartHttp({
             : undefined,
         }
       : await readBody(request, match?.[3] ? 131072 : 65536);
+  const billing = cart.billing;
+  if (tail === "/quote" && method === "POST")
+    return output(
+      cart.repo.transaction(() =>
+        billing.quoteCart(cart.view(s), input, hostSession),
+      ),
+    );
+  if (tail === "/checkout" && method === "POST") {
+    const result = await billing.start(s, input, hostSession);
+    if (result.quote)
+      return output(
+        {
+          ...result,
+          error: {
+            code: "price_changed",
+            message: "Your price changed. Check the new total.",
+          },
+        },
+        409,
+      );
+    return output(result);
+  }
+  if (tail === "/checkout/cancel" && method === "POST")
+    return output(await billing.cancel(s));
+  const order = tail.match(/^-orders\/([a-f0-9-]{36})(\/capture)?$/);
+  if (order && ((!write && !order[2]) || (method === "POST" && order[2]))) {
+    const value = write
+      ? await billing.captureCart(s, order[1])
+      : { order: await billing.status(s, order[1]) };
+    await direct.wake();
+    await direct.flushDelivery();
+    return output(value);
+  }
   let status = 200;
   const response = cart.repo.transaction(() => {
     if (!write && !tail) {

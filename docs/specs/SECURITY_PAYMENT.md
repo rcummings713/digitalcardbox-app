@@ -203,3 +203,7 @@ An authenticated host with current CSRF and recent authentication can check and 
 ## Private cart · TASK-04
 
 Cart reads use the direct session. Mutations require the existing request header, origin and CSRF checks. The server derives prices, validates US delivery and protects contact data with encryption and keyed hashes. A changed gift or recipient invalidates the gift review.
+
+## Cart checkout · TASK-05
+
+See ADR 0041. Require exact provider amount, quantity and price. Keep authorization and consent separate from settlement. Verify PayPal capture explicitly and expire Stripe checkout before allowing changes. Refund the selected items at their original paid amount.

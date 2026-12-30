@@ -1,3 +1,4 @@
+import {paymentChecks} from "../../tests/cart-payment-fixture.mjs";
 import {cartChecks} from "../../tests/cart-fixture.mjs";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -765,3 +766,5 @@ test("PostgreSQL freezes the $14.99 keepsake subtotal and settles the discounted
 });
 
 test("PostgreSQL cart isolates sessions, revisions and invalid rows",async t=>cartChecks(await fixture(t)));
+
+for(const provider of ["stripe","paypal"])test("PostgreSQL cart purchase and selected refunds with "+provider,t=>paymentChecks(t,fixture,provider));

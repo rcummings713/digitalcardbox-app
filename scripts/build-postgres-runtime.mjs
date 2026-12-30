@@ -21,8 +21,9 @@ const models = {
   repository: ["ReviewRepository"],
   app: ["ReviewApplication"],
   identity: ["HostedReviewIdentity", "LocalTestIdentity"],
-  records: ["BillingRepository", "DirectBillingRecords"],
-  billing: ["BillingService", "DirectBillingService"],
+  records: ["BillingRepository", "DirectBillingRecords", "CartBillingRecords"],
+  billing: ["BillingService", "DirectBillingService", "CartBillingService"],
+  cartBilling: ["CartBillingService"],
   cart: ["CartService"],
   direct: ["DirectService"],
   media: ["MediaService"],
@@ -92,12 +93,13 @@ function methodKey(owner, name) {
 function inherited(owner, name) {
   return (
     asyncMethods.has(methodKey(owner, name)) ||
-    (owner === "DirectBillingService" &&
+    (["DirectBillingService","CartBillingService"].includes(owner) &&
       asyncMethods.has(methodKey("BillingService", name)))
   );
 }
 function receiverModels(expression, owner) {
   if (expression.kind === ts.SyntaxKind.ThisKeyword) return [owner];
+  if (expression.kind === ts.SyntaxKind.SuperKeyword && ["DirectBillingService","CartBillingService"].includes(owner)) return ["BillingService"];
   if (ts.isIdentifier(expression)) return models[expression.text] || [];
   if (ts.isPropertyAccessExpression(expression))
     return models[expression.name.text] || [];

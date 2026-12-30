@@ -301,3 +301,7 @@ Use synthetic data to check 21 viewports, the import dialog, the list and the pr
 ## Private cart · TASK-04
 
 Use separate cookie jars. Repeat line and recipient requests. Submit a stale version, bad email, imported phone and a repeated address. Verify that valid people remain and a second line can use the same recipient. Test the name placeholder with punctuation, braces and emoji. Keep one approved photo attached to two lines through an edit.
+
+## Cart checkout · TASK-05
+
+Test a single provider session with quantity 12, tampered price, quantity and total, replay, consent, cancellation, stale totals, partial and full refunds, disputes, opt-out during checkout, SMS capacity and one receipt. Use both databases and simulated providers.
