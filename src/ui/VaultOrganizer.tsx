@@ -1,3 +1,5 @@
+import { publishedCards, usePublishedCatalog } from "./editorTemplates";
+import type { Edition } from "../modules/design/artist";
 import { coverPhotoUrl } from "../modules/events/covers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cardDesignWithNote, createDesign, reconstructStoredCard, type DesignDocument } from "../modules/design/contracts";
@@ -35,21 +37,28 @@ type Keepsake = {
 };
 
 const examples = [
-  ["Birthday", "SMS", "Jennifer Carlson", "2006 Throwback Birthday", "Found this 20-year-old photo from 2006! Treat yourself to dinner on me.", "Venmo", "studio-cherry-v1", "/images/occasion-birthday.webp"],
-  ["Wedding", "QR Box", "Uncle Marcus & Aunt Bea", "Botanical Wedding Wishes", "So proud to celebrate your wedding day. Wishing you a lifetime of joy!", "Zelle", "scene-card-rosewater-v2", "/images/occasion-wedding.webp"],
-  ["Holiday", "Ecard", "Sarah & Jordan", "Holidays & Cheers to 2027", "Wishing your family warmth, light, and an amazing 2027!", "PayPal", "card-xm-04-v1", "/templates/studio/evening-star-v1.svg"],
-  ["Graduation", "Card Box", "Mom & Dad", "Class of 2026 Graduation", "From kindergarten to cap and gown—we could not be prouder of you!", "Zelle", "studio-graduate-v1", "/images/occasion-graduation.webp"],
+  ["Birthday", "SMS", "Jennifer Carlson", "Birthday Wishes", "Still the life of every party! Treat yourself to dinner on me.", "Venmo", "Birthday", /banner and cake/i],
+  ["Wedding", "QR Box", "Uncle Marcus & Aunt Bea", "Botanical Wedding Wishes", "So proud to celebrate your wedding day. Wishing you a lifetime of joy!", "Zelle", "Wedding", /flower arch/i],
+  ["Holiday", "Ecard", "Sarah & Jordan", "Holidays & Cheers to 2027", "Wishing your family warmth, light, and an amazing 2027!", "PayPal", "New Year", /flutes/i],
+  ["Graduation", "Card Box", "Mom & Dad", "Class of 2026 Graduation", "From kindergarten to cap and gown—we could not be prouder of you!", "Zelle", "Graduation", /owl/i],
 ] as const;
 
-function sampleKeepsakes(): Keepsake[] {
-  return examples.map(([occasion, channel, sender, title, note, service, template, photo]) => ({
-    id: template, sender, recipient: "Maya", title, note, occasion, channel, photo,
-    giftNote: service + " note", design: cardDesignWithNote(createDesign("card", occasion, template), note),
-  }));
+function sampleKeepsakes(editions: Edition[]): Keepsake[] {
+  return examples.map(([occasion, channel, sender, title, note, service, category, preferred]) => {
+    const cover = publishedCards(editions, category, preferred)[0];
+    const design = cardDesignWithNote(cover?.design ?? createDesign("card", category, "blank"), note);
+    return {
+      id: occasion, sender, recipient: "Maya", title, note, occasion, channel,
+      photo: !cover && occasion === "Wedding" ? "/images/occasion-wedding.webp" : undefined,
+      giftNote: service + " note", design: {
+        ...design, blocks: design.blocks.map(b => b.id === "signature" ? { ...b, text: sender } : b),
+      },
+    };
+  });
 }
 
-export function exampleRecipient(): ReceivedCard {
-  const card = sampleKeepsakes()[0];
+export function exampleRecipient(editions: Edition[]): ReceivedCard {
+  const card = sampleKeepsakes(editions)[0];
   return { senderName: card.sender, recipientName: card.recipient, design: card.design,
     sentAt: "2026-12-24T14:00:00Z", gift: { service: "Venmo", amountMinor: 10000, status: "unconfirmed" } };
 }
@@ -129,7 +138,9 @@ function Reader({ card, close }: { card: Keepsake; close: () => void }) {
 
 export function VaultOrganizer({ sample = false, received }: { sample?: boolean; received?: ReceivedCard }) {
   const { data } = useStore();
-  const cards = useMemo(() => received ? [fromMessage(received)] : sample ? sampleKeepsakes() : hostKeepsakes(data), [data, received, sample]);
+  const { catalog, catalogStatus, retry } = usePublishedCatalog(sample);
+  const cards = useMemo(() => received ? [fromMessage(received)] : sample ? sampleKeepsakes(catalog.editions)
+    : hostKeepsakes(data), [data, received, sample, catalog]);
   const [search, setSearch] = useState("");
   const [milestone, setMilestone] = useState("");
   const [chosen, setChosen] = useState("");
@@ -150,6 +161,8 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
   const inbox = received ? location.pathname : sample ? "/card-boxes/inbox" : event ? `/workspace/events/${event.id}/cards` : "/workspace";
   const qr = open ? { signEvent: event.id } : undefined;
 
+  if (catalogStatus === "loading") return <p role="status">Loading sample cards…</p>;
+  if (catalogStatus === "failed") return <button type="button" onClick={retry}>Retry loading sample cards</button>;
   return <div className="organizer">
     <header>
       <HomeLink />

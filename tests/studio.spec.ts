@@ -382,3 +382,71 @@ test("a browser without bitmap decoding or canvas WebP encoding can upload to an
   await editor.getByRole("button", { name: "Inside left", exact: true }).click();
   await expect(picture).toBeVisible();
 });
+
+test("published artwork replaces the gallery, old bookmarks, occasion examples and sample keepsakes", async ({ page }) => {
+  test.setTimeout(120000);
+  const { collectionKeys, originals, starter } = await import("../src/modules/design/artist");
+  const { art } = await import("../src/ui/artist/layers");
+  const replaced = collectionKeys.flatMap(kind => originals(kind).map(t => kind + "/" + t.id));
+  const editions = ([
+    ["card", "Wedding", "Wedding rings"], ["card", "Birthday", "Birthday cake"],
+    ["card", "Bridal shower", "For the bride"], ["card", "Baby shower", "Tiny clothes"],
+    ["card", "Graduation", "Graduation owl"], ["card", "Sympathy", "With care"],
+    ["card", "New Year", "New Year flutes"], ["invitation", "Celebration", "Retirement party"],
+    ["invitation", "Birthday", "Sweet 16 party"], ["save-the-date", "Birthday", "Quinceañera"],
+    ["invitation", "Wedding", "Wedding day"], ["save-the-date", "Wedding", "Save our date"],
+  ] as const).map(([kind, category, name]) => {
+    const id = crypto.randomUUID();
+    const base = starter(kind);
+    const layer = art("heart", "front", "#8b4061");
+    return { ...base, name, category, id, layers: [layer], design: { ...base.design, occasion: category, edition: id } };
+  });
+  editions[10].keywords = "Wedding, Wedding invitations";
+  editions[11].keywords = "Wedding, Wedding invitations";
+  const party = { ...editions[11], id: crypto.randomUUID(), keywords: "Bachelor party, Wedding", name: "Party weekend" };
+  party.design = { ...party.design, edition: party.id };
+  const oldArt: string[] = [];
+  page.on("request", req => { if (new URL(req.url()).pathname.startsWith("/templates/")) oldArt.push(req.url()); });
+  await page.route("**/api/templates", route => route.fulfill({ json: { editions: [party, ...editions], replaced } }));
+  const artwork = (index: number) => page.locator('[data-art-layer="' + editions[index].layers[0].id + '"]');
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [path, index] of [
+    ["/wedding-card-box", 0], ["/birthday-cards", 1], ["/bridal-shower-card-box", 2], ["/baby-shower-cards", 3],
+    ["/graduation-cards", 4], ["/sympathy-cards", 5], ["/retirement-cards", 7], ["/milestone-birthday-cards", 9],
+  ] as const) {
+    await page.goto(path);
+    await expect(artwork(index).first()).toBeVisible();
+    await expect(page.locator(".audit-sample-grid a").filter({hasText: editions[index].name}))
+      .toHaveAttribute("href", new RegExp(editions[index].id + "$"));
+  }
+  await page.locator(".audit-sample-grid a").filter({hasText:"Quinceañera"}).click();
+  await expect(page.locator(".editor-stage [data-art-layer]")).toBeVisible();
+  for (const [path, index] of [["/cards",0], ["/send",0], ["/invitations",10], ["/save-the-dates",11]] as const) {
+    await page.goto(path + "?template=studio-rosewater-v1");
+    await expect(page).toHaveURL(new RegExp(editions[index].id));
+    await expect(artwork(index).first()).toBeVisible();
+    await page.goto(path);
+    await expect(page.locator(".template-choice").first()).toBeVisible();
+    expect(await page.locator(".template-choice").evaluateAll(buttons => buttons.map(b => b.getAttribute("data-gallery-anchor"))))
+      .toEqual(expect.arrayContaining([editions[index].id]));
+    await expect(page.locator(".template-choice:not(:has([data-art-layer]))")).toHaveCount(0);
+  }
+  const unavailable = (route: import("@playwright/test").Route) => route.fulfill({ status: 503, json: {} });
+  await page.route("**/api/templates", unavailable);
+  await page.goto("/sample-card-box");
+  const retry = page.getByRole("button", {name:"Retry loading wedding cards"});
+  await expect(retry).toBeVisible();
+  await page.unroute("**/api/templates", unavailable);
+  await retry.click();
+  await expect(artwork(0)).toHaveCount(3);
+  await page.getByRole("button", { name: "Card Box", exact: true }).click();
+  await expect(artwork(0)).toHaveCount(12);
+  await page.getByRole("button", { name: "Keepsake book" }).click();
+  await expect(artwork(0).first()).toBeVisible();
+  await page.goto("/card-boxes");
+  for (const index of [0, 1, 4, 6]) await expect(artwork(index)).toBeVisible();
+  await page.getByRole("link", {name:"Inbox", exact:true}).click();
+  await page.getByRole("button", {name:"Open your card"}).click();
+  await expect(artwork(1).first()).toBeAttached();
+  expect(oldArt).toEqual([]);
+});

@@ -98,6 +98,7 @@ function fitsCardMessage(layer: HTMLElement, block: DesignBlock, text: string) {
 
 export function DesignCanvas({
   proof,
+  studioEdit,
   value,
   selected,
   onSelect,
@@ -116,6 +117,7 @@ export function DesignCanvas({
 }: {
   value: DesignDocument;
   proof?: Artwork[];
+  studioEdit?: { id: string; original: string; height: number; finish: () => void };
   selected?: string;
   onSelect?: (id: string) => void;
   onMove?: (block: DesignBlock) => void;
@@ -149,7 +151,8 @@ export function DesignCanvas({
   const [needsInside, setNeedsInside] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const [messageFull, setMessageFull] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; original: string; height: number } | null>(null);
+  const [localEdit, setEditing] = useState<{ id: string; original: string; height: number } | null>(null);
+  const editing = studioEdit ?? localEdit;
   const editingLayer = editing?.id;
   const longNote = note.length > 180;
   const inside = !face && value.kind === "card" && fitMessage && (longNote || needsInside);
@@ -236,7 +239,8 @@ export function DesignCanvas({
   const printLayer = isCover ? layers?.find(l => l.originalPrint && !l.hidden) : undefined;
   const print = printLayer?.originalPrint;
   const studioPrint = isCover && value.template === "blank" && !!(value.edition || proof);
-  const originals = proof ? print?.areas ?? [] : printedAreas(
+  // Show the repaired poster behind live type, even before the first keystroke.
+  const originals = studioEdit ? [] : proof ? print?.areas ?? [] : printedAreas(
     printLayer, value, editionForPlayback, editingLayer || moving?.id || selectedImage, noteOverride,
   );
   const intact = !!print && originals.length === print.areas.length;
@@ -413,13 +417,22 @@ export function DesignCanvas({
   }
   useLayoutEffect(() => {
     const field = input.current;
+    if (studioEdit) {
+      typing.current = false;
+      field?.focus({ preventScroll: true });
+      field?.select();
+      const printed = frame.current?.querySelector(".design-inline-input[contenteditable]");
+      if (printed) window.getSelection()?.selectAllChildren(printed);
+      return;
+    }
     if (!field || !placement.current) return;
     field.focus({ preventScroll: true });
     field.setSelectionRange(...placement.current);
     placement.current = null;
   }, [editing?.id]);
   function finishEdit() {
-    setEditing(null);
+    if (studioEdit) studioEdit.finish();
+    else setEditing(null);
   }
   const privateArtUrl = [artUrl, fallbackArtUrl].find(url => url && !failedArtwork.includes(url));
   const failArtwork = (url: string) => setFailedArtwork(failed => [...failed, url]);
@@ -614,7 +627,7 @@ export function DesignCanvas({
               onChange={event => {
                 const text = event.target.value;
                 const field = event.currentTarget;
-                if (card && block.id === "message" && text.length >= block.text.length && !fitsCardMessage(field, block, text)) {
+                if (!studioEdit && card && block.id === "message" && text.length >= block.text.length && !fitsCardMessage(field, block, text)) {
                   setMessageFull(true);
                   return;
                 }
@@ -622,7 +635,7 @@ export function DesignCanvas({
                 setTypingHint(undefined);
                 const canvasHeight = frame.current?.clientHeight || 0;
                 const overflow = field.scrollHeight > field.clientHeight + 1;
-                const height = (!card || block.id !== "message") && overflow && canvasHeight
+                const height = !studioEdit && (!card || block.id !== "message") && overflow && canvasHeight
                   ? Math.min(70, 97 - block.y, Math.ceil((field.scrollHeight + 2) / canvasHeight * 100))
                   : block.height;
                 onText?.(block.id, text, height, typing.current ? "continue" : "start");
@@ -633,7 +646,7 @@ export function DesignCanvas({
                 if (event.key === "Escape") {
                   event.preventDefault();
                   if (typing.current) onText?.(block.id, editing.original, editing.height, "cancel");
-                  setEditing(null);
+                  finishEdit();
                 }
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                   event.preventDefault();

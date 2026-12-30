@@ -157,6 +157,13 @@ export async function directHttp({
       );
     fail(405, "Use the supported card action.");
   }
+  const refund=path.match(/^\/api\/admin\/direct-cards\/cart-orders\/([a-f0-9-]{36})\/refund$/);
+  if(refund&&method==="POST"){
+    app.requireOperator(hostSession);
+    if(request.headers["x-csrf-token"]!==hostSession.csrf_token)fail(403,"Refresh your operator session.","csrf_failed");
+    const input=await readBody(request);
+    return output({order:await cart.billing.refundItems(app,hostSession,refund[1],input.itemIds)});
+  }
   const existing = direct.session(jar.dcb_direct);
   if (path === "/api/direct/session" && method === "GET")
     return output(direct.start(jar.dcb_direct, request.socket.remoteAddress));
@@ -184,7 +191,7 @@ export async function directHttp({
     path === "/api/direct/verification"
   )
     fail(503, "Text delivery is not configured for this website address.");
-  if(/^\/api\/direct\/cart(?:\/|$)/.test(path))return cartHttp({cart,direct,s,path,method,request,readBody,jar,output,hostSession});
+  if(/^\/api\/direct\/cart(?:-orders\/|\/|$)/.test(path))return cartHttp({cart,direct,s,path,method,request,readBody,jar,output,hostSession});
   if (path === "/api/direct/session/new" && method === "POST") {
     keys(await readBody(request), []);
     return output(direct.newSession(request.socket.remoteAddress));

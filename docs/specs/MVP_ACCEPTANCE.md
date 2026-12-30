@@ -254,6 +254,8 @@ image ends immediately. Exercise private storage cleanup separately.
 
 ## Artist import acceptance · 28 December 2026
 
+On desktop and phone, edit unlocked text on the Studio canvas, drag and resize layers, and verify the Inspector, Proof and saved draft agree. Check keyboard editing, undo and redo, locked layers, and Escape on an import with preserved print. Move and resize a marked photo and correct recognized words directly on the artwork before creating the draft.
+
 Verify an artist can correct text, mark and erase a photo, inspect the repaired area and create a private draft. Check publication as the owner, then change the greeting and remove the picture as a customer. Confirm the fixed background remains intact. Reject unauthorized collections, private frame references and forged customer photo IDs. Check still, GIF and two-scene MP4 imports, single playback, the reduced-motion poster, archived edits and media exports. Use synthetic artwork for automated publication tests.
 
 Open Upload guide as an artist and owner. Check each topic on phone and desktop, try the typeface sample and compare the list with the importer. Close with Escape during an import and in Proof. Verify the file, edits, permissions and active Studio screen are unchanged. Start an import from the library guide.
@@ -269,6 +271,10 @@ Compare unedited stills at two sizes, reduced motion and timed playback with the
 Verify that the SQLite query plan uses the Studio history index for a current-revision Trash check with thousands of unrelated uploads. Verify that a daily database limit stops a DEV transfer with reset guidance and that retrying the same files preserves earlier editions.
 
 After a large import, check that the workspace still shows only the signed-in host’s latest 50 actions. Verify that the query uses the actor and time index and avoids a full scan and sort. Include a host with no activity.
+
+## Published artist collection
+
+Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.
 
 ## DEV email and promotions — TASK-01
 
@@ -295,3 +301,7 @@ Use synthetic data to check 21 viewports, the import dialog, the list and the pr
 ## Private cart · TASK-04
 
 Use separate cookie jars. Repeat line and recipient requests. Submit a stale version, bad email, imported phone and a repeated address. Verify that valid people remain and a second line can use the same recipient. Test the name placeholder with punctuation, braces and emoji. Keep one approved photo attached to two lines through an edit.
+
+## Cart checkout · TASK-05
+
+Test a single provider session with quantity 12, tampered price, quantity and total, replay, consent, cancellation, stale totals, partial and full refunds, disputes, opt-out during checkout, SMS capacity and one receipt. Use both databases and simulated providers.

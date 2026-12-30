@@ -1,8 +1,9 @@
 import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
-import migration24 from "../server/migrations/024-bulk-cart.sql";
-import migration23 from "../server/migrations/023-delivery-retry.sql";
+import migration23 from "../server/migrations/023-template-review.sql";
+import migration25 from "../server/migrations/025-bulk-cart.sql";
+import migration24 from "../server/migrations/024-delivery-retry.sql";
 import migration22 from "../server/migrations/022-workspace-activity.sql";
 import migration21 from "../server/migrations/021-template-project-history.sql";
 import migration20 from "../server/migrations/020-designer-studio.sql";
@@ -117,8 +118,9 @@ export class ReviewStore extends DurableObject {
           { version: 20, sql: migration20 },
           { version: 21, sql: migration21 },
           { version: 22, sql: migration22 },
-          { version: 23, sql: migration23 },
+          ...(env.DCB_ENV === "dev" ? [{ version: 23, sql: migration23 }] : []),
           { version: 24, sql: migration24 },
+          { version: 25, sql: migration25 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),

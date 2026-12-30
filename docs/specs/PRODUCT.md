@@ -215,6 +215,10 @@ The DEV owner can publish a reviewed collection and hide the built-in listings t
 
 Artists may approve a complete rendition of the original for previews and recipients. Unchanged fields retain the artist’s lettering. Personalization uses the editable layers over repaired artwork. Customers must be able to remove an approved photo without it returning during playback or export.
 
+## Published artist collection · 29 December 2026
+
+DEV uses the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
+
 ## Personal Cards on DEV — 29 December 2026
 
 Choose email or US text for a single private card. Verify the matching sender
@@ -245,3 +249,7 @@ Invite & share lets hosts select a saved invitation or save-the-date and review 
 ## Private cart · TASK-04
 
 A private cart belongs to one direct session and can include 100 paid recipients across different cards. The same address may appear on separate lines. An optional greeting uses the given name or the chosen stand-in. A gift requires one person and a separate review.
+
+## Cart checkout · TASK-05
+
+One confirmed payment sends all reviewed Personal Cards. The buyer can verify by email. A single receipt shows the order total. A separate gift service handoff never confirms a transfer.

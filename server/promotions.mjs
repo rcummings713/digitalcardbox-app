@@ -48,7 +48,7 @@ function eligibleAccount(repo, session, audience, target) {
   return !!grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
 }
 
-export function reservePromotion(repo, order, code, session, direct = false) {
+export function promotionPrice(repo, order, code, session) {
   code = promotionCode(code);
   if (!code) return;
   const p = repo.one("SELECT * FROM billing_promotions WHERE code=?", code);
@@ -58,16 +58,22 @@ export function reservePromotion(repo, order, code, session, direct = false) {
       (p.product !== "all" && p.product !== order.product) ||
       !eligibleAccount(repo, session, p.audience, p.target_host_id))
     fail(422, "This promotion is unavailable for your purchase.");
-  const used = repo.one("SELECT count(*) AS n FROM billing_promotion_redemptions WHERE code=?", code).n;
-  if (used >= p.max_uses) fail(422, "This promotion has reached its limit.");
-  const base = order.amount_minor;
+  const used = repo.one("SELECT coalesce(sum(quantity),0) AS n FROM billing_promotion_redemptions WHERE code=?", code).n;
+  if (used + (order.quantity ?? 1) > p.max_uses) fail(422, "This promotion has reached its limit.");
+  const base = order.unit_amount_minor ?? order.amount_minor;
   const amount = p.kind === "price" ? p.value :
     p.kind === "amount" ? Math.max(0, base - p.value) : Math.round(base * (100 - p.value) / 100);
   if (amount >= base || (amount > 0 && amount < 50))
     fail(422, "This promotion cannot be applied to this purchase.");
-  repo.run("INSERT INTO billing_promotion_redemptions(id,code,event_order_id,direct_order_id,amount_minor,base_amount_minor,authorized_host_id,audience,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-    randomUUID(), code, direct ? null : order.id, direct ? order.id : null, amount, base,
-    p.audience === "public" ? null : hostId, p.audience, repo.now());
+  return {code, amount, base, audience:p.audience, hostId:p.audience==="public"?null:hostId};
+}
+export function reservePromotion(repo, order, code, session, direct = false) {
+  const price=promotionPrice(repo,order,code,session);
+  if(!price)return;
+  const quantity=order.quantity??1;
+  repo.run("INSERT INTO billing_promotion_redemptions(id,code,event_order_id,direct_order_id,amount_minor,base_amount_minor,authorized_host_id,audience,created_at,cart_order_id,quantity) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+    randomUUID(),price.code,direct||order.quantity?null:order.id,direct?order.id:null,price.amount*quantity,price.base*quantity,
+    price.hostId,price.audience,repo.now(),order.quantity?order.id:null,quantity);
 }
 
 export function checkPromotionAccess(repo, order, session) {
@@ -76,12 +82,12 @@ export function checkPromotionAccess(repo, order, session) {
 }
 
 export function listPromotions(repo) {
-  return repo.all(`SELECT p.*, (SELECT count(*) FROM billing_promotion_redemptions r WHERE r.code=p.code) AS reserved,
-    (SELECT count(*) FROM billing_promotion_redemptions r LEFT JOIN billing_orders o ON o.id=r.event_order_id
+  return repo.all(`SELECT p.*, (SELECT coalesce(sum(r.quantity),0) FROM billing_promotion_redemptions r WHERE r.code=p.code) AS reserved,
+    (SELECT coalesce(sum(r.quantity),0) FROM billing_promotion_redemptions r LEFT JOIN billing_orders o ON o.id=r.event_order_id
       LEFT JOIN billing_direct_orders d ON d.id=r.direct_order_id
-      WHERE r.code=p.code AND coalesce(o.status,d.status) IN ('paid','partially_refunded','refunded','disputed')) AS completed,
+      LEFT JOIN billing_cart_orders c ON c.id=r.cart_order_id WHERE r.code=p.code AND coalesce(o.status,d.status,c.status) IN ('paid','partially_refunded','refunded','disputed')) AS completed,
     (SELECT coalesce(sum(r.amount_minor),0) FROM billing_promotion_redemptions r LEFT JOIN billing_orders o ON o.id=r.event_order_id
       LEFT JOIN billing_direct_orders d ON d.id=r.direct_order_id
-      WHERE r.code=p.code AND coalesce(o.status,d.status) IN ('paid','partially_refunded','refunded','disputed')) AS gross_minor
+      LEFT JOIN billing_cart_orders c ON c.id=r.cart_order_id WHERE r.code=p.code AND coalesce(o.status,d.status,c.status) IN ('paid','partially_refunded','refunded','disputed')) AS gross_minor
     FROM billing_promotions p ORDER BY p.created_at DESC`);
 }

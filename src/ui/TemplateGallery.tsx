@@ -290,7 +290,7 @@ export function TemplateGallery({
     <span>Favorites {favoriteCount}</span>
   </button>;
 
-  const search = <input type="search" aria-label="Search templates" placeholder="Try intricate, scenery or 3D" value={query}
+  const search = <input type="search" aria-label="Search templates" placeholder="Search by occasion or design" value={query}
     onChange={event => { setQuery(event.target.value); setFilter({}); }} />;
 
   if (catalogStatus === "loading") return <p role="status">Loading templates…</p>;

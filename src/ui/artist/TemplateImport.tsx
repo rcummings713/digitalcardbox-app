@@ -26,6 +26,99 @@ const tools = { text: "Text", photo: "Photo", erase: "Erase" };
 const blank = (box: Box, kind: Tool): Region => ({ ...box, kind, text: "", color: "#302238" });
 const duration = (ms: number) => (ms / 1000).toFixed(2) + "s";
 
+function MarkedArea({ region, index, current, select, change }: {
+  region: Region;
+  index: number;
+  current: boolean;
+  select: () => void;
+  change: (patch: Partial<Region>) => void;
+}) {
+  const [text, setText] = useState<string>();
+  const [moving, setMoving] = useState<Box>();
+  const drag = useRef<{ x: number; y: number; bounds: DOMRect; resize: boolean } | undefined>(undefined);
+  const box = moving ?? region;
+  const style = {
+    left: box.x + "%", top: box.y + "%", width: box.width + "%", height: box.height + "%",
+  };
+  if (text !== undefined && current) return (
+    <textarea
+      autoFocus
+      aria-label={"Correct text " + (index + 1) + " on artwork"}
+      className="ds-correction"
+      style={{ ...style, textAlign: region.align ?? "center" }}
+      maxLength={200}
+      value={text}
+      onFocus={e => e.currentTarget.select()}
+      onPointerDown={e => e.stopPropagation()}
+      onChange={e => setText(e.target.value)}
+      onBlur={() => {
+        if (text !== region.text) change({ text });
+        setText(undefined);
+      }}
+      onKeyDown={e => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setText(undefined);
+        } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.blur();
+      }}
+    />
+  );
+  return (
+    <button
+      aria-label={"Select " + tools[region.kind] + " " + (index + 1)}
+      data-current={current}
+      data-kind={region.kind}
+      style={style}
+      onPointerDown={e => {
+        e.stopPropagation();
+        if (!e.isPrimary || e.button !== 0) return;
+        if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
+        select();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = {
+          x: e.clientX, y: e.clientY, bounds: e.currentTarget.parentElement!.getBoundingClientRect(),
+          resize: (e.target as Element).matches(".ds-area-size"),
+        };
+      }}
+      onPointerMove={e => {
+        const start = drag.current;
+        if (!start || !e.isPrimary) return;
+        const dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (!moving && Math.hypot(dx, dy) < 5) return;
+        const x = dx * 100 / start.bounds.width, y = dy * 100 / start.bounds.height;
+        setMoving(start.resize ? {
+          x: region.x, y: region.y,
+          width: round(clamp(region.width + x, 1, 100 - region.x)),
+          height: round(clamp(region.height + y, 1, 100 - region.y)),
+        } : {
+          x: round(clamp(region.x + x, 0, 100 - region.width)),
+          y: round(clamp(region.y + y, 0, 100 - region.height)),
+          width: region.width, height: region.height,
+        });
+      }}
+      onPointerUp={e => {
+        if (!drag.current || !e.isPrimary) return;
+        if (moving) change(moving);
+        else if (!drag.current.resize && region.kind === "text") setText(region.text);
+        drag.current = undefined;
+        setMoving(undefined);
+      }}
+      onLostPointerCapture={() => {
+        drag.current = undefined;
+        setMoving(undefined);
+      }}
+      onClick={e => {
+        if (e.detail) return;
+        select();
+        if (region.kind === "text") setText(region.text);
+      }}
+    >
+      <span>{index + 1}</span>
+      {current && <i className="ds-area-size" title="Drag to resize" />}
+    </button>
+  );
+}
+
 export function TemplateImport({
   scopes,
   initial,
@@ -266,7 +359,7 @@ export function TemplateImport({
                 ? "Check for leftover letters and photo edges. Adjust the boxes or fill color as needed."
                 : cover
                   ? "Select a text area from the details page, then drag around the same words on the cover to link them."
-                  : "Choose Text, Photo or Erase, then drag a box over the whole item. Select a box to adjust it."}
+                  : "Draw a box over each item. Tap text to correct it. Drag a box to move it or its corner to resize."}
             </p>
             <div
               className="ds-mark"
@@ -310,25 +403,18 @@ export function TemplateImport({
                 ].map(
                   (r, i) =>
                     r && (
-                      <button
+                      <MarkedArea
                         key={i}
-                        aria-label={"Select " + tools[r.kind] + " " + (i + 1)}
-                        data-current={i === selected}
-                        data-kind={r.kind}
-                        onPointerDown={(e) => {
-                          e.stopPropagation();
-                          select(i);
+                        index={i}
+                        region={r}
+                        current={i === selected}
+                        select={() => select(i)}
+                        change={patch => {
+                          if (cover && active?.cover && !("text" in patch))
+                            patchRegion({ cover: { ...active.cover, ...patch } });
+                          else patchRegion(patch);
                         }}
-                        onClick={() => select(i)}
-                        style={{
-                          left: r.x + "%",
-                          top: r.y + "%",
-                          width: r.width + "%",
-                          height: r.height + "%",
-                        }}
-                      >
-                        <span>{i + 1}</span>
-                      </button>
+                      />
                     ),
                 )}
             </div>

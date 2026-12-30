@@ -725,3 +725,15 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - One uploaded photo works on a line with 10 people and on two lines.
   - Tests pass on SQLite and PostgreSQL.
   - **Blocked by:** DCB-E21-S13
+- **DCB-E21-S15 TASK-05 One payment for the whole cart** — Post-MVP. As a sender, I want one verified Stripe or PayPal purchase to release exactly the authorized cards and one receipt, with item-level refunds.
+  - 12 cards make one Stripe session: one line, quantity 12, total 3588.
+  - After payment, exactly 12 recipient messages and 1 receipt are queued. Replaying the webhook adds none.
+  - An order with 60 typed numbers and 40 emails sends 60 texts and 40 emails once each. If it passes today's text capacity, the buyer is told before paying.
+  - Cancel, edit and pay again charges only the new total. The old session cannot be paid.
+  - A changed quantity, price or total from Stripe is rejected with `payment_mismatch`.
+  - Someone who opts out after checkout gets no message, and their item is flagged for refund.
+  - Refunding 2 of 12 leaves the other 10 working and sends nothing again.
+  - A dispute or full refund behaves as single cards do today.
+  - PayPal passes the same cases with an explicit capture.
+  - A promotion code applies to each card and counts one use per card.
+  - **Blocked by:** DCB-E21-S14

@@ -79,8 +79,6 @@
 .shell .organizer button.organizer-card[aria-expanded=true] { border-color: var(--brand); }
 .organizer-art { width: 64px; height: 64px; display: grid; place-items: center; grid-template-rows: minmax(0,1fr); }
 .organizer-art img { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
-.organizer-art img[src$="occasion-birthday.webp"] { object-position: center 22%; }
-.organizer-art img[src$="evening-star-v1.svg"] { object-position: top; }
 /* A designed card needs its entire front face, including any lettering. */
 .organizer-card .design-presentation { width: auto; height: 90%; aspect-ratio: 5 / 7; min-height: 0; }
 .organizer-details { display: grid; grid-template-columns: minmax(0,1fr); gap: 2px; }

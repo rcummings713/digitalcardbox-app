@@ -526,12 +526,42 @@ dialog.ds-app {
   cursor: move;
   user-select: none;
 }
+.ds-app .ds-hit[role="button"],
+.ds-app .ds-surface .design-inline-input {
+  cursor: text;
+}
+.ds-app .ds-surface .design-inline-input {
+  overflow: auto;
+  user-select: text;
+}
+/* The selected layer already draws the outline. Keep the photograph visible. */
+.ds-app .ds-surface .design-canvas:has(.scene-mount[data-medium="photo"]) .design-inline-input {
+  background: transparent;
+  border-color: transparent;
+  outline: none;
+  letter-spacing: -.02em;
+  line-height: 1.04;
+  text-shadow: 0 .12em .45em rgb(0 0 0 / .4), 0 .04em .08em rgb(0 0 0 / .25);
+}
+.ds-app .ds-surface .design-canvas:has(.scene-mount[data-light="true"]) .design-inline-input {
+  text-shadow: none;
+}
+.ds-app .ds-hit[data-typing="true"] {
+  pointer-events: none;
+}
+.ds-app .ds-hit[data-typing="true"] > span {
+  pointer-events: auto;
+}
+.ds-app .ds-hit:focus-visible {
+  outline: 2px solid var(--focus);
+}
 .ds-app .ds-hit:hover,
 .ds-app .ds-hit[data-active="true"] {
   outline: 1.5px solid var(--brand);
   box-shadow: inset 0 0 0 1px white;
 }
-.ds-app .ds-hit[data-active="true"]:before,
+.ds-app .ds-hit[data-active="true"]:not([role="button"]):before,
+.ds-app .ds-move,
 .ds-app .ds-corner,
 .ds-app .ds-rotate {
   position: absolute;
@@ -543,6 +573,26 @@ dialog.ds-app {
   height: 10px;
   top: -5px;
   left: -5px;
+}
+.ds-app .ds-move {
+  cursor: move;
+  width: 20px;
+  height: 20px;
+  left: -10px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--brand);
+  font: 16px/1 var(--site-sans);
+}
+.ds-app .ds-move:before {
+  content: "✥";
+}
+.ds-app :is(.ds-corner, .ds-move, .ds-rotate):after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 .ds-app .ds-corner {
   inset: auto -6px -6px auto;
@@ -784,3 +834,19 @@ dialog.ds-app {
 .ds-app .ds-access .ds-removal { margin: 0; padding: 0; border: 0; min-width: 0; }
 .ds-app .ds-removal legend { padding: 0; font-weight: 650; font-size: 13px; }
 .ds-app .ds-library .ds-rule { font-size: 13px; color: var(--muted); }
+
+.ds-app .ds-review-form,
+.ds-app .ds-review-notes {
+  min-width: 0;
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.ds-app .ds-review-notes summary { cursor: pointer; font-weight: 700; }
+.ds-app .ds-review-notes ol,
+.ds-app .ds-review-notes ul,
+.ds-app .ds-review-form ul { padding-inline-start: 1.3rem; }
+.ds-app .ds-note-list > ol > li + li { margin-block-start: 12px; }
+.ds-app .ds-note-list li p { white-space: pre-wrap; }
+.ds-app .ds-review-form input[type=file] { width: 100%; }
+.ds-app .ds-work > .ds-review-notes { margin: 0; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.ds-app .ds-work > .ds-review-notes .ds-note-list { max-height: min(28vh, 240px); overflow-y: auto; }

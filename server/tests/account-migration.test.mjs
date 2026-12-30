@@ -5,10 +5,11 @@ import { stripeFixture } from "./billing-fixture.mjs";
 import { SqliteReviewRepository } from "../adapters/sqlite.mjs";
 import { BillingService } from "../billing-service.mjs";
 
-test("migrations 007–024 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
+test("migrations 007–025 preserve version-6 cards, purchases, destinations, sessions and the existing encryption key", async (t) => {
   const stripe = stripeFixture(),
     f = await setup(t, {
       billingOptions: { ...stripe.options, fetcher: stripe.fetcher },
+      environment: "dev", developerStudio: true,
     }),
     inv = await invitation(f);
   const sent = await f.guest.call(
@@ -55,14 +56,14 @@ test("migrations 007–024 preserve version-6 cards, purchases, destinations, se
   );
   f.repo.db.exec("DROP INDEX audit_actor_recent");
   f.repo.db.exec(
-    "DROP TABLE template_history; DROP TABLE template_assets; DROP TABLE template_editions; DROP TABLE template_projects; DROP TABLE designer_grants; DROP TABLE billing_promotions; DROP TABLE admin_access_grants; DROP TABLE composition_drafts; ALTER TABLE cards DROP COLUMN relationship; ALTER TABLE cards DROP COLUMN opened_at; ALTER TABLE cards DROP COLUMN favorite; ALTER TABLE cards DROP COLUMN thanked; DROP TABLE invitation_messages;DROP TABLE invitation_batches;DROP TABLE invitation_selections;DROP TABLE invitation_designs;ALTER TABLE billing_payment_attempts DROP COLUMN host_customer_id;DROP INDEX billing_host_history;DROP TABLE billing_customers;DROP TABLE auth_flows;DROP TABLE auth_sessions;DROP TABLE auth_subjects;DROP INDEX cards_delivery;ALTER TABLE cards DROP COLUMN premium_edition;ALTER TABLE cards DROP COLUMN delivery_state;ALTER TABLE host_sessions DROP COLUMN authenticated_at;ALTER TABLE billing_payment_attempts DROP COLUMN provider;DELETE FROM review_schema_versions WHERE version>=7;",
+    "DROP TABLE template_review_files; DROP TABLE template_review_notes; DROP TABLE template_history; DROP TABLE template_assets; DROP TABLE template_editions; DROP TABLE template_projects; DROP TABLE designer_grants; DROP TABLE billing_promotions; DROP TABLE admin_access_grants; DROP TABLE composition_drafts; ALTER TABLE cards DROP COLUMN relationship; ALTER TABLE cards DROP COLUMN opened_at; ALTER TABLE cards DROP COLUMN favorite; ALTER TABLE cards DROP COLUMN thanked; DROP TABLE invitation_messages;DROP TABLE invitation_batches;DROP TABLE invitation_selections;DROP TABLE invitation_designs;ALTER TABLE billing_payment_attempts DROP COLUMN host_customer_id;DROP INDEX billing_host_history;DROP TABLE billing_customers;DROP TABLE auth_flows;DROP TABLE auth_sessions;DROP TABLE auth_subjects;DROP INDEX cards_delivery;ALTER TABLE cards DROP COLUMN premium_edition;ALTER TABLE cards DROP COLUMN delivery_state;ALTER TABLE host_sessions DROP COLUMN authenticated_at;ALTER TABLE billing_payment_attempts DROP COLUMN provider;DELETE FROM review_schema_versions WHERE version>=7;",
   );
   for (let run = 0; run < 2; run++) {
-    const reopened = new SqliteReviewRepository(f.path, { seed: false });
+    const reopened = new SqliteReviewRepository(f.path, { seed: false, templateReview: true });
     try {
       assert.equal(
         reopened.one("SELECT max(version) AS n FROM review_schema_versions").n,
-        24,
+        25,
       );
       assert.deepEqual(
         reopened.all(

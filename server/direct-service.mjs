@@ -150,6 +150,7 @@ export class DirectService {
     const c = this.repo.one("SELECT * FROM direct_cards WHERE id=?", id);
     if (
       !c ||
+      this.repo.one("SELECT 1 FROM billing_cart_order_items WHERE card_id=?",id) ||
       (s.restricted_card_id
         ? s.restricted_card_id !== id
         : c.session_id !== s.id)
@@ -167,7 +168,7 @@ export class DirectService {
           s.restricted_card_id,
         )
       : this.repo.all(
-          "SELECT * FROM direct_cards WHERE session_id=? ORDER BY created_at DESC,rowid DESC LIMIT 20",
+          "SELECT * FROM direct_cards WHERE session_id=? AND NOT EXISTS(SELECT 1 FROM billing_cart_order_items i WHERE i.card_id=direct_cards.id) ORDER BY created_at DESC,rowid DESC LIMIT 20",
           s.id,
         );
     return {
@@ -481,6 +482,14 @@ export class DirectService {
       requireEdition(this.repo, v.design);
       this.quota("cards:sender:" + this.senderHash(s, v.channel), 20);
       this.quota("cards:all", 200);
+      const id = this.insertDraft(s,v,input.requestKey,digest);
+      this.studio?.claimDirectArtwork(v.design, id, studioToken);
+      return this.view(
+        this.repo.one("SELECT * FROM direct_cards WHERE id=?", id),
+      );
+    });
+  }
+  insertDraft(s,v,key,digest) {
       const id = randomUUID(),
         toToken = secret(),
         receipt = secret();
@@ -488,14 +497,14 @@ export class DirectService {
         `INSERT INTO direct_cards(id,session_id,request_key,request_digest,sender_ciphertext,recipient_ciphertext,note_ciphertext,design_ciphertext,gift_ciphertext,sender_phone_hash,sender_email_hash,recipient_phone_hash,recipient_token_hash,recipient_token_ciphertext,receipt_token_hash,receipt_token_ciphertext,status,created_at,consent_at,delivery_channel,recipient_email_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?)`,
         id,
         s.id,
-        input.requestKey,
+        key,
         digest,
         this.repo.encrypt(JSON.stringify(v.sender)),
         this.repo.encrypt(JSON.stringify(v.recipient)),
         this.repo.encrypt(v.note),
         this.repo.encrypt(JSON.stringify(storedCardDesign(v.design))),
         v.gift ? this.repo.encrypt(JSON.stringify(v.gift)) : null,
-        v.channel === "email" ? "" : this.digest("phone", v.sender.phone),
+        !v.sender.phone || v.channel === "email" ? "" : this.digest("phone", v.sender.phone),
         this.digest("email", v.sender.email),
         v.channel === "email" ? "" : this.digest("phone", v.recipient.phone),
         hash(toToken),
@@ -507,11 +516,7 @@ export class DirectService {
         v.channel || "sms",
         v.channel === "email" ? this.digest("email", v.recipient.email) : null,
       );
-      this.studio?.claimDirectArtwork(v.design, id, studioToken);
-      return this.view(
-        this.repo.one("SELECT * FROM direct_cards WHERE id=?", id),
-      );
-    });
+      return id;
   }
   design(c) {
     return cardDesignWithNote(
@@ -820,7 +825,12 @@ export class DirectService {
     const c = this.repo.one("SELECT * FROM direct_cards WHERE id=?", row.card_id);
     const sender = JSON.parse(this.repo.decrypt(c.sender_ciphertext)), recipient = JSON.parse(this.repo.decrypt(c.recipient_ciphertext));
     const origin = this.emailDelivery.publicOrigin || "";
-    if (row.kind === "recipient") return { sender:sender.name,senderHash:this.digest("email",sender.email),batch:row.card_id, to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
+    const order = this.repo.one("SELECT o.* FROM billing_cart_orders o JOIN billing_cart_order_items i ON i.order_id=o.id WHERE i.card_id=?", c.id);
+    if(order && row.kind==="receipt") {
+      const discount=order.discount_minor?" "+order.discount_label+" saved $"+(order.discount_minor/100).toFixed(2)+".":"";
+      return {to:sender.email,subject:"Your DigitalCardBox order receipt",body:"Order "+order.id+" · "+order.quantity+" cards · $"+(order.amount_minor/100).toFixed(2)+"."+discount+" Check delivery or fix an address: "+origin+"/order/"+this.repo.decrypt(order.receipt_token_ciphertext)};
+    }
+    if (row.kind === "recipient") return { sender:sender.name,senderHash:this.digest("email",sender.email),batch:order?.quantity>1?order.id:row.card_id, to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
     const status = row.kind === "purchase" ? "Your card purchase was recorded." : row.kind === "refund" ? "Your card refund status has changed." : "Your personal card email delivery was requested.";
     return { to: sender.email, subject: "Your private DigitalCardBox receipt", body: status + " View the current status and receipt: " + origin + "/sent/" + this.repo.decrypt(c.receipt_token_ciphertext) };
   }

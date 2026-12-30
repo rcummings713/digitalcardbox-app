@@ -1,3 +1,4 @@
+import {CartBillingService} from "./cart-billing.mjs";
 import { CartService } from "./cart-service.mjs";
 import {emailStatusHttp} from "./email-status-http.mjs";
 import {bulkOptions} from "./send-limits.mjs";
@@ -86,6 +87,7 @@ export function createApiHandler(
   const media = services.media ?? new MediaService(repository);
   const studio = new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && !production;
+  const reviewEnabled = developerStudio && !production && environment === "dev";
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
   const direct = new DirectService(repository, {
@@ -137,6 +139,7 @@ export function createApiHandler(
     },
   );
   const cart=new CartService(repository,direct,studio);
+  cart.billing=new CartBillingService(repository,direct,cart);
   const composition = new CompositionDrafts(repository);
   const cardDrafts = new CardDraftService(repository, app, (id) =>
     billing.premiumCardStatus(id),
@@ -232,6 +235,13 @@ export function createApiHandler(
         response.setHeader("Content-Type", "image/webp");
         response.end(Buffer.from(bytes));
       };
+      const download = (name, bytes) => {
+        const encoded = encodeURIComponent(name).replace(/['()*]/g, char => "%" + char.charCodeAt(0).toString(16));
+        response.statusCode = 200;
+        response.setHeader("Content-Type", "application/octet-stream");
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+        response.end(bytes);
+      };
       if (read && path.startsWith("/api/templates") && await publicTemplates(repository, path, send, image)) return;
       const jar = cookies(request);
       const resolvedSession =
@@ -246,7 +256,7 @@ export function createApiHandler(
         ? devStudioAdmin : "";
       const isPurchase = method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path);
       const session = isPurchase || path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
-        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant)
+        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant, reviewEnabled)
         : resolvedSession;
       if (isPurchase && session?.adminMfa) {
         const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
@@ -267,7 +277,7 @@ export function createApiHandler(
       if (await adminHttp({ wake:services.smsWake,
         repo: repository, auth, app, billing, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
-        requireCsrf, throttle, ownerSubject, send, image, production, studioGrant, developerStudio: developerStudio && !production,
+        requireCsrf, throttle, ownerSubject, send, image, download, production, studioGrant, reviewEnabled, developerStudio: developerStudio && !production,
       })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({
@@ -363,7 +373,7 @@ export function createApiHandler(
       }
       const purchase = await billingHttp({
         billing,
-        directBilling: direct.billing,
+        directBilling: direct.billing,cartBilling:cart.billing,
         app,
         session,
         jar,

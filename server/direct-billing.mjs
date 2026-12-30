@@ -54,8 +54,8 @@ class DirectBillingRecords {
   }
   entitlement(product, id) {
     return this.repo.one(
-      "SELECT item_id FROM billing_direct_orders WHERE card_id=? AND entitled=1",
-      id,
+      "SELECT item_id FROM billing_direct_orders WHERE card_id=? AND entitled=1 UNION ALL SELECT i.id AS item_id FROM billing_cart_order_items i JOIN billing_cart_orders o ON o.id=i.order_id WHERE i.card_id=? AND i.state='sent' AND o.entitled=1",
+      id,id,
     );
   }
   grant(order) {

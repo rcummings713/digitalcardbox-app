@@ -35,4 +35,4 @@ CREATE INDEX email_message_provider ON invitation_messages(provider_id) WHERE pr
 CREATE INDEX direct_sms_outbox_due ON direct_sms_outbox(state,not_before,created_at,id);
 CREATE INDEX direct_email_outbox_due ON direct_email_outbox(state,not_before,created_at,id);
 CREATE INDEX invitation_messages_due ON invitation_messages(state,not_before,created_at,id);
-INSERT INTO review_schema_versions VALUES(23,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+INSERT INTO review_schema_versions VALUES(24,strftime('%Y-%m-%dT%H:%M:%fZ','now'));

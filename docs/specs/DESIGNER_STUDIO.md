@@ -45,6 +45,8 @@ Everyone with Designer Studio access can select **Upload guide** beside **Import
 
 ## Build and proof a design
 
+- Click or tap an unlocked text layer on the canvas to type. With keyboard focus on the layer, press Enter or F2. Click outside or press Ctrl/Command + Enter to finish. Escape cancels the edit. The Inspector shows the same words. One Undo reverses a typing session.
+- Drag an unlocked layer to move it. While typing, drag the upper-left handle to move the text box. Use the lower-right corner to resize and the round handle above the layer to rotate. For lettering baked into an image, mark a text area during import first.
 - Select an artboard. For a card, work on the front, both inside faces, the back and the envelope settings. Invitations and save-the-dates use a single face.
 - Use **Upload** or drop a PNG, JPEG or WebP onto the canvas. Keep layered master files in business-controlled storage. Upload individual transparent elements for separate editing. The browser converts each image to a still WebP within 2,400 pixels per side and 1.5 MB. Editable Photoshop, Illustrator and Canva projects cannot be imported directly.
 - Use the layer list to reorder, hide or lock objects. Shift-click for a multi-selection. Align edges or centers and distribute three or more objects. Group artwork and Alt-click a group member in the list to edit it individually. Drag a corner to resize. Shift constrains proportions or snaps rotation to 15° increments. Alt bypasses snapping while moving.
@@ -76,7 +78,15 @@ Collection changes apply to independent projects with artwork supported in the s
 
 The owner opens **Review**, compares each face with the original or an earlier edition, checks the copy and verifies the source agreement. A photo mask or crop leaves the entire source image downloadable after release. Use only material cleared for this purpose. Keep confidential agreements outside listing fields. Assigned artists can read the private notes for their projects.
 
-**Request changes** returns a draft with a note. **Approve and publish** releases the exact reviewed version. A stale page cannot approve a newer edit. A published design remains visible while a revision is in progress. **Restore as draft** copies a previous publication into the editor and requires a fresh submission. See [History, hiding and recovery](#history-hiding-and-recovery) for removal and restoration.
+**Request changes** returns a draft with a note. **Approve and publish** releases the exact reviewed version. A published design remains visible while a revision is in progress. **Restore as draft** copies a previous publication into the editor and requires a fresh submission. See [History, hiding and recovery](#history-hiding-and-recovery) for removal and restoration.
+
+### Review comments and edits in DEV
+
+1. The owner can review directly. To delegate, open **Artists → Edit access** for a verified artist account, choose the collections and expiration, and enable **Review and publish submitted templates in DEV**. The reviewer signs in with their own authenticator and opens **Review**. The permission covers submitted work in the selected collections and expires with the artist grant.
+2. Write a review comment and attach up to three PDF, Word (.docx) or text files, each up to 450 KB. **Post comment** keeps the template in review. **Request changes** returns it to the assigned artist. The artist opens **Review comments** in **Manage** or the editor to read and download the feedback. Each comment identifies the revision it addresses.
+3. Choose **Edit in Designer Studio** to update the submitted template. Select **Save and return to review**, check the updated proof and choose **Approve and publish**. The server checks the current revision before saving, requesting changes or publishing. Comments and documents stay private to Designer Studio. Customers get the approved edition and its visible artwork.
+
+The DEV reviewer can access unassigned or other artists’ submissions while they are in review in the selected collections. Only the owner can manage grants, restore editions or recover Trash.
 
 ## Release checklist
 
@@ -95,9 +105,11 @@ Use the production site for commissioned artwork. During promotion retain produc
 
 For an independent test, use a separate verified account on shared DEV. Sign in once to create its managed account link. The deployer checks the **Account ID** in **Profile**. The stable DEV Worker accepts one private `DCB_DEV_STUDIO_ADMIN` binding containing the issue time in Unix milliseconds, a period, then the lowercase SHA-256 digest of the managed issuer URL, a slash and the exact account ID. Use the issuer origin without a trailing slash. Install the value through protected input on the stable DEV Worker only. Leave the owner setting unchanged. Remove this binding to revoke access early. Replacing it revokes the previous grant. Redeploying the same value preserves the original 30-day expiry.
 
-Sign in at **Admin tools** with the tester account. Choose **Set up an authenticator**, scan the locally generated QR code or use the manual key, then enter the six-digit code. The QR code sets the account name to **TheDigitalCardBox** and the issuer to **TheDigitalCardBox DEV**. Use **TheDigitalCardBox** as the account name for manual setup. Never share the setup information. Open **Designer Studio**. The tester can publish their own submissions, hide and return those listings, and replace the original DEV gallery with their own reviewed imports. The owner controls assignments, grants, Trash, recovery and other contributors’ projects. No testing rights carry over to UAT, production or previews.
+Sign in at **Admin tools** with the tester account. Choose **Set up an authenticator**, scan the locally generated QR code or use the manual key, then enter the six-digit code. The QR code sets the account name to **TheDigitalCardBox** and the issuer to **TheDigitalCardBox DEV**. Use **TheDigitalCardBox** as the account name for manual setup. Never share the setup information. Open **Designer Studio**. The tester can publish their own submissions, hide and return those listings, and replace the original DEV gallery with their own reviewed imports. The owner controls assignments, grants, Trash and recovery. Review of another contributor’s submission requires the separate DEV review permission above. The temporary testing grant is bound to stable DEV.
 
 ## Turn a finished design into a template
+
+During **Mark areas**, click or tap a marked text box to correct the words on the artwork. Click outside to keep the correction or press Escape to cancel. Drag a marked area to move it or use its lower-right corner to resize it. The source image stays intact. Check the resulting type in the draft.
 
 1. In **Library → Import template**, choose a PNG, JPEG or still WebP up to 15 MB, or an MP4 or GIF up to 50 MB and 30 seconds. For a video, use a codec your browser can play. Import one version of a design. An exact repeat in your workspace shows a warning. A GIF and its MP4 export are different files.
 2. Check the suggested collection against the actual wording. “Invitation to follow” signals a save-the-date. An RSVP or a request to attend usually indicates an invitation. A greeting belongs in Cards. Choose a collection within your grant. A movie that opens to reveal details plays as one design. For a card, the imported design goes on the front. Add inside and back artwork in the workbench.
