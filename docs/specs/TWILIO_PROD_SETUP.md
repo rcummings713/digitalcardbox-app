@@ -1,6 +1,8 @@
 # Twilio setup for TheDigitalCardBox PROD
 
-**29 December 2026 update.** PROD uses Twilio for single personal cards on a
+**30 December 2026 update.** The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing. Production uses DCB_INVITATION_SMS_ENABLED with the existing service.
+
+**29 December 2026 update (historical).** PROD uses Twilio for single personal cards on a
 verified US local 10DLC campaign. Invitation SMS remains disabled. The service
 has a custom HELP reply. Geographic permissions include Canada as well as the
 US, while the app restricts SMS to US numbers. See the [account review](TWILIO_ACCOUNT_REVIEW.md)

@@ -219,7 +219,7 @@ Artists may approve a complete rendition of the original for previews and recipi
 
 DEV uses the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
 
-## DEV workspace and Sent Cards, 29 December 2026
+## Workspace and Sent Cards, 30 December 2026
 
 My Card Boxes brings together all hosted occasions and their combined Inbox.
 From the account menu, Sent Cards shows personal digital cards sent directly,
@@ -269,7 +269,7 @@ The owner may schedule up to three pricing steps. Customers receive the best app
 
 ## Card screens · TASK-06
 
-DCB_BULK_CART enables the new Personal Card screens in DEV. It defaults off elsewhere. The cart follows the private browser session and remains separate from existing card receipts. A single card combines proof and checkout. For multiple people, check the names and final messages before paying. A sender can remove a design and undo within eight seconds.
+DCB_BULK_CART enables the Personal Card screens in DEV, UAT and production. The cart follows the private browser session and remains separate from existing card receipts. A single card combines proof and checkout. For multiple people, check the names and final messages before paying. A sender can remove a design and undo within eight seconds.
 
 ## Private orders · TASK-07
 
@@ -302,3 +302,7 @@ The business owner retains access. A second, independent private setting can giv
 ## Personal and group invitations, 30 December 2026
 
 A personal invitation or save-the-date to one distinct email address can go out without a postal line. It still needs a working sender, a signed delivery webhook, a private alert inbox and an HTTPS origin. Include TheDigitalCardBox, the host and the unsubscribe link. Never print the alert inbox in the footer.
+
+## Production activation, 30 December 2026
+
+Production supports multiple recipients in one card purchase, Sent Cards for verified senders and revocable event detail requests. Text permission is always optional and separate. The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing.

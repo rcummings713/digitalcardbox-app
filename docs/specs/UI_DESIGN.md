@@ -141,7 +141,7 @@ phone widths and support Escape, outside taps and keyboard navigation.
   sender or note with the milestone filters. The reader opens the existing
   full-screen viewer and links to that box’s Cards & notes. Keep private
   bookmarks at `/workspace/card-boxes` and `/workspace/vault` working here.
-- After a direct send, show View Sent Cards for a verified DEV account.
+- After a direct send, show View Sent Cards for a verified account when Sent Cards is enabled.
   Tell guest senders to keep the private receipt and register on the
   same browser with the sender email for automatic linking.
 - From a text, Open Card Box displays only the linked card. Keep the original

@@ -348,13 +348,13 @@ The SQLite review store indexes `audit(actor_id, created_at DESC)`. A workspace 
 
 The hosted DEV Worker and local Studio in DEV mode install this migration. The canonical SQLite and PostgreSQL application schemas keep their existing migration sets. Cards owns `template_review_notes` and `template_review_files`. Each note references a project, reviewer and reviewed revision. Attachment metadata and encrypted bytes belong to that note. A single transaction records feedback, documents and the revision update. Only the owner, the authorized assigned artist and a reviewer who can currently access the submission can read the private records. Public editions use separate artwork and blueprint records. Restore the review tables with project history and the DEV encryption key. Identity reuses the artist grant scope array with the optional `allow:review` capability. See [ADR 0038](../adr/0038-designer-studio.md#dev-review-feedback-and-delegated-publication).
 
-### DEV sent cards · SQLite 024
+### Sent cards · SQLite 024 and PostgreSQL 021
 
 Cards owns the nullable `direct_cards.sender_account_id` reference to
 `hosts.id` and a partial index by owner, descending sent time and ID.
 Existing rows start unassigned. Attach only with the sender evidence in
 ADR 0017. Reuse the encrypted record and its current revocation state.
-This DEV-only migration leaves PostgreSQL and other environments unchanged.
+PostgreSQL 021 adds the equivalent nullable foreign key from cards.direct_cards to identity.customers with the same partial index. No customer data is copied. The prior release can ignore the column.
 
 ## Personal Card email and promotion records — 29 December 2026
 

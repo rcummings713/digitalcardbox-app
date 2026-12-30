@@ -96,5 +96,4 @@ establish real-world ownership of a phone. Never reassign an owned card.
 DEV migration 024 records only an account reference on the existing encrypted
 card. Recheck ownership and sent status for every page, preview and artwork
 read. A history link grants no access to orders, refund controls, gifts or
-other cards. Revocation removes a card from this view. TEST and production
-need their own migration and acceptance before promotion.
+other cards. Revocation removes a card from this view. UAT uses SQLite 024. Production uses PostgreSQL 021 and the DCB_SENT_HISTORY switch. Eligibility checks apply equally to cart cards and traditional sends.

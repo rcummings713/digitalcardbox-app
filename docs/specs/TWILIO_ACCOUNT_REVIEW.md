@@ -1,5 +1,9 @@
 # Production SMS account review
 
+**30 December 2026 update.** The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing. The following review documents the earlier registration as observed. No account registration was changed.
+
+## Original account review
+
 29 December 2026 (New York) · TASK-00 · [#176](https://github.com/rcummings713/digitalcardbox-app/issues/176)
 
 **The verified campaign describes one personal card sent to one person.** Ask
