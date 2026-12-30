@@ -476,17 +476,17 @@
   gap: 9px;
   min-height: 46px;
   padding: 4px 12px 4px 5px;
-  border: 1px solid #dcd8d0;
+  border: 1px solid var(--line);
   border-radius: 99px;
-  background: #fffdf8;
-  color: #243b34;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
 .profile-trigger:hover,
 .profile-trigger[aria-expanded="true"] {
-  background: #f0f3ed;
-  border-color: #7a9285;
+  background: var(--canvas);
+  border-color: var(--brand);
 }
 .profile-avatar {
   display: grid;
@@ -494,8 +494,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #dae5d9;
-  color: #244d3c;
+  background: var(--pastel-blush);
+  color: var(--brand-hover);
   font-size: 12px;
   font-weight: 700;
 }
