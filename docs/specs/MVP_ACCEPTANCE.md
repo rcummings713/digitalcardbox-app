@@ -254,6 +254,8 @@ image ends immediately. Exercise private storage cleanup separately.
 
 ## Artist import acceptance · 28 December 2026
 
+On desktop and phone, edit unlocked text on the Studio canvas, drag and resize layers, and verify the Inspector, Proof and saved draft agree. Check keyboard editing, undo and redo, locked layers, and Escape on an import with preserved print. Move and resize a marked photo and correct recognized words directly on the artwork before creating the draft.
+
 Verify an artist can correct text, mark and erase a photo, inspect the repaired area and create a private draft. Check publication as the owner, then change the greeting and remove the picture as a customer. Confirm the fixed background remains intact. Reject unauthorized collections, private frame references and forged customer photo IDs. Check still, GIF and two-scene MP4 imports, single playback, the reduced-motion poster, archived edits and media exports. Use synthetic artwork for automated publication tests.
 
 Open Upload guide as an artist and owner. Check each topic on phone and desktop, try the typeface sample and compare the list with the importer. Close with Escape during an import and in Proof. Verify the file, edits, permissions and active Studio screen are unchanged. Start an import from the library guide.

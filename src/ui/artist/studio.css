@@ -526,12 +526,30 @@ dialog.ds-app {
   cursor: move;
   user-select: none;
 }
+.ds-app .ds-hit[role="button"],
+.ds-app .ds-surface .design-inline-input {
+  cursor: text;
+}
+.ds-app .ds-surface .design-inline-input {
+  overflow: auto;
+  user-select: text;
+}
+.ds-app .ds-hit[data-typing="true"] {
+  pointer-events: none;
+}
+.ds-app .ds-hit[data-typing="true"] > span {
+  pointer-events: auto;
+}
+.ds-app .ds-hit:focus-visible {
+  outline: 2px solid var(--focus);
+}
 .ds-app .ds-hit:hover,
 .ds-app .ds-hit[data-active="true"] {
   outline: 1.5px solid var(--brand);
   box-shadow: inset 0 0 0 1px white;
 }
-.ds-app .ds-hit[data-active="true"]:before,
+.ds-app .ds-hit[data-active="true"]:not([role="button"]):before,
+.ds-app .ds-move,
 .ds-app .ds-corner,
 .ds-app .ds-rotate {
   position: absolute;
@@ -543,6 +561,26 @@ dialog.ds-app {
   height: 10px;
   top: -5px;
   left: -5px;
+}
+.ds-app .ds-move {
+  cursor: move;
+  width: 20px;
+  height: 20px;
+  left: -10px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--brand);
+  font: 16px/1 var(--site-sans);
+}
+.ds-app .ds-move:before {
+  content: "✥";
+}
+.ds-app :is(.ds-corner, .ds-move, .ds-rotate):after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 .ds-app .ds-corner {
   inset: auto -6px -6px auto;

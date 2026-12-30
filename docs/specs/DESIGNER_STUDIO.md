@@ -45,6 +45,8 @@ Everyone with Designer Studio access can select **Upload guide** beside **Import
 
 ## Build and proof a design
 
+- Click or tap an unlocked text layer on the canvas to type. With keyboard focus on the layer, press Enter or F2. Click outside or press Ctrl/Command + Enter to finish. Escape cancels the edit. The Inspector shows the same words. One Undo reverses a typing session.
+- Drag an unlocked layer to move it. While typing, drag the upper-left handle to move the text box. Use the lower-right corner to resize and the round handle above the layer to rotate. For lettering baked into an image, mark a text area during import first.
 - Select an artboard. For a card, work on the front, both inside faces, the back and the envelope settings. Invitations and save-the-dates use a single face.
 - Use **Upload** or drop a PNG, JPEG or WebP onto the canvas. Keep layered master files in business-controlled storage. Upload individual transparent elements for separate editing. The browser converts each image to a still WebP within 2,400 pixels per side and 1.5 MB. Editable Photoshop, Illustrator and Canva projects cannot be imported directly.
 - Use the layer list to reorder, hide or lock objects. Shift-click for a multi-selection. Align edges or centers and distribute three or more objects. Group artwork and Alt-click a group member in the list to edit it individually. Drag a corner to resize. Shift constrains proportions or snaps rotation to 15° increments. Alt bypasses snapping while moving.
@@ -106,6 +108,8 @@ For an independent test, use a separate verified account on shared DEV. Sign in 
 Sign in at **Admin tools** with the tester account. Choose **Set up an authenticator**, scan the locally generated QR code or use the manual key, then enter the six-digit code. The QR code sets the account name to **TheDigitalCardBox** and the issuer to **TheDigitalCardBox DEV**. Use **TheDigitalCardBox** as the account name for manual setup. Never share the setup information. Open **Designer Studio**. The tester can publish their own submissions, hide and return those listings, and replace the original DEV gallery with their own reviewed imports. The owner controls assignments, grants, Trash and recovery. Review of another contributor’s submission requires the separate DEV review permission above. The temporary testing grant is bound to stable DEV.
 
 ## Turn a finished design into a template
+
+During **Mark areas**, click or tap a marked text box to correct the words on the artwork. Click outside to keep the correction or press Escape to cancel. Drag a marked area to move it or use its lower-right corner to resize it. The source image stays intact. Check the resulting type in the draft.
 
 1. In **Library → Import template**, choose a PNG, JPEG or still WebP up to 15 MB, or an MP4 or GIF up to 50 MB and 30 seconds. For a video, use a codec your browser can play. Import one version of a design. An exact repeat in your workspace shows a warning. A GIF and its MP4 export are different files.
 2. Check the suggested collection against the actual wording. “Invitation to follow” signals a save-the-date. An RSVP or a request to attend usually indicates an invitation. A greeting belongs in Cards. Choose a collection within your grant. A movie that opens to reveal details plays as one design. For a card, the imported design goes on the front. Add inside and back artwork in the workbench.

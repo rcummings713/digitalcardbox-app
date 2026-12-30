@@ -73,6 +73,7 @@
   inset: 0;
 }
 .ds-app .ds-library.ds-import .ds-mark button {
+  cursor: move;
   background: color-mix(in srgb, var(--brand) 14%, transparent);
   border: 2px solid var(--brand);
   box-shadow: 0 0 0 1px white;
@@ -81,6 +82,32 @@
   position: absolute;
   padding: 0;
   border-radius: 0;
+}
+.ds-app .ds-library.ds-import .ds-mark button[data-kind="text"] {
+  cursor: text;
+}
+.ds-app .ds-import .ds-mark .ds-correction {
+  position: absolute;
+  min-height: 30px;
+  padding: 2px;
+  margin: 0;
+  z-index: 3;
+  resize: none;
+  border: 1px solid var(--brand);
+  border-radius: 2px;
+  color: var(--ink);
+  background: var(--surface);
+  font: 16px/1.2 var(--site-sans);
+}
+.ds-mark .ds-area-size {
+  position: absolute;
+  bottom: -8px;
+  right: -8px;
+  width: 16px;
+  height: 16px;
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  cursor: nwse-resize;
 }
 .ds-app .ds-library.ds-import .ds-mark button[data-kind="photo"] {
   border-color: var(--success);

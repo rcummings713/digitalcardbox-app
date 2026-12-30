@@ -113,3 +113,7 @@ Use the existing authenticated revision preview for name changes to the creatorâ
 The owner selected the reviewed artist collection for DEV. Public examples use published editions from the local environment. Match the occasion and format, prefer wedding covers without a printed sample name for the sample couple, and label invitations and save-the-dates separately. An old bookmark opens a current design for the same occasion when possible, otherwise the gallery. Keep original assets for saved work, exports and rollback. The pre-change repository snapshot is on backup/dev-templates-20261229.
 
 Each environment has separate Studio records and artwork. At promotion, publish the approved collection and archive the original listings in the target environment under the existing owner controls. Verify the catalog there before opening it to customers. A code deployment alone does not transfer Studio content. Keep DEV testing permissions isolated.
+
+## Direct editing in Designer Studio
+
+Use the shared plain-text controls on the artistâ€™s canvas. A click or tap edits an unlocked text layer. A drag moves a layer. The Inspector and canvas update the same draft. Keep each typing session together in history and restore the approved print on cancellation. Proof remains read-only. During import, allow direct correction of marked text and adjustment of region bounds before creating the draft. These controls use the existing document, validation and approval process. See #24.
