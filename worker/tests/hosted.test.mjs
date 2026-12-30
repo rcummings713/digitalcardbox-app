@@ -396,6 +396,8 @@ test(
       const config = await guest.call("/api/config");
       assert.equal(config.data.billing.prices["premium-card"], 299);
       assert.equal(config.data.billing.testMode, true);
+      assert.equal(config.data.billing.payToKeep, true);
+      assert.equal(config.data.billing.earlyBookPreview, false);
       const session = await directSender.call("/api/direct/session");
       assert.equal(session.data.configuration.paidCollection, true);
       assert.equal(session.data.configuration.premiumPriceMinor, 299);
