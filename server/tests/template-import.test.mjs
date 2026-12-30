@@ -266,3 +266,38 @@ test("Original prints preserve unedited fields without restoring removed or edit
   current.images=[];
   assert.deepEqual(printedAreas(layer,current,edition),[]);
 });
+
+test("Imported field typography survives revisions and edits with bounded per-line styles", async () => {
+  const {styleBlock} = await import("../../src/modules/design/contracts.ts");
+  const {printedAreas} = await import("../../src/modules/design/print.ts");
+  const plan = {...starter("invitation"),importDigest:evidence.digest};
+  const b = plan.design.blocks.find(b => b.id === "details");
+  Object.assign(b, {text:"DATE\nVenue", size:8.6, height:5, font:"montserrat", align:"left",
+    color:"#da9659", uppercase:true, tracking:.185, leading:1.2, bold:true,
+    lineStyles:[{}, {font:"pinyon-script",color:"#123456",uppercase:false,scale:1.4,tracking:0}]});
+  const draft = validateBlueprint(plan);
+  const edition = {id:randomUUID(), design:draft.design};
+  const value = validateDesign(JSON.parse(JSON.stringify({...edition.design, edition:edition.id})));
+  const area = {id:b.id,x:10,y:20,width:60,height:8};
+  const picture = {id:"image-template-0",source:"template-"+randomUUID()};
+  value.images=[picture];
+  edition.design.images=[{...picture}];
+  const photo={...area,id:picture.id,y:40};
+  const layer = {originalPrint:{areas:[area,photo]}};
+  assert.deepEqual(printedAreas(layer,value,edition),[area,photo]);
+  const current = value.blocks.find(v=>v.id===b.id);
+  current.text = "JUNE\nGarden";
+  assert.deepEqual(printedAreas(layer,value,edition),[photo]);
+  assert.equal(current.color,b.color);
+  assert.equal(current.font,b.font);
+  assert.deepEqual(current.lineStyles,b.lineStyles);
+  const custom = styleBlock(current,{color:"#123123"});
+  assert.equal(custom.lineStyles[1].color,undefined);
+  assert.equal(custom.lineStyles[1].font,"pinyon-script");
+  assert.equal(current.lineStyles[1].color,"#123456");
+  assert.throws(()=>validateDesign(plan.design));
+  for(const invalid of [{size:5},{size:97},{height:2},{lineStyles:Array(9).fill({})},
+    ...[{color:"red"},{font:"url(foo)"},{scale:5},{italic:1},{tracking:-1},{html:"<b>"}]
+      .map(row=>({lineStyles:[{},row]}))])
+    assert.throws(()=>validateDesign({...value,blocks:value.blocks.map(v=>v===current?{...v,...invalid}:v)}));
+});

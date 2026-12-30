@@ -4,6 +4,8 @@ import { photoCanvas } from "../photoUpload";
 import { ApiError } from "../api";
 import { studioPost } from "./DesignerStudio";
 import { clamp, round } from "./layers";
+import { fontGroups } from "../../modules/design/fonts";
+import { samplePrint } from "./lettering";
 import { readMedia } from "./importMedia";
 import {
   buildImport,
@@ -63,12 +65,21 @@ export function TemplateImport({
     confirm(false);
     setError("");
   };
-  const patchRegion = (patch: Partial<Region>) =>
-    update({ regions: plan?.regions.map((r, i) => (i === selected ? { ...r, ...patch } : r)) });
+  function sample(region: Region) {
+    if (region.kind !== "text" || !media || region.manualInk) return region;
+    const source = samplePrint(media.poster, region, region.text.split("\n").length);
+    return { ...region, color: source?.color ?? region.color };
+  }
+  function patchRegion(patch: Partial<Region>) {
+    if (!plan || !active) return;
+    const next = { ...active, ...patch };
+    const measure = ["kind", "x", "y", "width", "height", "manualInk"].some(k => k in patch);
+    update({ regions: plan.regions.map((r, i) => i !== selected ? r : measure ? sample(next) : next) });
+  }
   function add(region: Region) {
     if (!plan) return;
     select(plan.regions.length);
-    update({ regions: [...plan.regions, region] });
+    update({ regions: [...plan.regions, sample(region)] });
   }
   async function open(file?: File) {
     if (!file || busy) return;
@@ -622,14 +633,35 @@ export function TemplateImport({
                 </div>
                 <div className="ds-inline">
                   {active.kind === "text" && (
+                    <>
+                    <label>
+                      Typeface
+                      <select value={active.font ?? ""} onChange={e => patchRegion({ font: (e.target.value || undefined) as Region["font"] })}>
+                        <option value="">Match artwork</option>
+                        {fontGroups.map(group => <optgroup label={group.label} key={group.label}>
+                          {group.fonts.filter(([key]) => !["serif","sans","script"].includes(key))
+                            .map(([key,name]) => <option key={key} value={key}>{name}</option>)}
+                        </optgroup>)}
+                      </select>
+                    </label>
+                    <label>
+                      Alignment
+                      <select value={active.align ?? "center"} onChange={e => patchRegion({align:e.target.value as Region["align"]})}>
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                      </select>
+                    </label>
                     <label>
                       Ink
                       <input
                         type="color"
                         value={active.color}
-                        onChange={(e) => patchRegion({ color: e.target.value })}
+                        onChange={(e) => patchRegion({ color: e.target.value, manualInk: true })}
                       />
                     </label>
+                    {active.manualInk && <button type="button" onClick={() => patchRegion({ manualInk: false })}>Match ink</button>}
+                    </>
                   )}
                   {!plan.clean && (
                     <>

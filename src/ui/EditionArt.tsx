@@ -92,6 +92,10 @@ export function Shape({ layer: l, privateArt = false, index, covered, areas }: {
   const key = useId().replace(/[^a-z0-9]/gi, "");
   const print = l.originalPrint;
   const intact = print && areas?.length === print.areas.length;
+  // For a single edit retain the entire surrounding print, including any
+  // lettering crossing the edge of an unchanged photograph.
+  const hole = print && areas?.length && areas.length === print.areas.length - 1
+    ? print.areas.find(a => !areas.includes(a)) : undefined;
   const clipping = l.mask && l.mask !== "rectangle" ? l.mask : undefined;
   const filter = [
     l.shadow && "drop-shadow(0 " + l.shadow / 12 + "cqw " + l.shadow / 6 + "cqw #24142c55)",
@@ -150,7 +154,12 @@ export function Shape({ layer: l, privateArt = false, index, covered, areas }: {
             }}
             src={assetPrefix(privateArt) + (intact ? print.poster : l.asset)}
           />
-          {print && !intact && index === undefined && areas?.map(a => (
+          {print && hole && index === undefined && <img alt="" src={assetPrefix(privateArt) + print.poster}
+            style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"contain",
+              clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+                ${hole.x}% ${hole.y}%, ${hole.x+hole.width}% ${hole.y}%,
+                ${hole.x+hole.width}% ${hole.y+hole.height}%, ${hole.x}% ${hole.y+hole.height}%, ${hole.x}% ${hole.y}%)` }} />}
+          {print && !intact && !hole && index === undefined && areas?.map(a => (
             <img key={a.id} alt="" src={assetPrefix(privateArt) + print.poster}
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain",
                 clipPath: "inset(" + a.y + "% " + (100-a.x-a.width) + "% " + (100-a.y-a.height) + "% " + a.x + "%)" }} />

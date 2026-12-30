@@ -1,4 +1,5 @@
 import { EditionArt, useEdition, useSequence } from "./EditionArt";
+import { PrintedLinesInput, printedLines } from "./PrintedLines";
 import { printedAreas } from "../modules/design/print";
 import type { Artwork } from "../modules/design/artist";
 import { LayerHandles } from "./LayerHandles";
@@ -31,7 +32,7 @@ import { TemplateCredit } from "./TemplateCredit";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import {
-  createDesign,
+  createDesign, importedType, styleBlock,
   photoAsset, templatePhoto, maxDesignImages,
   palettes,
   motionChoices,
@@ -160,7 +161,7 @@ export function DesignCanvas({
       if (!active || !canvas.clientWidth) return;
       let messageOverflow = false;
       let editOverflow = false;
-      for (const element of canvas.querySelectorAll<HTMLElement>(":is(button,p).design-text-layer")) {
+      for (const element of canvas.querySelectorAll<HTMLElement>(":is(button,p).design-text-layer, [data-studio-print] .design-inline-input")) {
         element.style.removeProperty("--tuned-size");
         let size = Number.parseFloat(getComputedStyle(element).fontSize);
         const overflows = () => element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
@@ -234,6 +235,7 @@ export function DesignCanvas({
   const layers = proof || editionForPlayback?.layers;
   const printLayer = isCover ? layers?.find(l => l.originalPrint && !l.hidden) : undefined;
   const print = printLayer?.originalPrint;
+  const studioPrint = isCover && value.template === "blank" && !!(value.edition || proof);
   const originals = proof ? print?.areas ?? [] : printedAreas(
     printLayer, value, editionForPlayback, editingLayer || moving?.id || selectedImage, noteOverride,
   );
@@ -395,8 +397,12 @@ export function DesignCanvas({
       const caret = document.caretPositionFromPoint?.(point.x, point.y);
       const range = caret ? null : document.caretRangeFromPoint?.(point.x, point.y);
       const node = caret?.offsetNode ?? range?.startContainer;
-      if (node?.nodeType === Node.TEXT_NODE && point.element.contains(node) && node.textContent === block.text)
-        start = caret?.offset ?? range?.startOffset ?? start;
+      if (node?.nodeType === Node.TEXT_NODE && point.element.contains(node) && point.element.textContent === block.text) {
+        const prefix = document.createRange();
+        prefix.selectNodeContents(point.element);
+        prefix.setEnd(node, caret?.offset ?? range?.startOffset ?? 0);
+        start = prefix.toString().length;
+      }
     }
     const seed = createDesign(value.kind, value.occasion, value.template, value.variant).blocks.find(item => item.id === block.id);
     const firstDefault = (["cover-greeting", "heading", "lettering-hook"].includes(block.id)) && seed?.text === block.text && !touchedDefaults.current.has(block.id);
@@ -440,6 +446,7 @@ export function DesignCanvas({
         ref={frame}
         className={`design-canvas design-font-${value.font}${imported ? " is-imported" : ""}${"collection" in template ? " is-studio-collection" : ""}${isEditable ? " is-editable" : ""}`}
         role="group"
+        data-studio-print={studioPrint || undefined}
         data-design-kind={value.kind}
         data-card-face={face}
         data-lettering={concept?.tier === "lettering" ? "" : undefined}
@@ -542,6 +549,8 @@ export function DesignCanvas({
             fontFamily:fontFamily(block.font || value.font),color:label.color,
             fontSize:Math.min(label.height, label.width*1.7/Math.max(1,block.text.length))+"cqw",
             fontWeight:block.bold ? 700 : 400, fontStyle:block.italic ? "italic":"normal",
+            textTransform:block.uppercase ? "uppercase" : undefined,
+            letterSpacing:block.tracking === undefined ? undefined : block.tracking+"em",
           }}>{block.text}</span>;
         })}
         <PanelDecor panel={panel} editing={decorationEditing} motion={motionStyle} />
@@ -558,7 +567,7 @@ export function DesignCanvas({
             fontSize: `var(--tuned-size, ${block.size / 4}cqw)`,
             zIndex: block.order ?? 50 + index,
             textAlign: block.align,
-            color: selectedFinish && contrastRatio(block.color || ink, paper) < 6 ? ink : block.color,
+            color: !studioPrint && selectedFinish && contrastRatio(block.color || ink, paper) < 6 ? ink : block.color,
             fontFamily: fontFamily(value.font),
             ...(block.font
               ? {
@@ -574,8 +583,22 @@ export function DesignCanvas({
             fontWeight: block.bold ? 700 : 400,
             fontStyle: block.italic ? "italic" : "normal",
             ...textAppearance(block),
+            ...(block.lineStyles ? { lineHeight: `calc(var(--tuned-size, ${block.size/4}cqw) * ${block.leading ?? 1.35})` } : {}),
             ...motionStyle(block.motion, index, block.id),
           } as CSSProperties;
+          if (editing?.id === block.id && block.lineStyles) return (
+            <PrintedLinesInput key={block.id} block={block} style={style} label={`Type ${block.label} on design`}
+              start={placement.current?.[0] ?? block.text.length}
+              limit={card ? cardBlockLimit(block.id, textPanel(block) === "front") : 200}
+              change={text => {
+                onText?.(block.id, text, block.height, typing.current ? "continue" : "start");
+                typing.current = true;
+              }}
+              cancel={() => {
+                if (typing.current) onText?.(block.id, editing.original, editing.height, "cancel");
+                finishEdit();
+              }} finish={finishEdit} />
+          );
           return editing?.id === block.id ? (
             <textarea
               key={block.id}
@@ -676,7 +699,7 @@ export function DesignCanvas({
                 }
               }}
             >
-              {displayText || (block.id === "cover-greeting" ? "Add a title"
+              {displayText ? printedLines(block, displayText) : (block.id === "cover-greeting" ? "Add a title"
                 : block.id === "signature" ? "Add a signature"
                   : block.id === "message" && face ? "Write your message" : "Tap to add your words")}
             </button>
@@ -690,7 +713,7 @@ export function DesignCanvas({
               style={inside && block.id === "message" ? { ...style, visibility: "hidden" } : style}
               aria-hidden={inside && block.id === "message" ? true : undefined}
             >
-              {displayText}
+              {printedLines(block, displayText)}
             </p>
           ) : null;
         })}
@@ -713,10 +736,10 @@ export function DesignCanvas({
             height="120"
           />
         )}
-        {onMove && selectedBlock && !selectedBlock.locked && !selectedBlock.hidden && (
+        {onMove && selectedBlock && !(studioPrint && editingLayer) && !selectedBlock.locked && !selectedBlock.hidden && (
           <div className="text-grips" style={{ left: selectedBlock.x + "%", top: selectedBlock.y + "%",
             width: selectedBlock.width + "%", height: selectedBlock.height + "%", rotate: (selectedBlock.rotation || 0) + "deg" }}>
-            <LayerHandles label={selectedBlock.label} position={selectedBlock} text preview={setMoving} commit={onMove} />
+            <LayerHandles label={selectedBlock.label} position={selectedBlock} text minimum={studioPrint ? importedType.minHeight : 8} preview={setMoving} commit={onMove} />
           </div>
         )}
         {editing && typingHint && <p ref={hint} className="canvas-typing-hint" role="status">
@@ -1002,7 +1025,7 @@ export function DesignEditor({
     commit({
       ...value,
       blocks: value.blocks.map((b) =>
-        b.id === block.id ? { ...b, ...patch } : b,
+        b.id === block.id ? styleBlock(b, patch) : b,
       ),
     });
   }
@@ -1046,7 +1069,7 @@ export function DesignEditor({
       const blocks = action === "lock" ? value.blocks.map(item => item.id === block.id ? { ...item, locked } : item)
         : action === "delete" ? value.blocks.flatMap(item => item.id !== block.id ? [item]
           : item.id === "inside-sentiment" ? [{ ...item, hidden: true, text: "" }] : [])
-        : [...value.blocks, { ...block, ...pageAttributes, id, label: "Copied text", size: Math.min(block.size, 40),
+        : [...value.blocks, { ...block, ...pageAttributes, id, label: "Copied text", size: Math.min(block.size, value.edition && value.template === "blank" ? importedType.max : 40),
           x: Math.min(97 - block.width, block.x + 2), y: Math.min(97 - block.height, block.y + 2) }];
       commit({ ...value, blocks });
       if (action === "duplicate") selectText(id);
@@ -1282,6 +1305,7 @@ export function DesignEditor({
           </div>
           </div>
           {!viewing && animatedItem && !showEnvelope && <SelectionTools
+            imported={!!value.edition && value.template === "blank"}
             key={animatedItem.id} anchor={sheet.current} textLimit={blockTextLimit}
             typing={typingOnCanvas} edit={() => sheet.current?.querySelector<HTMLButtonElement>("button.design-text-layer.is-selected")?.click()}
             arrangement={layerArrangement(value, page, animatedItem.id, commit)}
@@ -1491,6 +1515,7 @@ export function DesignEditor({
                       blocks: value.blocks.map((b) => ({
                         ...b,
                         font: undefined,
+                        ...(b.lineStyles ? {lineStyles: b.lineStyles.map(({font, ...line}) => line)} : {}),
                       })),
                     })
                   }
@@ -1704,8 +1729,9 @@ export function DesignEditor({
                 <input
                   id={`text-size-${value.kind}`}
                   type="range"
-                  min="12"
-                  max={block.id.startsWith("lettering-") ? 120 : Math.max(40, block.size)}
+                  min={value.edition && value.template === "blank" ? importedType.min : 12}
+                  step={value.edition && value.template === "blank" ? .01 : 1}
+                  max={block.id.startsWith("lettering-") ? 120 : value.edition && value.template === "blank" ? importedType.max : Math.max(40, block.size)}
                   value={block.size}
                   onChange={(e) =>
                     changeBlock({ size: Number(e.target.value) })

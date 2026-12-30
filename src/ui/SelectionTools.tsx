@@ -1,4 +1,4 @@
-import { photoAsset, photoFilters, photoLibrary } from "../modules/design/contracts";
+import { importedType, photoAsset, photoFilters, photoLibrary } from "../modules/design/contracts";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -49,8 +49,9 @@ export function textAppearance(block: DesignBlock): CSSProperties {
   };
 }
 
-export function SelectionTools({ block, image, uploadUrl, element, font, ink, changeText, changeImage, changeElement,
+export function SelectionTools({ imported, block, image, uploadUrl, element, font, ink, changeText, changeImage, changeElement,
   openPanel, close, typing, edit, arrangement, textLimit, anchor, copy, setCopy, canDuplicate, duplicate, canDelete, remove, lock }: {
+  imported?: boolean;
   typing: boolean;
   edit: () => void;
   arrangement: Array<{ label: string; disabled: boolean; run: () => void }>;
@@ -87,7 +88,8 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   }, []);
   const item = block ?? image ?? element;
   if (!item) return null;
-  const max = block?.id.startsWith("lettering-") ? 120 : 40;
+  const min = imported ? importedType.min : 12;
+  const max = block?.id.startsWith("lettering-") ? 120 : imported ? importedType.max : 40;
   const actions = image ? "Images" : element ? "Elements" : "Text";
   const toggle = (name: string) => setPopover(popover === name ? "" : name);
   const open = (name: string) => { setPopover(""); openPanel(name); };
@@ -97,12 +99,12 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
     <button type="button" aria-label={name} title={name} aria-pressed={active} onClick={action} disabled={disabled}>
       <StudioIcon name={icon} /><span className="touch-label">{name}</span>
     </button>;
-  const size = (n: number) => changeText({ size: Math.min(max, Math.max(12, n)) });
+  const size = (n: number) => changeText({ size: Math.min(max, Math.max(min, n)) });
   const sizeControl = block && <span className="selection-size">
-            <button type="button" aria-label="Decrease font size" disabled={block.size <= 12} onClick={() => size(block.size - 1)}>−</button>
-            <input key={block.size} aria-label="Font size" type="number" min={12} max={max} defaultValue={block.size}
+            <button type="button" aria-label="Decrease font size" disabled={block.size <= min} onClick={() => size(block.size - 1)}>−</button>
+            <input key={block.size} aria-label="Font size" type="number" min={min} max={max} step={imported ? .01 : 1} defaultValue={block.size}
               onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
-              onBlur={e => { if (e.target.value) size(e.target.valueAsNumber); e.target.value = String(e.target.value ? Math.min(max, Math.max(12, e.target.valueAsNumber)) : block.size); }} />
+              onBlur={e => { if (e.target.value) size(e.target.valueAsNumber); e.target.value = String(e.target.value ? Math.min(max, Math.max(min, e.target.valueAsNumber)) : block.size); }} />
             <button type="button" aria-label="Increase font size" disabled={block.size >= max} onClick={() => size(block.size + 1)}>+</button>
           </span>;
   const color = (block?.color || element?.color || ink);
@@ -112,7 +114,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   </label>;
   const applyStyle = () => {
     if (!block) return;
-    if (copy) { changeText({ ...copy, size: Math.min(copy.size, max) }); setCopy(); }
+    if (copy) { changeText({ ...copy, size: Math.max(min, Math.min(copy.size, max)) }); setCopy(); }
     else {
       const { font, size, align, bold, italic, underline, strike, uppercase, tracking, leading, effect, color } = block;
       setCopy({ font, size, align, bold, italic, underline, strike, uppercase, tracking, leading, effect, color });
@@ -129,7 +131,7 @@ export function SelectionTools({ block, image, uploadUrl, element, font, ink, ch
   const styleButton = panelButton("Text styles");
   const advanced = panelButton("Advanced", "Advanced settings", "Spacing");
   const fontSize = panelButton("Font size");
-  const sizeRange = block && <input aria-label="Font size slider" type="range" min={12} max={max}
+  const sizeRange = block && <input aria-label="Font size slider" type="range" min={min} max={max} step={imported ? .01 : 1}
     value={block.size} onChange={e => size(+e.target.value)} />;
   const emphasis = block && ([["bold","Bold",<b>B</b>],["italic","Italics",<i>I</i>],["underline","Underline",<u>U</u>],
     ["strike","Strikethrough",<s>S</s>],["uppercase","Uppercase","aA"]] as const).map(([field,name,label]) =>

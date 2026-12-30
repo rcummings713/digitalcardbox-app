@@ -1,5 +1,5 @@
 import type { Artwork, Blueprint } from "../../modules/design/artist";
-import type { DesignBlock } from "../../modules/design/contracts";
+import { importedType, styleBlock, type DesignBlock } from "../../modules/design/contracts.ts";
 import { textPanel, type PanelName } from "../../modules/design/folded-card.ts";
 
 export type Layer = Artwork | DesignBlock;
@@ -34,19 +34,23 @@ export function pageLayers(d: Blueprint, face: PanelName) {
     ...d.design.blocks.filter((b) => d.kind !== "card" || textPanel(b) === face),
   ].sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
-export function constrain(layer: Layer): Layer {
+export function constrain(layer: Layer, imported = false): Layer {
   const l = { ...layer };
   const text = !isArt(l);
   const max = text ? 97 : 100;
   l.width = round(clamp(l.width, text ? 30 : 0.1, text ? 94 : 200));
-  l.height = round(clamp(l.height, text ? 8 : 0.1, text ? 70 : 200));
+  l.height = round(clamp(l.height, text ? imported ? importedType.minHeight : 8 : 0.1, text ? 70 : 200));
   l.x = round(clamp(l.x, text ? 3 : -100, text ? max - l.width : max));
   l.y = round(clamp(l.y, text ? 3 : -100, text ? max - l.height : max));
   if (l.rotation) l.rotation = round(clamp(l.rotation, -180, 180));
   return l;
 }
 export function changeLayers(d: Blueprint, ids: string[], fn: (l: Layer) => Patch): Blueprint {
-  const update = <T extends Layer>(l: T) => (ids.includes(l.id) ? (constrain({ ...l, ...fn(l) }) as T) : l);
+  const update = <T extends Layer>(l: T) => {
+    if (!ids.includes(l.id)) return l;
+    const patch = fn(l);
+    return constrain(isArt(l) ? { ...l, ...patch } : styleBlock(l, patch), !!d.importDigest) as T;
+  };
   return { ...d, layers: d.layers.map(update), design: { ...d.design, blocks: d.design.blocks.map(update) } };
 }
 export function stack(d: Blueprint, sorted: Layer[]) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dropStalePrint } from "../../modules/design/print";
 import { collections, shapes, validateBlueprint, type Blueprint } from "../../modules/design/artist";
-import { palettes, type DesignBlock } from "../../modules/design/contracts";
+import { importedType, palettes, type DesignBlock } from "../../modules/design/contracts";
 import { panelNames, panelLabels, type PanelName } from "../../modules/design/folded-card";
 import { DesignCanvas } from "../DesignEditor";
 import { EnvelopeFace } from "../EnvelopeFace";
@@ -244,9 +244,10 @@ export function Workbench({
                 ...(card ? { panel: face } : {}),
                 x: l.x + 2,
                 y: l.y + 2,
-                size: Math.min(l.size, card && face === "front" ? 120 : 40),
+                size: Math.min(l.size, card && face === "front" ? 120 : draft.importDigest ? importedType.max : 40),
                 locked: false,
               },
+          !!draft.importDigest,
         ),
       ),
     );

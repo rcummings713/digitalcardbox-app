@@ -1,11 +1,15 @@
 import type { Artwork, Blueprint, Edition, PrintedArea } from "./artist.ts";
 import type { DesignDocument } from "./contracts.ts";
 
-function equalFields(left: object | undefined, right: object | undefined) {
+function equalFields(left: object | undefined, right: object | undefined): boolean {
   if (!left || !right) return false;
   const a = left as Record<string, unknown>, b = right as Record<string, unknown>;
-  // Layer properties are flat. Compare their values independently of key order.
-  return [...Object.keys(a), ...Object.keys(b)].every(key => a[key] === b[key]);
+  // Compare by value across saved drafts, including per-line typography.
+  return [...Object.keys(a), ...Object.keys(b)].every(key => {
+    const x = a[key], y = b[key];
+    return x === y || (key === "lineStyles" && Array.isArray(x) && Array.isArray(y) &&
+      x.length === y.length && x.every((line, i) => equalFields(line, y[i])));
+  });
 }
 
 // Never paint a deleted or personalized item back onto the canvas. The same
@@ -32,8 +36,8 @@ export function printedAreas(
   if (fields.length === print.areas.length) return fields;
   // Overlapping crops can contain a different field's pixels. After a photo
   // edit always use the cleaned artwork and the customer's remaining layers.
-  if (print.areas.some(a => original.images?.some(i => i.id === a.id))) return [];
   const changed = print.areas.filter(a => !fields.includes(a));
+  if (changed.some(a => original.images?.some(i => i.id === a.id))) return [];
   return fields.filter(a => !changed.some(b => a.x < b.x+b.width && a.x+a.width > b.x &&
     a.y < b.y+b.height && a.y+a.height > b.y));
 }

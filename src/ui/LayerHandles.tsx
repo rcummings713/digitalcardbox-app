@@ -26,7 +26,7 @@ export function LayerHandles<T extends LayerGeometry>({ label, position, minimum
     const left = handle.endsWith("w"), top = handle.startsWith("n");
     const right = g.x + g.width, bottom = g.y + g.height;
     const width = clamp(round(g.width + (left ? -dx : dx)), text ? 30 : minimum, left ? right - inset : limit - g.x);
-    const height = handle.length === 1 ? g.height : clamp(round(g.height + (top ? -dy : dy)), text ? 8 : minimum,
+    const height = handle.length === 1 ? g.height : clamp(round(g.height + (top ? -dy : dy)), minimum,
       Math.min(text ? 70 : 100, top ? bottom - inset : limit - g.y));
     return { ...g, width, height, x: left ? round(right - width) : g.x, y: top ? round(bottom - height) : g.y };
   }

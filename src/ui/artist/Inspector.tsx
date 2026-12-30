@@ -8,7 +8,7 @@ import {
   galleryRecipients,
   type Blueprint,
 } from "../../modules/design/artist";
-import { motionChoices, palettes } from "../../modules/design/contracts";
+import { importedType, motionChoices, palettes } from "../../modules/design/contracts";
 import {
   envelopeLiners,
   envelopeSeals,
@@ -312,8 +312,9 @@ export function Inspector({
           <Field
             name="Size"
             value={l.size}
-            min={12}
-            max={l.id.startsWith("lettering-") && l.panel === "front" ? 120 : 40}
+            min={draft.importDigest ? importedType.min : 12}
+            step={draft.importDigest ? .01 : 1}
+            max={l.id.startsWith("lettering-") && l.panel === "front" ? 120 : draft.importDigest ? importedType.max : 40}
             onChange={(size) => patch({ size })}
           />
         )}

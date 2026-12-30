@@ -12,6 +12,7 @@ import type { DesignBlock } from "../../modules/design/contracts";
 import { cardBlockLimit } from "../../modules/limits";
 import { encodeCanvas } from "../photoUpload";
 import { art, clamp, constrain } from "./layers";
+import { fitLettering, loadTypefaces, samplePrint } from "./lettering";
 import { surface, type Source } from "./importMedia";
 
 export type Box = { x: number; y: number; width: number; height: number };
@@ -19,6 +20,9 @@ export type Region = Box & {
   kind: "text" | "photo" | "erase";
   text: string;
   role?: string;
+  font?: DesignBlock["font"];
+  align?: DesignBlock["align"];
+  manualInk?: boolean;
   color: string;
   fill?: string;
   cover?: Box & { color: string };
@@ -80,6 +84,7 @@ export async function recognize(poster: HTMLCanvasElement, photos: Box[]) {
       if ((region.width > 90 && region.height > 40) || region.width < 4 || region.height < 1) continue;
       const [r, g, b] = edge(poster, region);
       if (r * 0.3 + g * 0.6 + b * 0.1 < 130) region.color = "#ffffff";
+      region.color = samplePrint(poster, region, text.split("\n").length)?.color ?? region.color;
       regions.push(region);
     }
     return { words: data.text.slice(0, 5000), regions: regions.sort((a, b) => a.y - b.y) };
@@ -252,11 +257,9 @@ export function repair(ctx: CanvasRenderingContext2D, original: HTMLCanvasElemen
   }
 }
 
-function textLayers(draft: Blueprint, regions: Region[]) {
+function textLayers(draft: Blueprint, regions: Region[], styles: Partial<DesignBlock>[]) {
   const card = draft.kind === "card";
   const defaults = draft.design.blocks;
-  if (regions.length > (card ? 18 : 16))
-    throw new Error("Combine text areas or remove extra boxes before importing.");
   const roles = regions.map((r) => r.role).filter(Boolean);
   if (new Set(roles).size !== roles.length) throw new Error("Choose each event field only once.");
   const required = card ? [] : ["title", "details", "message"].filter((id) => !roles.includes(id));
@@ -306,7 +309,8 @@ function textLayers(draft: Blueprint, regions: Region[]) {
       label,
       text,
       color,
-      align: "center",
+      align: region.align ?? "center",
+      ...(region.font ? { font: region.font } : {}),
       order: 50 + i,
       ...(card ? { panel: "front" as const } : {}),
       x: x + (width - Math.max(30, width)) / 2,
@@ -314,7 +318,8 @@ function textLayers(draft: Blueprint, regions: Region[]) {
       width,
       height,
       size: clamp(Math.round((height * 4.5) / text.split("\n").length), 12, 40),
-    }) as DesignBlock;
+      ...styles[i],
+    }, true) as DesignBlock;
   });
   if (blocks.length + required.length > 16 && !card)
     throw new Error("Assign the event title, date and message to existing text areas.");
@@ -417,9 +422,16 @@ export async function buildImport(plan: ImportPlan, upload: Upload, progress: (s
       height: Math.min(100 - y, (region.height * height) / 100),
     };
   }
-  const texts = regions.filter((r) => r.kind === "text").map(place);
+  const sourceTexts = regions.filter((r) => r.kind === "text");
+  const texts = sourceTexts.map(place);
   const photos = regions.filter((r) => r.kind === "photo");
-  textLayers(draft, texts);
+  if (texts.length > (kind === "card" ? 18 : 16))
+    throw new Error("Combine text areas or remove extra boxes before importing.");
+  if (texts.length) progress("Matching lettering…");
+  const fonts = texts.length ? await loadTypefaces() : [];
+  const styles = sourceTexts.map(r => fitLettering(media.poster, r, bounds, r.text, fonts,
+    r.text.split("\n").map(() => ({font:r.font})), r.manualInk ? r.color : undefined, r.align));
+  textLayers(draft, texts, styles);
   const labels = texts.flatMap((r, i) => {
     if (!r.cover || !plan.reveal) return [];
     const { x, y, width, height, color } = place({ ...r, ...r.cover });

@@ -892,6 +892,32 @@ html[data-motion="reduce"] .little-star-cover {
   background: transparent;
 }
 
+/* Make original-print fields share one baseline and ink in edit and proof.
+   Native buttons otherwise center their content in the larger touch target. */
+.design-canvas[data-studio-print] .design-text-layer {
+  appearance: none;
+  display: block;
+  align-content: start;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+.design-canvas[data-studio-print] .design-inline-input {
+  cursor: text;
+  touch-action: auto;
+  overflow: auto;
+  outline: 1px dashed var(--design-accent);
+}
+.design-canvas[data-studio-print] .design-text-layer.is-selected {
+  outline: 1px solid var(--design-accent);
+}
+.design-canvas .design-text-layer[data-printed] span {
+  color: transparent !important;
+}
+
 /* Full source notices remain beside the selected design and in exports. */
 .studio-template-mini .template-credit {
   display: none;
