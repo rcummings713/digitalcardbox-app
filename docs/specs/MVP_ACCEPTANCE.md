@@ -357,3 +357,7 @@ Check host isolation, anonymous retries, unselected mobile permission, the three
 ## Temporary administration on stable DEV, 30 December 2026
 
 Verify both the owner and separately approved DEV administrator using independent MFA. Check that Profile shows the expiry, all management tools load and grants cannot outlast the administrator or extend their own access. Confirm loss of access at the original expiry and denial on a mismatched account, preview, UAT and production. Retest the ordinary Studio-only role with the second setting absent.
+
+## Personal and group invitations, 30 December 2026
+
+With simulated Resend delivery, remove the business address. Send a personal invitation with the business name and one-click unsubscribe. Confirm the private alert address stays private. Reject a group at review and confirmation, keep earlier groups queued, then restore the business address and verify each remaining delivery exactly once. Verify the DEV outbox still handles 300 imported people.

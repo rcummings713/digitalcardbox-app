@@ -1049,7 +1049,7 @@ At small volume one spam report is already over 0.08%. That is why the rules abo
 - [ ] SPF, DKIM and DMARC pass for the sending domain. The repo shows these records exist. Send a real test message and read its headers.
 - [ ] Today PROD cards are sent from `cards@auth.thedigitalcardbox.com`, the same subdomain set up for sign-in email. Send invitations and cards from their own subdomain, such as `cards.thedigitalcardbox.com`, so trouble there does not block sign-in codes. Confirm the Resend plan allows a second domain. A new subdomain needs the warm-up above.
 - [ ] One-click unsubscribe headers, plus a visible link, on invitation and card emails.
-- [ ] Business name, postal address and a line saying who sent it and why: "Robert Cummings sent you this card using TheDigitalCardBox." Resend requires these for bulk mail.
+- [ ] Business name, postal address and a line saying who sent it and why: "Robert Cummings sent you this card using TheDigitalCardBox." Resend requires a valid address and company name for bulk mail. The product uses a postal address for groups. A personal invitation to one email address does not need a postal line. See ADR 0039.
 - [ ] Bounce and complaint webhook working (7.7).
 - [ ] Google Postmaster Tools connected.
 

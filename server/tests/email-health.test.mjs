@@ -149,3 +149,35 @@ test("seven day warnings and automatic stops are deduplicated and exclude transa
   );
   assert.equal(direct.emailSuppressed("addr7"), true);
 });
+
+test("personal invitations need delivery reports but no postal line, group mail needs both", async () => {
+  const { InvitationService } = await import("../invitation-service.mjs");
+  const { bulkReady } = await import("../send-limits.mjs");
+  const bulk = bulkOptions({
+    RESEND_WEBHOOK_SECRET: options.secret,
+    DCB_OWNER_ALERT_EMAIL: "private@example.test",
+    DCB_AUTH_ORIGIN: "https://qa.example.test",
+    DCB_BUSINESS_ADDRESS: "   ",
+  });
+  const ready = (settings) =>
+    new InvitationService(null, {
+      emailMode: "resend",
+      emailKey: "re_synthetic_fixture_only",
+      from: "TheDigitalCardBox <cards@example.test>",
+      bulk: settings,
+    }).configuration().emailReady;
+  assert.equal(ready(bulk), true);
+  assert.equal(bulkReady(bulk), false);
+  const configured = { ...bulk, address: "PO Box 123, Example City" };
+  assert.equal(bulkReady(configured), true);
+  for (const key of ["secret", "owner", "origin"]) {
+    const missing = { ...configured, [key]: "" };
+    assert.equal(ready(missing), false);
+    assert.equal(bulkReady(missing), false);
+  }
+  const footer = (settings) =>
+    unsubscribeMail(settings, "test", "Sam", { digest: () => "signature" }).footer;
+  assert.match(footer(bulk), /TheDigitalCardBox\.\nTheDigitalCardBox\nUnsubscribe/);
+  assert.doesNotMatch(footer(bulk), /private@example| · /);
+  assert.match(footer(configured), /TheDigitalCardBox · PO Box 123/);
+});
