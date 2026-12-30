@@ -233,3 +233,7 @@ Invitation imports use email only. The browser can read local Google and Outlook
 ## Email limits · TASK-03b
 
 DCB_EMAIL_PLAN defaults to free. Bulk delivery allows up to 80 emails per UTC day and 2,400 per month. Codes and receipts have priority. Paid mode follows the seven-step ramp in the bulk spec and DCB_EMAIL_PAID_DAILY_LIMIT. Review the first 50 for 15 minutes before continuing a large send. The sender and site stops apply across batches. An owner can review pauses in administration.
+
+## Choosing people · TASK-03c
+
+Invite & share accepts pasted entries, CSV and vCard files. A supported device can provide names and emails through its native picker. Choose people starts with no contacts selected. A host can explicitly preselect an event spreadsheet within the limit. An imported phone is only a local hint when email is missing. To text that person, enter the number by hand. The only saved preference is that an import has happened.
