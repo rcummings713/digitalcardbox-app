@@ -86,3 +86,24 @@ export function nextDelivery(repo, table, condition, ...params) {
     row?.due ? Date.parse(row.due) : Infinity,
   );
 }
+
+// Event time is the fallback when a recipient has not provided a zone.
+// Re-evaluate the offset on the target date, including daylight-saving changes.
+export function quietUntil(now, zone) {
+  const local = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const at = (time) => {
+    const [h, m] = local.format(time).split(":").map(Number);
+    return h * 60 + m;
+  };
+  const current = at(now);
+  if (current >= 540 && current < 1260) return null;
+  let next =
+    Math.floor(+now / 60000) * 60000 + ((540 - current + 1440) % 1440) * 60000;
+  next += (540 - at(next)) * 60000;
+  return new Date(next).toISOString();
+}

@@ -2140,6 +2140,24 @@
           "depends_on": [
             "DCB-E21-S11"
           ]
+        },
+        {
+          "id": "DCB-E21-S13",
+          "title": "TASK-03d Check and deliver up to 500 invitations",
+          "story": "As a host, I want to check everyone, confirm separate permissions and follow the delivery of up to 500 invitations or save-the-dates.",
+          "acceptance": [
+            "150 hand-entered numbers in one send are all accepted and texted once each in the DEV outbox.",
+            "A 300-person CSV sends once in the DEV outbox. Repeating the request sends nothing more.",
+            "\"Check everything\" blocks each \"Must fix\" item in 5.5 that applies to invitations.",
+            "The people list, import and Check screens pass at all 21 sizes in 5.10, with normal and very long content."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S12"
+          ]
         }
       ]
     }

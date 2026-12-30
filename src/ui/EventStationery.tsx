@@ -1,4 +1,9 @@
 import {
+  CheckEverything,
+  type Estimate,
+  type Consent,
+} from "./CheckEverything";
+import {
   RecipientPicker,
   recipientError,
   type Recipient,
@@ -32,7 +37,9 @@ type Delivery = {
     emailMode: string;
     smsMode: string;
   };
+  totals: { state: string; n: number }[];
   messages: {
+    error?: string;
     id: string;
     channel: string;
     state: string;
@@ -69,7 +76,11 @@ export function EventStationery({ event }: { event: Occasion }) {
   const [kind, setKind] = useState<StationeryKind>("invitation");
   const [designId, setDesignId] = useState("");
   const [recipients, setRecipients] = useState<Recipient[]>([]);
-  const [confirmed, setConfirmed] = useState(false);
+  const [estimate, setEstimate] = useState<Estimate>();
+  const [issues, setIssues] = useState<string[]>([]);
+  const [filter, setFilter] = useState("all");
+  const [visible, setVisible] = useState(50);
+
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -98,6 +109,28 @@ export function EventStationery({ event }: { event: Occasion }) {
       active = false;
     };
   }, [event.id, mode]);
+  const statusGroup = (state: string) =>
+    ["pending", "sending"].includes(state)
+      ? "waiting"
+      : ["delivered", "accepted", "test-queued"].includes(state)
+        ? "sent"
+        : state === "uncertain"
+          ? "unknown"
+          : "failed";
+  const total = (key: string) =>
+    data?.totals
+      ?.filter((row) => statusGroup(row.state) === key)
+      .reduce((n, row) => n + Number(row.n), 0) || 0;
+  const waiting = total("waiting");
+  useEffect(() => {
+    if (!waiting) return;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      if (++ticks >= 24) clearInterval(timer);
+      void refresh().catch(() => clearInterval(timer));
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [event.id, !!waiting]);
   if (mode !== "server") return null;
   const needsEmail = recipients.some((r) => r.channel === "email"),
     needsSms = recipients.some((r) => r.channel === "sms");
@@ -141,8 +174,48 @@ export function EventStationery({ event }: { event: Occasion }) {
       setBusy(false);
     }
   }
-  async function send() {
-    if (!selected || !confirmed) return;
+  function payload() {
+    return {
+      requestKey: requestKey.current,
+      designId: selected?.id,
+      designRevision: selected?.revision,
+      recipients: recipients.map((p) => ({
+        name: p.name,
+        email: p.channel === "email" ? p.email : "",
+        phone: p.channel === "sms" ? p.phone : "",
+        source: p.source,
+        phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
+        smsSelected: p.channel === "sms",
+        emailSelected: p.channel === "email",
+      })),
+    };
+  }
+  async function check() {
+    setError("");
+    setBusy(true);
+    setEstimate(undefined);
+    requestKey.current ||= crypto.randomUUID();
+    const errors: string[] = [];
+    if (
+      (needsEmail && !data?.delivery.emailReady) ||
+      (needsSms && !data?.delivery.smsReady)
+    )
+      errors.push("Your selected delivery channel is unavailable.");
+    if (!errors.length && !recipients.some((p) => recipientError(p))) {
+      try {
+        setEstimate(
+          await postStationery<Estimate>(event.id, "/check", payload()),
+        );
+      } catch (e) {
+        errors.push((e as Error).message);
+      }
+    }
+    setIssues(errors);
+    setBusy(false);
+    setReview(true);
+  }
+  async function send(consent: Consent) {
+    if (!selected || !estimate) return;
     setBusy(true);
     setError("");
     try {
@@ -150,23 +223,13 @@ export function EventStationery({ event }: { event: Occasion }) {
         event.id,
         "/send",
         {
-          requestKey: requestKey.current,
-          designId: selected.id,
-          designRevision: selected.revision,
-          recipients: recipients.map((p) => ({
-            name: p.name,
-            email: p.channel === "email" ? p.email : "",
-            phone: p.channel === "sms" ? p.phone : "",
-            source: p.source,
-            phoneOrigin: p.channel === "sms" ? p.phoneOrigin : undefined,
-            smsSelected: p.channel === "sms",
-            emailSelected: p.channel === "email",
-          })),
-          confirmed: true,
+          ...payload(),
+          ...consent,
         },
       );
+      requestKey.current = "";
       setRecipients([]);
-      setConfirmed(false);
+
       setReview(false);
       setStatus("Invitation batch queued. Check delivery status below.");
       notify("Invitations queued.");
@@ -181,6 +244,25 @@ export function EventStationery({ event }: { event: Occasion }) {
   return (
     <section className="panel stationery-delivery">
       <h2>Send invitations</h2>
+      <div className="stationery-types" role="group" aria-label="Stationery">
+        {(["invitation", "save-the-date"] as const).map((k) => (
+          <button
+            type="button"
+            className={k === kind ? "primary" : "secondary"}
+            aria-pressed={k === kind}
+            key={k}
+            disabled={busy}
+            onClick={() => {
+              setKind(k);
+              setDesignId("");
+              setReview(false);
+              requestKey.current = "";
+            }}
+          >
+            {k === "invitation" ? "Invitation" : "Save the date"}
+          </button>
+        ))}
+      </div>
       <div className="stationery-selection">
         <Link to={designPath} className="secondary">
           Choose an invitation design
@@ -188,21 +270,6 @@ export function EventStationery({ event }: { event: Occasion }) {
         <details>
           <summary>Use a saved design</summary>
           <div className="saved-stationery-row">
-            <label>
-              Stationery
-              <select
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value as StationeryKind);
-                  setDesignId("");
-                  setReview(false);
-                  setConfirmed(false);
-                }}
-              >
-                <option value="invitation">Invitation</option>
-                <option value="save-the-date">Save the date</option>
-              </select>
-            </label>
             <label>
               Saved design
               <select
@@ -256,90 +323,45 @@ export function EventStationery({ event }: { event: Occasion }) {
             {!review && (
               <RecipientPicker
                 people={recipients}
-                onChange={setRecipients}
-                limit={100}
+                onChange={(people) => {
+                  setRecipients(people);
+                  requestKey.current = "";
+                }}
+                limit={500}
               />
             )}
-            {review && (
-              <ul className="bulk-list">
-                {recipients.map((p, i) => (
-                  <li key={i}>
-                    {p.name} · {p.channel === "email" ? p.email : p.phone}
-                  </li>
-                ))}
-              </ul>
-            )}
             {review ? (
-              <>
-                <p>
-                  Review {recipients.length}{" "}
-                  {recipients.length === 1 ? "guest" : "guests"} for{" "}
-                  <strong>{selected.name}</strong>.
-                </p>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />{" "}
-                  These guests agreed to receive this event message.
-                </label>
-                <div className="buttons">
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(false);
-                      setConfirmed(false);
-                    }}
-                  >
-                    Edit recipients
-                  </button>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={!confirmed || busy}
-                    onClick={send}
-                  >
-                    Send{" "}
-                    {kind === "invitation" ? "invitations" : "save-the-dates"}
-                  </button>
-                </div>
-              </>
+              <CheckEverything
+                people={recipients}
+                title={selected.name}
+                render={() => <DesignCanvas value={selected.design} />}
+                edit={() => setReview(false)}
+                summary={
+                  <strong>
+                    {recipients.length}{" "}
+                    {recipients.length === 1 ? "guest" : "guests"} · Free
+                  </strong>
+                }
+                action={
+                  "Send " +
+                  recipients.length +
+                  " " +
+                  (kind === "invitation" ? "invitation" : "save-the-date") +
+                  (recipients.length === 1 ? "" : "s")
+                }
+                issues={issues}
+                estimate={estimate}
+                busy={busy}
+                onContinue={send}
+              />
             ) : (
               <button
                 type="button"
-                className="primary"
+                className="primary bulk-continue"
                 disabled={!recipients.length || busy}
-                onClick={() => {
-                  const invalid = recipients.findIndex((r) =>
-                    recipientError(r),
-                  );
-                  if (invalid >= 0) {
-                    setError(
-                      "Guest " +
-                        (invalid + 1) +
-                        ". " +
-                        recipientError(recipients[invalid]),
-                    );
-                    return;
-                  }
-                  if (
-                    (needsEmail && !data.delivery.emailReady) ||
-                    (needsSms && !data.delivery.smsReady)
-                  ) {
-                    setError(
-                      "Your selected email or text channel is unavailable.",
-                    );
-                    return;
-                  }
-                  setError("");
-                  requestKey.current = crypto.randomUUID();
-                  setReview(true);
-                }}
+                onClick={check}
               >
-                Review recipients
+                Check everything
               </button>
             )}
           </>
@@ -363,17 +385,58 @@ export function EventStationery({ event }: { event: Occasion }) {
               Refresh status
             </button>
           </div>
+          <p role="status">
+            {total("sent")} sent, {waiting} waiting, {total("failed")} didn’t
+            arrive, {total("unknown")} unknown
+          </p>
+          <label>
+            Filter deliveries
+            <select
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setVisible(50);
+              }}
+            >
+              {["all", "sent", "waiting", "failed", "unknown"].map((k) => (
+                <option value={k} key={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
           <ul>
-            {data.messages.map((m) => (
-              <li key={m.id}>
-                <span>
-                  {m.recipient.name || m.recipient.address}{" "}
-                  <small>· {m.channel === "sms" ? "Text" : "Email"}</small>
-                </span>
-                <span>{states[m.state] || m.state}</span>
-              </li>
-            ))}
+            {data.messages
+              .filter(
+                (m) => filter === "all" || statusGroup(m.state) === filter,
+              )
+              .slice(0, visible)
+              .map((m) => (
+                <li key={m.id}>
+                  <span>
+                    {m.recipient.name || m.recipient.address}{" "}
+                    <small>· {m.channel === "sms" ? "Text" : "Email"}</small>
+                  </span>
+                  <span>
+                    {m.error === "list_review"
+                      ? "Paused. Check the list."
+                      : m.error === "opted_out"
+                        ? "Not sent. This person has opted out."
+                        : states[m.state] || m.state}
+                  </span>
+                </li>
+              ))}
           </ul>
+          {data.messages.filter(
+            (m) => filter === "all" || statusGroup(m.state) === filter,
+          ).length > visible && (
+            <button
+              className="secondary"
+              onClick={() => setVisible(visible + 50)}
+            >
+              Show more
+            </button>
+          )}
         </div>
       )}
     </section>

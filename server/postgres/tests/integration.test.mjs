@@ -647,7 +647,7 @@ test("PostgreSQL stores and serves the selected stationery send snapshot", async
   assert.equal(saved.status,200,JSON.stringify(saved.data));
   const chosen = await f.host.call(path+"/select","POST",{designId:saved.data.id,designRevision:1,eventRevision:f.event.revision});
   assert.equal(chosen.status,200,JSON.stringify(chosen.data));
-  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
+  const queued = await f.host.call(path+"/send","POST",{requestKey:"12345678-1234-1234-1234-123456789012",designId:saved.data.id,designRevision:1,confirmed:true,terms:true,recipients:[{name:"Guest",email:"guest@example.test",phone:"",emailSelected:true,smsSelected:false}]});
   assert.equal(queued.status,202,JSON.stringify(queued.data));
   assert.equal((await f.host.call(path)).data.messages[0].state,"test-queued");
   const delivery = await f.guest.call(f.path+"/stationery/"+queued.data.batchId);

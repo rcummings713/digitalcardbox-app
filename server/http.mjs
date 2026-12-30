@@ -334,17 +334,21 @@ export function createApiHandler(
         }
         fail(405, "Choose a draft to update.");
       }
-      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|send))?$/);
+      const stationery = path.match(/^\/api\/host\/events\/([a-zA-Z0-9-]+)\/stationery(?:\/(select|check|send))?$/);
       if (stationery) {
         const [, eventId, operation] = stationery;
         if (read && !operation) return send(200, invitations.list(app, session, eventId));
         if (method !== "POST") fail(405, "Use POST to update stationery.");
         requireCsrf();
-        const input = await body(request, operation === "send" ? 65536 : 32768);
+        const input = await body(request, ["send","check"].includes(operation) ? 262144 : 32768);
         if (operation === "select") return send(200, invitations.select(app, session, eventId, input, jar.dcb_studio));
+        if(operation==="check"){
+          throttle("stationery-check:"+session.host.id,30);
+          return send(200,invitations.queue(app,session,eventId,input,publicSiteUrl||origin,direct,true));
+        }
         if (operation === "send") {
           throttle("stationery:" + session.host.id, 10);
-          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin);
+          const result = invitations.queue(app, session, eventId, input, publicSiteUrl || origin,direct);
           if (services.invitationWake) await invitations.wake(1000);
           else await invitations.flush(direct);
           return send(result.repeated ? 200 : 202, result);

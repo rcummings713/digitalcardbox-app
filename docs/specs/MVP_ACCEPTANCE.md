@@ -285,3 +285,7 @@ After a large import, check that the workspace still shows only the signed-in ho
 Check that exports keep usable rows, a phone column triggers a warning, and imported SMS fails in both API and storage. Simulate provider refusal and timeout separately. Confirm a delayed retry occurs once and a timeout is never retried.
 
 In Invite & share, try an iPhone vCard with two names, a Google CSV and the Android contact picker. Select one row and inspect the request. Check that no other person or phone hint reaches the server. Verify native export and file labels on hardware before release. Simulating data in browser tests covers the application portion only.
+
+## Invitation review · TASK-03d
+
+Use synthetic data to check 21 viewports, the import dialog, the list and the proof. Verify 150 texts and 300 unique email deliveries, including retries of the same request. Advance the test clock for the review interval and daily resets. Exercise the 500-person boundary and opt-outs before enqueue and again before delivery.
