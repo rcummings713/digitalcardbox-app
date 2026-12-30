@@ -63,7 +63,10 @@ class Agent {
 async function setup(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "dcb-api-"));
   const path = join(directory, "review.sqlite");
-  const repo = new SqliteReviewRepository(path, { clock });
+  const repo = new SqliteReviewRepository(path, {
+    clock,
+    templateReview: options.environment === "dev" && options.developerStudio && !options.production,
+  });
   const {
     mediaOptions,
     billingOptions,
