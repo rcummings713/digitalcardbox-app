@@ -46,6 +46,7 @@ type Grant = Removal & {
 };
 type Workspace = {
   devGallery?: boolean;
+  collectionEdit?: boolean;
   removal: Removal;
   projects: Project[];
   scopes: Collection[];
@@ -250,6 +251,9 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
         <Workbench
           key={project.id}
           project={project}
+          collectionScopes={data?.collectionEdit
+            ? owner || project.creator === project.assignee ? data.scopes : data.removal.scopes
+            : undefined}
           saving={busy}
           onBack={() => {
             setSelected("");
@@ -295,8 +299,9 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                 <div className="ds-review">
                   {original && (
                     <article>
-                      <h3>{previous ? "Version " + previous.edition_no : "Original"}</h3>
-                      <Proof draft={original} face={face} />
+                      <h3>{previous ? "Version " + previous.edition_no : "Original"}
+                        {original.kind !== review.kind && " · " + collections[original.kind]}</h3>
+                      <Proof draft={original} face={original.kind === "card" ? face : "front"} />
                     </article>
                   )}
                   <article>

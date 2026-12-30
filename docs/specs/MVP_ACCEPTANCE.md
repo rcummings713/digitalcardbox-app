@@ -258,6 +258,8 @@ Verify an artist can correct text, mark and erase a photo, inspect the repaired 
 
 Open Upload guide as an artist and owner. Check each topic on phone and desktop, try the typeface sample and compare the list with the importer. Close with Escape during an import and in Proof. Verify the file, edits, permissions and active Studio screen are unchanged. Start an import from the library guide.
 
+In DEV, move a greeting card to Invitations and then Save the dates through Listing. Check Undo, saved drafts after a reload, the required editable fields, any imported artwork, and the library filter. Reject stale edits, pending reviews, moves outside the artist's scope and moves of managed originals. Publish a moved draft and verify that the current gallery follows the new edition and that existing customer designs still reopen the earlier edition.
+
 ## DEV collection checks
 
 Check that incomplete or stale selections cannot switch the gallery. Verify the owner and a separate DEV Studio administrator with independent MFA. Verify expiry during a session, a mismatched issuer or account, and denial in previews, TEST and production. Test a missing binding, CSRF, access to others’ drafts and media, unauthorized assignment and grant requests. Check private staging, all three collection counts, existing saved designs, archived originals and released artwork. Compare the original with the imported poster and the opening, middle and end of each animation. A movie with its own envelope must play without an extra opening or empty leaves. Check the sender’s added message separately.

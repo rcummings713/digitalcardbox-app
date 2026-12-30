@@ -3,10 +3,12 @@ import { textPanel } from "../../modules/design/folded-card";
 import {
   blends,
   categories,
+  collections,
   photoMasks,
   galleryTones,
   galleryRecipients,
   type Blueprint,
+  type Collection,
 } from "../../modules/design/artist";
 import { importedType, motionChoices, palettes } from "../../modules/design/contracts";
 import {
@@ -112,11 +114,37 @@ function Menu<T extends string>({
     </label>
   );
 }
-export function Publishing({ draft: d, edit }: { draft: Blueprint; edit: (v: Blueprint) => void }) {
+export function Publishing({ draft: d, edit, collectionScopes, original, live, collectionChanged, onCollection }: {
+  draft: Blueprint;
+  edit: (v: Blueprint) => void;
+  collectionScopes?: Collection[];
+  original: boolean;
+  live: boolean;
+  collectionChanged: boolean;
+  onCollection: (kind: Collection) => void;
+}) {
   const patch = (p: Partial<Blueprint>) => edit({ ...d, ...p });
+  const destinations = collectionScopes?.filter(kind => kind !== d.kind) ?? [];
   return (
     <>
       <h3>Gallery listing</h3>
+      {collectionScopes && <>
+        <label>
+          <span id="ds-collection-label">Collection</span>
+          <select value={d.kind} disabled={!destinations.length} aria-labelledby="ds-collection-label"
+            aria-describedby="ds-collection-help"
+            onChange={e => onCollection(e.target.value as Collection)}>
+            <option value={d.kind}>{collections[d.kind]}</option>
+            {destinations.map(kind => <option value={kind} key={kind}>{collections[kind]}</option>)}
+          </select>
+        </label>
+        <p className="ds-rule" id="ds-collection-help">{original
+          ? "Built-in listings are tied to their original collection. Duplicate for a separate listing."
+          : !destinations.length ? "No other collection is available for this template and your access."
+          : collectionChanged ? "Review the wording and layout, then save the draft before submitting."
+          : live ? "The current edition stays in the gallery until the new collection is approved and published."
+          : "Invitations and save the dates use one page. Greeting cards also have inside pages, a back and an envelope."}</p>
+      </>}
       <label>
         Template name
         <input value={d.name} maxLength={90} onChange={(e) => patch({ name: e.target.value })} />
