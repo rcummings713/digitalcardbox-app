@@ -27,6 +27,10 @@ async function verify(page: import("@playwright/test").Page, phone: string, next
   ).toBeEnabled();
 }
 async function address(page: import("@playwright/test").Page, name = "Sam", paidCollection = false, phone = "+12025550122") {
+  await expect(page.locator("#direct-sender-name")).toHaveAttribute("maxlength", "40");
+  await expect(page.locator("#direct-sender-name")).toHaveAttribute("aria-describedby", "direct-sender-name-limit");
+  await expect(page.locator("#direct-recipient-name")).toHaveAttribute("maxlength", "32");
+  await expect(page.locator("#direct-recipient-name")).toHaveAttribute("aria-describedby", "direct-recipient-name-limit");
   await page.getByLabel("Your full name", { exact: true }).fill("Alex Rivera");
   await page
     .getByLabel("Your email for customer support", { exact: true })

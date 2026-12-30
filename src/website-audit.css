@@ -295,6 +295,27 @@ ol.audit-steps { list-style-position: inside; padding: 0; }
 }
 
 .guest-layout > .live-card { width: 100%; min-width: 0; }
+.page-heading:has(+ .guest-card-review) {
+  margin-block: var(--space-2) var(--space-4);
+}
+.page-heading:has(+ .guest-card-review) h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+}
+.guest-card-review > .live-card { margin-block: 0; }
+.guest-card-review .design-presentation {
+  /* Leave room for the masthead and heading with the browser bars visible. */
+  --review-chrome: 10rem;
+  max-inline-size: clamp(5rem, calc((100svh - var(--review-chrome) - var(--review-action, 0px)) * 5 / 7), 410px);
+}
+.guest-card-review .premium-card-finish .design-presentation {
+  --review-chrome: 13rem;
+}
+@media (max-width: 767px) and (height > 500px) {
+  .guest-card-review:has(.audit-bottom-action) {
+    --review-action: calc(7rem + env(safe-area-inset-bottom));
+  }
+}
 .template-gallery .template-choice { position: relative; padding: 0; border: 0; border-radius: 12px; background: transparent; }
 .template-gallery .template-thumbnail { display: block; aspect-ratio: 5 / 7; overflow: hidden; border-radius: 12px; box-shadow: var(--shadow-card); }
 .template-gallery .template-thumbnail .design-canvas { margin: 0; height: 100%; border-radius: 0; }

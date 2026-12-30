@@ -1,3 +1,5 @@
+import { textLimits } from "../modules/limits";
+import { FieldLimit } from "./FieldLimit";
 import {CartSupport} from "./CartSupport";
 import {directRequest,openSession} from "./directRequest";
 import { usePublishedCatalog } from "./editorTemplates";
@@ -1218,10 +1220,12 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           id="direct-sender-name"
                           autoComplete="name"
                           required
-                          maxLength={120}
+                          maxLength={textLimits.sender}
+                          aria-describedby="direct-sender-name-limit"
                           value={senderName}
                           onChange={(e) => setSenderName(e.target.value)}
                         />
+                        <FieldLimit id="direct-sender-name-limit" value={senderName} limit={textLimits.sender} />
                       </div>
                       {(paidCollection || channel === "sms") && <div>
                         <label htmlFor="direct-sender-email">
@@ -1252,9 +1256,11 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                           id="direct-recipient-name"
                           required
                           maxLength={envelopeRecipientLimit}
+                          aria-describedby="direct-recipient-name-limit"
                           value={recipientName}
                           onChange={(e) => updateRecipientName(e.target.value)}
                         />
+                        <FieldLimit id="direct-recipient-name-limit" value={recipientName} limit={envelopeRecipientLimit} />
                       </div>
                       <div>
                         {channel === "email" ? <><label htmlFor="direct-recipient-email">Recipient’s email address</label>

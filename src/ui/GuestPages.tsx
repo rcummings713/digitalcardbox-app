@@ -1,3 +1,5 @@
+import { textLimits } from "../modules/limits";
+import { FieldLimit } from "./FieldLimit";
 import { GifPicker } from "./GifPicker";
 import { coverPhotoUrl } from "../modules/events/covers";
 import { findCardConcept } from "../modules/media/card-concepts";
@@ -1006,10 +1008,8 @@ function GuestJourney({
   if (step === "review")
     return (
       <>
-        <Heading
-          title="Ready to send?"
-        />
-        <div className="guest-layout">
+        <Heading title="Ready to send?" />
+        <div className="guest-layout guest-card-review">
           <div className="live-card">
             <Card
               guestToken={event.token}
@@ -1133,11 +1133,13 @@ function GuestJourney({
               artUrl={designArtworkUrl(draft.design, event.token)}
               onChange={design => {
                 compositions.save(design);
-                update({ design, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
+                update({ design, style: design.template, compositionId: selectedDraft || history.state?.draftId || undefined, note: design.blocks.find(block => block.id === "message")?.text || "" });
               }} />
             <label htmlFor="guest-name">Your name</label>
-            <input id="guest-name" required maxLength={80} autoComplete="name" value={draft.name}
+            <input id="guest-name" required maxLength={textLimits.sender} autoComplete="name" value={draft.name}
+              aria-describedby="guest-name-limit"
               onChange={(e) => update({ name: e.target.value })} />
+            <FieldLimit id="guest-name-limit" value={draft.name} limit={textLimits.sender} />
             {mode !== "server" && (
               <><label htmlFor="guest-photo">Photo (optional)</label>
                 <input type="file" id="guest-photo" accept="image/jpeg,image/png,image/webp"

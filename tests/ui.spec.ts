@@ -562,6 +562,11 @@ for (const width of [390, 1440]) {
     await page.getByRole("button", { name: "Inside right", exact: true }).click();
     await page.locator('.editor-stage button[data-layer-id="message"]').click();
     await page.getByLabel("Your message", { exact: true }).fill("Wishing you every happiness.");
+    const signature = page.locator("#guest-name");
+    await expect(signature).toHaveAttribute("maxlength", "40");
+    await signature.fill("A".repeat(41));
+    await expect(signature).toHaveValue("A".repeat(40));
+    await expect(signature).toHaveAccessibleDescription("40/40 · Limit reached");
     await page.getByLabel("Your name", { exact: true }).fill("Jordan");
     await page.getByRole("button", { name: "Review my card", exact: true }).click();
     const preview = page.locator(".guest-layout .live-card .design-canvas");
@@ -1607,4 +1612,12 @@ test("My Card Boxes opens the right box and searches across boxes in one inbox",
   await expect(page.getByRole("link", { name: "Manage event cards" })).toHaveAttribute("href", "/workspace/events/birthday/cards");
   await views.getByRole("link", { name: /^All boxes/ }).click();
   await expect(box).toBeVisible();
+});
+
+test("the account name limit matches profile updates and announces the boundary", async ({ page }) => {
+  await page.goto("/workspace/account?section=profile");
+  const profile = page.locator("#profile-name");
+  await expect(profile).toHaveAttribute("maxlength", "60");
+  await profile.fill("J".repeat(61));
+  await expect(profile).toHaveAccessibleDescription("60/60 · Limit reached");
 });
