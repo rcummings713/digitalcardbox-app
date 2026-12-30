@@ -705,3 +705,18 @@ async function assertAccessible(page: Page, selector: string) {
     ]),
   ).toEqual([]);
 }
+
+test("a host thank-you carries the guest name only into the individual card when the cart is enabled", async ({ page, baseURL }) => {
+  await browserCart(page, baseURL!);
+  await page.goto("/cards");
+  await page.evaluate(() => sessionStorage.setItem("dcb-thank-you-name", "Maya Lee"));
+  await page.goto("/send?from=thank-you");
+  await btn(page, "Create blank").click();
+  await btn(page, "Continue").click();
+  await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Maya Lee");
+  expect(page.url()).not.toContain("Maya");
+  expect(await page.evaluate(() => sessionStorage.getItem("dcb-thank-you-name"))).toBeNull();
+  await page.goto("/send?template=studio-cherry-v1");
+  await btn(page, "Continue").click();
+  await expect(page.getByLabel(/Type or paste names/)).toHaveValue("");
+});
