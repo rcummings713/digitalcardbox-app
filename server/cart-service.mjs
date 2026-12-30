@@ -97,7 +97,7 @@ export class CartService {
       ...this.decode(row.contact_ciphertext),
       id: row.id,
       channel: row.channel,
-      source: row.source,
+      source: row.source==="contacts"?"typed":row.source,
       phoneOrigin: row.phone_origin || undefined,
       note: row.note_ciphertext
         ? this.repo.decrypt(row.note_ciphertext)
@@ -287,10 +287,10 @@ export class CartService {
     if (["csv", "vcard"].includes(source)) source = "file";
     if (
       !["email", "sms"].includes(channel) ||
-      !["typed", "pasted", "file", "device", "google"].includes(source)
+      !["typed", "pasted", "file", "device", "google","saved"].includes(source)
     )
       fail(422, "Choose a delivery method.");
-    const manual = ["typed", "pasted"].includes(source);
+    const manual = ["typed","pasted","saved"].includes(source);
     if (!manual && (channel === "sms" || input.phone || input.phoneOrigin))
       fail(422, "Type a number to use text.", "sms_not_for_imported");
     const phoneOrigin =
@@ -334,7 +334,7 @@ export class CartService {
         email: p.email,
         phone: p.phone,
       },
-      source,
+      source:source==="saved"?"contacts":source,
       channel,
       phoneOrigin,
       address: this.direct.digest(
@@ -467,6 +467,7 @@ export class CartService {
       this.repo.run("DELETE FROM direct_cart_recipients WHERE id=?", id);
     else {
       const { id: _, ...current } = this.recipient(record);
+      if (fields.source === "saved") fail(422, "Pick a saved contact from the list.");
       const p = this.normalize({ ...current, ...fields });
       if (
         this.repo.one(

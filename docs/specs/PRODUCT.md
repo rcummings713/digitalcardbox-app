@@ -265,3 +265,7 @@ DCB_BULK_CART enables the new Personal Card screens in DEV. It defaults off else
 ## Private orders · TASK-07
 
 A receipt shows delivery per person. The sender can share a working link or fix a failed address twice. Refunds use the amount actually charged for the selected cards. Support tools do not expose the private links.
+
+## Contacts · TASK-08
+
+A signed-in sender can create, edit, search, select, export and erase private contacts. Saving after delivery requires an explicit choice. Only typed phone numbers can be used for texts. File and device imports keep names and email only.

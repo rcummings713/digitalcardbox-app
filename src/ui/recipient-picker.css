@@ -620,3 +620,7 @@
     position: static;
   }
 }
+
+.contacts-page .bulk-row, .contact-dialog .bulk-row { flex-wrap: wrap; }
+.contact-form > *, .contact-dialog .direct-check span { min-inline-size:0; overflow-wrap:anywhere; }
+.contacts-page .bulk-person { grid-template-columns:minmax(0,1fr); }

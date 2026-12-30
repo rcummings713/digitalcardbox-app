@@ -1,3 +1,5 @@
+import { SavePeople, useAccount } from "./ContactForm";
+import { ContactsDialog } from "./ContactsDialog";
 import { useRef, useState, useId, type ReactNode } from "react";
 import { parseCsv } from "../modules/contacts/csv";
 import { parseVcard } from "../modules/contacts/vcard";
@@ -30,6 +32,7 @@ type Props = {
   people: Recipient[];
   onChange: (list: Recipient[]) => void;
   limit: number;
+  hideSaved?: boolean;
   card?: boolean;
   extra?: (open: (r: ParseResult) => void) => ReactNode;
   children?: ReactNode;
@@ -38,10 +41,12 @@ export function RecipientPicker({
   people,
   onChange,
   limit,
+  hideSaved = false,
   card = false,
   extra,
   children,
 }: Props) {
+  const signed = useAccount();
   const box = useRef<HTMLTextAreaElement>(null),
     file = useRef<HTMLInputElement>(null),
     guide = useRef<HTMLDialogElement>(null),
@@ -224,7 +229,7 @@ export function RecipientPicker({
   return (
     <div className="bulk-page bulk-stack recipient-picker">
       <section className="direct-panel bulk-fields">
-        <h2>{card?"Add people":"Who’s it for?"}</h2>
+        <h2>{card ? "Add people" : "Who’s it for?"}</h2>
         <label>
           Type or paste names, emails or US mobile numbers
           <textarea
@@ -256,6 +261,7 @@ export function RecipientPicker({
           <button type="button" className="secondary" onClick={upload}>
             Upload a file
           </button>
+          {!hideSaved && signed && <ContactsDialog add={add} />}
           {extra?.((r) => open(r))}
         </div>
         <input
@@ -360,6 +366,13 @@ export function RecipientPicker({
                     )}
                   </div>
                   <div className="bulk-row">
+                    {!hideSaved &&
+                      signed &&
+                      !issue &&
+                      p.name &&
+                      p.source !== "saved" && (
+                        <SavePeople key={target(p)} people={[p]} single />
+                      )}
                     <button
                       type="button"
                       className="text-link"

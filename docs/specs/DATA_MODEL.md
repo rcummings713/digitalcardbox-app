@@ -378,3 +378,7 @@ SQLite 025 and PostgreSQL 016 add direct carts, lines, individual recipients, re
 ## Cart checkout · TASK-05
 
 SQLite 024 and 025 supersede the provisional migration numbers in the handoff. Each order records a cart revision and contact snapshot. A unique item links each draft to its paid amount and delivery state. Keep item refund reservations across provider timeouts and retain verification records separately.
+
+## Contacts · TASK-08
+
+SQLite 026 and PostgreSQL 017 add contacts and contact_requests. Contact details are encrypted. A per-owner partial unique index on the email digest, revisions and idempotent batches of 100 keep the 2,000-person address book separate from snapshots used for delivery. Both tables cascade on account deletion.

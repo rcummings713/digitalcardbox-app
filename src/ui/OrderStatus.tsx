@@ -1,3 +1,4 @@
+import {SavePeople} from "./ContactForm";
 import { useEffect, useState } from "react";
 import { permissions } from "../modules/contacts/consent";
 import { directRequest } from "./directRequest";
@@ -137,6 +138,7 @@ export default function OrderStatus({ token }: { token: string }) {
             </button>
             <span role="status">{message}</span>
           </section>
+          <SavePeople people={data.items}/>
           <ul className="bulk-stack cart-items">
             {data.items.map((item) => {
               const url = item.path

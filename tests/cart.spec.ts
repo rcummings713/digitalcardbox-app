@@ -142,6 +142,7 @@ for (const groups of [[10], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [2, 3, 5]]) {
       test.setTimeout(90000);
       const { f, stripe, seed } = await browserCart(page, baseURL!);
       await seed(groups);
+      if (groups.length !== 3) await signInForCart(page, baseURL!, f);
       await page.goto("/cart");
       await expect(page.locator(".bulk-line")).toHaveCount(groups.length);
       await expect(
@@ -158,6 +159,24 @@ for (const groups of [[10], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [2, 3, 5]]) {
       await btn(page, "Pay $26.90 and send").click();
       await expect(page.getByText(/· paid ·/)).toBeVisible();
       expect(stripe.sessions.size).toBe(1);
+      if (groups.length === 1) {
+        await btn(page, "Save people").click();
+        await expect(
+          page.getByText("10 saved. 0 already saved."),
+        ).toBeVisible();
+        await page.reload();
+        await btn(page, "Save people").click();
+        await expect(
+          page.getByText("0 saved. 10 already saved."),
+        ).toBeVisible();
+      } else if (groups.length === 10) {
+        await btn(page, "No thanks").click();
+        expect(f.repo.one("SELECT count(*) n FROM contacts").n).toBe(0);
+      } else
+        await expect(
+          page.getByText("Sign in to save people for next time"),
+        ).toBeVisible();
+
       expect(
         f.repo.one(
           "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
@@ -264,4 +283,84 @@ test("cart browser sizes, accessibility and reflow", async ({
     }
     await page.context().clearCookies();
   }
+});
+async function signInForCart(
+  page: Page,
+  baseURL: string,
+  f: Awaited<ReturnType<typeof browserCart>>["f"],
+) {
+  await f.host.login();
+  for (const c of f.host.jar.values()) {
+    const split = c.pair.indexOf("=");
+    await page.context().addCookies([
+      {
+        name: c.pair.slice(0, split),
+        value: c.pair.slice(split + 1),
+        path: c.path,
+        domain: new URL(baseURL).hostname,
+        httpOnly: true,
+      },
+    ]);
+  }
+}
+test("contact book from new entry to saved picks, email only selection and deletion", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(150000);
+  const { f, seed } = await browserCart(page, baseURL!);
+  const line = await seed([0]);
+  await signInForCart(page, baseURL!, f);
+  await page.goto("/workspace/contacts");
+  await btn(page, "New contact").click();
+  const fill = async (name: string, mail: string, phone: string) => {
+    const form = page.locator(".contact-form");
+    await form.getByLabel("Name", { exact: true }).fill(name);
+    await form.getByLabel("Email", { exact: true }).fill(mail);
+    await form.getByLabel("US mobile number").fill(phone);
+  };
+  await fill("Maya Lee", "maya@example.test", "2025550111");
+  await expect(page.getByLabel("Name on card")).toHaveValue("Maya");
+  await btn(page, "Save contact").click();
+  await expect(page.getByText("Maya Lee saved.")).toBeVisible();
+  await btn(page, "New contact").click();
+  await fill("Sam", "", "2025550102");
+  await checkBulkLayout(page, ".contacts-page");
+  await btn(page, "Save contact").click();
+  await expect(page.getByText("Sam saved.")).toBeVisible();
+  await page.goto("/cart/people?line=" + line);
+  await btn(page, "My contacts").click();
+  const dialog = page.getByRole("dialog", { name: "My contacts" });
+  await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+  await btn(page, "Select all").click();
+  await expect(dialog.locator(":checked")).toHaveCount(1);
+  await expect(dialog.getByLabel(/Email maya/)).toBeChecked();
+  await btn(page, "Add selected (1)").click();
+  await expect
+    .poll(
+      async () =>
+        (await f.host.call("/api/direct/cart")).data.lines[0].recipients[0]
+          ?.nameOnCard,
+    )
+    .toBe("Maya");
+  await btn(page, "My contacts").click();
+  await btn(page, "New contact").click();
+  await fill("Chris", "chris@example.test", "");
+  await btn(page, "Save and add").click();
+  await expect
+    .poll(
+      async () =>
+        (await f.host.call("/api/direct/cart")).data.lines[0].recipients.length,
+    )
+    .toBe(2);
+  await page.goto("/workspace/contacts");
+  page.once("dialog", (d) => d.accept());
+  await btn(page, "Delete all contacts").click();
+  await expect(page.getByText("No contacts yet.")).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await f.host.call("/api/direct/cart")).data.lines[0].recipients.length,
+    )
+    .toBe(2);
 });

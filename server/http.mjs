@@ -1,3 +1,4 @@
+import {contactsHttp} from "./contacts-http.mjs";
 import {liveDiscount} from "./bulk-discounts.mjs";
 import {CartBillingService} from "./cart-billing.mjs";
 import { CartService } from "./cart-service.mjs";
@@ -249,7 +250,7 @@ export function createApiHandler(
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout))$/.test(path)
+          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout|lines\/[^/]+\/recipients))$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
@@ -276,6 +277,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
+      if(path.startsWith("/api/contacts")&&await contactsHttp({repo:repository,direct,session,requireCsrf,method,path,request,readBody:body,send}))return;
       if (await adminHttp({ wake:services.smsWake,
         repo: repository, auth, app, billing, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),

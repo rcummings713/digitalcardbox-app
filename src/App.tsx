@@ -31,6 +31,7 @@ import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
 const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
+const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
 const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
@@ -176,6 +177,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   else if (path === "/workspace") content = <Workspace />;
   else if (path === "/workspace/new") content = <EventForm />;
+  else if (path === "/workspace/contacts") content = account ? <ContactsPage key={account.id}/> : <SignIn returnTo={route}/>;
   else if (path === "/workspace/account") content = <Account />;
   else if (parts[0] === "workspace" && parts[1] === "events" && parts[2])
     content = (
