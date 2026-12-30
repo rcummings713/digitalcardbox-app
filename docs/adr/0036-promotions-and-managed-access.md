@@ -21,3 +21,7 @@ The owner visits the management portal at /admin, enrolls or verifies a Supabase
 Managed Auth verifies the enrolled factor and issues the AAL2 session. The server keeps provider access/refresh tokens encrypted behind the existing HttpOnly session cookie. Administrator endpoints independently enforce MFA, role and CSRF. Initial enrollment requires recent first-factor verification. Changes are audited, and recovery of a lost authenticator belongs to the business-controlled Auth account process.
 
 Migration 018 (SQLite) and 012 (PostgreSQL) add the separate identity and Billing records without rewriting existing orders. DCB-E02 #72, DCB-E10 #103–105 and DCB-E21 #111 own their respective behavior. DCB-E18 retains database migration and recovery acceptance.
+
+## Temporary administration on stable DEV, 30 December 2026
+
+ADR 0038 records a time-limited DEV exception for #72. The business owner retains access. A second, independent private setting can give the current Studio tester full DEV administration through the existing expiry. The tester verifies their own authenticator and can manage promotions, discounts, sending pauses, developer and artist access, assignments, publication and template recovery. The deployment grants no operator role. The exception applies only to stable DEV, including when DEV and UAT share a sign-in provider.

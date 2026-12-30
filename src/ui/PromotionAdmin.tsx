@@ -7,7 +7,7 @@ import { useStore } from "./state";
 
 const DesignerStudio = lazy(() => import("./artist/DesignerStudio"));
 type Factor = { id: string; name: string };
-type Access = { role: "owner" | "developer" | "designer" | "studio-admin"; studioExpiresAt?:string; designer?:boolean; verified: boolean; factors: Factor[] };
+type Access = { role: "owner" | "dev-admin" | "developer" | "designer" | "studio-admin"; studioExpiresAt?:string; designer?:boolean; verified: boolean; factors: Factor[] };
 type Promotion = {
   code: string; name: string; kind: string; value: number; product: string; audience: string;
   starts_at: string; ends_at: string; max_uses: number; reserved: number; completed: number; gross_minor: number; enabled: number;
@@ -68,7 +68,7 @@ export function PromotionAdmin() {
     const result = await request<Access>("/api/admin/mfa");
     setAccess(result);
     setFactorId(result.factors[0]?.id || "");
-    if (result.role === "owner" && result.verified) {
+    if ((result.role === "owner" || result.role === "dev-admin") && result.verified) {
       const [p, g] = await Promise.all([
         request<{promotions: Promotion[]}>("/api/admin/promotions"),
         request<{grants: Grant[]}>("/api/admin/access"),
@@ -82,10 +82,14 @@ export function PromotionAdmin() {
     try { await work(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   useEffect(() => { void act(load); }, [account?.id]);
+  const manages = access?.role === "owner" || access?.role === "dev-admin";
   return <div className="admin-content promotion-admin">
     <Heading title="Admin tools" eyebrow="TheDigitalCardBox" />
     {error && <p className="notice" role="alert">{error}</p>}
     {!access && !busy && <Link to="/workspace/account">Return to your account</Link>}
+    {access?.role === "dev-admin" && access.studioExpiresAt && <p className="notice">
+      Temporary DEV administrator until {new Date(access.studioExpiresAt).toLocaleString()}. Access you grant must end by then.
+    </p>}
     {access?.role === "studio-admin" && access.studioExpiresAt && <p className="notice">
       DEV Studio administrator until {new Date(access.studioExpiresAt).toLocaleString()}. Use your own authenticator.
     </p>}
@@ -106,13 +110,13 @@ export function PromotionAdmin() {
         <button className="primary" disabled={busy}>Verify</button>
       </form>}
     </section>}
-    {access?.verified && (access.role === "owner" || access.designer || access.role === "designer") &&
+    {access?.verified && (manages || access.designer || access.role === "designer") &&
       <section className="panel"><h2>Designer Studio</h2>
-        <p>{access.role === "owner" ? "Manage templates, artists, publication and earlier versions."
+        <p>{manages ? "Manage templates, artists, publication and earlier versions."
           : access.role === "studio-admin" ? "Review and publish your own designs, or load a prepared DEV gallery."
           : "Open your assigned collections and submit artwork for review."}</p>
         <button className="primary" onClick={()=>setStudio(true)}>Open Designer Studio</button>
-        {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={access.role==="owner"} close={()=>setStudio(false)}/></Suspense>}
+        {studio && <Suspense fallback={<p>Opening studio…</p>}><DesignerStudio key={account?.id} owner={manages} close={()=>setStudio(false)}/></Suspense>}
       </section>}
     {access?.verified && access.role === "developer" && <section className="panel">
       <h2>Developer access</h2><p>Your account is authorized for internal complimentary checkout. Use the internal promotion code supplied by the owner when testing a purchase.</p>
@@ -121,7 +125,7 @@ export function PromotionAdmin() {
       <button className="secondary" disabled={busy} onClick={() => void act(async () => { setDiagnostics(await request<Record<string, boolean>>("/api/admin/diagnostics")); })}>Check provider readiness</button>
       {diagnostics && <dl className="purchase-details">{Object.entries({testMode: "Sandbox mode",checkoutEnabled: "Checkout enabled",pricingVerified: "Stripe prices verified",webhookSettingsVerified: "Webhook settings verified",webhookDeliveryVerified: "Signed webhook received"}).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{diagnostics[key] ? "Yes" : "No"}</dd></div>)}</dl>}
     </section>}
-    {access?.verified && access.role === "owner" && <>
+    {access?.verified && manages && <>
       <details className="panel"><summary>Bulk email pauses</summary>
         <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await request<Pauses>("/api/admin/sending")).pauses))}>Check pauses</button>
         {pauses?.length===0&&<p>No active pauses.</p>}

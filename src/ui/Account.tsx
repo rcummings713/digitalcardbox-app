@@ -31,6 +31,7 @@ function Icon({ name }: { name: keyof typeof paths }) {
 
 const roleNames = {
   owner: "Business owner",
+  "dev-admin": "Temporary DEV administrator",
   "studio-admin": "DEV Studio administrator",
   developer: "Developer",
   designer: "Artist",
@@ -43,6 +44,8 @@ function Permissions({ grant }: { grant: Access }) {
     case "owner":
       return <>Manage artist and developer access, assign work, review and publish designs, and restore templates.
         {grant.devGallery && " You can also replace the DEV gallery."}</>;
+    case "dev-admin":
+      return "Manage DEV promotions, discounts, sending pauses, artist and developer access, assignments, publication and recovery until the expiry shown.";
     case "studio-admin":
       return <>Create, publish, hide and relist your own designs. Replace the DEV gallery with your reviewed imports.</>;
     case "developer":

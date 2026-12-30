@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "./domain/admin.mjs";
 import { analyzeImport } from "./template-import.mjs";
 import { maxStudioImageBytes, templatePhoto } from "../src/modules/design/contracts.ts";
 import { assignTemplates } from "./template-assignment.mjs";
@@ -102,21 +103,21 @@ function projectScopes(session, row) {
   return row.creator === session.host.id ? session.artistScopes : session.assignedScopes;
 }
 function editableProject(session, row) {
-  if (row.trashed) return session.adminRole === "owner";
+  if (row.trashed) return hasAdminAccess(session);
   return (
-    session.adminRole === "owner" ||
+    hasAdminAccess(session) ||
     (row.assignee === session.host.id && projectScopes(session, row).includes(row.kind))
   );
 }
 function canReview(session, row) {
   return session.reviewEnabled && !row.trashed && row.stage === "review" &&
-    (session.adminRole === "owner" || session.reviewScopes.includes(row.kind));
+    (hasAdminAccess(session) || session.reviewScopes.includes(row.kind));
 }
 function visible(session, row) {
   return editableProject(session, row) || canReview(session, row);
 }
 function workspace(repo, session) {
-  const owner = session.adminRole === "owner";
+  const owner = hasAdminAccess(session);
   const rows = owner
     ? repo.all(projectQuery + " ORDER BY p.updated_at DESC")
     : session.reviewScopes.length
@@ -178,7 +179,7 @@ function checkAssets(repo, draft, current, session) {
       (!asset.released &&
         asset.creator !== session.host.id &&
         !existing.includes(id) &&
-        session.adminRole !== "owner" &&
+        !hasAdminAccess(session) &&
         !assignedArtwork(repo, session, id))
     )
       fail(422, "Use an image from your uploads or this template.");
@@ -193,7 +194,7 @@ function ownTestProject(session, row) {
 // This argument never comes from a request body.
 function changeProject(repo, session, input, { archiveOriginal = false, allowCollectionEdit = false } = {}) {
   const actor = session.host.id,
-    owner = session.adminRole === "owner";
+    owner = hasAdminAccess(session);
   const { id, revision } = input;
   const action = input.action === "delete" ? "trash" : input.action;
   if (action === "create") {
@@ -365,7 +366,7 @@ function refreshCatalog(repo, session, input) {
     const p = byId.get(id);
     if (!p || p.creator !== session.host.id || p.revision !== revision || p.stage !== "review" ||
         p.original || p.live_id || p.archived ||
-        (session.adminRole === "owner" ? p.assignee : !ownTestProject(session, p)))
+        (hasAdminAccess(session) ? p.assignee : !ownTestProject(session, p)))
       fail(409, "Review your current imports before publishing.");
     const draft = JSON.parse(repo.one("SELECT draft FROM template_projects WHERE id=?", id).draft);
     if (!draft.importDigest) fail(422, "Select imported designs only.");
@@ -412,7 +413,7 @@ function reviseImports(repo, session, input) {
     const row = repo.one(projectQuery + " WHERE p.id=?", id);
     if (!row || row.creator !== session.host.id || row.stage !== "published" || row.archived ||
         row.trashed || row.original || !row.live_id || row.live_id !== edition || row.revision !== revision ||
-        (session.adminRole === "owner" ? row.assignee : !ownTestProject(session, row)))
+        (hasAdminAccess(session) ? row.assignee : !ownTestProject(session, row)))
       fail(409, "Check the current published versions before updating.");
     const previous = JSON.parse(row.draft);
     // Title batches reuse the approved draft on the server, including private layers.
@@ -551,13 +552,13 @@ export async function designerHttp({
 }) {
   const currentArtist = () => {
     const current = refreshDesigner();
-    if (!current.adminMfa || (current.adminRole !== "owner" && !current.artistScopes?.length))
+    if (!current.adminMfa || (!hasAdminAccess(current) && !current.artistScopes?.length))
       fail(403, "Designer access required.");
     return current;
   };
   const current = currentArtist();
   const canLoadGallery = actor => !!developerStudio && !production &&
-    (actor.adminRole === "owner" || actor.adminRole === "studio-admin");
+    (hasAdminAccess(actor) || actor.adminRole === "studio-admin");
   const devGallery = canLoadGallery(current);
   const collectionEdit = !!developerStudio && !production;
   if (method === "GET") {
@@ -574,7 +575,7 @@ export async function designerHttp({
       } else {
         const project = repo.one(projectQuery + " WHERE p.id=?", id);
         if (!project || !visible(current, project)) fail(404, "Review unavailable.");
-        send(200, reviewNotes(repo, id, current.host.id, current.adminRole === "owner"));
+        send(200, reviewNotes(repo, id, current.host.id, hasAdminAccess(current)));
       }
     } else if (path.includes("/history/")) {
       const project = repo.one(projectQuery + " WHERE p.id=?", id);
@@ -588,11 +589,11 @@ export async function designerHttp({
         "SELECT a.creator AS actor,a.created_at AS recorded_at,h.email,h.name,a.id FROM template_assets a JOIN hosts h ON h.id=a.creator WHERE a.id IN (" +
           ids.map(() => "?").join(",") + ") ORDER BY a.created_at DESC", ...ids
       ) : [];
-      // Only the owner sees account email. Number contributors in first-event
+      // Only an administrator sees account email. Number contributors in first-event
       // order so even accounts with missing or matching names are distinguishable.
       const actors = [...new Set([...events].reverse().concat(images).map(row => row.actor))];
       const describe = row => {
-        if (current.adminRole === "owner") return row.email;
+        if (hasAdminAccess(current)) return row.email;
         if (row.actor === current.host.id) return "You";
         const name = row.name && row.name !== "My account" && !row.name.includes("@") ? row.name : "Contributor";
         return name + " · " + (actors.indexOf(row.actor) + 1);
@@ -606,14 +607,14 @@ export async function designerHttp({
       if (
         !asset ||
         (!asset.released &&
-          current.adminRole !== "owner" &&
+          !hasAdminAccess(current) &&
           asset.creator !== session.host.id &&
           !assignedArtwork(repo, current, id) && !reviewArtwork(repo, current, id))
       )
         fail(404, "Artwork unavailable.");
       image(repo.readArtwork(asset.image));
     } else if (path.includes("/versions/")) {
-      if (current.adminRole !== "owner") fail(403, "Owner access required.");
+      if (!hasAdminAccess(current)) fail(403, "Administrator access required.");
       send(
         200,
         repo
@@ -751,7 +752,11 @@ export async function designerHttp({
   const id = repo.transaction(() => {
     const actor = currentArtist();
     if (["grant", "revoke"].includes(input.action)) {
-      if (actor.adminRole !== "owner") fail(403, "Only the owner can manage artists.");
+      if (!hasAdminAccess(actor)) fail(403, "Administrator access required to manage artists.");
+      if (actor.adminRole === "dev-admin" &&
+          (input.accountId === actor.host.id || (input.action === "grant" &&
+            Date.parse(input.expiresAt) > Date.parse(actor.studioExpiresAt))))
+        fail(422, "Choose another account and an expiry within your DEV administrator term.");
       grantArtist(repo, actor.host.id, input, issuer, ownerSubject, actor.reviewEnabled);
       return null;
     }

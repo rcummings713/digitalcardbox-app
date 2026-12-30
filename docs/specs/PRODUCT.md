@@ -294,3 +294,7 @@ Send free from an event or choose Add to cart. Invitation-only carts skip paymen
 ## Private guest details · TASK-13
 
 A host can collect names and email addresses on a private, revocable event link. Every answer starts as New and requires a host action before inclusion. The separate text permission is optional. Without it, the phone number is discarded. Collecting an answer never initiates delivery.
+
+## Temporary administration on stable DEV, 30 December 2026
+
+The business owner retains access. A second, independent private setting can give the current Studio tester full DEV administration through the existing expiry. The tester verifies their own authenticator and can manage promotions, discounts, sending pauses, developer and artist access, assignments, publication and template recovery. The deployment grants no operator role. The exception applies only to stable DEV, including when DEV and UAT share a sign-in provider.

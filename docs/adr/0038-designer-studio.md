@@ -117,3 +117,11 @@ Each environment has separate Studio records and artwork. At promotion, publish 
 ## Direct editing in Designer Studio
 
 Use the shared plain-text controls on the artist’s canvas. A click or tap edits an unlocked text layer. A drag moves a layer. The Inspector and canvas update the same draft. Keep each typing session together in history and restore the approved print on cancellation. Proof remains read-only. During import, allow direct correction of marked text and adjustment of region bounds before creating the draft. These controls use the existing document, validation and approval process. See #24.
+
+## Temporary administration on stable DEV, 30 December 2026
+
+The business owner retains access. A second, independent private setting can give the current Studio tester full DEV administration through the existing expiry. The tester verifies their own authenticator and can manage promotions, discounts, sending pauses, developer and artist access, assignments, publication and template recovery. The deployment grants no operator role. The exception applies only to stable DEV, including when DEV and UAT share a sign-in provider.
+
+This owner-approved exception to the Studio restriction in #72 requires both the original verified issuer and account grant and a separate private DCB_DEV_ADMIN_GRANT on the stable DEV Worker. The second value contains the original expiry in whole Unix seconds, a colon and the exact server-issued account ID from Profile. Never commit either value. A mismatch, renewed expiry, missing setting or different origin prevents elevation. The original millisecond expiry remains authoritative. Remove the second setting to return to Studio access immediately.
+
+Recheck current identity, MFA, grant and expiry for protected actions. Record the actual administrator as the actor. Temporary administrators cannot grant access to themselves, alter the owner identity or issue developer or artist access beyond their term. The owner keeps independent access. Preview, TEST and PROD ignore this grant.

@@ -8,6 +8,7 @@ export const dataMode =
   import.meta.env.VITE_DATA_MODE === "server" ? "server" : "review";
 export type AccountAccess =
   | { role: "owner"; devGallery: boolean }
+  | { role: "dev-admin"; expiresAt: string }
   | { role: "studio-admin"; expiresAt: string }
   | { role: "developer"; studio: boolean; expiresAt: string }
   | { role: "designer"; scopes: import("../modules/design/artist").Collection[];
