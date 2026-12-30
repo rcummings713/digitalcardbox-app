@@ -1,12 +1,25 @@
 # Twilio setup for TheDigitalCardBox PROD
 
+**29 December 2026 update.** PROD uses Twilio for single personal cards on a
+verified US local 10DLC campaign. Invitation SMS remains disabled. The service
+has a custom HELP reply. Geographic permissions include Canada as well as the
+US, while the app restricts SMS to US numbers. See the [account review](TWILIO_ACCOUNT_REVIEW.md)
+for registration scope, consent questions, delivery history and costs. Leave
+the existing account and bindings in place pending owner review.
+
+## Historical setup notes
+
+The December 9 instructions below describe the original trial and subsequent
+activation steps. They are retained for reference. Do not repeat provisioning
+on the active service.
+
 9 December 2026. The owner wants to start without paid upgrades. Creating a
 Twilio trial account is the free first step. The app's custom SMS delivery stays
 off until compatible sending access and an approved sender exist. DEV/UAT keep
 their existing clearly labeled outboxes; no outbox is substituted for real PROD
 delivery.
 
-## Create the account now without paying
+### Creating the original trial
 
 1. Open [Twilio signup](https://www.twilio.com/try-twilio). Use a business-owned
    email and a mobile you control. Verify the email and phone and enable account
@@ -27,7 +40,7 @@ signup-country restrictions and **predefined content only**. It does not permit
 the app's personalized OTP/card-link bodies. A successful Console example is
 not acceptance of the website integration. [Official trial details](https://www.twilio.com/docs/usage/trials).
 
-## When ready to enable actual application texts
+### Initial activation
 
 These steps can incur number, registration, message and carrier charges. Review
 the Console's current prices and obtain the business owner's billing approval

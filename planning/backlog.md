@@ -680,3 +680,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - Check phone/keyboard/reduced-motion accessibility and offer an account only after the transaction.
   - Update specs, ADR, reference documents and project stories; owner closes stories manually.
   - **Blocked by:** DCB-E21-S03, DCB-E21-S04, DCB-E21-S05
+- **DCB-E21-S07 TASK-00 Review Twilio account coverage for personal cards and invitations** — Post-MVP. As the owner, I want to know which uses our current SMS registration covers before expanding delivery.
+  - Record the sender pool, registration and consent, coverage of each use, opt-out and geographic controls, 30-day health, throughput and cost, and both PROD flags in docs/specs/TWILIO_ACCOUNT_REVIEW.md. Identify anything inaccessible.
+  - Draft the seven support questions for owner review. Omit credentials, phone numbers and message contents. Update the historical setup status.
+  - Use read-only checks. No texts, support submissions, account changes or secret changes.

@@ -2041,6 +2041,21 @@
             "DCB-E21-S04",
             "DCB-E21-S05"
           ]
+        },
+        {
+          "id": "DCB-E21-S07",
+          "title": "TASK-00 Review Twilio account coverage for personal cards and invitations",
+          "story": "As the owner, I want to know which uses our current SMS registration covers before expanding delivery.",
+          "acceptance": [
+            "Record the sender pool, registration and consent, coverage of each use, opt-out and geographic controls, 30-day health, throughput and cost, and both PROD flags in docs/specs/TWILIO_ACCOUNT_REVIEW.md. Identify anything inaccessible.",
+            "Draft the seven support questions for owner review. Omit credentials, phone numbers and message contents. Update the historical setup status.",
+            "Use read-only checks. No texts, support submissions, account changes or secret changes."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": []
         }
       ]
     }
