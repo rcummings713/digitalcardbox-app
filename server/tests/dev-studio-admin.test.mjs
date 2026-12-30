@@ -13,7 +13,7 @@ import { authFixture } from "./auth-fixture.mjs";
 const studio = "/api/admin/studio", mfa = "/api/admin/mfa";
 const lifetime = 30 * 86400000;
 const grant = (issuer, id, issued) => issued + "." + hash(issuer + "/" + id);
-async function fixture(t, overrides = {}) {
+async function fixture(t, overrides = {}, full = false, shift = 0) {
   const provider = authFixture({ mfa: true });
   const tester = provider.add("studio-test@example.invalid");
   const account = randomUUID(), issuer = provider.options.url;
@@ -21,6 +21,7 @@ async function fixture(t, overrides = {}) {
     authOptions: provider.options, hosted: true, environment: "dev", developerStudio: true,
     ownerSubject: provider.initial.id,
     devStudioAdmin: grant(issuer, account, clock().getTime() - lifetime + 30000),
+    ...(full ? { devAdminGrant: Math.floor((clock().getTime()+30000+shift)/1000) + ':' + account } : {}),
     ...overrides,
   });
   f.auth.origin = f.base;
@@ -67,7 +68,7 @@ test("DEV Studio admin binding is tied to the verified account, issuer and a fix
 for (const opts of [{environment:"test"}, {environment:"prod",production:true}, {production:true},
     {hosted:false}, {developerStudio:false}, {devStudioAdmin:""}]) {
   test("Studio test grant disabled for " + JSON.stringify(opts), async t => {
-    const {host,tester} = await fixture(t,opts);
+    const {host,tester} = await fixture(t,opts,true);
     await login(host,tester);
     assert.equal((await host.call(mfa)).status,403);
     assert.equal((await host.call(studio)).status,403);
@@ -371,4 +372,61 @@ test("UAT owner cannot enable delegated review or open private review endpoints"
   await post(owner, "grant", { accountId:id, expectedEmail:tester.email, scopes:["card"],
     canReview:true, expiresAt:new Date(clock().getTime() + 86400000).toISOString() }, 422);
   assert.equal((await owner.call(studio + "/review/" + randomUUID())).status, 404);
+});
+
+test("a separately pinned DEV administrator uses their own MFA and loses all admin rights at the original expiry", async t => {
+  const {host,other:owner,operator,provider,tester,repo,auth} = await fixture(t,{},true);
+  const accountId = await login(host,tester);
+  const ownerId = await login(owner,provider.initial);
+  await verify(owner);
+  const end = new Date(clock().getTime()+30000).toISOString();
+  assert.deepEqual((await host.call("/api/session")).data.account.access,[{role:"dev-admin",expiresAt:end}]);
+  const paths = ["/api/admin/access","/api/admin/promotions","/api/admin/bulk-discounts","/api/admin/sending",studio];
+  for (const path of paths) assert.equal((await host.call(path)).status,403,path);
+  await verify(host);
+  assert.equal((await host.call(mfa)).data.role,"dev-admin");
+  assert.equal((await owner.call(mfa)).data.role,"owner");
+  for (const path of paths) assert.equal((await host.call(path)).status,200,path);
+  const origin=auth.origin;
+  auth.origin="https://preview.example.invalid";
+  assert.equal((await host.call(mfa)).status,403);
+  auth.origin=origin;
+  const dev = provider.add("temporary@example.invalid");
+  const id = await login(operator,dev);
+  const grantDev = {action:"grant",accountId:id,expectedEmail:dev.email,expiresAt:end};
+  const access="/api/admin/access";
+  assert.equal((await host.call(access,"POST",grantDev,{"x-csrf-token":""})).status,403);
+  for (const [key,email] of [[accountId,tester.email],[ownerId,provider.initial.email]]) {
+    const self = {...grantDev,accountId:key,expectedEmail:email};
+    assert.equal((await host.call(access,"POST",self)).status,422);
+    await post(host,"grant",{...self,scopes:["card"]},422);
+  }
+  const after = {...grantDev,expiresAt:new Date(Date.parse(end)+1).toISOString()};
+  assert.equal((await host.call(access,"POST",after)).status,422);
+  await post(host,"grant",{...after,scopes:["card"]},422);
+  assert.equal((await host.call(access,"POST",grantDev)).status,200);
+  assert.equal((await operator.call(mfa)).data.role,"developer");
+  await post(host,"grant",{...grantDev,scopes:["card"]});
+  assert.equal((await host.call("/api/admin/summary")).status,403);
+  repo.clock=()=>new Date(end);
+  for(const path of paths) assert.equal((await host.call(path)).status,403,path);
+  assert.equal((await host.call(mfa)).status,403);
+  assert.equal((await operator.call(mfa)).status,403);
+  assert.equal((await owner.call(access)).status,200);
+});
+
+test("a second DEV grant cannot follow a different Studio tester or a renewed expiry", async t => {
+  const {host,tester}=await fixture(t,{devAdminGrant:Math.floor((clock().getTime()+30000)/1000)+":"+randomUUID()});
+  await login(host,tester);
+  await verify(host);
+  assert.equal((await host.call(mfa)).data.role,"studio-admin");
+  assert.equal((await host.call("/api/admin/access")).status,403);
+});
+
+test("a renewal for the same account does not inherit DEV administrator permissions", async t => {
+  const {host,tester}=await fixture(t,{},true,1000);
+  await login(host,tester);
+  await verify(host);
+  assert.equal((await host.call(mfa)).data.role,"studio-admin");
+  assert.equal((await host.call("/api/admin/access")).status,403);
 });

@@ -1,3 +1,4 @@
+import { hasAdminAccess } from "./domain/admin.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import { randomUUID } from "node:crypto";
 import { fail, keys, text } from "./domain/events.mjs";
@@ -43,7 +44,7 @@ function eligibleAccount(repo, session, audience, target) {
     return false;
   if (audience === "customer") return true;
   if (!session.adminMfa) return false;
-  if (session.adminRole === "owner") return true;
+  if (hasAdminAccess(session)) return true;
   const grant = repo.one("SELECT expires_at,revoked_at FROM admin_access_grants WHERE host_id=? AND issuer=? AND subject=?", session.managedAccountId, bridge.issuer, bridge.subject);
   return !!grant && !grant.revoked_at && Date.parse(grant.expires_at) > repo.clock().getTime();
 }

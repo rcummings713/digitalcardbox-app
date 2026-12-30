@@ -79,6 +79,7 @@ export function createApiHandler(
     ownerSubject = "",
     developerStudio = false,
     devStudioAdmin = "",
+    devAdminGrant = "",
     studioUploads = false,
     googleContacts = null,
     bulkCart = false,
@@ -272,7 +273,7 @@ export function createApiHandler(
         ? devStudioAdmin : "";
       const isPurchase = method === "POST" && /\/(?:quotes|quote|checkout)$/.test(path);
       const session = isPurchase || path === "/api/session" || path === "/api/host/profile" || path.startsWith("/api/admin/")
-        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant, reviewEnabled)
+        ? adminSession(repository, resolvedSession, auth.provider.origin, ownerSubject, developerStudio && !production, studioGrant, reviewEnabled, devAdminGrant)
         : resolvedSession;
       if (isPurchase && session?.adminMfa) {
         const bridge = repository.one("SELECT * FROM auth_sessions WHERE token_hash=?", session.token_hash);
@@ -296,7 +297,7 @@ export function createApiHandler(
       if (await adminHttp({ wake:services.smsWake,
         repo: repository, auth, app, billing, session, method, path,
         readBody: () => body(request, studioPath(path) ? maxStudioUploadRequest : undefined),
-        requireCsrf, throttle, ownerSubject, send, image, download, production, studioGrant, reviewEnabled, developerStudio: developerStudio && !production,
+        requireCsrf, throttle, ownerSubject, send, image, download, production, studioGrant, reviewEnabled, devAdminGrant, developerStudio: developerStudio && !production,
       })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
       const configuration = async () => ({

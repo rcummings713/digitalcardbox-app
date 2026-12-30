@@ -353,3 +353,7 @@ Use five cards plus forty save-the-dates, ten repeated sender actions or provide
 ## Private guest details · TASK-13
 
 Check host isolation, anonymous retries, unselected mobile permission, the three-text ceiling, link replacement, revocation and event closure. Verify private response headers and the 20-per-hour address and 500-per-event limits.
+
+## Temporary administration on stable DEV, 30 December 2026
+
+Verify both the owner and separately approved DEV administrator using independent MFA. Check that Profile shows the expiry, all management tools load and grants cannot outlast the administrator or extend their own access. Confirm loss of access at the original expiry and denial on a mismatched account, preview, UAT and production. Retest the ordinary Studio-only role with the second setting absent.

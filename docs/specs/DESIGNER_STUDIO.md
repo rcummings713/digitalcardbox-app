@@ -145,3 +145,11 @@ Every artwork upload remains in the activity history. SQLite 022 lets the worksp
 Use the design name as the gallery title. Keep information such as RSVP instructions and sample wording in the description or keywords.
 
 To rename your own published imports together, choose **Load DEV gallery → Update design names**. Select a JSON array with one object per change. Include the project ID in `id`, the current edition ID in `edition`, the numeric Studio `revision`, `previousName` and `newName`. Review each pair before publishing. If a project changes, refresh its details and review the list again. Earlier editions remain available for saved designs.
+
+## Temporary administration on stable DEV, 30 December 2026
+
+The business owner retains access. A second, independent private setting can give the current Studio tester full DEV administration through the existing expiry. The tester verifies their own authenticator and can manage promotions, discounts, sending pauses, developer and artist access, assignments, publication and template recovery. The deployment grants no operator role. The exception applies only to stable DEV, including when DEV and UAT share a sign-in provider.
+
+This owner-approved exception to the Studio restriction in #72 requires both the original verified issuer and account grant and a separate private DCB_DEV_ADMIN_GRANT on the stable DEV Worker. The second value contains the original expiry in whole Unix seconds, a colon and the exact server-issued account ID from Profile. Never commit either value. A mismatch, renewed expiry, missing setting or different origin prevents elevation. The original millisecond expiry remains authoritative. Remove the second setting to return to Studio access immediately.
+
+Recheck current identity, MFA, grant and expiry for protected actions. Record the actual administrator as the actor. Temporary administrators cannot grant access to themselves, alter the owner identity or issue developer or artist access beyond their term. The owner keeps independent access. Preview, TEST and PROD ignore this grant.
