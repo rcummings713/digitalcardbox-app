@@ -1,3 +1,4 @@
+import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
 import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration23 from "../server/migrations/023-delivery-retry.sql";
@@ -154,7 +155,8 @@ export class ReviewStore extends DurableObject {
         studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
-          smsOptions: smsOptions(env, true),
+          bulk:bulkOptions(env),
+      smsOptions: smsOptions(env, true),
           directEmailOptions: directEmailOptions(env, true),
           smsWake: () => ctx.storage.setAlarm(Date.now() + 1000),
           invitationWake: async (delay) => {
@@ -246,7 +248,7 @@ export class ReviewStore extends DurableObject {
     if (
       this.environment.DCB_ENV === "prod" &&
       !["GET", "HEAD"].includes(request.method) &&
-      !/^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+      !/^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
         new URL(request.url).pathname,
       )
     ) {
@@ -413,7 +415,7 @@ export default {
       if (env.DCB_ENV === "prod") {
         const missing = productionConfiguration(env);
         const callback =
-          /^\/api\/(?:billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
+          /^\/api\/(?:email\/(?:status|unsubscribe\/[a-f0-9-]{36}\.[a-f0-9]{64})|billing\/stripe\/webhook|stationery\/sms\/status\/[a-f0-9-]{36}|direct\/sms\/(?:status(?:\/[a-f0-9-]{36})?|inbound))$/.test(
             path,
           );
         if (

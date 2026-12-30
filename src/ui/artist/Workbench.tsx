@@ -1,3 +1,4 @@
+import { UploadGuide } from "./UploadGuide";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dropStalePrint } from "../../modules/design/print";
 import { collections, shapes, validateBlueprint, type Blueprint } from "../../modules/design/artist";
@@ -550,6 +551,7 @@ export function Workbench({
         >
           {proof ? "Exit proof" : "Proof"}
         </button>
+        <UploadGuide initial={proof ? "Final checks" : "Text & photos"} />
         <button disabled={busy} onClick={() => void save()}>
           Save draft
         </button>

@@ -207,6 +207,8 @@ the invitation design, cards and keepsake unchanged. See [ADR 0029](../adr/0029-
 
 Artists can turn finished stills and silent renditions of MP4 or GIF designs into private drafts. They check detected text, mark photos, choose fixed artwork and confirm the collection. Customers can edit native text while keeping the reviewed typeface, ink and spacing, and remove approved photos from their own copies. The owner reviews the complete artwork and rights before publication. See [Designer Studio](DESIGNER_STUDIO.md).
 
+All Designer Studio users can open the upload guide in the library, during import and in the editor. Its sample artwork and typeface controls leave the current import and draft unchanged.
+
 ## DEV gallery replacement
 
 The DEV owner can publish a reviewed collection and hide the built-in listings together. A separate DEV Studio administrator can test this workflow with their own imports for 30 days using their own authenticator. The business owner retains control over account access. Saved designs keep working. A greeting movie with its own envelope can open directly onto a single page. The reader keeps any additional content the sender supplies.
@@ -227,3 +229,7 @@ keeps its existing price configuration and Studio roles.
 ## Recipient imports and delivery · TASK-03a
 
 Invitation imports use email only. The browser can read local Google and Outlook CSV files, pasted addresses and contact cards. US numbers accept normal punctuation when entered directly.
+
+## Email limits · TASK-03b
+
+DCB_EMAIL_PLAN defaults to free. Bulk delivery allows up to 80 emails per UTC day and 2,400 per month. Codes and receipts have priority. Paid mode follows the seven-step ramp in the bulk spec and DCB_EMAIL_PAID_DAILY_LIMIT. Review the first 50 for 15 minutes before continuing a large send. The sender and site stops apply across batches. An owner can review pauses in administration.

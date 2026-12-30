@@ -44,6 +44,8 @@ export function PromotionAdmin() {
   const { account } = useStore();
   const [access, setAccess] = useState<Access>();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
+  type Pauses={pauses:{id:string;reason:string;scope:string;created_at:string}[]};
+  const [pauses,setPauses]=useState<Pauses["pauses"]>();
   const [grants, setGrants] = useState<Grant[]>([]);
   const [factorId, setFactorId] = useState("");
   const [secret, setSecret] = useState("");
@@ -119,6 +121,11 @@ export function PromotionAdmin() {
       {diagnostics && <dl className="purchase-details">{Object.entries({testMode: "Sandbox mode",checkoutEnabled: "Checkout enabled",pricingVerified: "Stripe prices verified",webhookSettingsVerified: "Webhook settings verified",webhookDeliveryVerified: "Signed webhook received"}).map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{diagnostics[key] ? "Yes" : "No"}</dd></div>)}</dl>}
     </section>}
     {access?.verified && access.role === "owner" && <>
+      <details className="panel"><summary>Bulk email pauses</summary>
+        <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await request<Pauses>("/api/admin/sending")).pauses))}>Check pauses</button>
+        {pauses?.length===0&&<p>No active pauses.</p>}
+        {pauses?.map(p=><p key={p.id}>{p.scope==="site"?"Whole site":"Sender"} · {new Date(p.created_at).toLocaleString()} · {p.reason} <button className="secondary" disabled={busy} onClick={()=>void act(async()=>setPauses((await mutate<Pauses>("/api/admin/sending",{id:p.id},"PATCH")).pauses))}>Clear pause</button></p>)}
+      </details>
       <nav className="admin-tabs" aria-label="Management"><button aria-current={page === "promotions" ? "page" : undefined} onClick={() => setPage("promotions")}>Promotions</button><button aria-current={page === "access" ? "page" : undefined} onClick={() => setPage("access")}>Developer access</button></nav>
       {page === "promotions" ? <>
         <section className="panel"><h2>Create a promotion</h2>

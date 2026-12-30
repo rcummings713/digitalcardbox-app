@@ -4,7 +4,7 @@ import { photoCanvas } from "../photoUpload";
 import { ApiError } from "../api";
 import { studioPost } from "./DesignerStudio";
 import { clamp, round } from "./layers";
-import { fontGroups } from "../../modules/design/fonts";
+import { ImportFontOptions, UploadGuide } from "./UploadGuide";
 import { samplePrint } from "./lettering";
 import { readMedia } from "./importMedia";
 import {
@@ -220,11 +220,16 @@ export function TemplateImport({
           ← Library
         </button>
         <h1>Import template</h1>
+        <UploadGuide initial={media?.duration ? "Animation" : plan ? "Text & photos" : "Still designs"} />
       </div>
       {!plan && (
         <section>
-          <h2>Choose a finished design</h2>
-          <p>PNG, JPEG or WebP up to 15 MB · MP4 or animated images up to 50 MB and 30 seconds</p>
+          <h2>Choose artwork to import</h2>
+          <p>PNG, JPEG or WebP up to 15 MB · MP4 or GIF up to 50 MB and 30 seconds</p>
+          <p>
+            For the closest match, start with a clean background and add editable text and photos in the draft.
+            You can also import a finished design and mark the items to separate.
+          </p>
           <p>
             We’ll look for text and photos on this device. Studio uses the file name, recognized words and
             frame changes to suggest a collection. Motion is sampled without sound.
@@ -638,10 +643,7 @@ export function TemplateImport({
                       Typeface
                       <select value={active.font ?? ""} onChange={e => patchRegion({ font: (e.target.value || undefined) as Region["font"] })}>
                         <option value="">Match artwork</option>
-                        {fontGroups.map(group => <optgroup label={group.label} key={group.label}>
-                          {group.fonts.filter(([key]) => !["serif","sans","script"].includes(key))
-                            .map(([key,name]) => <option key={key} value={key}>{name}</option>)}
-                        </optgroup>)}
+                        <ImportFontOptions />
                       </select>
                     </label>
                     <label>

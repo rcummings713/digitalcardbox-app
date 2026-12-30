@@ -1,3 +1,4 @@
+import {bulkOptions,bulkReady,reserveEmail,finishEmail,unsubscribeMail} from "./send-limits.mjs";
 import { normalizePhone } from "../src/modules/contacts/phone.ts";
 import { drain, pace, reserveSms, smsText, nextDelivery } from "./delivery.mjs";
 import { requireEdition } from "./designer-studio.mjs";
@@ -38,8 +39,8 @@ function email(value) {
 }
 const fakePhone = (v) => /^\+1\d{3}55501\d{2}$/.test(v);
 export class DirectService {
-  constructor(repo, { dailySessionLimit = 30, sms = {}, emailDelivery = { mode: "off" }, billing, studio, wake = async () => {} } = {}) {
-    Object.assign(this, { repo, dailySessionLimit, billing, studio, wake, emailDelivery });
+  constructor(repo, { dailySessionLimit = 30, bulk = bulkOptions(), sms = {}, emailDelivery = { mode: "off" }, billing, studio, wake = async () => {} } = {}) {
+    Object.assign(this, { repo, bulk, dailySessionLimit, billing, studio, wake, emailDelivery });
     this.sms = new SmsProvider(sms);
   }
   digest(kind, value) {
@@ -802,6 +803,7 @@ export class DirectService {
   suppressEmail(emailHash) {
     this.repo.run("INSERT INTO direct_email_suppressions VALUES(?,?) ON CONFLICT(email_hash) DO NOTHING", emailHash, this.repo.now());
     this.repo.run("UPDATE direct_email_outbox SET state='suppressed',updated_at=? WHERE state='pending' AND kind='recipient' AND card_id IN(SELECT id FROM direct_cards WHERE recipient_email_hash=?)", this.repo.now(), emailHash);
+    this.repo.run("UPDATE invitation_messages SET state='cancelled',error_code='opted_out',updated_at=? WHERE state='pending' AND channel='email' AND recipient_hash=?",this.repo.now(),emailHash);
   }
   queueEmail(sessionId, cardId, verificationId, kind) {
     this.repo.run("INSERT INTO direct_email_outbox(id,session_id,card_id,verification_id,kind,state,created_at,updated_at) VALUES(?,?,?,?,?,'pending',?,?) ON CONFLICT DO NOTHING", randomUUID(), sessionId, cardId, verificationId, kind, this.repo.now(), this.repo.now());
@@ -814,7 +816,7 @@ export class DirectService {
     const c = this.repo.one("SELECT * FROM direct_cards WHERE id=?", row.card_id);
     const sender = JSON.parse(this.repo.decrypt(c.sender_ciphertext)), recipient = JSON.parse(this.repo.decrypt(c.recipient_ciphertext));
     const origin = this.emailDelivery.publicOrigin || "";
-    if (row.kind === "recipient") return { to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
+    if (row.kind === "recipient") return { sender:sender.name,senderHash:this.digest("email",sender.email),batch:row.card_id, to: recipient.email, expired: c.status !== "sent" || this.emailSuppressed(c.recipient_email_hash), subject: "A private card from " + sender.name.slice(0, 40), body: "TheDigitalCardBox: " + sender.name.slice(0, 40) + " sent you a private card. Open " + origin + "/card/" + this.repo.decrypt(c.recipient_token_ciphertext) + "\nYou can stop future card messages from the card’s preferences." };
     const status = row.kind === "purchase" ? "Your card purchase was recorded." : row.kind === "refund" ? "Your card refund status has changed." : "Your personal card email delivery was requested.";
     return { to: sender.email, subject: "Your private DigitalCardBox receipt", body: status + " View the current status and receipt: " + origin + "/sent/" + this.repo.decrypt(c.receipt_token_ciphertext) };
   }
@@ -832,7 +834,15 @@ export class DirectService {
             this.repo.run("UPDATE direct_email_outbox SET state='suppressed',updated_at=? WHERE id=? AND state='pending'", this.repo.now(), row.id);
             return { skip: true };
           }
-          this.quota("email:global", 100);
+          const due=row.kind==="recipient" && message.batch!==row.card_id && this.emailDelivery.mode==="resend" && !bulkReady(this.bulk)
+            ?"hold":reserveEmail(this.repo,this.bulk,row.kind==="recipient"?{
+            id:row.id,batch:message.batch,sender:message.senderHash,address:this.digest("email",message.to)
+          }:null);
+          if(due){
+            const hold=due==="hold";
+            this.repo.run("UPDATE direct_email_outbox SET not_before=?,error_code=? WHERE id=?",hold?"9999-12-31T00:00:00Z":due,hold?"list_review":"email_limit",row.id);
+            return {skip:true};
+          }
           const claim = this.repo.run("UPDATE direct_email_outbox SET state='sending',updated_at=? WHERE id=? AND state='pending'", this.repo.now(), row.id);
           return claim.changes ? { row, message } : { skip: true };
         });
@@ -844,8 +854,12 @@ export class DirectService {
       if (work.skip) return true;
       const { row, message } = work;
       await pace(this.repo,"email",this.emailDelivery.mode==="resend");
-      const result = await sendEmail(this.emailDelivery, message.to, message.subject, message.body, "dcb-personal-" + row.id);
+      const result = await sendEmail(this.emailDelivery, message.to, message.subject, message.body, "dcb-personal-" + row.id,
+        row.kind==="recipient"?unsubscribeMail({...this.bulk,origin:this.emailDelivery.publicOrigin},row.id,message.sender,this):undefined);
+      this.repo.transaction(()=>{
+      finishEmail(this.repo,row,result);
       this.repo.run("UPDATE direct_email_outbox SET state=?,provider_id=?,error_code=?,not_before=?,updated_at=? WHERE id=? AND state='sending'", result.state === "test-queued" ? "accepted" : result.state, result.sid || null, result.errorCode || null, result.notBefore || null, this.repo.now(), row.id);
+      });
       return true;
     });
   }

@@ -63,8 +63,8 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
       jwt.aal === "aal2" && jwt.exp * 1000 > repo.clock().getTime() };
 }
 
-export async function adminHttp({ repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production, developerStudio, studioGrant }) {
-  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics"].includes(path)) return false;
+export async function adminHttp({ wake, repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, production, developerStudio, studioGrant }) {
+  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
   if (method !== "GET") requireCsrf();
@@ -140,6 +140,21 @@ export async function adminHttp({ repo, auth, app, billing, session, method, pat
     const current = adminSession(repo, session, auth.provider.origin, ownerSubject);
     if (current.adminRole !== "owner" || !current.adminMfa) fail(403, "Administrator access changed.");
   };
+  if(path==="/api/admin/sending"){
+    if(method==="PATCH"){
+      const input=await readBody();
+      keys(input,["id"]);
+      repo.transaction(()=>{
+        assertOwner();
+        if(typeof input.id!=="string"||!repo.run("UPDATE sending_pauses SET cleared_at=?,cleared_by=? WHERE id=? AND cleared_at IS NULL",repo.now(),session.host.id,input.id).changes)fail(404,"Pause not found.");
+        for(const table of ["invitation_messages","direct_email_outbox"]) repo.run("UPDATE "+table+" SET error_code=NULL,not_before=NULL WHERE state='pending' AND error_code='list_review'");
+        repo.audit(session.host.id,"Email pause cleared.");
+      });
+      await wake?.();
+    }else if(method!=="GET")fail(405,"Use GET or PATCH.");
+    send(200,{pauses:repo.all("SELECT id,reason,scope,created_at FROM sending_pauses WHERE cleared_at IS NULL ORDER BY created_at DESC LIMIT 100")});
+    return true;
+  }
   if (path === "/api/admin/promotions") {
     if (method === "POST") {
       const input = await readBody();

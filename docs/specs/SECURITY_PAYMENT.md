@@ -189,3 +189,9 @@ promotion or checkout administration rights. See [ADR 0036](../adr/0036-promotio
 ## Recipient imports and delivery · TASK-03a
 
 Keep imported phone numbers out of the API. A provider 429 may be retried after its deadline. Treat a network error or 5xx as uncertain. No automatic retry follows an uncertain result.
+
+## Email safety · TASK-03b
+
+Verify the raw body of POST /api/email/status using RESEND_WEBHOOK_SECRET. Store the event reference once and match only a known provider message. Hard bounces and complaints suppress the address for cards and invitations. The one-click link has a keyed signature. GET only displays the choice. POST applies it. Only the MFA-verified owner can clear a delivery pause. Clearing a pause never removes a recipient opt-out.
+
+Before live bulk delivery set a separate verified sending domain, DCB_BUSINESS_ADDRESS, DCB_OWNER_ALERT_EMAIL and an HTTPS origin. Verify authentication headers, Postmaster and Resend coverage separately. Never use a production recipient for automated checks. DEV uses synthetic fixtures and an outbox.

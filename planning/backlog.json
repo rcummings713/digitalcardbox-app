@@ -2105,6 +2105,22 @@
           "depends_on": [
             "DCB-E21-S08"
           ]
+        },
+        {
+          "id": "DCB-E21-S11",
+          "title": "TASK-03b Protect bulk email with caps, bounces and unsubscribe",
+          "story": "As an account owner, I want bulk email to slow down or pause on troubled lists, with signed delivery reports and an opt-out across invitations and cards.",
+          "acceptance": [
+            "In free mode the 81st bulk email of the day waits until tomorrow, and a sign-in code still goes out.",
+            "Five bounces in the first 50 hold the rest. A repeated webhook event is counted once."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S10"
+          ]
         }
       ]
     }

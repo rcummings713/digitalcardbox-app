@@ -1,3 +1,11 @@
+import {
+  bulkOptions,
+  bulkReady,
+  reserveEmail,
+  finishEmail,
+  unsubscribeMail,
+  emailCapacity,
+} from "./send-limits.mjs";
 import { normalizePhone } from "../src/modules/contacts/phone.ts";
 import { drain, pace, reserveSms, smsText, nextDelivery } from "./delivery.mjs";
 import { requireEdition } from "./designer-studio.mjs";
@@ -23,6 +31,7 @@ export class InvitationService {
   constructor(
     repo,
     {
+      bulk = bulkOptions(),
       emailMode = "outbox",
       emailKey = "",
       from = "",
@@ -34,6 +43,7 @@ export class InvitationService {
   ) {
     Object.assign(this, {
       repo,
+      bulk,
       emailMode,
       emailKey,
       from,
@@ -47,7 +57,9 @@ export class InvitationService {
   configuration() {
     return {
       emailMode: this.emailMode,
-      emailReady: emailReady(this.emailMode, this.emailKey, this.from),
+      emailReady:
+        emailReady(this.emailMode, this.emailKey, this.from) &&
+        (this.emailMode === "outbox" || bulkReady(this.bulk)),
       smsMode: this.sms.mode,
       smsReady:
         this.sms.configured && (this.sms.mode === "outbox" || this.liveSms),
@@ -72,7 +84,10 @@ export class InvitationService {
         "SELECT kind,design_id,design_revision FROM invitation_selections WHERE event_id=?",
         eventId,
       ),
-      delivery: this.configuration(),
+      delivery: {
+        ...this.configuration(),
+        emailsToday: emailCapacity(this.repo, this.bulk).remaining,
+      },
       messages: this.repo
         .all(
           "SELECT id,channel,state,error_code,recipient_ciphertext,created_at FROM invitation_messages WHERE event_id=? ORDER BY created_at DESC,id DESC LIMIT 200",
@@ -339,7 +354,12 @@ export class InvitationService {
           const destination =
             channel === "email" ? recipient.email : recipient.phone;
           const fingerprint = createHmac("sha256", this.repo.key)
-            .update("invitation:" + channel + ":" + destination)
+            .update(
+              "direct:" +
+                (channel === "email" ? "email" : "phone") +
+                ":" +
+                destination,
+            )
             .digest("hex");
           if (seen.has(fingerprint)) continue;
           seen.add(fingerprint);
@@ -425,6 +445,7 @@ export class InvitationService {
       payload.title,
       payload.text,
       "dcb-invitation-" + id,
+      payload.mail,
     );
   }
   smsStatus(path, params, signature) {
@@ -535,6 +556,39 @@ export class InvitationService {
               );
               return null;
             }
+            if (row.channel === "email") {
+              const address = direct.digest("email", to);
+              if (direct.emailSuppressed(address)) {
+                this.repo.run(
+                  "UPDATE invitation_messages SET state='cancelled',error_code='opted_out',updated_at=? WHERE id=?",
+                  this.repo.now(),
+                  row.id,
+                );
+                return null;
+              }
+              const due = reserveEmail(this.repo, this.bulk, {
+                id: row.id,
+                batch: row.batch_id,
+                sender: direct.digest("host", batch.host_id),
+                address,
+              });
+              if (due) {
+                const hold = due === "hold";
+                this.repo.run(
+                  "UPDATE invitation_messages SET not_before=?,error_code=? WHERE id=?",
+                  hold ? "9999-12-31T00:00:00Z" : due,
+                  hold ? "list_review" : "email_limit",
+                  row.id,
+                );
+                return null;
+              }
+              payload.mail = unsubscribeMail(
+                this.bulk,
+                row.id,
+                event.hosts,
+                direct,
+              );
+            }
             if (row.channel === "sms") {
               if (!payload.text.startsWith("TheDigitalCardBox:"))
                 payload.text = smsText(
@@ -582,14 +636,17 @@ export class InvitationService {
                     row.id,
                     "/api/stationery/sms/status/" + row.id,
                   );
-          this.repo.run(
-            "UPDATE invitation_messages SET state=?,provider_id=?,not_before=?,updated_at=? WHERE id=? AND state='sending'",
-            result.state,
-            result.sid || null,
-            result.notBefore || null,
-            this.repo.now(),
-            row.id,
-          );
+          this.repo.transaction(() => {
+            if (row.channel === "email") finishEmail(this.repo, row, result);
+            this.repo.run(
+              "UPDATE invitation_messages SET state=?,provider_id=?,error_code=NULL,not_before=?,updated_at=? WHERE id=? AND state='sending'",
+              result.state,
+              result.sid || null,
+              result.notBefore || null,
+              this.repo.now(),
+              row.id,
+            );
+          });
           return true;
         },
         this.sms.mode === "twilio" ? 1 : 5,

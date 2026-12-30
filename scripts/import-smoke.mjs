@@ -57,6 +57,17 @@ try {
     await post("/api/admin/mfa", { action: "verify", factorId: enrolled.factorId, code: "123456" });
     await page.goto("/admin");
     await click("Open Designer Studio");
+    const guide = () => page.getByRole("dialog", { name: "Template upload guide" });
+    const guideTopic = async (name) => {
+      await guide().getByRole("button", { name, exact: true, pressed: true }).waitFor();
+    };
+    await click("Upload guide");
+    await guideTopic("Still designs");
+    await page.getByLabel("Show editable details").uncheck();
+    await guide().getByText("Clean background to upload").waitFor();
+    await page.keyboard.press("Escape");
+    await guide().waitFor({ state: "detached" });
+    assert(await button("Upload guide").evaluate(el => document.activeElement === el));
     const owner = page;
     page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 920 } });
     page.setDefaultTimeout(9000);
@@ -83,7 +94,17 @@ try {
     await fill("Six-digit code", "123456");
     await click("Verify");
     await click("Open Designer Studio");
-    await click("Import template");
+    await click("Upload guide");
+    for (const [width, height] of [[320,568], [390,844], [844,390], [768,1024], [1440,920]]) {
+      await page.setViewportSize({ width, height });
+      for (const name of ["Still designs", "Animation", "Text & photos", "Final checks"]) {
+        await click(name);
+        await guideTopic(name);
+        assert(await guide().evaluate(el => [el, ...el.querySelectorAll('[role="region"]')]
+          .every(node => node.scrollWidth <= node.clientWidth)), name + " overflow at " + width);
+      }
+    }
+    await click("Start import");
     // Synthetic flattened artwork, generated in the isolated test page.
     const data = await page.evaluate(() => {
       const canvas = document.createElement("canvas");
@@ -105,6 +126,16 @@ try {
     await page.locator(".ds-mark").waitFor({ timeout: 45000 });
     assert.match(await page.getByLabel("Editable text").inputValue(), /HAPPY BIRTHDAY/i);
     await fill("Editable text", "HAPPY BIRTHDAY");
+    await click("Upload guide");
+    await guideTopic("Text & photos");
+    const sampleFont = guide().getByLabel("Sample font");
+    assert.deepEqual(await sampleFont.locator("option").allTextContents(),
+      (await page.locator('.ds-area select:has([value="montserrat"]) option').allTextContents()).slice(1));
+    await sampleFont.selectOption("montserrat");
+    await guide().getByLabel("Sample text").fill("Preview name");
+    assert.match(await guide().getByText("Preview name").evaluate(el => getComputedStyle(el).fontFamily), /Montserrat/);
+    await click("Close upload guide");
+    assert.equal(await page.getByLabel("Editable text").inputValue(), "HAPPY BIRTHDAY");
     await click("Photo");
     const bounds = await page.locator(".ds-mark").boundingBox();
     await page.mouse.move(bounds.x + bounds.width * 0.19, bounds.y + bounds.height * 0.39);
@@ -131,6 +162,11 @@ try {
     await click("Create draft");
     await click("Listing");
     await fill("Public artist credit", "Test artist");
+    await button("Upload guide").press("Space");
+    await guideTopic("Text & photos");
+    await page.keyboard.press("Escape");
+    await guide().waitFor({ state: "detached" });
+    assert.equal(await page.getByLabel("Public artist credit").inputValue(), "Test artist");
     await fill("Sources and originals", "Fixture review");
     await fill("License, territory and restrictions", "Test artwork for local validation");
     await page.locator(".ds-inspector input[type=checkbox]").check();
@@ -168,7 +204,8 @@ try {
     await photo.click();
     await page.keyboard.press("Delete");
     await photo.waitFor({ state: "detached" });
-    assert.equal((await title.innerText()).trim(), "Edited greeting");
+    assert.equal(await title.textContent(), "Edited greeting");
+    assert.equal((await title.innerText()).trim(), "EDITED GREETING");
     assert.equal(await art.getAttribute("src"), "/api/templates/art/" + published.layers[0].asset);
     assert.equal(await title.getAttribute("data-printed"), null);
     assert.equal(await page.locator('img[src$="' + original.poster + '"]').count(), 0);
@@ -177,6 +214,9 @@ try {
     await click("Import template");
     await page.getByLabel("Template file").setInputFiles("public/gifs/hearts.gif");
     await page.locator(".ds-mark").waitFor({ timeout: 45000 });
+    await click("Upload guide");
+    await guideTopic("Animation");
+    await click("Close upload guide");
     await page.getByText("I checked the background", { exact: false }).click();
     await click("Create draft");
     await click("Proof");
@@ -192,11 +232,15 @@ try {
     await click("Exit proof");
     await click("Proof");
     await page.locator(".ds-surface [data-art-layer] img").first().waitFor();
+    await click("Upload guide");
+    await guideTopic("Final checks");
+    await page.keyboard.press("Escape");
+    await button("Exit proof").waitFor();
     await page.waitForTimeout(500);
     assert.equal(await sequence.count(), 0);
     assert.deepEqual(errors, []);
     console.log(
-      "Artist import, clean background, approval, editable customer text and photo deletion, GIF playback and reduced motion passed.",
+      "Upload guide, artist import, clean background, approval, editable customer text and photo deletion, GIF playback and reduced motion passed.",
     );
   } catch (e) {
     await page.screenshot({ path: output + "/failure.png" });
