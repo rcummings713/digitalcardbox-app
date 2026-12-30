@@ -93,3 +93,7 @@ Show the same guide to every authorized Studio user. Open it over the current wo
 ## Collection changes in DEV
 
 Allow an independent project’s draft to move among greeting cards, invitations and save-the-dates through Listing and Save draft. The server checks the project revision, source and destination permissions, artwork and matching design document. Collection-linked built-in listings keep their original mapping. A change updates the draft and its project collection together and records it in template history. The gallery reads the approved edition’s collection until the moved draft is published. Restoring an earlier edition as a draft restores its collection too. Use the existing project, edition and history records. See #24.
+
+## DEV design names
+
+Use the existing authenticated revision preview for name changes to the creator’s published imports. Keep artwork corrections separate. A name list identifies each project, live edition, revision and previous name. The server rebuilds the proposal from the approved draft and rejects any other change. Review and publish the whole list together. Historical editions keep their titles and artwork. See #24.

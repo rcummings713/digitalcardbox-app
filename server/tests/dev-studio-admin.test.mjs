@@ -183,6 +183,41 @@ test("DEV corrections bind the prior edition, assets and approval to the origina
   await post(host,"publish-dev-revisions",{preview,selection},409);
 });
 
+test("DEV name batches preserve reviewed content, history and project identity", async t => {
+  const {host, tester, guest, other, provider} = await fixture(t);
+  await login(host,tester);
+  await verify(host);
+  await login(other,provider.initial);
+  await verify(other);
+  for (const [kind,key] of [["card","a"],["save-the-date","b"]]) {
+    const staged = await post(host,"stage-dev-import",{draft:{...draft(kind,key),name:key+" · example"}});
+    await post(host,"publish",staged);
+  }
+  const gallery = async () => (await guest.call("/api/templates")).data.editions;
+  const before = await gallery();
+  const selection = before.map(e=>({id:e.project, revision:3, edition:e.id, previousName:e.name, newName:e.name[0]}));
+  const previewAction = "preview-dev-revisions", publishAction = "publish-dev-revisions";
+  await post(other,previewAction,{selection},409);
+  const changeLast = patch => [selection[0], {...selection[1], ...patch}];
+  await post(host,previewAction,{selection:changeLast({previousName:"stale"})},409);
+  await post(host,previewAction,{selection:changeLast({draft:draft("card","a")})},422);
+  await post(host,previewAction,{selection:changeLast({newName:""})},422);
+  await post(host,previewAction,{selection:changeLast({newName:undefined})},422);
+  const {preview} = await post(host,previewAction,{selection});
+  await post(host,publishAction,{preview,selection:changeLast({newName:"Other"})},409);
+  assert.deepEqual(await gallery(),before);
+  await post(host,publishAction,{preview,selection});
+  const after = await gallery();
+  assert.equal(after.length,2);
+  for (const old of before) {
+    const current = after.find(e=>e.project===old.project);
+    assert.deepEqual(current,{...old, name:old.name[0], id:current.id, edition_no:2,
+      design:{...old.design,edition:current.id}});
+    assert.deepEqual((await guest.call("/api/templates/edition/"+old.id)).data,old);
+  }
+  await post(host,publishAction,{preview,selection},409);
+});
+
 test("DEV storage quota stops the transfer instead of retrying the short upload window", async t => {
   const {repo, guest} = await fixture(t);
   const read = repo.all.bind(repo);

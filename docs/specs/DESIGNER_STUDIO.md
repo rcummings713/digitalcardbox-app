@@ -127,3 +127,9 @@ To update your own published imports, select the correction packages separately.
 A short upload limit clears automatically. A daily database limit pauses the transfer until [Cloudflare resets the free allowance at midnight UTC](https://developers.cloudflare.com/durable-objects/platform/pricing/). Keep the tab open and choose **Upload or resume private imports** after the reset. Sign in with the same verified account if prompted. If you reload, select the same packages again. Studio checks the current editions again and reuses matching uploads. Confirm the counts before publishing.
 
 Every artwork upload remains in the activity history. SQLite 022 lets the workspace read the signed-in account’s latest 50 actions without scanning the full log while Studio is open. Check blank name lines with sample names on desktop and phone before publishing a correction.
+
+### Update design names on shared DEV
+
+Use the design name as the gallery title. Keep information such as RSVP instructions and sample wording in the description or keywords.
+
+To rename your own published imports together, choose **Load DEV gallery → Update design names**. Select a JSON array with one object per change. Include the project ID in `id`, the current edition ID in `edition`, the numeric Studio `revision`, `previousName` and `newName`. Review each pair before publishing. If a project changes, refresh its details and review the list again. Earlier editions remain available for saved designs.
