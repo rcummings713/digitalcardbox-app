@@ -78,6 +78,7 @@ interface State {
   storageError: string;
   mode: typeof dataMode;
   account: HostAccount | null;
+  accountCsrf: string | null;
   ready: boolean;
   busy: boolean;
   actions: Actions;
@@ -640,6 +641,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       });
     },
   };
+  // Link sent cards while the original sender cookie is still available.
+  useEffect(() => {
+    if (!account?.registered || !configuration.sentHistory || !csrf.current) return;
+    // The history screen also syncs before reading, so a failed sync can be retried there.
+    void request("/api/direct/history", { method: "POST", body: "{}" }, csrf.current).catch(() => {});
+  }, [account?.id, account?.registered, configuration.sentHistory]);
   const reviewSetData: Dispatch<SetStateAction<Store>> =
     dataMode === "review"
       ? setData
@@ -656,6 +663,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         storageError,
         mode: dataMode,
         account,
+        accountCsrf: csrf.current,
         ready,
         busy,
         actions,

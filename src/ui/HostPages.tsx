@@ -10,7 +10,7 @@ import { readDesignDraft } from "./DesignEditor";
 import { cardArchive } from "../modules/media/archive";
 import { validIdentifier, fictionalIdentifier } from "../modules/gifts/routing";
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import {
   eventTypes,
   eventWindow,
@@ -35,54 +35,58 @@ import {
 import { useStore } from "./state";
 import { EventBook } from "./EventBook";
 
-export function Workspace() {
+export function Workspace({ children }: { children?: ReactNode }) {
   const { data } = useStore();
-  const name = data.profile.name.trim().split(/\s+/)[0];
+  const counts = new Map<string, number>();
+  for (const entry of data.entries)
+    counts.set(entry.eventId, (counts.get(entry.eventId) ?? 0) + 1);
   return (
-    <>
-      <Heading
-        title={!name || data.profile.name === "My workspace" ? "Welcome back." : `A little hello, ${name}.`}
-        action={
-          <div className="buttons">
-            <Link to="/workspace/card-boxes" className="secondary">My Card Boxes</Link>
-            <Link to="/workspace/new" className="primary">Create a card box +</Link>
-          </div>
-        }
-      >
-        <p>Your occasions, your people, your memories.</p>
-      </Heading>
-      <div className="event-grid">
-        {data.events.map((event) => (
-          <article className="event-tile" key={event.id}>
-            <Link to={`/workspace/events/${event.id}/overview`}>
-              <img src={coverPhotoUrl(event.cover)} loading="lazy" alt="" />
-              <div>
-                <div className="row-between">
-                  <p className="eyebrow">{event.type}</p>
-                  <Status>{eventWindow(event)}</Status>
+    <div className="box-workspace">
+      <Heading title="My Card Boxes" action={data.flags.newEvents &&
+        <Link to="/workspace/new" className="primary">Create a card box <span aria-hidden="true">+</span></Link>
+      } />
+      <nav className="box-views" aria-label="My Card Boxes">
+        <Link to="/workspace" aria-current={!children ? "page" : undefined}>
+          All boxes <span>{data.events.length}</span>
+        </Link>
+        <Link to="/workspace/inbox" aria-current={children ? "page" : undefined}>
+          Inbox <span>{data.entries.length}</span>
+        </Link>
+      </nav>
+      {children ?? (data.events.length ? (
+        <div className="event-grid">
+          {data.events.map(event => {
+            const base = `/workspace/events/${event.id}`;
+            const count = counts.get(event.id) ?? 0;
+            const status = eventWindow(event);
+            return (
+              <article className="event-tile" data-status={status} key={event.id} aria-label={event.title}>
+                <Link to={base + "/overview"} aria-label={`Open ${event.title}`}>
+                  <img src={coverPhotoUrl(event.cover)} loading="lazy" alt="" />
+                  <div>
+                    <div className="row-between">
+                      <p className="eyebrow">{event.type}</p>
+                      <Status>{status}</Status>
+                    </div>
+                    <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
+                    <p>{formatDate(event.date)} · {count} {count === 1 ? "card" : "cards"}</p>
+                  </div>
+                </Link>
+                <div className="box-actions">
+                  <Link to={base + "/cards"} aria-label={`Inbox for ${event.title}`}>Inbox</Link>
+                  <Link to={base + "/edit"} aria-label={`Edit ${event.title}`}>Edit</Link>
+                  <Link to={base + "/share"} aria-label={`Share & QR for ${event.title}`}>Share &amp; QR</Link>
                 </div>
-                <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
-                <p>{formatDate(event.date)}</p>
-                <div className="event-counts">
-                  <span>
-                    {data.entries.filter((x) => x.eventId === event.id).length}{" "}
-                    cards
-                  </span>
-                  <span>Open card box</span>
-                </div>
-              </div>
-            </Link>
-          </article>
-        ))}
-      </div>
-      <section className="workspace-tip">
-        <span className="script-accent">a thoughtful tip</span>
-        <p>
-          Send your link with a personal invitation. Your card box is never
-          listed in a public event directory.
-        </p>
-      </section>
-    </>
+              </article>
+            );
+          })}
+        </div>
+      ) : data.flags.newEvents ? (
+        <Empty title="Create your first card box">
+          <p>Choose an occasion, then share its link or QR code to start collecting cards.</p>
+        </Empty>
+      ) : <Empty title="New card boxes are paused"><p>Please check back later.</p></Empty>)}
+    </div>
   );
 }
 export function EventForm({ event, startWithoutAccount = false }: { event?: Occasion; startWithoutAccount?: boolean }) {
@@ -401,7 +405,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
     <div className="workspace-layout">
       <aside className="workspace-sidebar">
         <Link to="/workspace" className="back-link">
-          ← All card boxes
+          ← Back to my card boxes
         </Link>
         <p className="eyebrow">{event.type}</p>
         <h2 className="workspace-event-title" title={event.title}>{event.title}</h2>
@@ -434,7 +438,7 @@ export function EventWorkspace({ id, tab }: { id: string; tab: string }) {
         <details className="audit-phone audit-host-tools">
           <summary>Card box tools</summary>
           <nav aria-label="More card box tools">
-            <Link to="/workspace">All card boxes</Link>
+            <Link to="/workspace">My Card Boxes</Link>
             {tabs.filter(([slug]) => !["overview", "cards", "share", "settings"].includes(slug)).map(([slug, title]) => (
               <Link key={slug} to={`${base}/${slug}`}>{title}</Link>
             ))}

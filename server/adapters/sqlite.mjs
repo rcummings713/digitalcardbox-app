@@ -47,6 +47,7 @@ export class SqliteReviewRepository extends ReviewRepository {
       "022-workspace-activity.sql",
       // Hosted DEV installs this separately from the canonical application schema.
       ...(options.templateReview ? ["023-template-review.sql"] : []),
+      ...(options.sentHistory ? ["024-sent-cards.sql"] : []),
     ].map((name) => ({
       version: Number(name.slice(0, 3)),
       sql: readFileSync(

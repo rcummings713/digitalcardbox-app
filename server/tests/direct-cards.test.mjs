@@ -1,3 +1,4 @@
+import { authFixture } from "./auth-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -1079,4 +1080,95 @@ test("hosted DEV defaults to a reserved-number outbox while other hosted environ
     smsOptions({ DCB_ENV: "dev", DCB_SMS_MODE: "twilio" }, true).mode,
     "twilio",
   );
+});
+
+test("DEV sent history needs a registered owner plus sender proof and keeps receipt capabilities separate", async t => {
+  const auth = authFixture();
+  const f = await setup(t, { environment: "dev", authOptions: auth.options });
+  const path = "/api/direct/history";
+  const guest = new Agent(f.base);
+  const signIn = async (agent, user = auth.initial) => {
+    const result = await agent.call("/api/auth/login", "POST", { email: user.email, password: user.password });
+    assert.equal(result.status, 200);
+    return result.data.csrfToken;
+  };
+  const make = (agent, email = auth.initial.email) => create(agent, payload({ sender: { name: "A", email } }));
+  const send = (agent, card, headers = {}) => agent.call("/api/direct/cards/" + card.id + "/send", "POST", { confirmed: true }, headers);
+  await verified(guest);
+  const card = await make(guest);
+  const sent = await send(guest, card);
+  assert.equal(sent.status, 200);
+  const other = await make(guest, "another@example.invalid");
+  assert.equal((await send(guest, other)).status, 200);
+  await make(guest); // An unsent draft must not appear.
+  assert.equal((await guest.call(path)).status, 401);
+  const separate = new Agent(f.base);
+  await signIn(separate);
+  await separate.call(path, "POST", {});
+  assert.deepEqual((await separate.call(path)).data.cards, []);
+  const directCsrf = guest.csrf;
+  const csrf = await signIn(guest);
+  assert.equal((await guest.call(path, "POST", {}, { "x-csrf-token": directCsrf })).status, 403);
+  assert.equal((await guest.call(path, "POST", {})).status, 200);
+  const list = await separate.call(path);
+  assert.deepEqual(list.data.cards, [{ id: card.id, recipientName: "Sam Recipient", sentAt: sent.data.card.sentAt }]);
+  const detail = await separate.call(path + "/" + card.id);
+  assert.equal(detail.status, 200);
+  assert.deepEqual(Object.keys(detail.data).sort(), ["design", "senderName"]);
+  const stranger = new Agent(f.base);
+  await signIn(stranger, auth.add("stranger@example.invalid"));
+  assert.equal((await stranger.call(path + "/" + card.id)).status, 404);
+  assert.equal((await stranger.call(path + "/" + card.id + "/art")).status, 404);
+  assert.equal((await stranger.call(path + "?before=" + card.id)).status, 422);
+  const claim = (agent, url) => agent.call(path, "POST", { receipt: url.split("/").pop() });
+  assert.equal((await claim(stranger, card.receiptPath)).status, 404);
+  const prior = new Agent(f.base);
+  await verified(prior, "+12025550129");
+  const older = await make(prior);
+  const delivered = await send(prior, older);
+  assert.equal((await claim(separate, delivered.data.card.cardPath)).status, 404);
+  const recovered = new Agent(f.base);
+  const receipt = older.receiptPath.split("/").pop();
+  assert.equal((await recovered.call("/api/direct/receipt/" + receipt + "/session", "POST", {})).data.restricted, true);
+  await signIn(recovered);
+  await recovered.call(path, "POST", {});
+  assert.equal((await recovered.call(path)).data.cards.length, 1);
+  assert.equal((await claim(separate, older.receiptPath)).status, 200);
+  assert.equal((await claim(separate, older.receiptPath)).status, 200);
+  assert.equal((await guest.call(path)).data.cards.length, 2);
+  guest.csrf = directCsrf;
+  const newCard = await create(guest, payload({ recipient: { name: "Jo", phone: "+12025550133" } }));
+  assert.equal((await send(guest, newCard, { "x-dcb-account-csrf": "bad" })).status, 403);
+  assert.equal((await send(guest, newCard, { "x-dcb-account-csrf": csrf })).status, 200);
+  assert.equal((await separate.call(path)).data.cards.length, 3);
+  await guest.call("/api/direct/cards/" + card.id + "/revoke", "POST", {});
+  assert.equal((await separate.call(path)).data.cards.length, 2);
+  assert.equal((await separate.call(path + "/" + card.id)).status, 404);
+  assert.equal((await claim(separate, card.receiptPath)).status, 404);
+});
+
+test("DEV history paginates tied send times without duplicates or omissions", async t => {
+  const auth = authFixture();
+  const f = await setup(t, { environment: "dev", authOptions: auth.options });
+  const agent = new Agent(f.base);
+  const login = await agent.call("/api/auth/login", "POST", {
+    email: auth.initial.email, password: auth.initial.password,
+  });
+  const host = login.data.account.id;
+  const ids = [];
+  // Seed the history projection without queuing texts or bypassing send quotas.
+  for (const phone of ["+12025550141", "+12025550142"]) {
+    const sender = new Agent(f.base);
+    await verified(sender, phone);
+    for (let i = 0; i < 11; i++) {
+      const card = await create(sender);
+      f.repo.run("UPDATE direct_cards SET status='sent',sent_at=?,sender_account_id=? WHERE id=?", f.repo.now(), host, card.id);
+      ids.push(card.id);
+    }
+  }
+  const page = (await agent.call("/api/direct/history")).data;
+  assert.equal(page.cards.length, 20);
+  const last = (await agent.call("/api/direct/history?before=" + page.next)).data;
+  assert.equal(last.next, null);
+  assert.deepEqual([...page.cards, ...last.cards].map(c => c.id), ids.sort().reverse());
 });

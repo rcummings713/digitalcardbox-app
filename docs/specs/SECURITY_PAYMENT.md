@@ -172,3 +172,12 @@ On shared DEV, the owner and one temporary Studio administrator may stage and pu
 The test role permits publication and reversible hiding of the tester’s own projects. Only the confirmed gallery operation can hide built-in originals. Preserve the owner’s exclusive control of roles, assignments and Trash. Do not release another contributor’s private media. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.
 
 An intact rendition is public artwork. Require explicit review of every word, photo and frame before including it. Keep raw movie files and audio out of the gallery. Recheck access to every referenced image, including optional posters and sheets. DEV corrections bind the preview to the operator, prior editions, revisions and corrected drafts. Restrict them to the operator’s own published imports with unchanged source, collection, credit and rights. Groups of up to ten images share the existing single request byte limit and upload throttle.
+
+## DEV sent history
+
+Bind new sends to the current registered session with host and sender CSRF
+checks. Recover earlier sends only with the verified account email and the
+original unrestricted session or a matching private sender receipt. The latter
+authorizes one card. Accept receipt secrets only in the POST body. Do not
+expose contacts, receipt tokens, recipient links, gifts or purchases in history.
+Scope each sent-card read to its owner and current sent status. See ADR 0017.

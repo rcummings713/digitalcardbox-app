@@ -49,7 +49,11 @@ the QR generator. Templates opens the library in Card Studio.
 Use the Home header and footer on every standard page, including Card
 Studio, credits and template errors. Keep the same navigation labels and
 order on desktop and in the phone menu. Mark the current destination.
-Signed-in customers keep their account menu. Invitation pages keep the
+On DEV the signed-in header shows the logo, My Card Boxes, Send a Digital
+Card and Invitations in that order. Invitations includes Save-the-dates.
+On phones keep My Card Boxes visible and put sending and stationery in the menu.
+Keep the account dropdown on the right with Profile, Sent Cards for registered
+accounts, Account & settings, Help, Feedback, Refresh and Sign out. Invitation pages keep the
 same header and home link with public navigation omitted.
 
 Keep Explore, Support, Information, Instagram, Templates, Share,
@@ -83,10 +87,10 @@ and `/send` continue to work. Use **Send a Digital Card** for the feature
 across the homepage, How It Works, and the standalone composer. Use
 **digital card** in descriptions and distinguish optional gifts from delivery.
 
-Show **More** in the wide header. On narrow screens, use the menu icon
+For visitors, show **More** in the wide header. On narrow screens, use the menu icon
 to open the full navigation. Include For guests, Card Boxes,
 Invitations and Save-the-dates. Card Boxes opens the visitor sample.
-My Card Boxes opens the signed-in host’s organizer. Keep the dropdown readable at
+For hosts, My Card Boxes opens the private workspace. Keep the dropdown readable at
 phone widths and support Escape, outside taps and keyboard navigation.
 
 - Keep pricing rows and prices together. Phone users can expand pricing
@@ -127,14 +131,21 @@ phone widths and support Escape, outside taps and keyboard navigation.
   plays the envelope reveal. A gift note describes a separate arrangement.
   Only the external service can confirm a transfer.
 - The sample card-box organizer at `/card-boxes` uses four examples. Inbox opens
-  the sample birthday card. The private organizer at `/workspace/card-boxes`
-  uses the signed-in host’s event cards. Search and milestone filters work
-  together. The reader opens the existing full-screen card viewer.
+  the sample birthday card. Label this collection Sample Card Boxes.
+- My Card Boxes opens All boxes at `/workspace`. Show the cover, occasion,
+  status, name, date and card count. The cover or name opens the overview.
+  Inbox, Edit and Share & QR open the chosen box’s tools. Keep Create a
+  card box available in both views, including for a host with no boxes.
+- Inbox at `/workspace/inbox` shows the host’s cards across all boxes,
+  newest first. Each card identifies its box. Combine search by box name,
+  sender or note with the milestone filters. The reader opens the existing
+  full-screen viewer and links to that box’s Cards & notes. Keep private
+  bookmarks at `/workspace/card-boxes` and `/workspace/vault` working here.
 - From a text, Open Card Box displays only the linked card. Keep the original
   link to reopen it. This view does not copy the card to an account.
   Show sender notes and host confirmation status without totaling gifts.
 - The organizer uses a compact list below 640 px, two columns from
-  640 px and four from 1,024 px. Move the bottom navigation into the
+  640 px and four from 1,024 px. On sample and single-card pages move the bottom navigation into the
   header at 800 px. Let milestone filters wrap and keep the complete
   front of each saved design visible. Show artwork beside the selected
   message when space permits. Resizing keeps the search and selection.
@@ -276,7 +287,8 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/contact` | General inquiries and support share `info@digitalcardbox.com`. The local email draft keeps the selected topic in the subject. |
 | `/privacy`, `/terms` | Workspace disclosures and use guidance |
 | `/accessibility` | Accessibility guidance and a direct email link to `info@digitalcardbox.com` |
-| `/workspace` | Host card-box directory with open, draft and closed occasions |
+| `/workspace` | My Card Boxes with open, draft and closed occasions |
+| `/workspace/inbox` | Search cards and notes across the host’s boxes |
 | `/workspace/new` | Occasion, title, host names, date/time zone, welcome, cover photo picker and preview |
 | `/workspace/events/:id/overview` | Cards/photos/gifts counts and next actions |
 | `/workspace/events/:id/edit` | Editable details; date/type lock after contributions |
@@ -285,6 +297,7 @@ MVP_ACCEPTANCE.md. Keep this work off PROD until the owner chooses a release.
 | `/workspace/events/:id/gifts` | Sender/payment alias/reference, receipt review and host-only confirmation |
 | `/workspace/events/:id/book` | Editorial/collage, consent filtering, text view, export/print |
 | `/workspace/events/:id/settings` | Pause/revoke invitation, per-service double entry and confirmation |
+| `/workspace/account?section=sent` | Sent Cards with recipient, local date and time, preview and sender receipt recovery |
 | `/workspace/account` | Device profile/preferences, motion setting, reset and admin review entry |
 | `/g/:opaqueToken` | Invitation-only guest landing; no public event directory |
 | `/g/:opaqueToken/card` | Template, note, optional photo, book visibility notice |
@@ -339,7 +352,7 @@ skip/navigation, main-content focus after routing, visible focus, live status
 messages, non-color status text, reduced motion and responsive text reflow.
 Avoid drag-only controls, animated search tiles and fixed-height note clipping.
 Standard pages include the copyright, footer navigation and an accessibility
-contact path. Keep the full-screen editor, vault and private card views
+contact path. Keep the full-screen editor, sample and private card views
 focused on their own controls. Omit site navigation from printed output.
 
 `npm run test:ui` runs browser journeys and axe checks. It covers direct links,

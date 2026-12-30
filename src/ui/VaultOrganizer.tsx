@@ -1,12 +1,11 @@
 import { publishedCards, usePublishedCatalog } from "./editorTemplates";
 import type { Edition } from "../modules/design/artist";
-import { coverPhotoUrl } from "../modules/events/covers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cardDesignWithNote, createDesign, reconstructStoredCard, type DesignDocument } from "../modules/design/contracts";
 import { CardViewer } from "./CardViewer";
 import { DesignCanvas, designArtworkUrl } from "./DesignEditor";
 import { SymbolIcon as Icon } from "./HomeArtwork";
-import { eventWindow, type Occasion, type Store } from "./model";
+import type { Occasion, Store } from "./model";
 import { HomeLink, Link } from "./shared";
 import { useStore } from "./state";
 
@@ -153,35 +152,30 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
   const visible = cards.filter(card => (!active || card.occasion === active) &&
     [card.sender, card.occasion, card.title, card.note, card.channel, card.giftNote].join(" ").toLowerCase().includes(query));
   const selected = visible.find(card => card.id === chosen);
-  const events = sample || received ? [] : data.events;
-  const event = events.find(item => eventWindow(item) === "open") ?? events[0];
-  const open = event && eventWindow(event) === "open";
-  const featured = sample ? "Maya & Leo’s Wedding" : event?.title;
-  const inbox = received ? location.pathname : sample ? "/card-boxes/inbox" : event ? `/workspace/events/${event.id}/cards` : "/workspace";
-  const qr = open ? { signEvent: event.id } : undefined;
+  const host = !sample && !received;
 
   if (catalogStatus === "loading") return <p role="status">Loading sample cards…</p>;
   if (catalogStatus === "failed") return <button type="button" onClick={retry}>Retry loading sample cards</button>;
-  return <div className="organizer">
-    <header>
+  return <div className={host ? "organizer box-inbox" : "organizer"}>
+    {!host && <header>
       <HomeLink />
       <nav aria-label="Card box navigation">
         <button type="button" aria-current="page" onClick={() => {
           content.current?.scrollTo({ top: 0, behavior: "instant" });
           content.current?.focus({ preventScroll: true });
         }}><Icon name="inventory_2" />Card Boxes</button>
-        <Link to="/table-qr" state={qr}><Icon name="qr_code_2" />Event QR</Link>
+        <Link to="/table-qr"><Icon name="qr_code_2" />Event QR</Link>
         <Link to="/cards"><Icon name="edit_square" />Studio</Link>
-        <Link to={inbox}><Icon name="sms" />Inbox</Link>
+        <Link to={received ? location.pathname : "/card-boxes/inbox"}><Icon name="sms" />Inbox</Link>
       </nav>
       <Link className="organizer-new" to="/cards"><Icon name="add" />New Card</Link>
-    </header>
+    </header>}
 
     <div ref={content} className="organizer-content" tabIndex={-1}>
-      <div className="organizer-identity">
-        <h1>{received ? "Digital Card Box" : "My Card Boxes"}</h1>
-        <small>{countLabel(cards.length)} · {sample ? "Sample collection" : received ? "Private link" : "Zero attic clutter"}</small>
-      </div>
+      {!host && <div className="organizer-identity">
+        <h1>{received ? "Digital Card Box" : "Sample Card Boxes"}</h1>
+        <small>{countLabel(cards.length)} · {sample ? "Sample collection" : "Private link"}</small>
+      </div>}
       <div className="organizer-tools">
         <label className="organizer-search">
           <Icon name="search" />
@@ -197,18 +191,18 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
         </div>
       </div>
 
-      {featured && <section className="organizer-feature" aria-label="Featured event card box">
-        <img src={event ? coverPhotoUrl(event.cover) : "/images/occasion-wedding.webp"} alt="" />
+      {sample && <section className="organizer-feature" aria-label="Featured event card box">
+        <img src="/images/occasion-wedding.webp" alt="" />
         <div>
-          <small>Event Card Box · {event ? open ? "QR Active" : eventWindow(event) : "Sample QR"}</small>
-          <h2>{featured}</h2>
-          <p>{countLabel(cards.filter(card => event ? card.event?.id === event.id : card.occasion === "Wedding").length)}</p>
+          <small>Event Card Box · Sample QR</small>
+          <h2>Maya &amp; Leo’s Wedding</h2>
+          <p>{countLabel(cards.filter(card => card.occasion === "Wedding").length)}</p>
         </div>
-        <Link to={event && !open ? `/workspace/events/${event.id}/share` : "/table-qr"} state={qr}><Icon name="qr_code_2" />QR Sign</Link>
+        <Link to="/table-qr"><Icon name="qr_code_2" />QR Sign</Link>
       </section>}
 
       <section className="organizer-list" aria-label="Saved keepsake cards">
-        <div className="organizer-line"><h2>Saved Keepsakes</h2>
+        <div className="organizer-line"><h2>{host ? "Cards from all boxes" : "Saved Keepsakes"}</h2>
           <small role="status">{countLabel(visible.length)} shown</small>
         </div>
         {visible.map(card =>
@@ -220,7 +214,7 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
             <Cover card={card} />
             <span className="organizer-details">
               <span className="organizer-line">
-                <small>{card.occasion} · {card.channel}</small>
+                <small>{card.event?.title ?? (card.occasion + " · " + card.channel)}</small>
                 {card.giftNote && <span className="organizer-badge">{card.giftNote}</span>}
               </span>
               <strong>From {card.sender}</strong>
@@ -231,12 +225,12 @@ export function VaultOrganizer({ sample = false, received }: { sample?: boolean;
       </section>
 
       {selected && <Reader card={selected} close={() => { setChosen(""); trigger.current?.focus(); }} />}
-      <div className="organizer-exit">
+      {!host && <div className="organizer-exit">
         {received && <p>Keep the original text to reopen this private card.</p>}
-        <Link to={sample ? "/workspace/card-boxes" : "/workspace"}>
-          {sample && <Icon name="lock" />}{sample ? "Open My Card Boxes" : "Manage card boxes"}
+        <Link to="/workspace">
+          {sample && <Icon name="lock" />}Open My Card Boxes
         </Link>
-      </div>
+      </div>}
     </div>
   </div>;
 }

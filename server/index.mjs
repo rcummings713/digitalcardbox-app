@@ -18,7 +18,7 @@ const port = Number(process.env.DCB_API_PORT || 8787);
 const dev = process.env.DCB_ENV === "dev";
 const repo = new SqliteReviewRepository(
   resolve(process.env.DCB_DATABASE_PATH || ".data/review.sqlite"),
-  { templateReview: dev },
+  { templateReview: dev, sentHistory: dev },
 );
 const server = createApiServer(repo, {
   ownerSubject: process.env.DCB_ADMIN_OWNER_SUBJECT || "",

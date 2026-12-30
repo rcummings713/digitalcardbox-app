@@ -1,3 +1,4 @@
+import { createDesign } from "../src/modules/design/contracts";
 import { seedHostSession } from "./helpers/host-session";
 import { spacingReport } from "./helpers/layout-checks";
 import { test, expect } from "@playwright/test";
@@ -162,7 +163,11 @@ test("mobile account creation, confirmed login, provider cancellation and recove
     .fill("Browser fixture password!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.locator("main")).toContainText("Alex");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My Card Boxes");
+  await expect(page.getByRole("heading", { name: "Create your first card box" })).toBeVisible();
+  await page.getByRole("link", { name: "Inbox 0" }).click();
+  await expect(page.getByText("Cards from your events will appear here.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create a card box" })).toHaveAttribute("href", "/workspace/new");
   await page.getByRole("button", { name: "Account menu for Alex" }).click();
   await expect(page.getByRole("navigation", { name: "Your account" }).getByRole("link", { name: "Account & settings" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -183,7 +188,7 @@ test("stale destination edits preserve the form through password confirmation, c
   await page.setViewportSize({ width: 390, height: 844 });
   await seedHostSession(context, "2000-01-01T00:00:00Z");
   await page.goto("/workspace");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My Card Boxes");
   await page.goto("/workspace/events/test-baby-shower/settings");
   await page.getByText("PayPal settings", { exact: true }).click();
   const form = page.locator(".destination-form").filter({
@@ -302,10 +307,11 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   const trigger = page.getByRole("button", { name: /Account menu for/ });
   await expect(trigger).toBeVisible();
   await expect(page.locator(".workspace-reviewbar")).toHaveCount(0);
+  await expect(page.locator(".site-header")).not.toContainText("Manage card boxes");
   await trigger.click();
   const menu = page.getByRole("navigation", { name: "Your account" });
   for (const name of [
-    "Manage card boxes",
+    "Profile",
     "Account & settings",
     "Help",
     "Feedback",
@@ -316,16 +322,28 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await expect(menu).toHaveCount(0);
   await page.goto("/");
   const more = page.getByRole("button", { name: "More", exact: true });
+  const boxes = page.locator(".site-header").getByRole("link", { name: "My Card Boxes" });
+  await expect(boxes).toBeVisible();
+  await expect(boxes).toHaveAttribute("href", "/workspace");
   await more.click();
-  await expect(page.locator(".site-header").getByRole("link", { name: "My Card Boxes" })).toHaveAttribute("href", "/workspace/card-boxes");
+  await expect(page.getByRole("dialog").getByRole("link")).toHaveText(["Send a Digital Card", "Invitations", "Save-the-dates"]);
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeHidden();
   await trigger.click();
   await expect(menu).toHaveCSS("position", "absolute");
   await expect(menu).toBeInViewport({ ratio: 0.99 });
-  await menu.getByRole("link", { name: "Manage card boxes" }).click();
+  await menu.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+  await boxes.click();
   await expect(page).toHaveURL(/\/workspace$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mainNav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(mainNav.getByRole("link")).toHaveText(["My Card Boxes", "Send a Digital Card"]);
+  await mainNav.locator("summary").click();
+  await expect(mainNav.getByRole("link", { name: "Save-the-dates" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
   await trigger.click();
   await menu.getByRole("link", { name: "Account & settings" }).click();
   await expect(menu).toHaveCount(0);
@@ -495,6 +513,56 @@ test("Admin authenticator labels stay above their controls on desktop and mobile
     }
     const input = (await code.boundingBox())!;
     expect((await verify.boundingBox())!.y - input.y - input.height).toBeGreaterThanOrEqual(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test("verified account menu opens Sent Cards, previews a design and accepts only sender receipts", async ({ page, context }) => {
+  await seedHostSession(context);
+  await page.route("**/api/session", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.account.registered = true;
+    data.configuration.sentHistory = true;
+    await route.fulfill({ json: data });
+  });
+  const id = "aa000000-0000-0000-0000-000000000001";
+  let imported = false;
+  await page.route("**/api/direct/history", async route => {
+    if (route.request().method() === "POST") {
+      expect(route.request().headers()["x-csrf-token"]).toBeTruthy();
+      const body = route.request().postDataJSON();
+      if (body.receipt === "r".repeat(43)) imported = true;
+      return route.fulfill({ json: { synced: true } });
+    }
+    return route.fulfill({ json: { cards: [
+      { id, recipientName: "Sam Rivera", sentAt: "2026-12-25T12:00:00Z" },
+      ...(imported ? [{ id: "older", recipientName: "Older recipient", sentAt: "2026-11-25T12:00:00Z" }] : []),
+    ], next: null } });
+  });
+  await page.route("**/api/direct/history/" + id, route => route.fulfill({ json: {
+    senderName: "Maya", design: createDesign("card", "Birthday", "studio-cherry-v1"),
+  } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: /Account menu for/ }).click();
+  await page.getByRole("navigation", { name: "Your account" }).getByRole("link", { name: "Sent Cards" }).click();
+  await expect(page.locator(".sent-row time")).toHaveAttribute("datetime", "2026-12-25T12:00:00Z");
+  await page.getByRole("button", { name: /To Sam Rivera/ }).click();
+  await expect(page.locator(".sent-preview .design-canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Open full screen" }).click();
+  await expect(page.getByRole("dialog", { name: "To Sam Rivera" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByText("Missing a card", { exact: false }).click();
+  await page.getByLabel("Sender receipt link").fill("/card/" + "r".repeat(43));
+  await page.getByRole("button", { name: "Add to Sent Cards" }).click();
+  await expect(page.getByRole("alert")).toContainText("private sender receipt");
+  expect(imported).toBe(false);
+  await page.getByLabel("Sender receipt link").fill("/sent/" + "r".repeat(43));
+  await page.getByRole("button", { name: "Add to Sent Cards" }).click();
+  await expect(page.getByText("To Older recipient")).toBeVisible();
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });

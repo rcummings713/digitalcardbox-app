@@ -107,6 +107,11 @@ The owner deferred PayPal product checkout and requested real customer purchases
 
 ## 14 December 2026 account billing acceptance
 
+From My Card Boxes, create a box and open the intended overview, editor,
+inbox and sharing tools for two different boxes. Search both boxes in Inbox.
+Check an empty account and a closed box. Check that old private bookmarks
+require sign-in and that public examples and single-card links stay separate.
+
 Verify the named header menu at 320px/mobile/desktop, route/outside/Escape closure,
 keyboard focus and the original logo. Verify account history cannot expose another
 host/guest's orders, including via cursor; retain recorded paid/refund/pending
@@ -275,3 +280,14 @@ After a large import, check that the workspace still shows only the signed-in ho
 ## Published artist collection
 
 Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.
+
+## DEV sent cards
+
+Check the four signed-in header items, phone access and the Profile and
+Sent Cards links. Send before registration, then sign in with the verified
+address in the same sender session. Verify that only eligible sent cards
+appear and that the link persists in another browser. Exercise individual
+receipt recovery, wrong account, recipient link, restricted session, stale
+CSRF, draft, duplicate, revoked card, protected artwork and pagination.
+Check recipient, local timestamp, cover and full-screen viewer. Leave the
+visitor header and guest access unchanged.

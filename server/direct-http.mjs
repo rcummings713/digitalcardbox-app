@@ -23,6 +23,7 @@ export async function providerForm(request) {
   return params;
 }
 export async function directHttp({
+  senderAccountId,
   direct,
   app,
   hostSession,
@@ -223,7 +224,7 @@ export async function directHttp({
       return output({ card: direct.reviewGift(s, c.id, input) });
     if (card[2] === "handoff") return output(direct.handoff(s, c.id, input));
     if (card[2] === "send")
-      return output({ card: await direct.send(s, c.id, input) });
+      return output({ card: await direct.send(s, c.id, input, senderAccountId) });
     if (card[2] === "refund-request")
       return output({ card: direct.refundRequest(s, c.id, input) });
     if (card[2] === "quote") {

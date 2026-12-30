@@ -1,3 +1,4 @@
+import { initialStore, STORAGE_KEY } from "../src/ui/model";
 import { decodeSign } from "./helpers/sign";
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
@@ -223,7 +224,7 @@ test("shared typography follows the role of each heading, row and control", asyn
     for (const step of steps) expect(step).toEqual(width === 390
       ? [sans, "16px", "600", "22px", "normal"] : [sans, "18px", "700", "24px", "normal"]);
     await page.goto("/card-vault");
-    await expect(page.getByRole("heading", { name: "My Card Boxes" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sample Card Boxes" })).toBeVisible();
     await expect(page.locator(".organizer h1")).toHaveCSS("font-family", new RegExp(serif));
     await expect(page.locator(".organizer-list h2")).toHaveCSS("font-family", new RegExp(sans));
   }
@@ -1578,4 +1579,32 @@ test("short phone screens keep the card and tool choices usable together", async
   } finally {
     await page.close();
   }
+});
+
+test("My Card Boxes opens the right box and searches across boxes in one inbox", async ({ page }) => {
+  const data = initialStore();
+  const second = data.events[2];
+  data.entries.push({ ...data.entries[0], id: "another", eventId: second.id, name: "Fran" });
+  await page.addInitScript(({ key, data }) => localStorage.setItem(key, JSON.stringify(data)), { key: STORAGE_KEY, data });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/workspace");
+  const box = page.getByRole("article", { name: second.title });
+  await expect(box).toContainText("1 card");
+  for (const [label, tab] of [["Open", "overview"], ["Edit", "edit"], ["Share & QR", "share"], ["Inbox", "cards"]]) {
+    await box.getByRole("link", { name: new RegExp("^" + label) }).click();
+    await expect(page).toHaveURL(new RegExp("/workspace/events/" + second.id + "/" + tab + "$"));
+    await page.goBack();
+  }
+  const views = page.getByRole("navigation", { name: "My Card Boxes" });
+  await views.getByRole("link", { name: /^Inbox/ }).click();
+  await expect(page).toHaveURL(/\/workspace\/inbox$/);
+  await expect(page.locator(".organizer-card")).toHaveCount(data.entries.length);
+  await page.getByRole("searchbox").fill(second.title);
+  const match = page.locator(".organizer-card");
+  await expect(match).toHaveCount(1);
+  await expect(match).toContainText("From Fran");
+  await match.click();
+  await expect(page.getByRole("link", { name: "Manage event cards" })).toHaveAttribute("href", "/workspace/events/birthday/cards");
+  await views.getByRole("link", { name: /^All boxes/ }).click();
+  await expect(box).toBeVisible();
 });
