@@ -126,6 +126,7 @@ function workspace(repo, session) {
       : repo.all(projectQuery + " WHERE p.assignee=? ORDER BY p.updated_at DESC", session.host.id);
   return {
     scopes: owner ? collectionKeys : session.artistScopes,
+    originalsRetired: !!repo.artistRelease,
     removal: session.removal,
     reviewEnabled: session.reviewEnabled,
     projects: rows
@@ -202,6 +203,8 @@ function changeProject(repo, session, input, { archiveOriginal = false, allowCol
     if (!owner && (!session.artistScopes.includes(draft.kind) || (input.original && !archiveOriginal)))
       fail(403, "Only the owner can replace an existing gallery design.");
     const original = input.original ?? null;
+    if (repo.artistRelease && (original || draft.design.template !== "blank"))
+      fail(422, "Choose a current design or start from a blank template.");
     if (
       original !== null &&
       (!originals(draft.kind).some((item) => item.id === original) || draft.design.template !== original)
@@ -454,6 +457,10 @@ export function requireEdition(repo, design, previous) {
   if (continuing && !selected.length) return;
   if (!design.edition) {
     if (selected.length) fail(422, "Choose a photo from this template.");
+    if (repo.artistRelease) {
+      if (design.template !== "blank") fail(422, "This template is no longer available. Choose another design.");
+      return;
+    }
     const hidden = repo.one(
       "SELECT id FROM template_projects WHERE kind=? AND original=? AND archived=1", kind, design.template,
     );
@@ -464,6 +471,14 @@ export function requireEdition(repo, design, previous) {
       "SELECT COUNT(*) AS total FROM template_projects WHERE kind=? AND original IS NOT NULL AND archived=1", kind,
     ).total) >= originals(kind).length;
     if (hidden || retired) fail(422, "This template is no longer available. Choose another design.");
+    return;
+  }
+  const edition = repo.artistRelease?.byId.get(design.edition);
+  if (edition) {
+    if (edition.kind !== kind || edition.design.template !== design.template)
+      fail(422, "Choose an available version from the matching collection.");
+    if (selected.some(image => !edition.design.images?.some(photo => photo.source === image.source)))
+      fail(422, "Choose a photo from this template.");
     return;
   }
   const row = repo.one(
@@ -513,8 +528,8 @@ export function publicTemplates(repo, path, send, image) {
       "SELECT p.kind,p.original,p.archived,e.id,e.project,e.content,e.edition_no FROM template_projects p LEFT JOIN template_editions e ON p.live_id=e.id WHERE p.live_id IS NOT NULL OR p.archived=1 ORDER BY p.updated_at DESC",
     );
     send(200, {
-      editions: rows.filter((r) => r.id && !r.archived).map(released),
-      replaced: rows.filter((r) => r.original).map((r) => r.kind + "/" + r.original),
+      editions: [...rows.filter(r => r.id && !r.archived).map(released), ...(repo.artistRelease?.editions ?? [])],
+      replaced: repo.artistRelease?.replaced ?? rows.filter(r => r.original).map(r => r.kind + "/" + r.original),
     });
     return true;
   }
@@ -525,6 +540,11 @@ export function publicTemplates(repo, path, send, image) {
     if (!asset) fail(404, "Published artwork unavailable.");
     image(repo.readArtwork(asset.image));
   } else {
+    const edition = repo.artistRelease?.byId.get(match[2]);
+    if (edition) {
+      send(200, edition);
+      return true;
+    }
     const row = repo.one("SELECT * FROM template_editions WHERE id=?", match[2]);
     if (!row) fail(404, "Published edition unavailable.");
     send(200, released(row));

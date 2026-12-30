@@ -112,7 +112,11 @@ Use the existing authenticated revision preview for name changes to the creatorâ
 
 The owner selected the reviewed artist collection for DEV. Public examples use published editions from the local environment. Match the occasion and format, prefer wedding covers without a printed sample name for the sample couple, and label invitations and save-the-dates separately. An old bookmark opens a current design for the same occasion when possible, otherwise the gallery. Keep original assets for saved work, exports and rollback. The pre-change repository snapshot is on backup/dev-templates-20261229.
 
-Each environment has separate Studio records and artwork. At promotion, publish the approved collection and archive the original listings in the target environment under the existing owner controls. Verify the catalog there before opening it to customers. A code deployment alone does not transfer Studio content. Keep DEV testing permissions isolated.
+### 30 December 2026 â€” Promote the owner-selected artist collection
+
+The initial promotion left the original listings visible because each environment has separate Studio records. For UAT and production the owner selected the already published DEV collection as the new website default. Ship only the public editions and their verified public artwork as a versioned part of the release. This replaces the earlier plan to repeat the DEV gallery operation in each environment. No private projects, rights notes, user records or privileges move. Studio authorization and publication rules for local projects stay in force.
+
+The release masks the original gallery and prevents new uses of its keys. Saved originals, sent cards, exports, blank designs and environment-local Studio publications remain available. The promoted editions are read-only on the target sites. Changes to this collection require a reviewed release. Keep earlier edition IDs, photo permissions and artwork resolvable when revising the collection. See [release checks](../specs/DESIGNER_STUDIO.md#promote-the-published-artist-collection).
 
 ## Direct editing in Designer Studio
 

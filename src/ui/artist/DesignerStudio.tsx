@@ -50,6 +50,7 @@ type Grant = Removal & {
 };
 type Workspace = {
   devGallery?: boolean;
+  originalsRetired?: boolean;
   collectionEdit?: boolean;
   reviewEnabled?: boolean;
   removal: Removal;
@@ -224,7 +225,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
         ),
     ) || [];
   const unavailable = new Set(data?.projects.filter(p => p.kind === kind && p.archived).map(p => p.original));
-  const existing = originals(kind).filter((t) => !unavailable.has(t.id) && matches(t.name + " " + t.category));
+  const existing = data?.originalsRetired ? [] : originals(kind).filter((t) => !unavailable.has(t.id) && matches(t.name + " " + t.category));
   const mutate = (p: Project, op: string, extra = {}) =>
     action({ action: op, id: p.id, revision: p.revision, ...extra }, op === "restore");
   const previous = versions.find((v) => v.id === compare) ?? versions[0];
@@ -282,7 +283,7 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
               <i>✳</i> Designer Studio
             </strong>
             <nav>
-              {tabs.map((tab) => (
+              {tabs.filter(tab => tab !== "Originals" || !data?.originalsRetired).map((tab) => (
                 <button key={tab} disabled={busy} aria-pressed={page === tab} onClick={() => navigate(tab)}>
                   {tab}
                   {tab === "Review" && !!count && " (" + count + ")"}
@@ -735,7 +736,9 @@ export default function DesignerStudio({ owner, close }: { owner: boolean; close
                               ? "Start with artwork or a blank design"
                               : "No templates here yet"}
                         </h2>
-                        <button onClick={() => navigate("Originals")}>Browse original collection →</button>
+                        {data.originalsRetired
+                          ? <p>Published artist designs are available in the customer galleries.</p>
+                          : <button onClick={() => navigate("Originals")}>Browse original collection →</button>}
                       </div>
                     )}
                     <div className="ds-grid">

@@ -21,3 +21,19 @@ test("PostgreSQL Designer Studio publication with encrypted object storage", (t)
 import { bulkWorkflow } from "../../tests/bulk-assignment.mjs";
 test("PostgreSQL bulk assignment retains assignments, history and publications", t =>
   bulkWorkflow(t, fixture));
+
+import assert from "node:assert/strict";
+import { requireEdition } from "../../postgres-runtime/designer-studio.mjs";
+
+test("production resolves the promoted editions and validates artwork without Studio imports", async t => {
+  const {guest, production} = await fixture(t, {
+    productionRuntime: {env: {DCB_ARTIST_COLLECTION: "2026-12-30"}},
+  });
+  const {data} = await guest.call("/api/templates");
+  assert.equal(data.replaced.length, 884);
+  assert.equal(data.editions.length, 152);
+  const item = data.editions.find(e => e.design.images?.length);
+  assert.deepEqual((await guest.call("/api/templates/edition/" + item.id)).data, item);
+  await requireEdition(production.repo, item.design);
+  await assert.rejects(requireEdition(production.repo, {kind:"card", template:"studio-black-tie-v1"}), /no longer available/);
+});

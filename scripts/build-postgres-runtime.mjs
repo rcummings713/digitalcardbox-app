@@ -266,7 +266,7 @@ for (const unit of units) {
             ),
           ],
           bodyFrom(
-            "function bridge(){ this.db=db; this.key=options.key; this.artworkStore=options.artworkStore; this.clock=options.clock || (()=>new Date()); this.passwordHasher=options.passwordHasher || ((password,salt)=>scryptSync(password,salt,64).toString('hex')); }",
+            "function bridge(){ this.db=db; this.key=options.key; this.artworkStore=options.artworkStore; this.artistRelease=options.artistRelease; this.clock=options.clock || (()=>new Date()); this.passwordHasher=options.passwordHasher || ((password,salt)=>scryptSync(password,salt,64).toString('hex')); }",
           ),
         );
       }
