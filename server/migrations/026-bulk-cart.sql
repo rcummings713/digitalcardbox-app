@@ -136,4 +136,4 @@ CREATE INDEX billing_promotion_uses ON billing_promotion_redemptions(code);
 
 INSERT INTO billing_promotion_redemptions SELECT *,NULL,1 FROM previous_redemptions;
 DROP TABLE previous_redemptions;
-INSERT INTO review_schema_versions VALUES(25,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+INSERT INTO review_schema_versions VALUES(26,strftime('%Y-%m-%dT%H:%M:%fZ','now'));

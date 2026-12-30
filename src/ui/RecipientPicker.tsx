@@ -1,3 +1,4 @@
+import { GoogleImport } from "./GoogleContactsCallback";
 import { SavePeople, useAccount } from "./ContactForm";
 import { ContactsDialog } from "./ContactsDialog";
 import { useRef, useState, useId, type ReactNode } from "react";
@@ -47,6 +48,7 @@ export function RecipientPicker({
   children,
 }: Props) {
   const signed = useAccount();
+  const googleOpen = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null),
     file = useRef<HTMLInputElement>(null),
     guide = useRef<HTMLDialogElement>(null),
@@ -104,6 +106,7 @@ export function RecipientPicker({
     setError("");
     setPage(50);
     setQuery("");
+    googleOpen.current = result.people[0]?.source === "google";
     setImported(result);
     setTicks(
       new Set(
@@ -262,6 +265,17 @@ export function RecipientPicker({
             Upload a file
           </button>
           {!hideSaved && signed && <ContactsDialog add={add} />}
+          {signed && (
+            <GoogleImport
+              open={open}
+              expire={() => {
+                if (googleOpen.current) {
+                  choose.current?.close();
+                  setError("Google contacts expired. Choose them again.");
+                }
+              }}
+            />
+          )}
           {extra?.((r) => open(r))}
         </div>
         <input
@@ -414,6 +428,7 @@ export function RecipientPicker({
         className="contact-dialog"
         aria-label="Choose people"
         onClose={() => {
+          googleOpen.current = false;
           setImported(undefined);
           setCsv("");
           setSheet(false);

@@ -33,7 +33,7 @@ export function AssignCards({ store }: { store: Store }) {
     [progress, show] = useState("");
   const requests = useRef<Choice[]>([]);
   const count = people.filter((p) => designs.has(address(p))).length;
-  const remaining = 500 - store.cart.quantity;
+  const remaining = Math.max(0, 100 - store.cart.quantity);
   const current = people.find((p) => address(p) === active);
   function change(key: string, d: DesignDocument) {
     setDesigns((prev) => new Map(prev).set(key, d));

@@ -74,7 +74,7 @@ test("invitation category filter stays inside the host event", async ({
   await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A little hello",
+    "My Card Boxes",
   );
   await page.goto("/workspace/events/test-baby-shower/invitation");
   await expect(page.getByLabel("Design category")).toBeVisible();
@@ -88,7 +88,7 @@ test("invitation category filter stays inside the host event", async ({
   await page.getByRole("button", { name: "Save design", exact: true }).click();
   await expect(page.getByRole("heading",{name:"Saved designs"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Edit Save the date/})).toBeVisible();
-  await page.getByRole("link", { name: "Card boxes", exact: true }).click();
+  await page.getByRole("link", { name: "My Card Boxes", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
 });
 
@@ -99,7 +99,7 @@ test("hosts can choose one saved version and review individual and CSV recipient
   await page.getByLabel("Email address",{exact:true}).fill("host@digitalcardbox.test");
   await page.getByLabel("Password",{exact:true}).fill("CardBoxReview!2026");
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  await expect(page.getByRole("heading",{level:1})).toContainText("A little hello");
+  await expect(page.getByRole("heading",{level:1})).toContainText("My Card Boxes");
   await page.goto("/workspace/events/test-baby-shower/invitation");
   await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));
   await page.evaluate(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone",configurable:true}));

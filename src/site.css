@@ -637,3 +637,29 @@ dialog.sign-in-panel[open] {
 @media screen and (height <= 500px) {
   .shell .site-header { position: static; }
 }
+
+/* On phones leave the account and the workspace one tap away. */
+@media screen and (width < 768px) {
+  .shell .site-header[data-member=true] .navigation-bar .audit-main-nav { display: flex; flex: none; }
+  .shell .site-header[data-member=true] .audit-main-nav > :not(:first-child) { display: none; }
+  .shell .site-header[data-member=true] .audit-main-nav a {
+    max-width: 80px; white-space: normal; text-align: center; justify-content: center;
+    color: var(--brand); line-height: 17px; text-decoration: none;
+  }
+  .shell .site-header[data-member=true] .audit-main-nav a::after { content: none; }
+}
+
+.sent-cards ul { padding: 0; margin: 0; list-style: none; }
+.sent-cards li { border-top: 1px solid var(--line); }
+.sent-cards .sent-row {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  gap: 12px; padding: 16px 0; font: var(--type-nav); color: var(--brand);
+  text-align: left; background: transparent; border: 0; text-transform: none; letter-spacing: normal;
+}
+.sent-row > span:first-child { color: var(--ink); overflow-wrap: anywhere; }
+.sent-row > span:last-child { flex: none; }
+.sent-row time { display: block; color: var(--muted); font: var(--type-label); margin-top: 6px; }
+.sent-cards .sent-preview { display: grid; justify-items: center; gap: 12px; }
+.sent-preview .vault-cover { width: min(100%, 200px); aspect-ratio: 5/7; }
+.sent-cards summary { padding-block: 12px; cursor: pointer; font: var(--type-nav); }
+.sent-cards form { display: grid; gap: 10px; }

@@ -173,6 +173,15 @@ The test role permits publication and reversible hiding of the tester’s own pr
 
 An intact rendition is public artwork. Require explicit review of every word, photo and frame before including it. Keep raw movie files and audio out of the gallery. Recheck access to every referenced image, including optional posters and sheets. DEV corrections bind the preview to the operator, prior editions, revisions and corrected drafts. Restrict them to the operator’s own published imports with unchanged source, collection, credit and rights. Groups of up to ten images share the existing single request byte limit and upload throttle.
 
+## DEV sent history
+
+Bind new sends to the current registered session with host and sender CSRF
+checks. Recover earlier sends only with the verified account email and the
+original unrestricted session or a matching private sender receipt. The latter
+authorizes one card. Accept receipt secrets only in the POST body. Do not
+expose contacts, receipt tokens, recipient links, gifts or purchases in history.
+Scope each sent-card read to its owner and current sent status. See ADR 0017.
+
 ## Personal Card email and promotion access — 29 December 2026
 
 Verify the exact sender address for email delivery. Keep sender receipts,
@@ -219,3 +228,7 @@ The recipient editor replaces a reviewed list atomically with a PATCH to the lin
 ## Private orders · TASK-07
 
 The private order link grants a 30-minute HttpOnly, SameSite=Strict session, scoped to one order and independent of the sender cart. Corrections require CSRF protection, current entitlement and a confirmed failure. Replace the card secret before queueing a corrected delivery. Never resend an uncertain message. Operator lookup and selected refunds require recent authentication.
+
+## One-time Google Contacts import · TASK-10
+
+A dedicated Google project, session-bound state and PKCE protect the one-time import. Production is disabled. See ADR 0043.

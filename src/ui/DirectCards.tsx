@@ -33,6 +33,7 @@ import {
 } from "./DesignEditor";
 import { Heading, HomeLink, Link, go } from "./shared";
 import { request } from "./api";
+import { useStore } from "./state";
 import "./direct-cards.css";
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -427,6 +428,8 @@ function SendReview({
   session: DirectSession;
   onCard: (c: DirectCard) => void;
 }) {
+  const { account, accountCsrf, configuration } = useStore();
+  const saveHistory = configuration.sentHistory && account?.registered && !session.restricted;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirmed, setConfirmed] = useState(false),
@@ -644,6 +647,7 @@ function SendReview({
                 />
                 <span>
                   I have reviewed this card and the recipient’s {byEmail ? "email address" : "mobile number"}. {byEmail ? "Email" : "Text"} this one-time personal card now.
+                  {saveHistory && " Add this card to my Sent Cards."}
                 </span>
               </label>
               <button
@@ -662,6 +666,7 @@ function SendReview({
                       "POST",
                       { confirmed: true },
                       session.csrfToken,
+                      saveHistory ? accountCsrf : null,
                     );
                     onCard(r.card);
                   })
@@ -844,6 +849,7 @@ function openReceipt(token: string) {
   return promise;
 }
 export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken?: string; initialDelivery?: DeliveryPreview }) {
+  const { account, configuration } = useStore();
   const [session, setSession] = useState<DirectSession | null>(null),
     [card, setCard] = useState<DirectCard | null>(null),
     [error, setError] = useState(""),
@@ -1227,6 +1233,8 @@ export function DirectSendPage({ receiptToken, initialDelivery }: { receiptToken
                         />
                         <p className="small">
                           Used for purchase records and support. {channel === "email" ? "We’ll email you a verification code and receipt." : "Card delivery and updates arrive by text."}
+                          {configuration.sentHistory && !account?.registered &&
+                            " Sign up with this email on this browser to see this card in Sent Cards. Keep your private receipt for later."}
                         </p>
                       </div>}
                     </div>

@@ -1,3 +1,4 @@
+import { googleHttp,expireImports } from "./google-contacts.mjs";
 import {contactsHttp} from "./contacts-http.mjs";
 import {liveDiscount} from "./bulk-discounts.mjs";
 import {CartBillingService} from "./cart-billing.mjs";
@@ -78,6 +79,7 @@ export function createApiHandler(
     developerStudio = false,
     devStudioAdmin = "",
     studioUploads = false,
+    googleContacts = null,
     bulkCart = false,
     includeNewCards = false,
     publicSiteUrl = "",
@@ -90,6 +92,8 @@ export function createApiHandler(
   const media = services.media ?? new MediaService(repository);
   const studio = new StudioService(repository, media, { dailySessionLimit: sessionLimits.studio });
   const allowStudioUploads = studioUploads && !production;
+  const google=production?null:googleContacts;
+  const sentHistory = environment === "dev" && !production;
   const reviewEnabled = developerStudio && !production && environment === "dev";
   const auth = services.auth ?? new AuthService(repository);
   const billing = services.billing ?? new BillingService(repository);
@@ -157,6 +161,10 @@ export function createApiHandler(
   });
   services.registerInvitations?.(async () => {
     if (!services.smsWake) await direct.flushDelivery();
+    if(google){
+      const due=expireImports(repository);
+      if(due)await services.invitationWake?.(Math.max(1,Date.parse(due)-repository.clock().getTime()));
+    }
     if(Date.now() >= (cart.nextExpiryCheck || 0)){
       repository.transaction(()=>cart.expire());
       cart.nextExpiryCheck=Date.now()+3600000;
@@ -247,10 +255,13 @@ export function createApiHandler(
       };
       if (read && path.startsWith("/api/templates") && await publicTemplates(repository, path, send, image)) return;
       const jar = cookies(request);
+      const historyPath = sentHistory && path.match(/^\/api\/direct\/history(?:\/([a-f0-9-]{36})(\/art)?)?$/);
+      const accountSend = sentHistory && method === "POST" && /^\/api\/direct\/cards\/[a-f0-9-]{36}\/send$/.test(path)
+        && request.headers["x-dcb-account-csrf"];
       const resolvedSession =
         path === "/api/session" && method === "DELETE"
           ? app.session(jar[HOST_COOKIE])
-          : path.startsWith("/api/direct/") && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout|lines\/[^/]+\/recipients))$/.test(path)
+          : path.startsWith("/api/direct/") && !historyPath && !accountSend && !/^\/api\/direct\/(?:orders\/[^/]+\/checkout|cards\/[^/]+\/quote|cart\/(?:quote|checkout|lines\/[^/]+\/recipients))$/.test(path)
             ? null
             : await auth.resolve(app, jar[HOST_COOKIE]);
       // A deployment-specific test grant must never follow a shared Auth account to UAT or a preview.
@@ -277,6 +288,7 @@ export function createApiHandler(
         )
           fail(403, "Refresh this page before saving.", "csrf_failed");
       };
+      if(path.startsWith("/api/contacts/google/"))return await googleHttp({repo:repository,config:google,request,session,method,path,send,readBody:body,requireCsrf,throttle,wake:services.invitationWake});
       if(path.startsWith("/api/contacts")&&await contactsHttp({repo:repository,direct,session,requireCsrf,method,path,request,readBody:body,send}))return;
       if (await adminHttp({ wake:services.smsWake,
         repo: repository, auth, app, billing, session, method, path,
@@ -291,7 +303,9 @@ export function createApiHandler(
         publicSiteUrl: publicSiteUrl || origin,
         reviewSessions,
         studioUploads: allowStudioUploads,
+        ...(sentHistory ? { sentHistory: true } : {}),
         bulkCart,
+        googleContacts:!!google,
         gifCount: media.gifs().length,
         ai: {
           available: media.available && repository.flags().assistance,
@@ -319,8 +333,32 @@ export function createApiHandler(
         })
       )
         return;
+      if (historyPath) {
+        const host = app.requireHost(session);
+        if (!host.registered) fail(403, "Sign in with a verified account to see sent cards.");
+        const [, id, art] = historyPath;
+        if (read && id) {
+          if (!art) return send(200, direct.historyCard(host.id, id));
+          const source = direct.historyArt(host.id, id);
+          response.setHeader("Content-Type", source.mime);
+          response.end(await repository.readArtwork(source.image));
+          return;
+        }
+        if (read) {
+          const before = new URL(request.url, "http://local.invalid").searchParams.get("before");
+          return send(200, direct.history(host.id, before));
+        }
+        if (method !== "POST" || id) fail(405, "Unsupported history action.");
+        requireCsrf();
+        throttle("history:" + host.id, 60);
+        const input = await body(request);
+        return send(200, direct.linkHistory(host, jar.dcb_direct, input));
+      }
+      if (accountSend && (!session?.host.registered || accountSend !== session.csrf_token))
+        fail(403, "Your account changed. Refresh before sending.", "csrf_failed");
       if (
         await directHttp({
+          senderAccountId: accountSend ? session.host.id : null,
           direct,cart,bulkCart,
           app,
           hostSession: session,

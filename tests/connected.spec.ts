@@ -10,7 +10,7 @@ async function login(page: Page, email = "host@digitalcardbox.test") {
   await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A little hello",
+    "My Card Boxes",
   );
 }
 async function sendCard(
@@ -72,7 +72,7 @@ test("host creates and publishes, separate guests send real cards, and the host 
   await page.setViewportSize({ width: 1440, height: 900 });
   const longNote = "The little moments will become your biggest memories. ".repeat(12).slice(0, 600);
   await page
-    .getByRole("link", { name: "Create a card box +", exact: true })
+    .getByRole("link", { name: "Create a card box", exact: true })
     .click();
   await page
     .getByLabel("Occasion", { exact: true })
@@ -272,7 +272,7 @@ test("host and operator access are distinct; gift controls never enable money mo
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
     await expect(operator.getByRole("heading", { level: 1 })).toContainText(
-      "A little hello",
+      "My Card Boxes",
     );
     await operator.goto(connectedBaseURL + "/admin/features");
     await expect(
@@ -674,9 +674,9 @@ test("host previews suggested covers and saves a private upload for guests", asy
     await expect(tile).toHaveAttribute("src", /^\/api\/host\/studio-art\//);
     const savedCover = await tile.getAttribute("src");
     await page.goto("/workspace/card-boxes");
-    const featured = page.getByRole("region", { name: "Featured event card box" }).locator("img");
-    await expect(featured).toHaveAttribute("src", savedCover!);
-    await expect.poll(() => featured.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await page.getByRole("link", { name: /^All boxes/ }).click();
+    await expect(tile).toHaveAttribute("src", savedCover!);
+    await expect.poll(() => tile.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await page.goto(base + "/edit");
     await expect(picker.getByRole("radio", { name: "Saved photo" })).toBeChecked();
     await picker.getByText("New keys").click();

@@ -166,7 +166,7 @@ test("signed-in drafts can be recognized, renamed, deleted and recovered after c
   await page.getByLabel("Email address", { exact: true }).fill("host@digitalcardbox.test");
   await page.getByLabel("Password", { exact: true }).fill("CardBoxReview!2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A little hello");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My Card Boxes");
   await page.goto("/cards");
   const edit = async (tab: typeof page, message: string, saved = true) => {
     await tab.getByRole("button", { name: "Edit Title", exact: true }).click();

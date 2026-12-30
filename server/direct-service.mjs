@@ -629,7 +629,72 @@ export class DirectService {
       };
     });
   }
-  async send(s, id, input) {
+  // Account history never grants receipt, payment, recipient-link or guest access.
+  linkHistory(host, token, input) {
+    keys(input, ["receipt"]);
+    const emailHash = this.digest("email", host.email.trim().toLowerCase());
+    if (input.receipt !== undefined) {
+      if (typeof input.receipt !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(input.receipt))
+        fail(422, "Use your private sender receipt.");
+      return this.repo.transaction(() => {
+        const card = this.repo.one(
+          "SELECT id FROM direct_cards WHERE receipt_token_hash=? AND sender_email_hash=? AND status='sent' AND (sender_account_id IS NULL OR sender_account_id=?)",
+          hash(input.receipt), emailHash, host.id,
+        );
+        if (!card) fail(404, "This receipt cannot be added to this account.");
+        this.repo.run("UPDATE direct_cards SET sender_account_id=? WHERE id=? AND sender_account_id IS NULL", host.id, card.id);
+        return { linked: true };
+      });
+    }
+    // A recipient link, recovered receipt or email match alone cannot claim a session.
+    const sender = this.session(token);
+    if (sender && !sender.restricted_card_id)
+      this.repo.run(
+        "UPDATE direct_cards SET sender_account_id=? WHERE session_id=? AND sender_email_hash=? AND status='sent' AND sender_account_id IS NULL",
+        host.id, sender.id, emailHash,
+      );
+    return { synced: true };
+  }
+  history(hostId, before) {
+    const cursor = before && this.repo.one(
+      "SELECT sent_at,id FROM direct_cards WHERE sender_account_id=? AND id=? AND sent_at IS NOT NULL", hostId, before,
+    );
+    if (before && !cursor) fail(422, "Refresh your sent cards.");
+    const rows = this.repo.all(
+      `SELECT id,sent_at,recipient_ciphertext FROM direct_cards WHERE sender_account_id=? AND status='sent'
+       ${cursor ? "AND (sent_at,id)<(?,?)" : ""} ORDER BY sent_at DESC,id DESC LIMIT 21`,
+      hostId, ...(cursor ? [cursor.sent_at, cursor.id] : []),
+    );
+    return {
+      cards: rows.slice(0, 20).map(row => ({
+        id: row.id, sentAt: row.sent_at,
+        recipientName: JSON.parse(this.repo.decrypt(row.recipient_ciphertext)).name,
+      })),
+      next: rows.length > 20 ? rows[19].id : null,
+    };
+  }
+  historyRecord(hostId, id) {
+    const card = this.repo.one(
+      "SELECT * FROM direct_cards WHERE sender_account_id=? AND id=? AND status='sent'", hostId, id,
+    );
+    if (!card) fail(404, "This sent card is unavailable.");
+    return card;
+  }
+  historyCard(hostId, id) {
+    const card = this.historyRecord(hostId, id);
+    const design = this.design(card);
+    if (design.premiumEdition && !this.billing.premiumCardStatus(id)) design.premiumEdition = undefined;
+    return {
+      senderName: JSON.parse(this.repo.decrypt(card.sender_ciphertext)).name,
+      design,
+      artUrl: design.artId ? "/api/direct/history/" + id + "/art" : undefined,
+    };
+  }
+  historyArt(hostId, id) {
+    const card = this.historyRecord(hostId, id);
+    return this.studio.directArtwork(card.id);
+  }
+  async send(s, id, input, senderAccountId = null) {
     keys(input, ["confirmed"]);
     this.requireAvailable();
     let card;
@@ -670,6 +735,8 @@ export class DirectService {
         this.repo.now(),
         id,
       );
+      if (senderAccountId && !s.restricted_card_id)
+        this.repo.run("UPDATE direct_cards SET sender_account_id=? WHERE id=? AND sender_account_id IS NULL", senderAccountId, id);
       this.queue(c.session_id, id, null, "recipient");
       this.queue(c.session_id, id, null, "receipt");
       card = this.view(this.own(s, id));

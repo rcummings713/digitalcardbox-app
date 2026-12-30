@@ -2306,6 +2306,22 @@
           "depends_on": [
             "DCB-E21-S17"
           ]
+        },
+        {
+          "id": "DCB-E21-S21",
+          "title": "TASK-10 Google Contacts",
+          "story": "As a sender, I want to select Google email contacts without storing a token or retaining unselected contacts.",
+          "acceptance": [
+            "No token is stored. Unpicked contacts are gone after 30 minutes. A reused or expired `state` is refused.",
+            "The CSP is unchanged."
+          ],
+          "priority": "P1",
+          "release": "Post-MVP",
+          "target_date": null,
+          "estimate_hours": null,
+          "depends_on": [
+            "DCB-E21-S13"
+          ]
         }
       ]
     }

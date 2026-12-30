@@ -31,6 +31,7 @@ import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
 const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
+const GoogleContactsCallback=lazy(()=>import("./ui/GoogleContactsCallback"));
 const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
 const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
@@ -40,7 +41,8 @@ const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: mo
 const organizerRouteAliases: Partial<Record<string, string>> = {
   "/card-vault": "/card-boxes",
   "/card-vault/inbox": "/card-boxes/inbox",
-  "/workspace/vault": "/workspace/card-boxes",
+  "/workspace/vault": "/workspace/inbox",
+  "/workspace/card-boxes": "/workspace/inbox",
 };
 
 function locationKey() {
@@ -73,8 +75,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
   const guest = parts[0] === "g" || parts[0] === "card";
   const workspace = parts[0] === "workspace";
   const admin = parts[0] === "admin";
-  const standalone = parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox" ||
-    (path === "/workspace/card-boxes" && (mode === "review" || (ready && !!account)));
+  const standalone = parts[0] === "card" || path === "/card-boxes" || path === "/card-boxes/inbox";
   useLayoutEffect(() => {
     let destination;
     if (path === "/prototype/index.html" || path === "/host") destination = "/workspace";
@@ -121,9 +122,11 @@ function Shell({ failedTemplateRoute }: AppProps) {
     );
   } else if (parts[0] === "card" && parts.length === 2)
     content = <DirectRecipient key={parts[1]} token={parts[1] || ""} organizer={new URLSearchParams(location.search).get("view") === "vault"} />;
+  else if (path === "/contacts/google/callback") content=<GoogleContactsCallback/>;
   else if (path === "/card-boxes") content = <Organizer key="sample" sample />;
   else if (path === "/card-boxes/inbox") content = <SampleRecipient />;
-  else if (path === "/workspace/card-boxes") content = <Organizer key={account?.id ?? "review"} />;
+  else if (path === "/workspace/inbox")
+    content = <Workspace><Organizer key={account?.id ?? "review"} /></Workspace>;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
   else if(!ready && parts[0]==="cart")content=<p role="status">Opening your cart…</p>;
@@ -229,13 +232,19 @@ function Shell({ failedTemplateRoute }: AppProps) {
       </SignProvider>
     </main>
   );
-  const primaryLinks = [
+  const signedIn = !!account || (mode === "review" && (workspace || admin));
+  const primaryLinks = (signedIn ? [
+    ["/workspace", "My Card Boxes"],
+    ["/cards", "Send a Digital Card"],
+  ] : [
     ["/how-it-works", "How It Works"],
     ["/table-qr", "Event QR Boxes"],
     ["/cards", "Send a Digital Card"],
     ["/pricing", "Pricing"],
-  ].map(([to, title]) => (
-    <Link key={to} to={to} aria-current={path === to ? "page" : undefined}>{title}</Link>
+  ]).map(([to, title]) => (
+    <Link key={to} to={to} aria-current={path === to ||
+      (to === "/workspace" && workspace && path !== "/workspace/account") ||
+      (to === "/cards" && path === "/send") ? "page" : undefined}>{title}</Link>
   ));
   return (
     <div
@@ -253,17 +262,16 @@ function Shell({ failedTemplateRoute }: AppProps) {
         Skip to content
       </a>
       {!standalone && (
-        <header className="site-header">
+        <header className="site-header" data-member={signedIn && !guest}>
           <div className="navigation-bar">
             <HomeLink className="navigation-logo" />
             {!guest && <>
               {configuration.bulkCart&&parts[0]!=="order"&&<CartCount route={route}/>}
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {primaryLinks}
-                {account && <Link to="/workspace" aria-current={path === "/workspace" ? "page" : undefined}>Card boxes</Link>}
-                <MoreMenu key={route} />
+                <MoreMenu key={route} signedIn={signedIn} />
               </nav>
-              {account || (mode === "review" && (workspace || admin)) ? (
+              {signedIn ? (
                 <ProfileMenu route={route} />
               ) : (
                 <div className="audit-header-actions">
@@ -283,9 +291,9 @@ function Shell({ failedTemplateRoute }: AppProps) {
               <dialog className="audit-menu" ref={mobileMenu} aria-label="Site navigation">
                 <form method="dialog"><button className="secondary" autoFocus>Close menu</button></form>
                 <div>
-                  {primaryLinks}
-                  <MoreLinks />
-                  <Link to={account ? "/workspace" : "/auth/sign-in"}>{account ? "Manage card boxes" : "Log In"}</Link>
+                  {signedIn ? primaryLinks.slice(1) : primaryLinks}
+                  <MoreLinks signedIn={signedIn} />
+                  {!signedIn && <Link to="/auth/sign-in">Log In</Link>}
                 </div>
               </dialog>
             </>}

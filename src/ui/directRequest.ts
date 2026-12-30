@@ -4,6 +4,7 @@ export async function directRequest<T>(
   method = "GET",
   body?: unknown,
   csrf?: string,
+  accountCsrf?: string | null,
 ): Promise<T> {
   const r = await fetch("/api/direct" + path, {
     method,
@@ -11,6 +12,7 @@ export async function directRequest<T>(
     headers: {
       "x-dcb-request": "1",
       ...(body === undefined ? {} : { "content-type": "application/json" }),
+      ...(accountCsrf ? { "x-dcb-account-csrf": accountCsrf } : {}),
       ...(csrf ? { "x-csrf-token": csrf } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),

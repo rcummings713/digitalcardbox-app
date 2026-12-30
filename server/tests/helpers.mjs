@@ -65,6 +65,7 @@ async function setup(t, options = {}) {
   const path = join(directory, "review.sqlite");
   const repo = new SqliteReviewRepository(path, {
     clock,
+    sentHistory: options.environment === "dev" && !options.production,
     templateReview: options.environment === "dev" && options.developerStudio && !options.production,
   });
   const {

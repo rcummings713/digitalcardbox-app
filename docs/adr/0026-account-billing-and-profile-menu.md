@@ -8,9 +8,17 @@ DCB-E10 #103 under #100. No existing story explicitly specifies a saved-card
 screen; this owner request supplies that scope without closing those stories.
 
 The header retains the original logo. A keyboard-accessible avatar/name button
-opens My card boxes, Account & settings, Help, Feedback, Refresh and Sign out.
+opens Profile, Sent Cards for verified DEV accounts, Account & settings,
+Help, Feedback, Refresh and Sign out. My Card Boxes remains visible in
+the main navigation beside Send a Digital Card and Invitations. See ADR 0017
+for the boundary between Sent Cards and billing history.
 Outside interaction, focus leaving the menu, navigation and Escape close it.
 Escape restores focus. The card editor's own tools remain separate.
+
+In DEV, My Card Boxes leads to one private workspace. All boxes and Inbox
+share creation and navigation. Previous private organizer links select Inbox.
+Both views use the same authorized event and card data. The public sample
+and cards opened by private link remain separate.
 
 Billing owns the new account API. Session-derived host scope, CSRF on mutations,
 quotas and recent authentication protect provider management. A Stripe-hosted

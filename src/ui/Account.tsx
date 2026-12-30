@@ -2,18 +2,20 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { collections } from "../modules/design/artist";
 import type { AccountAccess, HostAccount } from "./api";
+import { SentCards } from "./SentCards";
 import { AccountBilling } from "./AccountBilling";
 import { initialStore } from "./model";
 import { go, Heading, Link } from "./shared";
 import { useStore } from "./state";
 
 const sections = [
-  ["profile", "Profile"], ["preferences", "Preferences"], ["payments", "Payment methods"],
+  ["profile", "Profile"], ["sent", "Sent Cards"], ["preferences", "Preferences"], ["payments", "Payment methods"],
   ["purchases", "Purchases"], ["help", "Help & feedback"],
 ] as const;
 type Section = (typeof sections)[number][0];
 const paths: Record<Section | "admin" | "exit" | "chevron", string> = {
   profile: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z",
+  sent: "M3 5h18v14H3zM3 5l9 7 9-7",
   preferences: "M4 7h16M4 17h16M8 4v6m8 4v6",
   payments: "M3 6h18v12H3zM3 10h18M7 15h4",
   purchases: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 5h6",
@@ -118,7 +120,7 @@ function Preferences() {
 }
 
 export function Account() {
-  const { actions, setData, notify, mode, account, busy } = useStore();
+  const { actions, setData, notify, mode, account, busy, configuration } = useStore();
   const { refreshAccess } = actions;
   useEffect(() => {
     if (!account?.registered) return;
@@ -134,7 +136,8 @@ export function Account() {
     };
   }, [account?.registered, refreshAccess, notify]);
   const query = new URLSearchParams(location.search);
-  const requested = sections.find(([key]) => key === query.get("section"))?.[0] ||
+  const visibleSections = sections.filter(([key]) => key !== "sent" || (configuration.sentHistory && account?.registered));
+  const requested = visibleSections.find(([key]) => key === query.get("section"))?.[0] ||
     (query.has("payment_method") ? "payments" : undefined);
   const section = requested || "profile";
   const base = "/workspace/account";
@@ -143,7 +146,7 @@ export function Account() {
     <Heading title="Account" />
     <div className="account-screen-grid">
       <nav className="account-sections" aria-label="Account settings">
-        {sections.map(([key, name]) => <Link key={key} to={`${base}?section=${key}`} aria-current={section === key ? "page" : undefined}>
+        {visibleSections.map(([key, name]) => <Link key={key} to={`${base}?section=${key}`} aria-current={section === key ? "page" : undefined}>
           <Icon name={key} /><span>{name}</span><span className="account-chevron"><Icon name="chevron" /></span>
         </Link>)}
         {mode==="server"&&<Link to="/workspace/contacts"><Icon name="profile"/><span>Contacts</span><span className="account-chevron"><Icon name="chevron"/></span></Link>}
@@ -158,6 +161,7 @@ export function Account() {
       <div className="account-screen-content">
         {requested && <Link className="secondary account-back" to={base}>All account settings</Link>}
         {section === "profile" && <Profile />}
+        {section === "sent" && <SentCards key={account?.id} />}
         {section === "preferences" && <Preferences />}
         {(section === "payments" || section === "purchases") && <AccountBilling section={section} />}
         {section === "help" && <section className="panel account-card">

@@ -25,6 +25,7 @@ export async function providerForm(request) {
   return params;
 }
 export async function directHttp({
+  senderAccountId,
   cart,direct,bulkCart,
   app,
   hostSession,
@@ -245,7 +246,7 @@ export async function directHttp({
     if (card[2] === "send") {
       if (c.delivery_channel !== "email" && direct.sms.mode === "twilio" && direct.sms.origin !== deploymentOrigin) fail(503, "Text delivery is not configured for this website address.");
       if (c.delivery_channel === "email" && direct.emailDelivery.mode === "resend" && direct.emailDelivery.publicOrigin !== deploymentOrigin) fail(503, "Email delivery is not configured for this website address.");
-      return output({ card: await direct.send(s, c.id, input) });
+      return output({ card: await direct.send(s, c.id, input, senderAccountId) });
     }
     if (card[2] === "refund-request")
       return output({ card: direct.refundRequest(s, c.id, input) });

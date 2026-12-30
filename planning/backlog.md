@@ -780,3 +780,7 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
 - **DCB-E21-S20 TASK-09 A different card for each person** — Post-MVP. As a sender, I want to choose different designs and personal notes for every person in one place.
   - 10 people get 10 cards without leaving the screen, except to edit a design.
   - **Blocked by:** DCB-E21-S17
+- **DCB-E21-S21 TASK-10 Google Contacts** — Post-MVP. As a sender, I want to select Google email contacts without storing a token or retaining unselected contacts.
+  - No token is stored. Unpicked contacts are gone after 30 minutes. A reused or expired `state` is refused.
+  - The CSP is unchanged.
+  - **Blocked by:** DCB-E21-S13

@@ -134,3 +134,9 @@ Decision: [ADR 0026](../docs/adr/0026-account-billing-and-profile-menu.md).
 Studio imports (#24) use SQLite review migration 021 to index history by project, descending revision and action. An isolated query-plan check covers a publication with 4,500 unrelated history entries. This change leaves PostgreSQL provisioning and the broader #64 index and load review open.
 
 SQLite 022 supports the workspace refresh after large Studio imports (#24, #64). A test with 6,000 synthetic actions verifies the host filter, the latest 50 results and the indexed query plan. The PostgreSQL schema and the remaining foundation scope are unchanged.
+
+## DEV sent history, 29 December 2026
+
+DCB-E21 #110 owns SQLite 024 and the account-scoped view of existing direct
+cards. The optional owner reference and index add no parallel card, contact
+or billing record. See ADR 0017. Production database work stays separate.

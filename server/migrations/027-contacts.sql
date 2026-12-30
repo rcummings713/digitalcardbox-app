@@ -16,4 +16,4 @@ CREATE TABLE contact_requests (
  digest TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(host_id,request_key)
 ) STRICT;
 CREATE INDEX contacts_phone ON contacts(host_id,phone_hash);
-INSERT INTO review_schema_versions VALUES(26,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+INSERT INTO review_schema_versions VALUES(27,strftime('%Y-%m-%dT%H:%M:%fZ','now'));

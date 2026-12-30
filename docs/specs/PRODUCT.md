@@ -219,6 +219,15 @@ Artists may approve a complete rendition of the original for previews and recipi
 
 DEV uses the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
 
+## DEV workspace and Sent Cards, 29 December 2026
+
+My Card Boxes brings together all hosted occasions and their combined Inbox.
+From the account menu, Sent Cards shows personal digital cards sent directly,
+the intended recipient and when the sender chose Send. A send time
+does not establish delivery. Earlier guest cards can join the account under
+[ADR 0017](../adr/0017-standalone-cards-sms.md). Event guest submissions,
+invitations and payment history stay separate.
+
 ## Personal Cards on DEV — 29 December 2026
 
 Choose email or US text for a single private card. Verify the matching sender
@@ -273,3 +282,7 @@ A signed-in sender can create, edit, search, select, export and erase private co
 ## Individual designs · TASK-09
 
 Senders can start with the people, choose designs and notes in one list and fill only unassigned rows from a chosen card. Identical designs and notes share a cart line.
+
+## One-time Google Contacts import · TASK-10
+
+With a configured DEV connection, a signed-in sender can import names and email from Google. Selection starts empty and expires after 30 minutes. Phone numbers are excluded.

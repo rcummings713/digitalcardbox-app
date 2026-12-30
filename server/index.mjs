@@ -1,3 +1,4 @@
+import { googleOptions } from "./google-contacts.mjs";
 import {bulkOptions} from "./send-limits.mjs";
 import { invitationOptions } from "./invitation-service.mjs";
 import { smsOptions } from "./sms-provider.mjs";
@@ -19,14 +20,15 @@ const port = Number(process.env.DCB_API_PORT || 8787);
 const dev = process.env.DCB_ENV === "dev";
 const repo = new SqliteReviewRepository(
   resolve(process.env.DCB_DATABASE_PATH || ".data/review.sqlite"),
-  { templateReview: dev },
+  { templateReview: dev, sentHistory: dev },
 );
 const server = createApiServer(repo, {
   ownerSubject: process.env.DCB_ADMIN_OWNER_SUBJECT || "",
   environment: process.env.DCB_ENV,
   developerStudio: dev,
   publicSiteUrl: process.env.DCB_PUBLIC_SITE_URL || "",
-  bulkCart: process.env.DCB_BULK_CART === "true",
+  googleContacts: googleOptions(process.env),
+        bulkCart: process.env.DCB_BULK_CART === "true",
   studioUploads: process.env.DCB_STUDIO_UPLOADS === "true",
   services: {
     bulk:bulkOptions(process.env),
