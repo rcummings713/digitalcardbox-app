@@ -53,6 +53,14 @@ Everyone with Designer Studio access can select **Upload guide** beside **Import
 - Choose **Save draft** regularly. The editor holds up to 80 undo steps in memory. One design can include up to 64 artwork layers plus 20 card text blocks or 6 invitation text blocks, within the document size limit. Leave the required customer fields editable.
 - Complete **Listing** with the public name, occasion, detail, description, search terms and credit. For cards choose the tone and recipient. Record sources, usage grant, territory, limits, derivative rights, retention and export permissions. Confirm clearance and **Submit for review**.
 
+### Change a template's collection in DEV
+
+In **Library**, open the template for editing and choose **Listing → Collection**. On a phone, open **Inspector** first. Pick **Greeting cards**, **Invitations** or **Save the dates** from the available collections. Check the **Occasion**, wording and layout, then choose **Save draft**. **Undo** can reverse a collection change during the editing session.
+
+An invitation or save-the-date becomes the front of a greeting card. The card adds an inside message, signature and envelope. Moving a greeting card to either stationery collection keeps its front and adds editable event fields where needed. Use Proof to check the resulting layout, especially if the design has a recorded opening or built-in wording.
+
+Collection changes apply to independent projects with artwork supported in the selected collection. Listings that manage a built-in template are tied to its original collection. The destination must be within the artist’s grant for the project. If the template is in review, ask the reviewer to return it first. For a published template, submit the saved draft for review. The current edition stays in its original gallery until the revised draft is published. Saved and sent designs retain their original edition.
+
 | Desktop action | Shortcut |
 | --- | --- |
 | Save draft | Cmd/Ctrl + S |
