@@ -128,7 +128,7 @@ export function Start() {
 }
 export function Informational({ page }: { page: string }) {
   const [audience, setAudience] = useState("Host");
-  const { mode } = useStore();
+  const { mode, configuration } = useStore();
 
   if (page === "terms") return <TermsOfService />;
   if (page === "pricing")
@@ -138,6 +138,7 @@ export function Informational({ page }: { page: string }) {
           <p>Invitations are free. Every card is $2.99. Hosts pay once to keep their cards.</p>
         </Heading>
         <PriceRows />
+        {configuration.bulkCart && <details className="audit-included"><summary>Can I send to a group?</summary><p>Yes. Add everyone at once and pay in one checkout.</p></details>}
         <details className="audit-included">
           <summary>What’s included in downloads?</summary>
           <p>Share a private link or print a QR sign. Read guests’ cards in your private card box.</p>

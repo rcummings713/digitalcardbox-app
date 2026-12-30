@@ -1,0 +1,461 @@
+import { useEffect, useState } from "react";
+import { CartDesign } from "./CartDesign";
+import { CartCheckout } from "./CartCheckout";
+import { People } from "./CartPeople";
+import { CartSummary, CartBar, money } from "./CartSummary";
+import { CheckEverything } from "./CheckEverything";
+import { DesignCanvas, designArtworkUrl } from "./DesignEditor";
+import { fillNote } from "../modules/contacts/personalize";
+import { cartPrice } from "../modules/billing/cart-pricing";
+import { go, Link } from "./shared";
+import { useStore } from "./state";
+import {
+  useCart,
+  lineUrl,
+  wire,
+  zone,
+  type Line,
+  type Quote,
+  type Cart,
+  type Order,
+  type Store,
+} from "./useCart";
+import type { DeliveryPreview } from "./StudioStart";
+import "./direct-cards.css";
+import "./cart.css";
+
+export default function CartPage({
+  path,
+  initialDelivery,
+}: {
+  path: string;
+  initialDelivery?: DeliveryPreview;
+}) {
+  const store = useCart();
+  const { cart, session, error } = store;
+  const params = new URLSearchParams(location.search),
+    id = params.get("line"),
+    line = cart?.lines.find((l) => l.id === id);
+  const [delivery] = useState(initialDelivery);
+  const orderId = params.get("order") || cart?.orderId;
+  const ready = cart && session ? { ...store, cart, session } : null;
+  const step =
+    path === "/cart/people"
+      ? 2
+      : path === "/cart/check"
+        ? 3
+        : path === "/cart/checkout"
+          ? 4
+          : 0;
+  const title =
+    step === 2
+      ? "Who’s it for?"
+      : step === 4
+        ? "Checkout"
+        : step === 3
+          ? "Check everything"
+          : "Your cards";
+  return (
+    <>
+      {error && (
+        <p
+          className="notice"
+          role="alert"
+          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+        >
+          {error}
+        </p>
+      )}
+      {session?.restricted && (
+        <button
+          className="secondary"
+          onClick={() =>
+            void store.run(async () => {
+              const { directRequest } = await import("./directRequest");
+              await directRequest(
+                "/session/new",
+                "POST",
+                {},
+                session.csrfToken,
+              );
+              location.reload();
+            })
+          }
+        >
+          Start a new sender session
+        </button>
+      )}
+      {!ready ? (
+        !error && <p role="status">Opening your cart…</p>
+      ) : orderId ? (
+        <CartReturn store={ready} id={orderId} />
+      ) : path === "/send" ? (
+        <CartDesign line={line} store={ready} initialDelivery={delivery} />
+      ) : (
+        <div className="direct-page bulk-page bulk-stack cart-page">
+          <header>
+            <h1>{title}</h1>
+            {step === 2 ? (
+              <p>
+                Add one person or many. Everyone gets their own private card
+                with their name on the envelope.
+              </p>
+            ) : step === 3 ? (
+              <p>Nothing is sent or charged yet.</p>
+            ) : (
+              ready.cart.quantity > 0 && (
+                <p>
+                  One payment sends {ready.cart.quantity}{" "}
+                  {ready.cart.quantity === 1 ? "card" : "cards"}.
+                </p>
+              )
+            )}
+            {!!step && (
+              <ol className="direct-stepper" aria-label="Send a card steps">
+                {["Design", "People", "Check", "Pay"].map((s, i) => (
+                  <li
+                    key={s}
+                    aria-current={step === i + 1 ? "step" : undefined}
+                  >
+                    {i + 1}. {s}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </header>
+          {step === 2 && line ? (
+            <People store={ready} line={line} />
+          ) : step > 2 && ready.cart.lines.length ? (
+            <Review store={ready} checkout={step === 4} />
+          ) : (
+            <CartList store={ready} />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+function CartList({ store }: { store: Store }) {
+  const { cart, run, busy, call, update } = store;
+  const { configuration } = useStore();
+  const [removed, remember] = useState<Line>();
+  useEffect(() => {
+    const timer = setTimeout(() => remember(undefined), 8000);
+    return () => clearTimeout(timer);
+  }, [removed]);
+  const price = cartPrice(
+    cart.quantity,
+    cart.unitMinor,
+    undefined,
+    configuration.bulkDiscount
+      ? { ...configuration.bulkDiscount, id: "" }
+      : undefined,
+  );
+  if (cart.lines.some((l) => l.recipients.some((p) => p.channel === "sms")))
+    price.nextStep = null;
+  function undo(line: Line) {
+    void run(async () => {
+      const saved = await call<Line>("/lines", {
+        requestKey: crypto.randomUUID(),
+        design: line.design,
+        fallback: line.fallback,
+        gift: line.gift,
+      });
+      const c = await call<Cart>(
+        "/lines/" + saved.id + "/recipients",
+        {
+          revision: saved.revision,
+          recipients: line.recipients.map(wire),
+          requestKey: crypto.randomUUID(),
+        },
+        "PATCH",
+      );
+      update(c);
+      remember(undefined);
+    });
+  }
+  const check = () => go("/cart/check");
+  return (
+    <>
+      {removed && (
+        <p role="status">
+          Card removed.{" "}
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => undo(removed)}
+            disabled={busy}
+          >
+            Undo
+          </button>
+        </p>
+      )}
+      {!cart.lines.length ? (
+        <section className="direct-panel bulk-fields">
+          <h2>Your cart is empty.</h2>
+          <Link className="primary" to="/send">
+            Choose a card
+          </Link>
+        </section>
+      ) : (
+        <>
+          <div className="bulk-layout">
+            <section className="direct-panel">
+              {cart.lines.map((l, i) => (
+                <article className="bulk-line" key={l.id}>
+                  <div className="cart-thumb">
+                    <DesignCanvas
+                      value={l.design}
+                      face="front"
+                      still
+                      artUrl={designArtworkUrl(l.design)}
+                    />
+                  </div>
+                  <div>
+                    <h2 className="bulk-title">
+                      {l.design.blocks.find(
+                        (b) => b.id === "cover-greeting" || b.id === "heading",
+                      )?.text ||
+                        l.design.occasion ||
+                        "Card " + (i + 1)}
+                    </h2>
+                    <p>
+                      {l.recipients.length}{" "}
+                      {l.recipients.length === 1 ? "person" : "people"} ·{" "}
+                      {l.recipients
+                        .slice(0, 3)
+                        .map((p) => p.name || p.email || p.phone)
+                        .join(", ")}{" "}
+                      {l.recipients.length > 3 &&
+                        "and " + (l.recipients.length - 3) + " more"}
+                    </p>
+                    {l.gift && (
+                      <p>
+                        Separate gift · {money(l.gift.amountMinor)} via{" "}
+                        {l.gift.service} ·{" "}
+                        {l.giftReviewed ? "Reviewed" : "Review required"}
+                      </p>
+                    )}
+                  </div>
+                  <div className="bulk-row">
+                    <Link className="text-link" to={"/send?line=" + l.id}>
+                      Edit card
+                    </Link>
+                    <Link className="text-link" to={lineUrl(l.id)}>
+                      Edit people
+                    </Link>
+                    <button
+                      className="text-link"
+                      type="button"
+                      aria-label={"Remove card " + (i + 1)}
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          update(
+                            await call<Cart>(
+                              "/lines/" + l.id,
+                              undefined,
+                              "DELETE",
+                            ),
+                          );
+                          remember(l);
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </section>
+            <aside className="direct-panel bulk-fields bulk-aside">
+              <CartSummary price={price} />
+              <button
+                type="button"
+                className="primary bulk-cta"
+                onClick={check}
+                disabled={busy}
+              >
+                Check everything
+              </button>
+              <Link className="secondary" to="/send">
+                Add another card
+              </Link>
+            </aside>
+          </div>
+          <CartBar
+            price={price}
+            action="Check everything"
+            disabled={busy}
+            click={check}
+          />
+        </>
+      )}
+    </>
+  );
+}
+function Review({ store, checkout }: { store: Store; checkout: boolean }) {
+  const { cart, call, setError, busy } = store;
+  const [quote, set] = useState<Quote>();
+  useEffect(() => {
+    void call<Quote>("/quote", { timezone: zone() })
+      .then(set)
+      .catch((e) => setError(e.message));
+  }, []);
+  if (!quote) return <p role="status">Checking your order…</p>;
+  const rows = cart.lines.flatMap((line) =>
+    line.recipients.map((p) => ({ line, p })),
+  );
+  const combined = cart.quantity === 1 && !quote.mustFix.length;
+  const edit = () => {
+    const id = quote.mustFix.find((i) => i.lineId)?.lineId;
+    go(
+      id
+        ? lineUrl(id)
+        : cart.lines.length === 1
+          ? lineUrl(cart.lines[0].id)
+          : "/cart",
+    );
+  };
+  const next = () => go("/cart/checkout");
+  return (
+    <>
+      {(!checkout || !!quote.mustFix.length) && (
+        <>
+          <CheckEverything
+            card
+            consent={false}
+            combined={combined}
+            title="How it will look for each person"
+            people={rows.map((r) => r.p)}
+            busy={busy}
+            action="Continue to checkout"
+            issues={quote.mustFix.map((i) => i.message)}
+            warnings={quote.warnings.map((i) => i.message)}
+            summary={<CartSummary price={quote} />}
+            edit={edit}
+            onContinue={next}
+            render={(i) => {
+              const { line, p } = rows[i];
+              return (
+                <>
+                  <DesignCanvas
+                    value={line.design}
+                    face="front"
+                    still
+                    artUrl={designArtworkUrl(line.design)}
+                  />
+                  <p className="cart-note">
+                    {fillNote(p.note || line.note, p, line.fallback)}
+                  </p>
+                </>
+              );
+            }}
+          />
+          {!combined && (
+            <CartBar
+              price={quote}
+              action="Checkout"
+              disabled={busy || !!quote.mustFix.length}
+              click={next}
+            />
+          )}
+        </>
+      )}
+      {(checkout || combined) && !quote.mustFix.length && (
+        <CartCheckout store={store} initial={quote} />
+      )}
+      <Link className="text-link" to="/cart">
+        Back to cart
+      </Link>
+    </>
+  );
+}
+function CartReturn({ store, id }: { store: Store; id: string }) {
+  const { run, call, busy, cart, session } = store;
+  const [order, set] = useState<Order>();
+  const path = "-orders/" + id;
+  const refresh = async () => set((await call<{ order: Order }>(path)).order);
+  useEffect(() => {
+    void run(refresh);
+  }, [id]);
+  return (
+    <div className="direct-page bulk-page bulk-stack cart-page">
+      <h1>Your order</h1>
+      {order && (
+        <section className="direct-panel bulk-fields">
+          <p>
+            Order {order.id} · {order.status} · {money(order.amountMinor)}
+          </p>
+          {order.canCapture && (
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  set(
+                    (await call<{ order: Order }>(path + "/capture", {})).order,
+                  );
+                })
+              }
+            >
+              Confirm PayPal payment and send
+            </button>
+          )}
+          {!order.canCapture && cart.orderId === id && (
+            <button
+              type="button"
+              disabled={busy}
+              className="primary"
+              onClick={() =>
+                void run(async () => {
+                  const { hostedCheckoutUrl } =
+                    await import("../modules/billing/public");
+                  const result = await call<{ url: string; order: Order }>(
+                    "/checkout",
+                    { revision: cart.revision, provider: order.provider },
+                  );
+                  location.assign(
+                    hostedCheckoutUrl(
+                      result.url,
+                      result.order.provider,
+                      session.configuration.testMode,
+                    ),
+                  );
+                })
+              }
+            >
+              Resume checkout
+            </button>
+          )}
+          {cart.orderId === id && !order.entitled && (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const c = await call<Cart & { order?: Order }>(
+                    "/checkout/cancel",
+                    {},
+                  );
+                  if (c.order) set(c.order);
+                  else go("/cart");
+                })
+              }
+            >
+              Cancel checkout and edit
+            </button>
+          )}
+          <button
+            className="text-link"
+            disabled={busy}
+            onClick={() => void run(refresh)}
+          >
+            Refresh status
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}

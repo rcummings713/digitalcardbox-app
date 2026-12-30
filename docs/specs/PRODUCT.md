@@ -257,3 +257,7 @@ One confirmed payment sends all reviewed Personal Cards. The buyer can verify by
 ## Bulk discounts · TASK-12
 
 The owner may schedule up to three pricing steps. Customers receive the best applicable price on every card in one checkout. Invitations do not affect the price. The owner sees a warning when buying a larger quantity costs less overall.
+
+## Card screens · TASK-06
+
+DCB_BULK_CART enables the new Personal Card screens in DEV. It defaults off elsewhere. The cart follows the private browser session and remains separate from existing card receipts. A single card combines proof and checkout. For multiple people, check the names and final messages before paying. A sender can remove a design and undo within eight seconds.

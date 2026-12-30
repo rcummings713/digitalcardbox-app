@@ -224,7 +224,7 @@ export function RecipientPicker({
   return (
     <div className="bulk-page bulk-stack recipient-picker">
       <section className="direct-panel bulk-fields">
-        <h2>Who’s it for?</h2>
+        <h2>{card?"Add people":"Who’s it for?"}</h2>
         <label>
           Type or paste names, emails or US mobile numbers
           <textarea

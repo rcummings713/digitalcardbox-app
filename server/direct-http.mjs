@@ -24,7 +24,7 @@ export async function providerForm(request) {
   return params;
 }
 export async function directHttp({
-  cart,direct,
+  cart,direct,bulkCart,
   app,
   hostSession,
   jar,
@@ -157,6 +157,7 @@ export async function directHttp({
       );
     fail(405, "Use the supported card action.");
   }
+  if(!bulkCart && /^\/api\/direct\/cart(?:\/|$)/.test(path))fail(404,"Cart not found.");
   const refund=path.match(/^\/api\/admin\/direct-cards\/cart-orders\/([a-f0-9-]{36})\/refund$/);
   if(refund&&method==="POST"){
     app.requireOperator(hostSession);

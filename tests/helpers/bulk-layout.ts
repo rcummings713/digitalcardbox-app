@@ -42,7 +42,11 @@ export async function checkBulkLayout(page: Page, selector: string) {
         ),
       ].filter((n) => n.offsetWidth > 0);
       for (const n of controls) {
-        const r = n.getBoundingClientRect(),
+        // The whole payment radio tile is a native clickable label.
+        const target = n.matches("input[type=radio]")
+          ? n.closest("label") || n
+          : n;
+        const r = target.getBoundingClientRect(),
           label = n.textContent?.trim().slice(0, 24) || n.tagName;
         if (r.height < 43.99 || r.width < 43.99)
           results.push("target " + label);

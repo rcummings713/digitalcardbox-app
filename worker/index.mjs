@@ -156,6 +156,7 @@ export class ReviewStore extends DurableObject {
         devStudioAdmin: env.DCB_ENV === "dev" && !env.DCB_PREVIEW_BASE_ORIGIN
           ? env.DCB_DEV_STUDIO_ADMIN : undefined,
         includeNewCards: env.DCB_ENV === "dev" && env.DCB_INCLUDE_NEW_CARDS === "true",
+        bulkCart: env.DCB_BULK_CART === "true",
         studioUploads: env.DCB_ENV === "dev" && env.DCB_STUDIO_UPLOADS === "true",
         identity: new HostedReviewIdentity(this.repo, env),
         services: {
@@ -493,7 +494,7 @@ export default {
     const asset = await env.ASSETS.fetch(request);
     const response = new Response(asset.body, asset);
     response.headers.set("Referrer-Policy", "no-referrer");
-    if (/^\/(card|sent)\//.test(new URL(request.url).pathname)) {
+    if (/^\/(card|sent|cart|order)(?:\/|$)/.test(new URL(request.url).pathname)) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
       response.headers.set("Cache-Control", "private, no-store");
     }

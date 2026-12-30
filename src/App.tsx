@@ -1,3 +1,4 @@
+import { CartCount } from "./ui/CartCount";
 import type { DeliveryPreview } from "./ui/StudioStart";
 import { Account } from "./ui/Account";
 import { GuestEntry, OccasionPage, SampleCardBox, occasionLinks } from "./ui/AuditMarketing";
@@ -28,6 +29,7 @@ import { ReauthenticationDialog } from "./ui/ReauthenticationDialog";
 
 const Organizer = lazy(() => import("./ui/VaultOrganizer").then(module => ({ default: module.VaultOrganizer })));
 const SampleRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.SampleRecipient })));
+const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
 const Admin = lazy(() => import("./ui/AdminPages").then(module => ({ default: module.Admin })));
@@ -121,6 +123,9 @@ function Shell({ failedTemplateRoute }: AppProps) {
   else if (path === "/workspace/card-boxes") content = <Organizer key={account?.id ?? "review"} />;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
+  else if(!ready && parts[0]==="cart")content=<p role="status">Opening your cart…</p>;
+  else if(configuration.bulkCart && (parts[0]==="cart" || (path==="/send"&&!new URLSearchParams(location.search).has("order"))))
+    content=<CartPage key={route} path={path} initialDelivery={delivery.current}/>;
   else if (path === "/send") content = <DirectSendPage key={account?.id ?? "anonymous"} initialDelivery={delivery.current} />;
   else if (parts[0] === "sent" && parts.length === 2)
     content = <DirectSendPage receiptToken={parts[1]} />;
@@ -245,6 +250,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
           <div className="navigation-bar">
             <HomeLink className="navigation-logo" />
             {!guest && <>
+              {configuration.bulkCart&&<CartCount route={route}/>}
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {primaryLinks}
                 {account && <Link to="/workspace" aria-current={path === "/workspace" ? "page" : undefined}>Card boxes</Link>}

@@ -18,6 +18,7 @@ export default defineConfig({
     "billing.spec.ts",
     "accounts.spec.ts",
     "direct.spec.ts",
+    "cart.spec.ts",
   ],
   outputDir: "test-results/connected",
   fullyParallel: false,
