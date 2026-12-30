@@ -1,3 +1,4 @@
+import {liveDiscount} from "./bulk-discounts.mjs";
 import {CartBillingService} from "./cart-billing.mjs";
 import { CartService } from "./cart-service.mjs";
 import {emailStatusHttp} from "./email-status-http.mjs";
@@ -195,7 +196,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending"].includes(path))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",
@@ -295,6 +296,7 @@ export function createApiHandler(
         },
         feedback: true,
         billing: billing.configuration(),
+        bulkDiscount: liveDiscount(repository,billing.cardPriceMinor),
       });
       if (
         await authHttp({

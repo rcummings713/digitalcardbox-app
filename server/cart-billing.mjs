@@ -1,3 +1,4 @@
+import { liveDiscount } from "./bulk-discounts.mjs";
 import { randomUUID } from "node:crypto";
 import { hash, secret } from "./domain/identity.mjs";
 import { fail, keys, Problem } from "./domain/events.mjs";
@@ -90,7 +91,15 @@ export class CartBillingService extends BillingService {
       code,
       session,
     );
-    return cartPrice(quantity, unitMinor, promotion);
+    const price = cartPrice(
+      quantity,
+      unitMinor,
+      promotion,
+      liveDiscount(this.repo, unitMinor, true),
+    );
+    if (view.lines.some((l) => l.recipients.some((p) => p.channel === "sms")))
+      price.nextStep = null;
+    return price;
   }
   quoteCart(view, input, session) {
     const { quantity, lines, sender } = view,

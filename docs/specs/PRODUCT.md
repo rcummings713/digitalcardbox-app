@@ -253,3 +253,7 @@ A private cart belongs to one direct session and can include 100 paid recipients
 ## Cart checkout · TASK-05
 
 One confirmed payment sends all reviewed Personal Cards. The buyer can verify by email. A single receipt shows the order total. A separate gift service handoff never confirms a transfer.
+
+## Bulk discounts · TASK-12
+
+The owner may schedule up to three pricing steps. Customers receive the best applicable price on every card in one checkout. Invitations do not affect the price. The owner sees a warning when buying a larger quantity costs less overall.

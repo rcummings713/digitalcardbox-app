@@ -305,3 +305,7 @@ Use separate cookie jars. Repeat line and recipient requests. Submit a stale ver
 ## Cart checkout · TASK-05
 
 Test a single provider session with quantity 12, tampered price, quantity and total, replay, consent, cancellation, stale totals, partial and full refunds, disputes, opt-out during checkout, SMS capacity and one receipt. Use both databases and simulated providers.
+
+## Bulk discounts · TASK-12
+
+At 10% off from 10 cards, check 9, 10 and 12 cards at $26.91, $26.90 and $32.28. Change the discount before settlement. Verify both provider totals, the receipt, a $2.69 refund and the unchanged price on the remaining 11. Verify a developer, a Studio account and an owner without MFA cannot manage discounts.
