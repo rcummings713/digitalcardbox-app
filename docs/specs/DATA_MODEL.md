@@ -359,3 +359,7 @@ the code, audience and any required account. Existing base prices remain intact.
 SQLite 023 and PostgreSQL 015 add the next eligible delivery time on all three queues, invitation origin and consent fields, and bookkeeping for email dispatches, events, UTC quotas and pauses. See ADR 0039.
 
 Email dispatches use keyed sender and address hashes. Daily totals include bulk reservations and transactional email separately. A provider refusal releases its reservation. A delivery report references the provider message and has unique event and message-kind constraints. Active pauses are unique by scope. See ADR 0039.
+
+## Invitation review · TASK-03d
+
+The per-host UTC quota counts guests once across email and SMS. A transaction reserves the quota and records an immutable stationery snapshot and versioned consent. Check requests make no reservation. Grouped counts include deliveries outside the recent history list.

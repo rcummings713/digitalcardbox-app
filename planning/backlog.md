@@ -710,3 +710,9 @@ Release: Post-MVP. Send private free/premium cards and reviewed external gifts w
   - A person from a file, the phone's contacts or Google has no Text choice, and the API and database refuse it. Typing a number by hand for that person makes Text available.
   - A file with a phone column says the numbers were not used. People with no email are listed, not lost.
   - **Blocked by:** DCB-E21-S11
+- **DCB-E21-S13 TASK-03d Check and deliver up to 500 invitations** — Post-MVP. As a host, I want to check everyone, confirm separate permissions and follow the delivery of up to 500 invitations or save-the-dates.
+  - 150 hand-entered numbers in one send are all accepted and texted once each in the DEV outbox.
+  - A 300-person CSV sends once in the DEV outbox. Repeating the request sends nothing more.
+  - "Check everything" blocks each "Must fix" item in 5.5 that applies to invitations.
+  - The people list, import and Check screens pass at all 21 sizes in 5.10, with normal and very long content.
+  - **Blocked by:** DCB-E21-S12

@@ -1,3 +1,6 @@
+import { consentRecord } from "../src/modules/contacts/consent.ts";
+import { validEmail, person } from "../src/modules/contacts/public.ts";
+import { quietUntil, segments } from "./delivery.mjs";
 import {
   bulkOptions,
   bulkReady,
@@ -88,9 +91,13 @@ export class InvitationService {
         ...this.configuration(),
         emailsToday: emailCapacity(this.repo, this.bulk).remaining,
       },
+      totals: this.repo.all(
+        "SELECT state,count(*) n FROM invitation_messages WHERE event_id=? GROUP BY state",
+        eventId,
+      ),
       messages: this.repo
         .all(
-          "SELECT id,channel,state,error_code,recipient_ciphertext,created_at FROM invitation_messages WHERE event_id=? ORDER BY created_at DESC,id DESC LIMIT 200",
+          "SELECT id,channel,state,error_code,recipient_ciphertext,created_at FROM invitation_messages WHERE event_id=? ORDER BY created_at DESC,id DESC LIMIT 1000",
           eventId,
         )
         .map((row) => ({
@@ -197,8 +204,8 @@ export class InvitationService {
     });
   }
   recipients(input) {
-    if (!Array.isArray(input) || !input.length || input.length > 100)
-      fail(422, "Add between 1 and 100 recipients per send.");
+    if (!Array.isArray(input) || !input.length || input.length > 500)
+      fail(422, "Add between 1 and 500 recipients per send.");
     return input.map((recipient) => {
       keys(recipient, [
         "name",
@@ -230,12 +237,25 @@ export class InvitationService {
         fail(422, "Choose email, text, or both for each recipient.");
       if (
         (recipient.emailSelected === true &&
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+          (!validEmail(email) || person({ email }).problem)) ||
         (recipient.smsSelected === true && !phone)
       )
         fail(
           422,
           "Check email addresses and use US phone numbers such as (202) 555-0123.",
+        );
+      if (
+        this.sms.testRecipientsOnly &&
+        ((recipient.smsSelected &&
+          this.sms.mode === "outbox" &&
+          !/^\+1\d{3}55501\d{2}$/.test(phone)) ||
+          (recipient.emailSelected &&
+            this.emailMode === "outbox" &&
+            !email.endsWith(".test")))
+      )
+        fail(
+          422,
+          "Use fictional .test emails and 555-0100 to 555-0199 numbers in DEV.",
         );
       return {
         name,
@@ -248,19 +268,24 @@ export class InvitationService {
       };
     });
   }
-  queue(app, session, eventId, input, origin) {
+  queue(app, session, eventId, input, origin, direct, checkOnly = false) {
     keys(input, [
       "requestKey",
       "designId",
       "designRevision",
       "recipients",
       "confirmed",
+      "smsConsent",
+      "terms",
     ]);
     app.requireRecentAuthentication(session);
-    if (input.confirmed !== true)
+    if (!checkOnly && (input.confirmed !== true || input.terms !== true))
       fail(422, "Confirm that your guests agreed to receive this invitation.");
     const recipients = this.recipients(input.recipients),
       requestKey = text(input.requestKey, "send reference", 100);
+    const sms = recipients.some((r) => r.smsSelected);
+    if (!checkOnly && sms && input.smsConsent !== true)
+      fail(422, "Confirm separate text permission for these guests.");
     const digest = createHmac("sha256", this.repo.key)
       .update(
         JSON.stringify({
@@ -316,10 +341,74 @@ export class InvitationService {
         fail(403, "Sign in to send invitations to real recipients.");
       if (recipients.filter((r) => r.smsSelected).length > this.sms.maxPerOrder)
         fail(422, "Too many text recipients for one send.");
-      const count = recipients.reduce(
-        (n, r) => n + Number(r.emailSelected) + Number(r.smsSelected),
-        0,
+      const contacts = new Set(),
+        emails = new Set(),
+        numbers = new Set();
+      for (const r of recipients) {
+        if (r.emailSelected) {
+          if (direct.emailSuppressed(direct.digest("email", r.email)))
+            fail(409, "Not sent. This person has opted out.");
+          emails.add(r.email);
+        }
+        if (r.smsSelected) {
+          if (direct.suppressed(direct.digest("phone", r.phone)))
+            fail(409, "Not sent. This person has opted out.");
+          numbers.add(r.phone);
+        }
+        contacts.add(
+          JSON.stringify([
+            r.emailSelected ? r.email : "",
+            r.smsSelected ? r.phone : "",
+          ]),
+        );
+      }
+      const count = contacts.size;
+      const remaining =
+        500 -
+        (this.repo.one(
+          "SELECT used FROM usage_counters WHERE scope=? AND period=?",
+          "invitation:host:" + session.host.id,
+          this.repo.now().slice(0, 10),
+        )?.used || 0);
+      if (count > remaining)
+        fail(429, "You can invite " + remaining + " more people today.");
+      const token = this.repo.event(event).token;
+      if (!token) fail(409, "Publish a guest link first.");
+      const id = randomUUID(),
+        url = origin + "/g/" + token + "/stationery/" + id;
+      const smsBody = smsText(
+        "TheDigitalCardBox: " +
+          event.hosts.slice(0, 40) +
+          (selected.kind === "save-the-date"
+            ? " asks you to save the date."
+            : " invited you to " + event.title.slice(0, 50) + ".") +
+          " Open " +
+          url +
+          " Reply STOP to opt out.",
       );
+      if (checkOnly) {
+        const capacity = emailCapacity(this.repo, this.bulk);
+        const used =
+          this.repo.one(
+            "SELECT used FROM usage_counters WHERE scope=? AND period=?",
+            "direct:sms:segments:global",
+            this.repo.now().slice(0, 10),
+          )?.used || 0;
+        return {
+          count,
+          emails: emails.size,
+          texts: numbers.size,
+          emailsToday: Math.min(capacity.remaining, emails.size),
+          textsToday: Math.max(
+            0,
+            Math.min(
+              numbers.size,
+              Math.floor((this.sms.dailySegments - used) / segments(smsBody)),
+            ),
+          ),
+          quiet: sms && !!quietUntil(this.repo.clock(), event.timezone),
+        };
+      }
       const quota = this.repo.run(
         "INSERT INTO usage_counters AS quota(scope,period,used) VALUES(?,?,?) ON CONFLICT(scope,period) DO UPDATE SET used=quota.used+excluded.used WHERE quota.used+excluded.used<=500",
         "invitation:host:" + session.host.id,
@@ -328,10 +417,9 @@ export class InvitationService {
       );
       if (!quota.changes)
         fail(429, "Your daily invitation limit has been reached.");
-      const id = randomUUID(),
-        now = this.repo.now();
+      const now = this.repo.now();
       this.repo.run(
-        "INSERT INTO invitation_batches(id,event_id,host_id,design_id,design_revision,kind,request_key,digest,design_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO invitation_batches(id,event_id,host_id,design_id,design_revision,kind,request_key,digest,design_json,created_at,consent_text) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         id,
         eventId,
         session.host.id,
@@ -342,11 +430,9 @@ export class InvitationService {
         digest,
         selected.design_json,
         now,
+        consentRecord(sms),
       );
-      const token = this.repo.event(event).token;
-      if (!token) fail(409, "Publish a guest link first.");
-      const url = origin + "/g/" + token + "/stationery/" + id,
-        seen = new Set();
+      const seen = new Set();
       for (const recipient of recipients)
         for (const channel of ["email", "sms"]) {
           if (!recipient[channel === "email" ? "emailSelected" : "smsSelected"])
@@ -383,18 +469,7 @@ export class InvitationService {
                 title,
                 text:
                   channel === "sms"
-                    ? smsText(
-                        "TheDigitalCardBox: " +
-                          event.hosts.slice(0, 40) +
-                          (selected.kind === "save-the-date"
-                            ? " asks you to save the date."
-                            : " invited you to " +
-                              event.title.slice(0, 50) +
-                              ".") +
-                          " Open " +
-                          url +
-                          " Reply STOP to opt out.",
-                      )
+                    ? smsBody
                     : (recipient.name ? "Hi " + recipient.name + ",\n\n" : "") +
                       title +
                       ".\n\nOpen your invitation: " +
@@ -590,6 +665,15 @@ export class InvitationService {
               );
             }
             if (row.channel === "sms") {
+              const quiet = quietUntil(this.repo.clock(), event.timezone);
+              if (quiet) {
+                this.repo.run(
+                  "UPDATE invitation_messages SET not_before=? WHERE id=?",
+                  quiet,
+                  row.id,
+                );
+                return null;
+              }
               if (!payload.text.startsWith("TheDigitalCardBox:"))
                 payload.text = smsText(
                   "TheDigitalCardBox: " +

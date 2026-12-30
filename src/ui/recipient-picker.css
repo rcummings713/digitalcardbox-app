@@ -562,3 +562,61 @@
     position: static;
   }
 }
+
+.stationery-types {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-block: var(--space-4);
+}
+.stationery-types button {
+  min-block-size: 44px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.bulk-review,
+.stationery-history {
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+.bulk-review .bulk-fields > * {
+  margin: 0;
+  min-inline-size: 0;
+}
+.bulk-review .bulk-proof > * {
+  min-inline-size: 0;
+}
+.bulk-review .direct-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.shell .bulk-review .direct-check input {
+  inline-size: 22px;
+  block-size: 22px;
+  accent-color: var(--brand);
+  margin: 0;
+}
+.shell .bulk-review .bulk-submit {
+  inline-size: 100%;
+  padding-inline: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.shell .bulk-review .direct-panel {
+  padding: clamp(12px, 2vw, 22px);
+}
+@media (width < 768px) and (height > 500px) {
+  .shell .stationery-delivery:has(.bulk-continue) .bulk-continue,
+  .shell .bulk-review .bulk-submit {
+    position: sticky;
+    bottom: var(--space-2);
+    width: 100%;
+    z-index: 2;
+  }
+  .shell
+    .stationery-delivery:has(:focus-within)
+    :is(.bulk-continue, .bulk-submit) {
+    position: static;
+  }
+}

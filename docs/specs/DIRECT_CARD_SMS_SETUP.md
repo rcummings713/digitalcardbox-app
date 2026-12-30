@@ -216,3 +216,7 @@ Callback signatures follow [Twilio request validation](https://www.twilio.com/do
 ## Recipient imports and delivery · TASK-03a
 
 Cards and invitations use one daily allowance of 1,500 segments by default. DCB_SMS_DAILY_SEGMENTS sets the allowance. DCB_SMS_ORIGINS defaults to typed,pasted,opted_in. DCB_SMS_MAX_PER_ORDER is optional. The current 10DLC campaign covers single cards. Keep live invitations off during testing.
+
+## Invitation review · TASK-03d
+
+Event texts stay in the outbox until the live invitation gate and sender approval cover this use. Defer delivery outside 9 am to 9 pm local time. Never import a number from a contact list.

@@ -229,3 +229,7 @@ amounts. Stripe checkout verifies the subtotal, discount and final amount.
 Complimentary orders require verified Stripe completion and have no charge to
 refund. PayPal requires a positive total. External gifts remain separate.
 See [promotion setup and acceptance](PROMOTIONS_AND_ADMIN_SETUP.md).
+
+## Invitation review · TASK-03d
+
+Standalone event invitations and save-the-dates remain free. Check everything gives the host a final list and an explicit send action. It creates no payment attempt.

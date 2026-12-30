@@ -237,3 +237,7 @@ DCB_EMAIL_PLAN defaults to free. Bulk delivery allows up to 80 emails per UTC da
 ## Choosing people · TASK-03c
 
 Invite & share accepts pasted entries, CSV and vCard files. A supported device can provide names and emails through its native picker. Choose people starts with no contacts selected. A host can explicitly preselect an event spreadsheet within the limit. An imported phone is only a local hint when email is missing. To text that person, enter the number by hand. The only saved preference is that an import has happened.
+
+## Invitation review · TASK-03d
+
+Invite & share lets hosts select a saved invitation or save-the-date and review up to 500 people. The free review shows each destination and the expected split over delivery days. Waiting, sent, unsuccessful and uncertain deliveries have separate totals.

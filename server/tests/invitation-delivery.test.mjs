@@ -61,7 +61,7 @@ test("event stationery keeps private drafts and snapshots one selected design pe
     requestKey: randomUUID(),
     designId: first.data.id,
     designRevision: 1,
-    confirmed: true,
+    confirmed: true,terms:true,smsConsent:true,
     recipients: [guest, guest],
   };
   assert.equal(
