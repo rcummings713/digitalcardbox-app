@@ -3,6 +3,7 @@ import type { Entry } from "./model";
 import { request } from "./api";
 import { useStore } from "./state";
 import { Heading, Link } from "./shared";
+import { AcceptedPayments, PaymentOptions } from "./PaymentOptions";
 import { savePaidBook } from "./paid-book";
 
 import { emptyBilling, hostedCheckoutUrl } from "../modules/billing/public";
@@ -97,6 +98,7 @@ function OrderDetails({ order }: { order: PurchaseOrder }) {
             : "Digital keepsake book"}
         </dd>
       </div>
+      {order.promotionCode && <div><dt>Promotion</dt><dd>{order.promotionCode} · −{money((order.originalAmountMinor ?? order.amountMinor) - order.amountMinor)}</dd></div>}
       <div>
         <dt>Price</dt>
         <dd>{money(order.amountMinor)} USD</dd>
@@ -110,16 +112,6 @@ function OrderDetails({ order }: { order: PurchaseOrder }) {
               ? " · provisional test edition"
               : " · finalized edition"}
           </dd>
-        </div>
-      )}
-      <div>
-        <dt>Payment status</dt>
-        <dd>{order.status.replaceAll("_", " ")}</dd>
-      </div>
-      {order.provider && (
-        <div>
-          <dt>Checkout service</dt>
-          <dd>{order.provider === "paypal" ? "PayPal" : "Stripe"}</dd>
         </div>
       )}
     </dl>
@@ -149,6 +141,7 @@ export function PurchasePanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [promotion, setPromotion] = useState("");
   const [provider, setProvider] = useState<"stripe" | "paypal">("stripe");
   const providers = billing.productProviders?.[product] || billing.checkoutProviders || {
     stripe: billing.configured && billing.enabled,
@@ -194,12 +187,14 @@ export function PurchasePanel({
           body: JSON.stringify({
             product,
             requestKey: key.current,
+            ...(promotion.trim() ? { promotionCode: promotion.trim() } : {}),
             ...(card ? { cardId: targetId } : { eventId: targetId, preview }),
           }),
         },
         await csrfFor(prefix),
       );
       setOrder(value.order);
+      if (value.order.amountMinor === 0) setProvider("stripe");
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -232,14 +227,13 @@ export function PurchasePanel({
       <p className="purchase-test-label">
 {billing.testMode ? "Sandbox test mode · No real money is charged." : "Secure hosted checkout."}
       </p>
-      <PaymentMethods billing={billing} />
       </>}
       {access?.active ? (
         <>
           <p role="status">
             {card
               ? beforeSend
-                ? "Your card is paid and ready to send."
+                ? "Your card is ready to send."
                 : "Your Signature edition is active."
               : "Your digital edition is available."}
           </p>
@@ -276,28 +270,19 @@ export function PurchasePanel({
           {order ? (
             <>
               <OrderDetails order={order} />
-              <fieldset disabled={busy}>
-                <legend>Choose checkout service</legend>
-                <label className="check-row">
-                  <input type="radio" name={"checkout-provider-" + order.id}
-                    checked={provider === "stripe"}
-                    disabled={!providers.stripe || (!!order.provider && order.provider !== "stripe")}
-                    onChange={() => setProvider("stripe")} />
-                  Credit card, Apple Pay, Google Pay or Amazon Pay through Stripe
-
-                </label>
-                <label className="check-row">
-                  <input type="radio" name={"checkout-provider-" + order.id}
-                    checked={provider === "paypal"}
-                    disabled={!providers.paypal || (!!order.provider && order.provider !== "paypal")}
-                    onChange={() => setProvider("paypal")} />
-                  PayPal
-                </label>
-              </fieldset>
+              <PaymentOptions
+                name={"checkout-provider-" + order.id}
+                methods={billing.methods}
+                providers={providers}
+                selected={provider}
+                onChange={setProvider}
+                disabled={busy}
+                lockedTo={order.provider}
+                complimentary={order.amountMinor === 0}
+              />
               {order.provider && (
                 <p className="small">
-                  This purchase already has a {order.provider === "paypal" ? "PayPal" : "Stripe"}
-                  {" checkout. Resume that checkout to avoid starting another payment."}
+                  You already started checkout for this purchase. You can resume it below.
                 </p>
               )}
               <button
@@ -314,7 +299,8 @@ export function PurchasePanel({
                   }
                 }}
               >
-{busy ? "Opening checkout…" : provider === "paypal" ? (billing.testMode ? "Continue to PayPal test checkout" : "Continue to PayPal checkout") : (billing.testMode ? "Continue to Stripe test checkout" : "Continue to Stripe checkout")}
+                {busy ? "Opening checkout…" : provider === "paypal"
+                  ? "Continue to PayPal" : "Continue to checkout"}
               </button>
               <button
                 className="text-link"
@@ -328,6 +314,9 @@ export function PurchasePanel({
               </button>
             </>
           ) : (
+            <>
+            {enabled && <AcceptedPayments providers={providers} methods={billing.methods} />}
+            <label>Promotion code (optional)<input value={promotion} maxLength={40} onChange={event => setPromotion(event.target.value)} autoComplete="off" /></label>
             <button
               className="primary"
               disabled={busy || !enabled}
@@ -339,6 +328,7 @@ export function PurchasePanel({
                   ? concise ? `Pay ${money(billing.prices["premium-card"])} and send` : "Review card purchase"
                   : billing.payToKeep ? "Review keepsake purchase" : "Review book purchase"}
             </button>
+            </>
           )}
         </>
       )}
@@ -346,6 +336,30 @@ export function PurchasePanel({
     </section>
   );
 }
+function checkoutStatus(order: PurchaseOrder) {
+  if (order.entitled) {
+    return order.product === "premium-card"
+      ? "Your card purchase is confirmed. Return to your card review to send it if you haven’t already."
+      : "Your digital keepsake is ready to download.";
+  }
+  switch (order.status) {
+    case "refunded":
+      return "This purchase was fully refunded. Your original content is still available.";
+    case "disputed":
+      return "Access to this purchase is paused while the payment is reviewed.";
+    case "expired":
+      return "This checkout expired. Return to checkout to try again.";
+    case "failed":
+      return "The payment didn’t go through. Return to checkout to try again.";
+    case "created":
+      return "This order is ready. Return to checkout to finish your purchase.";
+    default:
+      if (order.provider === "paypal" && order.canCapture)
+        return "You approved this order in PayPal. Complete your purchase below.";
+      return "We haven’t confirmed a payment yet. If you left before paying, return to checkout. If you already paid, refresh the payment status here.";
+  }
+}
+
 export function CheckoutReturn() {
   const id = new URLSearchParams(location.search).get("order") || "";
   const [order, setOrder] = useState<PurchaseOrder>();
@@ -405,29 +419,24 @@ export function CheckoutReturn() {
       clearTimeout(timer);
     };
   }, [id, value.prefix]);
+  const canResume = order && !order.entitled && !order.canCapture &&
+    ["created", "pending", "failed", "expired"].includes(order.status);
   return (
     <>
       <Heading
-        eyebrow="Your product purchase"
+        eyebrow="Your purchase"
         title={
           order?.entitled
-            ? "Your keepsake is ready."
-            : "Let’s check your purchase."
+            ? order.product === "premium-card"
+              ? "Your card purchase is complete."
+              : "Your keepsake is ready."
+            : "Checkout status"
         }
       />
       <section className="panel purchase-panel">
-        <p className="purchase-test-label">
-{order?.testMode === false ? "Secure hosted checkout." : "Sandbox test mode · No real money is charged."}
-        </p>
-        <p>
-          Only a payment verified with the checkout service unlocks a product. Returning here
-          or closing checkout does not confirm a payment.
-        </p>
-        {order?.provider === "paypal" && !order.entitled && (
-          <p>
-            PayPal approval alone does not complete a purchase. After approving
-            in PayPal, choose {order.testMode ? "Complete PayPal test purchase" : "Complete PayPal purchase"} here to request the payment.
-            {order.product === "premium-card" && " Your card stays private until you explicitly send it."}
+        {order?.testMode && (
+          <p className="purchase-test-label">
+            Sandbox test mode · No real money is charged.
           </p>
         )}
         {error && (
@@ -438,18 +447,8 @@ export function CheckoutReturn() {
         )}
         {order ? (
           <>
+            <p role="status">{checkoutStatus(order)}</p>
             <OrderDetails order={order} />
-            <p role="status">
-              {order.entitled
-                ? order.product === "premium-card"
-                  ? "Your Signature purchase is confirmed. Return to your card review to send it if you haven’t already."
-                  : "Your digital keepsake is unlocked."
-                : order.status === "refunded"
-                  ? "This purchase was fully refunded. Paid access has been removed; original notes remain safe."
-                  : order.status === "disputed"
-                    ? "Paid access is paused while this payment is reviewed."
-                    : "Paid access is not confirmed. Your original free content remains available."}
-            </p>
             {order.entitled &&
               order.product === "premium-card" &&
               value.back.endsWith("/review") && (
@@ -512,27 +511,24 @@ export function CheckoutReturn() {
                 {busy ? "Completing PayPal purchase…" : order.testMode ? "Complete PayPal test purchase" : "Complete PayPal purchase"}
               </button>
             )}
-            {!order.entitled &&
-              !order.canCapture &&
-              ["created", "pending", "failed", "expired"].includes(
-                order.status,
-              ) && (
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await openCheckout(order, value);
-                    } catch (error) {
-                      setError((error as Error).message);
-                      setBusy(false);
-                    }
-                  }}
-                >
-{order.provider === "paypal" ? (order.testMode ? "Return to PayPal test checkout" : "Return to PayPal checkout") : (order.testMode ? "Return to Stripe test checkout" : "Return to Stripe checkout")}
-                </button>
-              )}
+            {canResume && (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await openCheckout(order, value);
+                  } catch (error) {
+                    setError((error as Error).message);
+                    setBusy(false);
+                  }
+                }}
+              >
+                Return to checkout
+              </button>
+            )}
           </>
         ) : (
           !error && <p role="status">Checking your saved purchase…</p>
@@ -627,7 +623,7 @@ export function BillingAdmin() {
                     : "Digital book"}
                 </strong>{" "}
                 · {money(order.amount_minor)} ·{" "}
-                {order.status.replaceAll("_", " ")}
+                {order.amount_minor === 0 && order.status === "paid" ? "Complimentary" : order.status.replaceAll("_", " ")}
               </li>
             ))}
           </ul>

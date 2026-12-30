@@ -172,3 +172,46 @@ On shared DEV, the owner and one temporary Studio administrator may stage and pu
 The test role permits publication and reversible hiding of the tester’s own projects. Only the confirmed gallery operation can hide built-in originals. Preserve the owner’s exclusive control of roles, assignments and Trash. Do not release another contributor’s private media. Apply existing WebP upload limits and blueprint checks. Publish only reviewed imports bound to the current preview. Preserve individual project history and block the operation in TEST and production.
 
 An intact rendition is public artwork. Require explicit review of every word, photo and frame before including it. Keep raw movie files and audio out of the gallery. Recheck access to every referenced image, including optional posters and sheets. DEV corrections bind the preview to the operator, prior editions, revisions and corrected drafts. Restrict them to the operator’s own published imports with unchanged source, collection, credit and rights. Groups of up to ten images share the existing single request byte limit and upload throttle.
+
+## Personal Card email and promotion access — 29 December 2026
+
+Verify the exact sender address for email delivery. Keep sender receipts,
+verification codes and recipient links separate. Hosted DEV limits sender
+verification and email recipients to `.test` and scopes the outbox to the
+sender. An opt-out suppresses future recipient messages on that channel.
+Production email requires explicit configuration and a matching HTTPS origin.
+
+The owner manages codes after multi-factor authentication. Billing checks the
+eligible account at quote and checkout. Internal discounts require verified
+TOTP and a current owner or developer grant. Studio access alone grants no
+promotion or checkout administration rights. See [ADR 0036](../adr/0036-promotions-and-managed-access.md).
+
+## Recipient imports and delivery · TASK-03a
+
+Keep imported phone numbers out of the API. A provider 429 may be retried after its deadline. Treat a network error or 5xx as uncertain. No automatic retry follows an uncertain result.
+
+## Email safety · TASK-03b
+
+Verify the raw body of POST /api/email/status using RESEND_WEBHOOK_SECRET. Store the event reference once and match only a known provider message. Hard bounces and complaints suppress the address for cards and invitations. The one-click link has a keyed signature. GET only displays the choice. POST applies it. Only the MFA-verified owner can clear a delivery pause. Clearing a pause never removes a recipient opt-out.
+
+Before live bulk delivery set a separate verified sending domain, DCB_BUSINESS_ADDRESS, DCB_OWNER_ALERT_EMAIL and an HTTPS origin. Verify authentication headers, Postmaster and Resend coverage separately. Never use a production recipient for automated checks. DEV uses synthetic fixtures and an outbox.
+
+## Invitation review · TASK-03d
+
+An authenticated host with current CSRF and recent authentication can check and send only a selected, published, in-window event. Both routes accept at most 256 KiB. Confirm the guest relationship and Terms, plus explicit permission when texting. Store the versioned permission text on the batch at its creation time. Apply the event time zone when a guest zone is unknown.
+
+## Private cart · TASK-04
+
+Cart reads use the direct session. Mutations require the existing request header, origin and CSRF checks. The server derives prices, validates US delivery and protects contact data with encryption and keyed hashes. A changed gift or recipient invalidates the gift review.
+
+## Cart checkout · TASK-05
+
+See ADR 0041. Require exact provider amount, quantity and price. Keep authorization and consent separate from settlement. Verify PayPal capture explicitly and expire Stripe checkout before allowing changes. Refund the selected items at their original paid amount.
+
+## Bulk discounts · TASK-12
+
+Only the owner with an active authenticator can enable or disable quantity pricing. Verify role and factor before the write and recheck the role in the transaction. Create a new schedule for every edit. Round to cents per card before multiplication. Reserve a code only when it beats the quantity price. A minimum total of 50 cents applies to a paid checkout.
+
+## Card screens · TASK-06
+
+The recipient editor replaces a reviewed list atomically with a PATCH to the line recipients route. Reject stale revisions before removing any previous recipients. Lock edits after checkout starts. Keep access to payment status and cancellation for outstanding orders when new cart creation is paused.
