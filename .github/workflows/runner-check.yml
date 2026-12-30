@@ -1,0 +1,17 @@
+name: Runner availability check
+on:
+  push:
+    branches: [ci/runner-check-20261230]
+permissions: {}
+jobs:
+  availability:
+    name: Availability on ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, ubuntu-slim]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 2
+    steps:
+      - name: Confirm a hosted runner accepted the job
+        run: uname -sm
