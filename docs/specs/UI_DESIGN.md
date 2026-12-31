@@ -4,11 +4,12 @@
 
 ## Homepage link previews
 
-On DEV and UAT, homepage links use a 1200 × 630 JPEG capture of the
-redesigned hero and its sample cards. The Worker serves the Open Graph
-image and page URL from the requested environment. When the design
-changes, publish the updated image under a new filename to let clients
-fetch it independently of the previous image.
+Homepage links on DEV, UAT and production share the same 1200 × 630 JPEG
+of the redesigned homepage and its sample cards. The initial HTML includes
+the Open Graph image and page URL. DEV and UAT use their own origins.
+Production uses https://thedigitalcardbox.com/ even for links with query
+parameters. Private invitation links retain generic artwork and omit private
+URLs. Publish each updated image under a new filename.
 
 ## Responsive site, 28 December 2026
 
@@ -59,8 +60,8 @@ same header and home link with public navigation omitted.
 Keep Explore, Support, Information, Instagram, Templates, Share,
 Security & Fees and the copyright together. Share always uses the
 public homepage URL. Keep footer links at reading size.
-Place “About The Digital Card Box” above “How It Works” in the footer.
-The link opens `/about` with the heading “The Digital Card Box”.
+List “About The Digital Card Box”, “How It Works” and “Pricing” in that
+order in the footer. The About link opens `/about` with the heading “The Digital Card Box”.
 Keep the logo beside the links on tablets and centered above the
 links in compact footers. Leave room between the touch targets.
 

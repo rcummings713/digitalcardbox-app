@@ -52,7 +52,7 @@ test("public pages show the current wordmark and private event navigation", asyn
     await expect(footer.locator(".copyright")).toHaveText("© 2026 TheDigitalCardBox");
     const links = footer.getByRole("navigation", { name: "Footer navigation" });
     expect(await links.locator("a").evaluateAll(items => items.map(a => a.getAttribute("href"))))
-      .toEqual(["/about", "/pricing", "/how-it-works", "/cards#studio-templates", "/contact", "/feedback",
+      .toEqual(["/about", "/how-it-works", "/pricing", "/cards#studio-templates", "/contact", "/feedback",
         "/accessibility", "/privacy", "/terms", "https://www.instagram.com/thedigitalcardbox/", "/pricing"]);
     await expect(links.getByRole("button", { name: "Share TheDigitalCardBox" })).toBeVisible();
     const horizontalPadding = (element: Element) => getComputedStyle(element).paddingInline;
