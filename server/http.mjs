@@ -661,6 +661,11 @@ export function createApiHandler(
         });
       if (path === "/api/session" && read)
         return send(200, {
+          // Before TEST has an owner, a verified user can privately check their
+          // own issuer UID. Only the deployer can install the owner binding.
+          ...(!production && environment === "test" && !ownerSubject && session?.managedAccountId
+            ? { testAuthUid: repository.one("SELECT subject FROM auth_sessions WHERE token_hash=? AND issuer=? AND recovery=0",session.token_hash,auth.provider.origin)?.subject }
+            : {}),
           account: session ? { ...publicHost(session.host), ...accountAccess() } : null,
           csrfToken: session?.csrf_token ?? null,
           flags: repository.flags(),
