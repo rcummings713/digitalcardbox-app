@@ -377,3 +377,7 @@ Check both sides of each quantity threshold and annual rounding. Test mobile and
 ### UAT keepsake walkthrough
 
 Create a dedicated published sandbox box with a title beginning with “UAT ”. After an eligible test contribution, the host can confirm “Close this UAT test box” from Event book. This permanently backdates the test fixture beyond the full contribution window. Use only synthetic events. Verify the guest link closes, export still requires payment, a complimentary order is confirmed by Stripe and the buyer can reopen the download after signing in again.
+
+## Template resolution
+
+Verify the source, poster and motion dimensions in Studio with a large still, transparent GIF, small source and a high-resolution MP4. Check lossless alpha, stripped metadata, byte limits, both sheet layouts, the partial final sheet and private access. In the gallery, editor and viewer check stills, looping previews, finite playback, reduced motion, replay and a failed clip. Personalize an imported name on the opening and details page. Verify that its original wording stays absent. Compare the [pinned release](../qa/template-quality.md) with the same frames at phone and desktop sizes.

@@ -124,6 +124,8 @@ try {
       .getByLabel("Template file")
       .setInputFiles({ name: "Celebration.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") });
     await page.locator(".ds-mark").waitFor({ timeout: 45000 });
+    await page.getByText("Source 500 × 700 px").waitFor();
+    await page.getByText(/Fine details may look soft/).waitFor();
     assert.match(await page.getByLabel("Editable text").inputValue(), /HAPPY BIRTHDAY/i);
     const mark = page.locator('.ds-mark button[data-kind="text"]').first();
     await mark.click();
@@ -267,6 +269,43 @@ try {
     await button("Exit proof").waitFor();
     await page.waitForTimeout(500);
     assert.equal(await sequence.count(), 0);
+    // Check a high-density source through the same poster, frame, encoder
+    // and import path, including a partially filled last sheet.
+    const quality = await page.evaluate(async () => {
+      const { surface, motionSize } = await import("/src/ui/artist/importMedia.ts");
+      const { buildImport } = await import("/src/ui/artist/importLayers.ts");
+      const poster = surface(1080, 1512);
+      const motion = motionSize(1080, 1512);
+      const frame = surface(motion.width, motion.height);
+      const frames = [];
+      for (let i = 0; i < 5; i++) {
+        frame.fillStyle = i === 4 ? "#00ff00" : "#ff0000";
+        frame.fillRect(0, 0, motion.width, motion.height);
+        frames.push(await new Promise(resolve => frame.canvas.toBlob(resolve)));
+      }
+      const images = [];
+      const draft = await buildImport({
+        media: { poster: poster.canvas, motion, frames, duration: 320 },
+        name: "Proof", kind: "card", digest: "f".repeat(64), filename: "proof.mp4",
+        regions: [], fixed: true, reveal: 0,
+      }, async encoded => {
+        const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/webp" }));
+        const pixel = surface(2, 1);
+        pixel.drawImage(bitmap, 0, 0, 1, 1, 0, 0, 1, 1);
+        pixel.drawImage(bitmap, motion.width, 0, 1, 1, 1, 0, 1, 1);
+        images.push([bitmap.width, bitmap.height, ...pixel.getImageData(0, 0, 2, 1).data]);
+        bitmap.close();
+        return crypto.randomUUID();
+      }, () => {});
+      return { images, grid: draft.layers[0].sequence.grid, tiny: motionSize(300, 420) };
+    });
+    assert.equal(quality.grid, "2x2");
+    assert.deepEqual(quality.images.map(img => img.slice(0, 2)), [[1080, 1512], [1714, 2400], [1714, 2400]]);
+    assert.equal(quality.images[2][3], 255);
+    assert.equal(quality.images[2][9], 0);
+    assert.equal(quality.tiny.width, 300);
+    assert.equal(quality.tiny.height, 420);
     assert.deepEqual(errors, []);
     console.log(
       "Upload guide, artist import, clean background, approval, editable customer text and photo deletion, GIF playback and reduced motion passed.",

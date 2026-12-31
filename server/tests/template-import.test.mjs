@@ -4,6 +4,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { analyzeImport } from "../template-import.mjs";
+import { studioImageBytes } from "../studio-upload.mjs";
 import { starter, validateBlueprint } from "../../src/modules/design/artist.ts";
 import { validateDesign } from "../../src/modules/design/contracts.ts";
 import { art } from "../../src/ui/artist/layers.ts";
@@ -18,6 +19,42 @@ const evidence = {
   duration: 12000,
   changes: [0, 0.3, 0],
 };
+test("lossless transparent Studio artwork retains alpha but drops the profile", () => {
+  // Extended 1x1 WebP with an ICC profile and a lossless frame containing alpha.
+  const header = Buffer.from("524946462800000057454250565038580a00000030000000000000000000", "hex");
+  const profile = Buffer.from("49434350020000000102", "hex");
+  const frame = Buffer.from("5650384c0d0000002f00000010071011118888fe0700", "hex");
+  const input = Buffer.concat([header, profile, frame]);
+  input.writeUInt32LE(input.length - 8, 4);
+  const output = studioImageBytes(input.toString("base64"));
+  assert.equal(output[20], 16);
+  assert.equal(output.includes("ICCP"), false);
+  assert.deepEqual(output.subarray(30), frame);
+  assert.deepEqual(studioImageBytes(output.toString("base64")), output);
+  for (const offset of [20, 52]) {
+    const mismatch = Buffer.from(input);
+    mismatch[offset] ^= 16;
+    assert.throws(() => studioImageBytes(mismatch.toString("base64")));
+  }
+});
+
+test("Studio accepts both sheet layouts and checks exact sheet counts and reviewed print", () => {
+  const draft = starter("card");
+  const image = { ...art("image", "front", "#222222"), asset: randomUUID(), locked: true };
+  const sequence = { grid: "2x2", frames: 200, duration: 14000, reveal: 0,
+    sheets: Array.from({length: 50}, () => randomUUID()) };
+  const originalPrint = { poster: randomUUID(), frames: 5, sheets: [randomUUID(), randomUUID()],
+    areas: [{id: "cover-greeting", x: 0, y: 0, width: 80, height: 20}] };
+  const check = (patch, print = originalPrint) => validateBlueprint({
+    ...draft, importDigest: evidence.digest, layers: [{ ...image, sequence: { ...sequence, ...patch }, originalPrint: print }],
+  });
+  assert.equal(check({}).layers[0].sequence.sheets.length, 50);
+  assert.throws(() => check({grid: "1x1"}));
+  assert.throws(() => check({grid: undefined}));
+  assert.throws(() => check({sheets: sequence.sheets.slice(1)}));
+  assert.throws(() => check({}, {...originalPrint, sheets: [randomUUID()]}));
+  assert.throws(() => check({frames: 201, sheets: [...sequence.sheets, randomUUID()]}));
+});
 test("Classify wording before filenames, find a reveal, flag exact repeats and handle unclear files", () => {
   assert.deepEqual(
     analyzeImport({ ...evidence, name: "invitation.mp4" }, [
