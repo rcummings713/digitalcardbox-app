@@ -62,6 +62,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
     !people.length ||
     !note.trim() ||
     !fallback.trim() ||
+    (!!cart.campaign && people.some(p=>p.channel!=="email")) ||
     people.some((p) => recipientError(p, true)) ||
     (gift && (!review || multi || (!auto && !identifier)));
   const endpoint = "/lines/" + line.id;
@@ -157,6 +158,8 @@ export function People({ line, store }: { line: Line; store: Store }) {
               Saving changes…
             </span>
           )}
+          {store.session.configuration.testEmailOnly&&<p>Use fictional recipient emails ending in .test for this walkthrough.</p>}
+          {cart.campaign&&<p role="status">Use one unique email per person. Text messages are unavailable for campaigns.</p>}
           <RecipientPicker
             people={people}
             onChange={savePeople}

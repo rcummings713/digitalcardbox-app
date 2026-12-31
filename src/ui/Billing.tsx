@@ -325,7 +325,7 @@ export function PurchasePanel({
               {busy
                 ? "Preparing your quote…"
                 : card
-                  ? concise ? `Pay ${money(billing.prices["premium-card"])} and send` : "Review card purchase"
+                  ? concise ? promotion.trim() ? "Apply code and review" : `Pay ${money(billing.prices["premium-card"])} and send` : "Review card purchase"
                   : billing.payToKeep ? "Review keepsake purchase" : "Review book purchase"}
             </button>
             </>

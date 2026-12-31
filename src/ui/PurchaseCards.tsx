@@ -133,7 +133,7 @@ export function SelectCards({ store }: { store: Store }) {
 export function Purchase({ store }: { store: Store }) {
   const min = store.cart.lines.length;
   const [count, set] = useState(
-    new URLSearchParams(location.search).get("quantity") || String(min),
+    store.cart.campaign ? String(store.cart.campaign.quantity) : new URLSearchParams(location.search).get("quantity") || String(min),
   );
   const quantity = Number(count);
   const [quote, show] = useState<Quote>();
@@ -172,7 +172,11 @@ export function Purchase({ store }: { store: Store }) {
         </Link>
       </header>
       <section className="direct-panel bulk-fields">
-        <Quantity
+        {store.cart.campaign ? <>
+        <h2>{store.cart.campaign.company} · {quantity} email cards</h2>
+        {store.cart.campaign.logo && <img src={store.cart.campaign.logo} alt="Campaign logo" style={{maxWidth:"100%"}}/>}
+        <p>We’ll use your company name on each card. Review and schedule delivery after payment.</p>
+        </> : <Quantity
           min={min}
           value={count}
           change={(value) => {
@@ -183,7 +187,7 @@ export function Purchase({ store }: { store: Store }) {
               "/cart/purchase?quantity=" + encodeURIComponent(value),
             );
           }}
-        />
+        />}
       </section>
       {valid(quantity, min) && quote?.quantity === quantity ? (
         <CartCheckout

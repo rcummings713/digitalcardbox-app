@@ -168,6 +168,7 @@ export class CartBillingRecords {
     const items = this.items(o.id);
     if (!o.send_authorized_at || items.length !== o.quantity)
       throw new Error("Incomplete delivery authorization");
+    const campaign=this.cart.decode(this.repo.one("SELECT campaign_ciphertext FROM direct_carts WHERE id=?",o.cart_id)?.campaign_ciphertext);
     for (const item of items) {
       if (item.state !== "waiting") continue;
       const sms = item.delivery_channel === "sms";
@@ -195,6 +196,8 @@ export class CartBillingRecords {
         item.card_id,
       );
       this.direct.queue(o.session_id, item.card_id, null, "recipient");
+      if(!sms && campaign?.scheduledAt)
+        this.repo.run("UPDATE direct_email_outbox SET not_before=? WHERE card_id=? AND kind='recipient' AND state='pending'",campaign.scheduledAt,item.card_id);
       if (sms && o.quantity > 1)
         this.repo.run(
           "UPDATE direct_sms_outbox SET not_before=? WHERE card_id=? AND kind='recipient'",

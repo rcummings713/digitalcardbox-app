@@ -212,7 +212,7 @@ export function createApiHandler(
       const path = new URL(request.url, "http://local.invalid").pathname;
       // The seeded DEV operator is never a production identity. Operations in
       // PROD use the owner's MFA-protected Cloudflare account, not that login.
-      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts"].includes(path))
+      if (production && path.startsWith("/api/admin/") && !studioPath(path) && !["/api/admin/mfa", "/api/admin/access", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts","/api/admin/corporate"].includes(path))
         fail(
           403,
           "Production administration uses the protected operations console.",

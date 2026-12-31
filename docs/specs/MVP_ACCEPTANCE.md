@@ -369,3 +369,7 @@ Test migration 021 against a restored schema 20 snapshot. Verify group checkout,
 ## Quantity-first card purchase · December 30, 2026
 
 See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Corporate pilot · ADR 0047
+
+Check both sides of each quantity threshold and annual rounding. Test mobile and desktop template selection, accessible labels, quote consent, duplicate submissions, administrator MFA and isolation of Team pricing. A 25-card Team order estimates $54.75. A 1,250-card annual quote estimates $1,337.50 and creates no order. Reject unsupported quantities and invalid schedules. Verify exactly one job per recipient and no access before release. Test voluntary receipt privacy, cost center isolation and CSV escaping.

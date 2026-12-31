@@ -29,7 +29,7 @@ export function liveDiscount(repo, base, internal = false) {
 export function discountHistory(repo, base) {
   const discounts = [];
   for (const row of repo.all(
-    "SELECT d.*, (SELECT count(*) FROM billing_cart_orders o WHERE o.bulk_discount_id=d.id AND paid_at IS NOT NULL) orders,(SELECT coalesce(sum(discount_minor),0) FROM billing_cart_orders o WHERE o.bulk_discount_id=d.id AND paid_at IS NOT NULL) savings FROM billing_bulk_discounts d ORDER BY d.created_at DESC,d.id DESC LIMIT 100",
+    "SELECT d.*, (SELECT count(*) FROM billing_cart_orders o WHERE o.bulk_discount_id=d.id AND paid_at IS NOT NULL) orders,(SELECT coalesce(sum(discount_minor),0) FROM billing_cart_orders o WHERE o.bulk_discount_id=d.id AND paid_at IS NOT NULL) savings FROM billing_bulk_discounts d WHERE d.team_rate=0 ORDER BY d.created_at DESC,d.id DESC LIMIT 100",
   )) {
     discounts.push({ ...row, steps: stepsFor(repo, row.id) });
   }

@@ -14,6 +14,8 @@ function itemRows(repo, id) {
   );
 }
 function details(repo, cart, o, support = false) {
+  const campaign=cart.decode(repo.one("SELECT campaign_ciphertext FROM direct_carts WHERE id=?",o.cart_id)?.campaign_ciphertext);
+  const scheduled=campaign?.scheduledAt>repo.now();
   const items = itemRows(repo, o.id).map((row) => {
     const address = JSON.parse(repo.decrypt(row.recipient_ciphertext));
     const live =
@@ -28,13 +30,15 @@ function details(repo, cart, o, support = false) {
       channel: row.delivery_channel,
       state: live ? row.delivery : row.state,
       resends: row.resend_count,
-      ...(live && !support && row.delivery !== "suppressed"
+      ...(campaign?{acknowledgedAt:row.acknowledged_at}:{}),
+      ...(live && !scheduled && !support && row.delivery !== "suppressed"
         ? { path: "/card/" + repo.decrypt(row.recipient_token_ciphertext) }
         : {}),
     };
   });
   return {
     order: cart.billing.view(o),
+    ...(campaign?{campaign}:{}),
     items,
     ...(support ? { buyer: o.directContact } : {}),
   };
@@ -67,6 +71,7 @@ function correct(repo, direct, cart, id, itemId, input) {
   });
   const sms = p.channel === "sms",
     cfg = direct.configuration();
+  if(sms && repo.one("SELECT campaign_ciphertext FROM direct_carts WHERE id=?",order.cart_id)?.campaign_ciphertext)fail(422,"Company campaigns use email only.");
   if (sms && input.smsConsent !== true)
     fail(422, "Confirm permission for this number.");
   if (sms ? !cfg.smsReady : !cfg.emailReady)

@@ -1,3 +1,4 @@
+import { manageCorporate } from "../server/corporate.mjs";
 import { makeInvitations } from "../server/tests/mixed-fixture.mjs";
 import { googleFixture } from "../server/tests/google-fixture.mjs";
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -790,3 +791,125 @@ async function verifyAddress(page: Page) {
   await btn(page, "Verify email").click();
   await expect(page.getByText(/Your email is verified/)).toBeVisible();
 }
+
+test("corporate templates lead to Team pricing or an annual quote without collecting a directory", async ({
+  page,
+  baseURL,
+}) => {
+  const { f } = await browserCart(page, baseURL!);
+  manageCorporate(
+    f.repo,
+    f.repo.one("SELECT id FROM hosts LIMIT 1").id,
+    "POST",
+    { active: true },
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/corporate");
+  await expect(page.getByText("$54.75 estimated total")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Start your batch" }),
+  ).toBeVisible();
+  const { violations } = await new AxeBuilder({ page })
+    .include(".corporate")
+    .analyze();
+  expect(
+    violations.map(
+      (v) => v.id + " " + v.nodes.map((n) => n.target.join(" ")).join(" "),
+    ),
+  ).toEqual([]);
+  await page.screenshot({
+    path: test.info().outputPath("corporate-phone.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: /^Choose / })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Annual credits/ }).click();
+  await page.getByLabel("Recipients in batch").fill("1250");
+  await expect(page.getByText(/1337\.50 estimated total/)).toBeVisible();
+  await page.getByLabel("Company name").fill("Acorn");
+  await page.getByLabel("Work email").fill("owner@example.test");
+  await page.getByLabel("Contact me about this quote.").check();
+  await page.getByRole("button", { name: "Submit quote request" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Quote requested" }),
+  ).toBeVisible();
+  expect(f.repo.one("SELECT count(*) n FROM corporate_requests").n).toBe(1);
+  expect(f.repo.one("SELECT count(*) n FROM billing_cart_orders").n).toBe(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Start your batch" }),
+  ).toBeVisible();
+  await expect(page.getByText("Opening templates…")).toHaveCount(0);
+  await page.screenshot({
+    path: test.info().outputPath("corporate.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: /^Choose / })
+    .first()
+    .click();
+  await page.getByLabel("Company name").fill("Acorn");
+  await page.getByRole("button", { name: "Continue to checkout" }).click();
+  await expect(page).toHaveURL(/cart\/purchase\?quantity=25/);
+  await expect(page.getByText(/\$54\.75/).first()).toBeVisible();
+});
+
+test("company order sends once and reports only a voluntary read receipt", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(100000);
+  const { f } = await browserCart(page, baseURL!);
+  await page.goto("/corporate");
+  await btn(page, "Choose Employee appreciation").click();
+  await page.getByLabel("Recipients in batch").fill("2");
+  await page.getByLabel("Company name").fill("Acorn");
+  await page.getByLabel("Cost center (optional)").fill("Payroll");
+  await btn(page, "Continue to checkout").click();
+  await page.getByLabel("Buyer name for the receipt").fill("Company Buyer");
+  await page.getByLabel("Email for your receipt").fill("buyer@example.test");
+  await verifyAddress(page);
+  await page.getByRole("checkbox", { name: /I agree to/ }).check();
+  await btn(page, "Pay $5.98").click();
+  await page.getByText("Customize my cards").click();
+  await page.getByText("Assign recipients", { exact: true }).click();
+  await page
+    .getByLabel(/Type or paste names/)
+    .fill("Alex, alex@example.test\nKai, kai@example.test");
+  await btn(page, "Add people").click();
+  await page
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill("Thanks for your support, {{first_name}}!");
+  await btn(page, "Check everything").click();
+  await expect(page.getByLabel(/Schedule delivery/)).toBeVisible();
+  await page.getByRole("checkbox", { name: /I know these/ }).check();
+  await page.getByRole("checkbox", { name: /I agree to/ }).check();
+  await btn(page, "Send purchased cards").click();
+  await expect(page.getByText(/0 voluntary read receipts/)).toBeVisible();
+  const recipient = await page.context().newPage();
+  const first = f.repo.one(
+    "SELECT recipient_token_ciphertext FROM direct_cards WHERE status='sent' LIMIT 1",
+  );
+  await recipient.goto(
+    "/card/" + f.repo.decrypt(first.recipient_token_ciphertext),
+  );
+  await expect(recipient.getByText("Payroll")).toHaveCount(0);
+  await btn(recipient, "Let Acorn know I opened this card").click();
+  await expect(recipient.getByText("Read receipt shared.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/1 voluntary read receipt/)).toBeVisible();
+  const download = page.waitForEvent("download");
+  await btn(page, "Download delivery report (CSV)").click();
+  expect((await download).suggestedFilename()).toBe("campaign-report.csv");
+  expect(
+    f.repo.one(
+      "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
+    ).n,
+  ).toBe(2);
+});

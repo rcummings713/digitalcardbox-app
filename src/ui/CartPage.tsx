@@ -112,6 +112,7 @@ export default function CartPage({
         <div className="direct-page bulk-page bulk-stack cart-page">
           <header>
             <h1>{title}</h1>
+            {ready.cart.campaign&&<p>{ready.cart.campaign.company} · Email campaign</p>}
             {path === "/cart" && !ready.cart.prepaid && (
               <Link className="text-link" to="/cart/recover">
                 Recover a purchase
@@ -223,7 +224,7 @@ function CartList({ store }: { store: Store }) {
   const [queued, setQueued] = useState(0);
   const purchasing = !cart.prepaid && !cart.quantity && !invitations;
   const action = purchasing
-    ? "Choose quantity"
+    ? cart.campaign ? "Return to checkout" : "Choose quantity"
     : free
       ? "Send " +
         invitations +
@@ -267,7 +268,7 @@ function CartList({ store }: { store: Store }) {
           </button>
         </p>
       )}
-      {!cart.prepaid && (
+      {!cart.prepaid && !cart.campaign && (
         <Link className="secondary" to="/cart/assign">
           Different card for each person
         </Link>
@@ -355,9 +356,9 @@ function CartList({ store }: { store: Store }) {
                       <Link className="text-link" to={"/send?line=" + l.id}>
                         {cart.prepaid ? "Customize card" : "Edit card"}
                       </Link>
-                      <Link className="text-link" to={lineUrl(l.id)}>
+                      {(!cart.campaign || cart.prepaid) && <Link className="text-link" to={lineUrl(l.id)}>
                         {cart.prepaid ? "Assign recipients" : "Edit people"}
-                      </Link>
+                      </Link>}
                       <button
                         className="text-link"
                         type="button"
@@ -374,7 +375,7 @@ function CartList({ store }: { store: Store }) {
                                 "DELETE",
                               ),
                             );
-                            remember(l);
+                            if(!cart.campaign)remember(l);
                           })
                         }
                       >
@@ -408,7 +409,7 @@ function CartList({ store }: { store: Store }) {
               >
                 {action}
               </button>
-              {(!cart.prepaid || cart.lines.length < cart.prepaid.quantity) && (
+              {(!cart.campaign || cart.prepaid) && (!cart.prepaid || cart.lines.length < cart.prepaid.quantity) && (
                 <Link className="secondary" to="/send">
                   Add another card
                 </Link>
@@ -430,6 +431,7 @@ function CartList({ store }: { store: Store }) {
 }
 function Review({ store, checkout }: { store: Store; checkout: boolean }) {
   const { cart, call, setError, busy } = store;
+  const [scheduled,setScheduled]=useState("");
   const [quote, set] = useState<Quote>();
   useEffect(() => {
     void call<Quote>("/quote", { timezone: zone() })
@@ -457,6 +459,11 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
     <>
       {(cart.prepaid || !checkout || !!quote.mustFix.length) && (
         <>
+          {cart.campaign&&cart.prepaid&&<section className="direct-panel bulk-fields">
+          <label>Schedule delivery (optional)
+          <input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label>
+          <p>{zone()} · Leave blank to queue now. Choose a time within 90 days. Delivery begins at or after this time, subject to available capacity.</p>
+          </section>}
           <CheckEverything
             card
             consent={!!cart.prepaid}
@@ -465,7 +472,7 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
             people={rows.map((r) => r.p)}
             busy={busy}
             action={
-              cart.prepaid ? "Send purchased cards" : "Continue to checkout"
+              cart.prepaid ? scheduled?"Schedule purchased cards":"Send purchased cards" : "Continue to checkout"
             }
             issues={quote.mustFix.map((i) => i.message)}
             warnings={quote.warnings.map((i) => i.message)}
@@ -484,6 +491,7 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
                 await call("/send-purchased", {
                   ...consent,
                   orderId,
+                  scheduledAt: scheduled?new Date(scheduled).toISOString():undefined,
                   revision: cart.revision,
                   consentVersion: 1,
                   timezone: zone(),

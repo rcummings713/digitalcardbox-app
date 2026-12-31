@@ -27,7 +27,7 @@ export function CartCheckout({
   const [consent, setConsent] = useState(emptyConsent),
     [name, setName] = useState(cart.sender?.name || account?.name || ""),
     [email, setEmail] = useState(
-      cart.sender?.email || account?.email || session.verifiedEmail || "",
+      cart.sender?.email || (cfg.testEmailOnly ? session.verifiedEmail : account?.email || session.verifiedEmail) || "",
     );
   const [phone, usePhone] = useState(false),
     [promo, code] = useState(""),
@@ -117,7 +117,7 @@ export function CartCheckout({
             <h2>Your details</h2>
             <div className="cart-fields">
               <label>
-                Your name, shown on every card
+                {cart.campaign?"Buyer name for the receipt":"Your name, shown on every card"}
                 <input
                   autoComplete="name"
                   maxLength={80}
@@ -125,6 +125,7 @@ export function CartCheckout({
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
+              {cfg.testEmailOnly && <p>Test checkout uses a private outbox. Enter a fictional address such as buyer@example.test for your receipt, then use the verification code shown below. No email leaves this site.</p>}
               <label>
                 Email for your receipt
                 <input

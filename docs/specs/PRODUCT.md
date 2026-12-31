@@ -310,3 +310,7 @@ Production supports multiple recipients in one card purchase, Sent Cards for ver
 ## Quantity-first card purchase · December 30, 2026
 
 See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Corporate digital cards · UAT
+
+From Corporate or More, choose a design at `/corporate`. Estimate 1–5,000 cards, check a CSV locally, request a quote or start an eligible batch. Companies can brand email cards and use the existing purchase, personalization and recipient steps. The buyer can schedule a batch and export its delivery report. Annual credits and custom services are inquiries only. See ADR 0047.

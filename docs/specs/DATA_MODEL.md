@@ -406,3 +406,7 @@ SQLite 030 and PostgreSQL 020 add event_contacts, event_detail_links, detail_sub
 ## Quantity-first card purchase · December 30, 2026
 
 See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Corporate pilot · SQLite 032 and PostgreSQL 023
+
+The cart holds an optional encrypted company, cost center, quantity, logo and scheduled instant. The order item holds a nullable voluntary acknowledgment time. Discount team_rate values separate personal (0), active Team (1, unique) and retired Team (2) records. Corporate requests have an opaque ID, unique direct session and request key pair, creation time, review state and encrypted inquiry details including contact consent. No directory accompanies the inquiry. Closing removes a request from the inbox and retains its record.

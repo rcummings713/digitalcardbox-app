@@ -141,7 +141,7 @@ export async function directHttp({
     fail(405, "Use GET or POST.");
   }
   const received = path.match(
-    /^\/api\/direct\/received\/([A-Za-z0-9_-]{43})(?:\/(art|opt-out))?$/,
+    /^\/api\/direct\/received\/([A-Za-z0-9_-]{43})(?:\/(art|opt-out|acknowledge))?$/,
   );
   if (received) {
     if (method === "GET" && received[2] === "art") {
@@ -153,6 +153,10 @@ export async function directHttp({
     }
     if (method === "GET" && !received[2])
       return output(direct.received(received[1]));
+    if (bulkCart && method==="POST" && received[2]==="acknowledge"){
+      const input=await readBody(request);
+      return output(direct.repo.transaction(()=>direct.acknowledge(received[1],input)));
+    }
     if (method === "POST" && received[2] === "opt-out")
       return output(
         direct.recipientOptOut(received[1], await readBody(request)),

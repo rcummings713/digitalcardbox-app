@@ -1,3 +1,4 @@
+import {availability,requestQuote,campaignSettings,campaignGate} from "./corporate.mjs";
 import { checkedContacts } from "./contacts-service.mjs";
 import { fail } from "./domain/events.mjs";
 export async function cartHttp({
@@ -44,7 +45,7 @@ export async function cartHttp({
       )
         fail(403, "Confirm your signed-in host account.");
     }
-    if (tail !== "/checkout" && cart.view(s).prepaid)
+    if (tail !== "/checkout" && (cart.view(s).prepaid || cart.view(s).campaign))
       fail(409, "Finish your purchased cards before adding invitations.");
     if (tail === "/invitations")
       return output(
@@ -110,6 +111,17 @@ export async function cartHttp({
   }
   let status = 200;
   const response = cart.repo.transaction(() => {
+    if(tail==="/corporate" && !write) return availability(cart.repo,direct);
+    if(tail==="/inquiry" && method==="POST") return requestQuote(cart,s,input);
+    if(tail==="/campaign" && method==="POST"){
+      const campaign=campaignSettings(input.campaign);
+      const before=cart.view(s);
+      if(before.prepaid||before.lines.length||before.status!=="open")fail(409,"Finish your current cart before starting a corporate order.");
+      campaignGate(cart.repo,direct,campaign.quantity);
+      const line=cart.saveLine(s,null,{design:input.design,requestKey:input.requestKey},jar.dcb_studio);
+      cart.repo.run("UPDATE direct_carts SET campaign_ciphertext=? WHERE id=?",cart.encode(campaign),cart.current(s).id);
+      return line;
+    }
     if (method === "POST" && tail === "/recover")
       return billing.recover(s, input);
     if (!write && !tail) {
@@ -123,6 +135,10 @@ export async function cartHttp({
     if (match) {
       const [, collection, id, add] = match;
       if (collection === "lines") {
+        if(add){
+          const view=cart.view(s);
+          if(view.campaign&&!view.prepaid)fail(409,"Complete corporate checkout before assigning people.");
+        }
         if (add && method === "PATCH") return cart.replacePeople(s, id, input);
         if (add && method === "POST") return cart.add(s, id, input);
         if (!add && method === "PATCH")

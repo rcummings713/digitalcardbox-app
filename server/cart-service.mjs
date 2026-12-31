@@ -154,6 +154,7 @@ export class CartService {
       }
     const unitMinor = this.direct.billing.cardPriceMinor;
     return {
+      campaign:this.decode(row?.campaign_ciphertext),
       sessionExpiresAt: s.expires_at,
       prepaid:
         row?.status === "open"
@@ -246,6 +247,7 @@ export class CartService {
         : this.direct.validateGift(input.gift, null);
     const now = this.repo.now();
     if (!old) {
+      if(row.campaign_ciphertext && !this.view(s).prepaid) fail(409,"Complete corporate checkout before adding designs.");
       const sort = this.repo.one(
         "SELECT count(*) n,coalesce(max(position),0) pos FROM direct_cart_lines WHERE cart_id=?",
         row.id,
@@ -304,6 +306,7 @@ export class CartService {
     this.studio.claimCartArtwork(null, id);
     this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?", id);
     this.repo.run("DELETE FROM direct_cart_lines WHERE id=?", id);
+    if(view.campaign && view.lines.length===1)this.repo.run("UPDATE direct_carts SET campaign_ciphertext=NULL WHERE id=?",row.id);
     this.touch(row);
     return this.view(s);
   }
@@ -672,7 +675,7 @@ export class CartService {
       }
       this.repo.run("DELETE FROM direct_cart_lines WHERE cart_id=?", row.id);
       this.repo.run(
-        "UPDATE direct_carts SET sender_ciphertext=NULL,status='abandoned' WHERE id=?",
+        "UPDATE direct_carts SET sender_ciphertext=NULL,campaign_ciphertext=NULL,status='abandoned' WHERE id=?",
         row.id,
       );
     }

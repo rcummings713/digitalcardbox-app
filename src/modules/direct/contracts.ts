@@ -51,6 +51,7 @@ export interface DirectConfiguration {
   available: boolean;
   smsMode: "off" | "outbox" | "twilio";
   smsReady: boolean;
+  testEmailOnly?: boolean;
   emailMode?: "off" | "outbox" | "resend";
   emailReady?: boolean;
   premiumReady: boolean;

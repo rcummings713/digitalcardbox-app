@@ -161,3 +161,6 @@ test("PostgreSQL prepaid cart waits for explicit delivery and rejects replay", a
   assert.equal(await count(), 1);
 });
 for(const provider of ['stripe','paypal']) test('prepaid cart recovery and unused refund via '+provider,t=>unusedChecks(t,fixture,provider));
+
+import {corporateJourney} from "../../tests/corporate-fixture.mjs";
+test("PostgreSQL corporate checkout and scheduled delivery",t=>corporateJourney(t,fixture));

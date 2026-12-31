@@ -5,6 +5,7 @@ import { Link } from "./shared";
 export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?: () => void }) {
   const { configuration } = useStore();
   return <>
+    {configuration.bulkCart && <Link className="corp-more" to="/corporate" onClick={onNavigate}>Corporate Digital Cards</Link>}
     {signedIn && <>
       <Link to="/about" onClick={onNavigate}>About The Digital Card Box</Link>
       <Link to="/how-it-works" onClick={onNavigate}>How It Works</Link>

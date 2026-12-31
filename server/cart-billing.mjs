@@ -1,3 +1,4 @@
+import {offer,campaignGate} from "./corporate.mjs";
 import { liveDiscount } from "./bulk-discounts.mjs";
 import { randomUUID } from "node:crypto";
 import { hash, secret } from "./domain/identity.mjs";
@@ -103,7 +104,7 @@ export class CartBillingService extends BillingService {
       quantity,
       unitMinor,
       promotion,
-      liveDiscount(this.repo, unitMinor, true),
+      view.campaign ? offer(this.repo) : liveDiscount(this.repo, unitMinor, true),
     );
     if (view.lines.some((l) => l.recipients.some((p) => p.channel === "sms")))
       price.nextStep = null;
@@ -123,6 +124,10 @@ export class CartBillingService extends BillingService {
       fail(409, "Check your existing cart before buying cards.");
     if (!this.direct.configuration().emailReady)
       fail(409, "Email delivery is currently unavailable.");
+    if(view.campaign){
+      if(quantity!==view.campaign.quantity)fail(409,"Check your company order quantity.");
+      campaignGate(this.repo,this.direct,quantity);
+    }
     for (const line of view.lines) requireEdition(this.repo, line.design);
     return {
       ...this.price({ ...view, quantity }, input.promotionCode, session),
@@ -251,6 +256,8 @@ export class CartBillingService extends BillingService {
           issue("recipient_limit", "Up to three cards per person each day.", p);
       }
     }
+    if(view.campaign && sms)mustFix.push({code:"email_only",message:"Company campaigns use email only."});
+    if(view.campaign && new Set(lines.flatMap(l=>l.recipients.map(p=>p.email))).size!==quantity)mustFix.push({code:"duplicate",message:"Use one unique email address per recipient."});
     const emails = quantity - sms;
     const buyer = sender ? this.direct.digest("email", sender.email) : "";
     if (
@@ -380,6 +387,7 @@ export class CartBillingService extends BillingService {
     if (view.prepaid)
       fail(409, "This cart is already paid. Review and send your cards.");
     const purchase = input.purchaseQuantity !== undefined;
+    if(view.campaign && !purchase)fail(409,"Complete corporate checkout before assigning people.");
     const q = this.quoteCart(view, input, session);
     if (q.mustFix.length) fail(422, q.mustFix[0].message, q.mustFix[0].code);
     if (q.totalMinor !== input.expectedTotalMinor) return { quote: q };
@@ -549,6 +557,7 @@ export class CartBillingService extends BillingService {
   sendPurchased(s, input, session) {
     keys(input, [
       "orderId",
+      "scheduledAt",
       "revision",
       "confirmed",
       "terms",
@@ -605,12 +614,18 @@ export class CartBillingService extends BillingService {
       ).changes
     )
       fail(409, "This order has changed.");
+    if(input.scheduledAt){
+      const due=Date.parse(input.scheduledAt);
+      if(!view.campaign || typeof input.scheduledAt!=="string" || !Number.isFinite(due) || due<=Date.parse(now)||due>Date.parse(now)+90*86400000)fail(422,"Schedule within the next 90 days.");
+      view.campaign.scheduledAt=new Date(due).toISOString();
+      this.repo.run("UPDATE direct_carts SET campaign_ciphertext=? WHERE id=?",this.cart.encode(view.campaign),view.id);
+    }
     this.createItems(s, view, o.id, record, o.amount_minor);
     this.records.release(this.records.order(o.id));
     return { orderId: o.id };
   }
   createItems(s, view, id, record, totalMinor) {
-    const sender = view.sender,
+    const sender = view.campaign?{...view.sender,name:view.campaign.company}:view.sender,
       now = this.repo.now();
     for (const line of view.lines)
       for (const p of line.recipients) {

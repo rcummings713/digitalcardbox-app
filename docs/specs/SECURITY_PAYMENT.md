@@ -262,3 +262,7 @@ Only a verified account may open its sent cards. Linking prior sends requires ma
 ## Quantity-first card purchase · December 30, 2026
 
 See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Company checkout and privacy · ADR 0047
+
+Compute price at checkout on the server. Apply the existing promotion comparison, payment confirmation and explicit delivery authorization checks. Keep the Team rate and inquiry inbox behind verified administrator access and MFA. Restrict the logo to a bounded inline PNG. Keep contact lists, quotes, and cost centers out of recipient views. Require the card action token for voluntary acknowledgment. Omit scheduled links from order details and deny recipient access before release. Escape report fields for spreadsheets. Company names and logos are supplied by the buyer and imply no domain verification.

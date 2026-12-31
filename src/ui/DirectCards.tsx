@@ -85,7 +85,7 @@ function DevTexts({
   if ((channel === "email" ? session.configuration.emailMode : session.configuration.smsMode) !== "outbox") return null;
   return (
     <details className="direct-dev-texts" open>
-      <summary>{channel === "email" ? "DEV email outbox" : "DEV text-message outbox"}</summary>
+      <summary>{channel === "email" ? "Test email outbox" : "Test text-message outbox"}</summary>
       <p>
         No real {channel === "email" ? "emails" : "texts"} are sent in this mode. Use the verification code below and
         open the card link in another browser to test delivery.
@@ -1466,6 +1466,13 @@ export function DirectRecipient({ token, organizer }: { token: string; organizer
   </div>;
   if (organizer) return <VaultOrganizer received={card} />;
   return <ReceivedView card={card} vault={location.pathname + "?view=vault"}>
+    {card.company && (card.company.acknowledged ? <p role="status">Read receipt shared.</p> :
+      <button className="secondary" onClick={async()=>{
+        try{
+          await directRequest("/received/"+encodeURIComponent(token)+"/acknowledge","POST",{actionToken:card.actionToken});
+          setCard({...card,company:{...card.company!,acknowledged:true}});
+        }catch{window.alert("Could not share a read receipt. Please try again.");}
+      }}>Let {card.company.name} know I opened this card</button>)}
     <details>
       <summary>{card.deliveryChannel === "email" ? "Email preferences" : "Text-message preferences"}</summary>
       <p>
@@ -1507,6 +1514,10 @@ function ReceivedView({ card, vault, sample, children }: {
       <Link to={vault}><Icon name="inventory_2" />Open Card Box</Link>
     </div>
     <div className="received-body">
+      {card.company && <p style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"1rem",overflowWrap:"anywhere"}}>
+        {card.company.logo && <img src={card.company.logo} style={{maxWidth:"35%",maxHeight:"4rem"}} alt=""/>}
+        <strong>{card.company.name}</strong>
+      </p>}
       <RecipientCard {...card} mode={sample ? "sample" : "received"} />
       <section className="received-reply">
         <h2>Send a thank you to {card.senderName}</h2>

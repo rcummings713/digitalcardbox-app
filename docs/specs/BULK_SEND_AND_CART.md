@@ -1660,3 +1660,7 @@ The owner confirmed Twilio coverage for event invitations and save-the-dates and
 ## Quantity-first card purchase · December 30, 2026
 
 See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Corporate batches · ADR 0047
+
+The proposed all-units rates are $2.99 for 1–24, $2.19 for 25–249, $1.69 for 250–999 and $1.19 for 1,000+. A separate admin switch enables the Team price. Take orders only up to the lesser of 100 and available email capacity. When the Team switch is off, quote batches from 25. Always quote annual plans. The standalone CSV estimate counts valid unique emails locally. Use the existing checked import after purchase. Confirm the exact purchased count, one email per person, before send. Scheduling controls the earliest release and never guarantees arrival.
