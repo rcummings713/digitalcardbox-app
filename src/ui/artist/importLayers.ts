@@ -1,14 +1,12 @@
 import {
   starter,
-  sheetSize,
-  sheetColumns,
-  sheetRows,
+  sheetLayout,
   validateBlueprint,
   type Blueprint,
   type Collection,
   type Sequence,
 } from "../../modules/design/artist";
-import type { DesignBlock } from "../../modules/design/contracts";
+import { maxStudioImageBytes, type DesignBlock } from "../../modules/design/contracts";
 import { cardBlockLimit } from "../../modules/limits";
 import { encodeCanvas } from "../photoUpload";
 import { art, clamp, constrain } from "./layers";
@@ -338,11 +336,14 @@ export function frameRegions(plan: ImportPlan, frame: number) {
 
 type Upload = (image: string) => Promise<string>;
 async function sequence(plan: ImportPlan, upload: Upload, progress: (s: string) => void): Promise<Sequence> {
-  const { frames, duration } = plan.media;
-  const first = await createImageBitmap(frames[0]);
-  const { width, height } = first;
-  first.close();
-  const sheet = surface(width * sheetColumns, height * sheetRows);
+  const { frames, duration, motion } = plan.media;
+  if (!motion) throw new Error("Choose an animation to save motion.");
+  const { width, height, grid } = motion;
+  const { columns, rows, size } = sheetLayout(grid);
+  const count = Math.ceil(frames.length / size);
+  // Share the original ten-file byte budget across the denser timeline.
+  let remaining = 10 * maxStudioImageBytes;
+  const sheet = surface(width * columns, height * rows);
   const frame = surface(width, height);
   const sheets: string[] = [];
   for (let i = 0; i < frames.length; i++) {
@@ -353,18 +354,18 @@ async function sequence(plan: ImportPlan, upload: Upload, progress: (s: string) 
     repair(frame, frame.canvas, frameRegions(plan, i));
     sheet.drawImage(
       frame.canvas,
-      (i % sheetColumns) * width,
-      Math.floor((i % sheetSize) / sheetColumns) * height,
+      (i % columns) * width,
+      Math.floor((i % size) / columns) * height,
     );
-    if ((i + 1) % sheetSize === 0 || i === frames.length - 1) {
-      progress(
-        "Saving animation " + (sheets.length + 1) + " of " + Math.ceil(frames.length / sheetSize) + "…",
-      );
-      sheets.push(await upload(await encodeCanvas(sheet, true)));
+    if ((i + 1) % size === 0 || i === frames.length - 1) {
+      progress("Saving animation " + (sheets.length + 1) + " of " + count + "…");
+      const encoded = await encodeCanvas(sheet, true, Math.floor(remaining / (count - sheets.length)));
+      remaining -= Math.floor(encoded.replace(/=+$/, "").length * 3 / 4);
+      sheets.push(await upload(encoded));
       sheet.clearRect(0, 0, sheet.canvas.width, sheet.canvas.height);
     }
   }
-  return { sheets, duration, frames: frames.length, reveal: plan.reveal, ...(plan.envelopeReveal && plan.kind === "card" ? {envelopeReveal:true} : {}) };
+  return { ...(grid ? {grid} : {}), sheets, duration, frames: frames.length, reveal: plan.reveal, ...(plan.envelopeReveal && plan.kind === "card" ? {envelopeReveal:true} : {}) };
 }
 
 export function canPreservePrint(plan: ImportPlan) {

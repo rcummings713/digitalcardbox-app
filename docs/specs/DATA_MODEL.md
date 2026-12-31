@@ -335,6 +335,8 @@ See [ADR 0029](../adr/0029-blank-design-controls-and-private-uploads.md).
 
 Cards reuses the existing project, edition and artwork tables. The draft JSON may retain an exact file fingerprint for scoped duplicate warnings. The public response excludes it. Image layers may reference a bounded sequence of validated sheet IDs with frame count, duration, reveal time and optional cover placements referencing editable text block IDs. Public editions convert customer-editable photo layers to photo sources keyed by the approved asset ID. Retain every released poster, photo and sheet. No table or migration changes are required.
 
+The optional sequence field `grid` accepts `"2x2"` for four frames per sheet. An omitted field preserves the original five columns and four rows. Both the repaired and original tracks use this grid. Each track has its own frame count and exactly enough sheets to contain those frames. Higher-resolution public display copies are packaged separately from the stored editions. See [ADR 0038](../adr/0038-designer-studio.md).
+
 ### Studio history lookups · SQLite 021
 
 The SQLite review store indexes `template_history(project, revision DESC, action)` for current-revision Trash checks and the per-project timeline. This complements the time index used by the activity feed. Existing projects, editions, permissions, media and history rows are unchanged. See [ADR 0038](../adr/0038-designer-studio.md).

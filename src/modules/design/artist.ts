@@ -35,9 +35,13 @@ export const blends = [
   "soft-light",
   "difference",
 ] as const;
-export const sheetColumns = 5;
-export const sheetRows = 4;
-export const sheetSize = sheetColumns * sheetRows;
+// Editions without a grid were published with twenty frames per sheet.
+// Both renditions of a layer share the grid, but can have different frame counts.
+export function sheetLayout(grid?: Sequence["grid"]) {
+  return grid === "2x2"
+    ? { columns: 2, rows: 2, size: 4 }
+    : { columns: 5, rows: 4, size: 20 };
+}
 export type CoverLabel = {
   block: string;
   color: string;
@@ -47,6 +51,7 @@ export type CoverLabel = {
   height: number;
 };
 export type Sequence = {
+  grid?: "2x2";
   envelopeReveal?: boolean;
   labels?: CoverLabel[];
   sheets: string[];
@@ -180,7 +185,8 @@ const fields =
 function validSequence(s: Sequence) {
   return (
     s &&
-    Object.keys(s).every((k) => ["frames", "duration", "reveal", "sheets", "labels", "envelopeReveal"].includes(k)) &&
+    Object.keys(s).every((k) => ["frames", "duration", "reveal", "sheets", "labels", "envelopeReveal", "grid"].includes(k)) &&
+    (s.grid === undefined || s.grid === "2x2") &&
     (s.envelopeReveal === undefined || typeof s.envelopeReveal === "boolean") &&
     (s.labels === undefined ||
       (s.reveal > 0 &&
@@ -206,7 +212,7 @@ function validSequence(s: Sequence) {
     Number.isInteger(s.reveal) &&
     number(s.reveal, 0, s.duration - 1) &&
     Array.isArray(s.sheets) &&
-    s.sheets.length === Math.ceil(s.frames / sheetSize) &&
+    s.sheets.length === Math.ceil(s.frames / sheetLayout(s.grid).size) &&
     s.sheets.every((id) => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id))
   );
 }

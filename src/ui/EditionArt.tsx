@@ -1,7 +1,22 @@
 import { useEffect, useId, useState } from "react";
-import { sheetColumns, sheetRows, sheetSize, type Sequence, type PrintedArea, type Artwork, type Edition } from "../modules/design/artist";
+import { sheetLayout, type PrintedArea, type Artwork, type Edition } from "../modules/design/artist";
 import type { PanelName } from "../modules/design/folded-card";
+import { assetPrefix, type ArtworkVideo } from "./useArtworkPlayback";
+import stills from "../modules/design/artist-stills.json";
 import { request } from "./api";
+
+const publicStills: Record<string, string> = stills;
+function imageSource(privateArt: boolean, id?: string) {
+  const fallback = assetPrefix(privateArt) + id;
+  const digest = !privateArt && id && publicStills[id];
+  if (!digest) return { src: fallback };
+  return {
+    src: "/artist-stills/" + digest + ".webp",
+    onError: ({ currentTarget }: React.SyntheticEvent<HTMLImageElement>) => {
+      if (currentTarget.getAttribute("src") !== fallback) currentTarget.src = fallback;
+    },
+  };
+}
 
 const editions = new Map<string, Edition>();
 const loading = new Map<string, Promise<Edition>>();
@@ -47,50 +62,10 @@ const paths = {
   star: "M50 0L62 35L100 36L70 58L80 95L50 73L20 95L30 58L0 36L38 35Z",
   line: "M0 50H100",
 };
-const assetPrefix = (privateArt: boolean) => privateArt ? "/api/admin/studio/art/" : "/api/templates/art/";
-
-// A single finite clock keeps the cover, cleaned frames, photos and native text together.
-// On slow or failed loads retain the complete still design.
-export function useSequence(sequence: Sequence | undefined, privateArt: boolean, playing: boolean) {
-  const [position, setPosition] = useState<{ track: Sequence; index?: number }>();
-  useEffect(() => {
-    if (!sequence || !playing) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const images = sequence.sheets.map(id => {
-      const image = new Image();
-      image.src = assetPrefix(privateArt) + id;
-      return image;
-    });
-    void Promise.all(images.map(image => image.decode())).then(() => {
-      if (!active) return;
-      const start = performance.now();
-      const step = () => {
-        if (!active) return;
-        const elapsed = performance.now() - start;
-        const interval = sequence.duration / sequence.frames;
-        const index = Math.floor(elapsed / interval);
-        if (index >= sequence.frames) return setPosition({track:sequence});
-        setPosition({track:sequence,index});
-        timer = setTimeout(step, (index+1)*interval-elapsed + 1);
-      };
-      step();
-    }, () => { if (active) setPosition({track:sequence}); });
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      setPosition(undefined);
-    };
-  }, [sequence, privateArt, playing]);
-  if (!playing || !sequence) return undefined;
-  // Hold the opening frame while the other sheets load. A failed or finished
-  // sequence falls back to the full poster, including on replay.
-  return position?.track === sequence ? position.index : -1;
-}
-
-export function Shape({ layer: l, privateArt = false, index, covered, areas }: { areas?: PrintedArea[]; covered?: boolean; layer: Artwork; privateArt?: boolean; index?: number }) {
+export function Shape({ layer: l, privateArt = false, index, video, covered, areas }: { video?: ArtworkVideo; areas?: PrintedArea[]; covered?: boolean; layer: Artwork; privateArt?: boolean; index?: number }) {
   const key = useId().replace(/[^a-z0-9]/gi, "");
   const print = l.originalPrint;
+  const { columns, rows, size } = sheetLayout(l.sequence?.grid);
   const intact = print && areas?.length === print.areas.length;
   // For a single edit retain the entire surrounding print, including any
   // lettering crossing the edge of an unchanged photograph.
@@ -152,24 +127,28 @@ export function Shape({ layer: l, privateArt = false, index, covered, areas }: {
               objectPosition: (l.focusX ?? 50) + "% " + (l.focusY ?? 50) + "%",
               borderRadius: l.radius + "%",
             }}
-            src={assetPrefix(privateArt) + (intact ? print.poster : l.asset)}
+            {...imageSource(privateArt, intact ? print.poster : l.asset)}
           />
-          {print && hole && index === undefined && <img alt="" src={assetPrefix(privateArt) + print.poster}
+          {print && hole && index === undefined && <img alt="" {...imageSource(privateArt, print.poster)}
             style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"contain",
               clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
                 ${hole.x}% ${hole.y}%, ${hole.x+hole.width}% ${hole.y}%,
                 ${hole.x+hole.width}% ${hole.y+hole.height}%, ${hole.x}% ${hole.y+hole.height}%, ${hole.x}% ${hole.y}%)` }} />}
           {print && !intact && !hole && index === undefined && areas?.map(a => (
-            <img key={a.id} alt="" src={assetPrefix(privateArt) + print.poster}
+            <img key={a.id} alt="" {...imageSource(privateArt, print.poster)}
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain",
                 clipPath: "inset(" + a.y + "% " + (100-a.x-a.width) + "% " + (100-a.y-a.height) + "% " + a.x + "%)" }} />
           ))}
-          {l.sequence && index !== undefined && <div className="edition-frame" style={{
+          {l.sequence && video && <video key={video.src} {...video} muted playsInline
+            className={index !== undefined ? "edition-frame" : undefined}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "fill",
+              visibility: index === undefined ? "hidden" : undefined }} />}
+          {l.sequence && !video && index !== undefined && <div className="edition-frame" style={{
             position:"absolute", inset:0,
-            backgroundImage: "url(" + assetPrefix(privateArt) + (intact ? print.sheets : l.sequence.sheets)[Math.floor(index / sheetSize)] + ")",
-            backgroundSize: sheetColumns*100 + "% " + sheetRows*100 + "%",
-            backgroundPosition: (index % sheetColumns)*100/(sheetColumns-1) + "% " +
-              Math.floor(index % sheetSize / sheetColumns)*100/(sheetRows-1) + "%",
+            backgroundImage: "url(" + assetPrefix(privateArt) + (intact ? print.sheets : l.sequence.sheets)[Math.floor(index / size)] + ")",
+            backgroundSize: columns*100 + "% " + rows*100 + "%",
+            backgroundPosition: (index % columns)*100/(columns-1) + "% " +
+              Math.floor(index % size / columns)*100/(rows-1) + "%",
           }} />}
         </>
       ) : (
@@ -210,7 +189,7 @@ export function Shape({ layer: l, privateArt = false, index, covered, areas }: {
     </div>
   );
 }
-export function EditionArt({ id, face, proof, index, covered, areas }: { areas?: PrintedArea[]; index?: number; covered?: boolean; id?: string; face: PanelName; proof?: Artwork[] }) {
+export function EditionArt({ id, face, proof, index, video, covered, areas }: { video?: ArtworkVideo; areas?: PrintedArea[]; index?: number; covered?: boolean; id?: string; face: PanelName; proof?: Artwork[] }) {
   const [item, setItem] = useState<Edition>();
   const [failed, setFailed] = useState("");
   useEffect(() => {
@@ -237,7 +216,7 @@ export function EditionArt({ id, face, proof, index, covered, areas }: { areas?:
       {layers
         .filter((l) => l.panel === face && !l.hidden && !(l.customerPhoto && areas?.some(a => a.id === l.id)))
         .map((l) => (
-          <Shape key={l.id} layer={l} privateArt={!!proof} areas={areas} index={index} covered={covered && l.customerPhoto} />
+          <Shape key={l.id} layer={l} privateArt={!!proof} areas={areas} index={index} video={video} covered={covered && l.customerPhoto} />
         ))}
     </>
   );
