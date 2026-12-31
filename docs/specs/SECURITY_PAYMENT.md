@@ -266,3 +266,5 @@ See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reser
 ### Company checkout and privacy · ADR 0047
 
 Compute price at checkout on the server. Apply the existing promotion comparison, payment confirmation and explicit delivery authorization checks. Keep the Team rate and inquiry inbox behind verified administrator access and MFA. Restrict the logo to a bounded inline PNG. Keep contact lists, quotes, and cost centers out of recipient views. Require the card action token for voluntary acknowledgment. Omit scheduled links from order details and deny recipient access before release. Escape report fields for spreadsheets. Company names and logos are supplied by the buyer and imply no domain verification.
+
+The UAT fixture action requires the TEST environment, sandbox payments, pay-to-keep, host ownership, recent authentication, CSRF protection, matching revision and exact title confirmation. Only an open, published “UAT ” box with an exportable card qualifies. It updates the event date and revision and records an audit entry. The ordinary date lock, other events, payment confirmation, export authorization and production remain unchanged.

@@ -26,7 +26,7 @@ import { createServer } from "node:http";
 import { ReviewApplication } from "./application.mjs";
 import { publicHost, hash } from "./domain/identity.mjs";
 import { LocalTestIdentity } from "./adapters/test-identity.mjs";
-import { Problem, fail, keys } from "./domain/events.mjs";
+import { Problem, fail, keys, shiftDays, dayInZone, windowFor } from "./domain/events.mjs";
 const HOST_COOKIE = "dcb_host";
 
 // Storage can refuse a running query or the Worker can fail to open the
@@ -307,7 +307,9 @@ export function createApiHandler(
         requireCsrf, throttle, ownerSubject, send, image, download, production, studioGrant, reviewEnabled, devAdminGrant, developerStudio: developerStudio && !production,
       })) return;
       const origin = `${secureCookies ? "https" : "http"}://${request.headers.host}`;
+      const uatFixtures = !production && environment === "test" && billing.configuration().testMode && billing.payToKeep;
       const configuration = async () => ({
+        ...(uatFixtures ? { uatFixtures: true } : {}),
         auth: await auth.provider.settings(),
         connected: true,
         hosted,
@@ -722,6 +724,28 @@ export function createApiHandler(
         return send(201, {
           event: app.createEvent(session, await body(request), jar.dcb_studio),
         });
+      }
+      // Reproduce the closed-event fixture used in billing tests. Leave the
+      // app clock, order eligibility and every payment/export check intact.
+      const fixture = path.match(/^\/api\/host\/events\/([^/]+)\/close-test-box$/);
+      if (fixture && method === "POST" && uatFixtures) {
+        requireCsrf();
+        const input = await body(request);
+        keys(input, ["revision", "confirm"]);
+        const result = repository.transaction(() => {
+          const event = app.ownedEvent(session, fixture[1]);
+          app.requireRecentAuthentication(session);
+          app.revision(event, input.revision);
+          if (!event.title.startsWith("UAT ") || input.confirm !== event.title ||
+              event.status !== "published" || windowFor(event, repository.clock()) !== "open" ||
+              !repository.exportableCardCount(event.id))
+            fail(409, "Use an open UAT test box with an eligible card and confirm its title.");
+          const date = shiftDays(dayInZone(repository.clock(), event.timezone), event.type === "Wedding" ? -367 : -91);
+          repository.run("UPDATE events SET date=?,revision=revision+1 WHERE id=? AND owner_id=?",date,event.id,session.host.id);
+          repository.audit(session.host.id, "UAT test box closed for keepsake checkout. Previous date " + event.date, event.id);
+          return { date };
+        });
+        return send(200,result);
       }
       let match = path.match(/^\/api\/host\/events\/([^/]+)\/export$/);
       if (match && method === "POST") {

@@ -373,3 +373,7 @@ See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reser
 ### Corporate pilot · ADR 0047
 
 Check both sides of each quantity threshold and annual rounding. Test mobile and desktop template selection, accessible labels, quote consent, duplicate submissions, administrator MFA and isolation of Team pricing. A 25-card Team order estimates $54.75. A 1,250-card annual quote estimates $1,337.50 and creates no order. Reject unsupported quantities and invalid schedules. Verify exactly one job per recipient and no access before release. Test voluntary receipt privacy, cost center isolation and CSV escaping.
+
+### UAT keepsake walkthrough
+
+Create a dedicated published sandbox box with a title beginning with “UAT ”. After an eligible test contribution, the host can confirm “Close this UAT test box” from Event book. This permanently backdates the test fixture beyond the full contribution window. Use only synthetic events. Verify the guest link closes, export still requires payment, a complimentary order is confirmed by Stripe and the buyer can reopen the download after signing in again.

@@ -1120,3 +1120,27 @@ test("complimentary keepsake still requires provider confirmation and stays priv
  assert.equal((await f.host.call(path+"/book")).status,200);
  assert.notEqual((await f.other.call(path+"/book")).status,200);
 });
+
+test("only TEST can backdate a confirmed, owned UAT box and export still requires payment", async t => {
+  for(const environment of ["dev","test"]){
+    const stripe=stripeFixture();
+    const f=await setup(t,{environment,billingOptions:{...stripe.options,payToKeep:true,fetcher:stripe.fetcher}});
+    const {path,event}=await invitation(f);
+    await f.guest.call(path+"/cards","POST",card());
+    const target="/api/host/events/"+event.id;
+    const close=(a,body)=>a.call(target+"/close-test-box","POST",body);
+    const {revision,title}=(await f.host.call(target)).data.event;
+    assert.equal((await close(f.host,{revision,confirm:title})).status,environment==="test"?409:404);
+    f.repo.run("UPDATE events SET title=? WHERE id=?","UAT Keepsake",event.id);
+    const input={revision,confirm:"UAT Keepsake"};
+    assert.ok((await close(f.other,input)).status>=400);
+    if(environment!=="test"){assert.equal((await close(f.host,input)).status,404);continue}
+    assert.equal((await close(f.host,{...input,confirm:"Wrong title"})).status,409);
+    assert.equal((await close(f.host,input)).status,200);
+    assert.equal((await close(f.host,input)).status,409);
+    assert.equal((await f.host.call(target+"/export","POST",{})).status,402);
+    const quote=await f.host.call("/api/billing/quotes","POST",{product:"event-book",eventId:event.id,requestKey:"uat-keepsake-walkthrough"});
+    assert.equal(quote.status,201);
+    assert.equal(quote.data.order.amountMinor,1499);
+  }
+});

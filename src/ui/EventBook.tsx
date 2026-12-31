@@ -1,6 +1,7 @@
 import { keepsakePriceLabel } from "../modules/billing/pricing";
 import { FoldedCard3D } from "./FoldedCard3D";
 import { groupChapters, KeepsakeBox, KeepsakeSlideshow } from "./KeepsakeViews";
+import { request, type SessionResponse } from "./api";
 import { PurchasePanel } from "./Billing";
 import { cardArchive } from "../modules/media/archive";
 import { GifCredit } from "./GifCredit";
@@ -249,6 +250,26 @@ export function EventBook({ event }: { event: Occasion }) {
               ? `Download your cards and book for ${keepsakePriceLabel} once cards close.`
               : `A digital keepsake book costs ${keepsakePriceLabel}.`}
           </p>
+          {configuration.uatFixtures && event.title.startsWith("UAT ") && eventWindow(event)==="open" && entries.length>0 && (
+            <div className="direct-panel">
+              <p>UAT only. To test a final purchase, move this test event into the past. Guests will no longer be able to contribute. This permanently changes the test event date.</p>
+              <button className="secondary" disabled={saving} onClick={async()=>{
+                if (!confirm("Backdate and close “"+event.title+"” for keepsake testing? This cannot be undone.")) return;
+                setSaving(true);
+                setSaveError("");
+                try {
+                  const session=await request<SessionResponse>("/api/session");
+                  await request("/api/host/events/"+event.id+"/close-test-box",{
+                    method:"POST",body:JSON.stringify({revision:event.revision,confirm:event.title})
+                  },session.csrfToken);
+                  location.reload();
+                } catch(e) {
+                  setSaveError((e as Error).message);
+                  setSaving(false);
+                }
+              }}>Close this UAT test box</button>
+            </div>
+          )}
           {saveError && <p role="alert">{saveError}</p>}
           {!payToKeep && <div className="buttons">
             <button
