@@ -146,7 +146,9 @@ export async function paymentChecks(t, setup, provider) {
   assert.equal(await count("receipt"), 1);
   const mail = (await host.call("/api/direct/email/outbox")).data.messages;
   for (const [index, greeting] of ["Maya", "Friend"].entries()) {
-    const message = mail.find((m) => m.to === "friend" + index + "@example.test");
+    const message = mail.find(
+      (m) => m.to === "friend" + index + "@example.test",
+    );
     assert.ok(message.body.startsWith("Hi " + greeting + ",\n\n"));
   }
   assert.equal((await host.call(path)).data.order.entitled, true);
@@ -184,6 +186,103 @@ export async function paymentChecks(t, setup, provider) {
   assert.equal(
     (await repo.one("SELECT count(*) n FROM direct_cards WHERE status='sent'"))
       .n,
+    0,
+  );
+}
+
+export async function unusedChecks(t, setup, provider) {
+  const f = await makeCart(t, setup, 1);
+  const { host, other, operator, stripe, paypal, cart } = f;
+  await host.call(
+    base + "/recipients/" + cart.lines[0].recipients[0].id,
+    "DELETE",
+  );
+  const order = await f.checkout({
+    provider,
+    purchaseQuantity: 1,
+    revision: (await host.call(base)).data.revision,
+  });
+  const path = base + "-orders/" + order.id;
+  if (provider === "stripe") {
+    assert.equal(
+      (await stripe.webhook(f.base, "checkout.session.completed", stripe.pay()))
+        .status,
+      200,
+    );
+  } else {
+    [...paypal.sessions.values()][0].status = "APPROVED";
+    await host.call(path);
+    assert.equal((await host.call(path + "/capture", "POST", {})).status, 200);
+  }
+  await other.call("/api/direct/session");
+  const recover = (body = {}) => other.call(base + "/recover", "POST", body);
+  assert.equal((await recover()).status, 403);
+  const verify = async (email) => {
+    const v = await other.call("/api/direct/email/verification", "POST", {
+      email,
+      emailConsent: true,
+    });
+    const out = await other.call("/api/direct/email/outbox");
+    const code = out.data.messages
+      .find((m) => m.kind === "verification" && m.to === email)
+      .body.match(/code: (\d{6})/)[1];
+    assert.equal(
+      (
+        await other.call("/api/direct/email/verification/confirm", "POST", {
+          challengeId: v.data.challengeId,
+          code,
+        })
+      ).status,
+      200,
+    );
+  };
+  await verify("different@example.test");
+  assert.deepEqual((await recover()).data.orders, []);
+  assert.equal((await recover({ orderId: order.id })).status, 404);
+  await other.call("/api/direct/session/new", "POST", {});
+  await other.call("/api/direct/session");
+  await verify("alex@example.test");
+  assert.equal((await recover()).data.orders[0].id, order.id);
+  const restored = await recover({ orderId: order.id });
+  assert.equal(
+    restored.data.prepaid?.id,
+    order.id,
+    JSON.stringify(restored.data).slice(0, 200),
+  );
+  assert.equal((await host.call(path)).status, 404);
+  assert.equal((await host.call(base)).data.id, null);
+  await operator.login("operator@digitalcardbox.test");
+  const admin = "/api/admin/direct-cards/cart-orders/";
+  assert.equal(
+    (
+      await operator.call(admin + "search", "POST", {
+        contact: "alex@example.test",
+      })
+    ).data.orders[0].id,
+    order.id,
+  );
+  const refund = admin + order.id + "/refund";
+  assert.equal(
+    (await other.call(refund, "POST", { unused: true })).status,
+    401,
+  );
+  for (let i = 0; i < 2; i++) {
+    const r = await operator.call(refund, "POST", { unused: true });
+    assert.equal(
+      r.data.order?.refundedMinor,
+      299,
+      JSON.stringify(r.data).slice(0, 200),
+    );
+    assert.equal(r.data.order.status, "refunded");
+  }
+  assert.equal((await other.call(base)).data.id, null);
+  assert.deepEqual((await recover()).data.orders, []);
+  assert.equal(
+    (await f.repo.one("SELECT count(*) n FROM billing_cart_refunds")).n,
+    1,
+  );
+  assert.equal(
+    (await f.repo.one("SELECT count(*) n FROM billing_cart_order_items")).n,
     0,
   );
 }

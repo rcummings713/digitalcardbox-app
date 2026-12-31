@@ -1,7 +1,9 @@
+import { useStore } from "./state";
 import { useEffect, useRef } from "react";
 import { Link } from "./shared";
 
 export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?: () => void }) {
+  const { configuration } = useStore();
   return <>
     {signedIn && <>
       <Link to="/about" onClick={onNavigate}>About The Digital Card Box</Link>
@@ -14,6 +16,7 @@ export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavig
     </>}
     <Link to="/invitations" onClick={onNavigate}>Invitations</Link>
     <Link to="/save-the-dates" onClick={onNavigate}>Save-the-dates</Link>
+    {configuration.bulkCart && <Link to="/cart/recover" onClick={onNavigate}>Recover a purchase</Link>}
   </>;
 }
 

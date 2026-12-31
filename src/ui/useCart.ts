@@ -20,7 +20,12 @@ export type Line = {
 };
 export type Cart = {
   sessionExpiresAt?: string;
-  prepaid?: { id: string; quantity: number; amount: number } | null;
+  prepaid?: {
+    id: string;
+    quantity: number;
+    amount: number;
+    refunding?: number;
+  } | null;
   id: string | null;
   revision: number;
   quantity: number;
@@ -38,6 +43,7 @@ export type Quote = Price & {
 };
 export type Order = {
   purchaseOnly?: boolean;
+  refundPending?: boolean;
   awaitingDesign?: boolean;
   invitationBatches?: { people: number; status: string }[];
   entitled: boolean;

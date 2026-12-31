@@ -166,7 +166,7 @@ export async function directHttp({
     app.requireOperator(hostSession);
     if(request.headers["x-csrf-token"]!==hostSession.csrf_token)fail(403,"Refresh your operator session.","csrf_failed");
     const input=await readBody(request);
-    return output({order:await cart.billing.refundItems(app,hostSession,refund[1],input.itemIds)});
+    return output({order:await cart.billing.refundItems(app,hostSession,refund[1],input.itemIds,input.unused===true)});
   }
   const existing = direct.session(jar.dcb_direct);
   if (path === "/api/direct/session" && method === "GET")

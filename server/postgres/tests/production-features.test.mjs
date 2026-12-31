@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { fixture } from "./helpers.mjs";
 import { authFixture } from "../../tests/auth-fixture.mjs";
-import { makeCart } from "../../tests/cart-payment-fixture.mjs";
+import { unusedChecks, makeCart } from "../../tests/cart-payment-fixture.mjs";
 import { createDesign } from "../../../src/modules/design/contracts.ts";
 import { guestConsent } from "../../guest-details.mjs";
 
@@ -160,3 +160,4 @@ test("PostgreSQL prepaid cart waits for explicit delivery and rejects replay", a
   assert.equal((await host.call(path + "/send-purchased", "POST", send)).status, 409);
   assert.equal(await count(), 1);
 });
+for(const provider of ['stripe','paypal']) test('prepaid cart recovery and unused refund via '+provider,t=>unusedChecks(t,fixture,provider));

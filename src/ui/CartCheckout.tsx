@@ -157,7 +157,7 @@ export function CartCheckout({
                 ) : (
                   <p>Add your email to get a verification code.</p>
                 )}
-                {cfg.smsReady && (
+                {!purchaseQuantity && cfg.smsReady && (
                   <button
                     type="button"
                     className="text-link"

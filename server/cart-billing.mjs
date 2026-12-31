@@ -73,6 +73,7 @@ export class CartBillingService extends BillingService {
         "SELECT people,status FROM cart_invitation_holds WHERE order_id=?",
         o.id,
       ),
+      refundPending: !!o.unused_refund_key && o.status === "paid",
       purchaseOnly: !o.send_authorized_at,
       awaitingDesign:
         !!o.entitled && !o.send_authorized_at && o.status === "paid",
@@ -398,7 +399,7 @@ export class CartBillingService extends BillingService {
     if (
       !verified &&
       (!this.direct.isVerified(s, "email") || s.email_hash !== buyer) &&
-      (!this.direct.isVerified(s) || !s.phone_hash)
+      (purchase || !this.direct.isVerified(s) || !s.phone_hash)
     )
       fail(403, "Verify your contact details.", "email_verification_required");
     if (
@@ -462,6 +463,12 @@ export class CartBillingService extends BillingService {
       now,
       now,
     );
+    if (purchase)
+      this.repo.run(
+        "UPDATE billing_cart_orders SET buyer_email_hash=? WHERE id=?",
+        buyer,
+        id,
+      );
     if (code)
       reservePromotion(this.repo, this.records.order(id), code, session);
     if (!purchase) {
@@ -470,7 +477,75 @@ export class CartBillingService extends BillingService {
     }
     return { id };
   }
-  // Only the original cart owner may convert a paid quantity into deliveries.
+  recover(s, input) {
+    keys(input, ["orderId"]);
+    const current = this.cart.current(s);
+    if (!s.email_hash || !this.direct.isVerified(s, "email"))
+      fail(403, "Verify your purchase email first.");
+    const eligible =
+      "buyer_email_hash=? AND status='paid' AND entitled=1 AND send_authorized_at='' AND unused_refund_key IS NULL";
+    if (input.orderId === undefined)
+      return {
+        orders: this.repo.all(
+          "SELECT id,quantity,paid_at FROM billing_cart_orders WHERE " +
+            eligible +
+            " ORDER BY paid_at DESC",
+          s.email_hash,
+        ),
+      };
+    const id = input.orderId;
+    if (
+      typeof id !== "string" ||
+      !this.repo.one(
+        "SELECT id FROM billing_cart_orders WHERE id=? AND " + eligible,
+        id,
+        s.email_hash,
+      )
+    )
+      fail(404, "No unfinished purchase found.");
+    const o = this.records.order(id);
+    if (
+      this.direct.digest("email", o.directContact.email) !== s.email_hash ||
+      this.records.refundTotal(id)
+    )
+      fail(404, "No unfinished purchase found.");
+    if (current?.id === o.cart_id) return this.cart.view(s);
+    if (
+      current &&
+      (current.status !== "open" || this.cart.view(s).lines.length)
+    )
+      fail(
+        409,
+        "Finish your current cart first, or recover your purchase in a private browser window.",
+      );
+    if (current)
+      this.repo.run(
+        "UPDATE direct_carts SET status='abandoned' WHERE id=?",
+        current.id,
+      );
+    const now = this.repo.now();
+    if (
+      !this.repo.run(
+        "UPDATE billing_cart_orders SET session_id=?,updated_at=? WHERE id=? AND session_id=? AND " +
+          eligible,
+        s.id,
+        now,
+        id,
+        o.session_id,
+        s.email_hash,
+      ).changes ||
+      !this.repo.run(
+        "UPDATE direct_carts SET session_id=?,revision=revision+1,updated_at=? WHERE id=? AND session_id=? AND status='open'",
+        s.id,
+        now,
+        o.cart_id,
+        o.session_id,
+      ).changes
+    )
+      fail(409, "This purchase has changed. Check again.");
+    return this.cart.view(s);
+  }
+
   sendPurchased(s, input, session) {
     keys(input, [
       "orderId",
@@ -491,6 +566,7 @@ export class CartBillingService extends BillingService {
       !o.entitled ||
       !o.paid_at ||
       o.send_authorized_at ||
+      o.unused_refund_key ||
       this.records.refundTotal(o.id) ||
       this.records.items(o.id).length
     )
@@ -513,12 +589,13 @@ export class CartBillingService extends BillingService {
       record = consentRecord(q.sms > 0);
     if (
       !this.repo.run(
-        "UPDATE billing_cart_orders SET send_authorized_at=?,consent_version=?,timezone=?,updated_at=? WHERE id=? AND status='paid' AND entitled=1 AND send_authorized_at=''",
+        "UPDATE billing_cart_orders SET send_authorized_at=?,consent_version=?,timezone=?,updated_at=? WHERE id=? AND status='paid' AND entitled=1 AND send_authorized_at='' AND session_id=? AND unused_refund_key IS NULL",
         now,
         record,
         q.timezone,
         now,
         o.id,
+        s.id,
       ).changes ||
       !this.repo.run(
         "UPDATE direct_carts SET status='ordered',updated_at=? WHERE id=? AND revision=? AND status='open'",
@@ -637,14 +714,16 @@ export class CartBillingService extends BillingService {
     });
     return this.capture(null, null, s, id);
   }
-  async refundItems(app, session, id, ids) {
+  async refundItems(app, session, id, ids, unused = false) {
     app.requireOperator(session);
     app.requireRecentAuthentication(session);
     if (
-      !Array.isArray(ids) ||
-      !ids.length ||
-      ids.length > 100 ||
-      new Set(ids).size !== ids.length
+      unused
+        ? ids !== undefined
+        : !Array.isArray(ids) ||
+          !ids.length ||
+          ids.length > 100 ||
+          new Set(ids).size !== ids.length
     )
       fail(422, "Choose cards to refund.");
     const { a, amount, key, done } = this.repo.transaction(() => {
@@ -652,6 +731,36 @@ export class CartBillingService extends BillingService {
       if (!o) fail(404, "Order not found.");
       const a = this.records.attempt(id);
       if (!a?.payment_intent_id) fail(409, "No payment to refund.");
+      if (unused) {
+        if (
+          o.send_authorized_at ||
+          !o.amount_minor ||
+          this.records.items(id).length
+        )
+          fail(409, "Only unused paid purchases qualify.");
+        if (o.status === "refunded" || o.unused_refund_id)
+          return { done: true };
+        const key = o.unused_refund_key || randomUUID();
+        if (
+          this.records.refundTotal(id) ||
+          !this.repo.run(
+            "UPDATE billing_cart_orders SET unused_refund_key=? WHERE id=? AND status='paid' AND entitled=1 AND send_authorized_at='' AND (unused_refund_key IS NULL OR unused_refund_key=?)",
+            key,
+            id,
+            key,
+          ).changes
+        )
+          fail(409, "Check the current payment and refund status.");
+        this.repo.audit(
+          session.host.id,
+          "Unused cart refund requested " +
+            id +
+            " · " +
+            o.amount_minor +
+            " cents",
+        );
+        return { a, amount: o.amount_minor, key };
+      }
       const items = this.records.items(id).filter((i) => ids.includes(i.id));
       if (items.length !== ids.length) fail(404, "Card not found.");
       if (items.every((i) => i.state === "refunded")) return { done: true };
@@ -769,6 +878,13 @@ export class CartBillingService extends BillingService {
         ref,
         key,
       );
+      if (unused)
+        this.repo.run(
+          "UPDATE billing_cart_orders SET unused_refund_id=? WHERE id=? AND unused_refund_key=?",
+          ref,
+          id,
+          key,
+        );
       this.records.reconcileItems(id);
       const o = this.records.order(id),
         total = this.records.refundTotal(id);

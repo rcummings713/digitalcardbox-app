@@ -110,6 +110,8 @@ export async function cartHttp({
   }
   let status = 200;
   const response = cart.repo.transaction(() => {
+    if (method === "POST" && tail === "/recover")
+      return billing.recover(s, input);
     if (!write && !tail) {
       return cart.view(s);
     }

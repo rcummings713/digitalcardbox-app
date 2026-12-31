@@ -134,17 +134,7 @@ const btn = (page: Page, name: string | RegExp) =>
 async function verify(page: Page, purchase = false) {
   await page.getByLabel("Your name, shown on every card").fill("Test Sender");
   await page.getByLabel("Email for your receipt").fill("buyer@example.test");
-  await page.getByRole("checkbox", { name: /Email me a verification/ }).check();
-  await btn(page, "Email my verification code").click();
-  const message = page
-    .locator(".direct-message-body")
-    .filter({ hasText: /verification code: \d{6}/ })
-    .first();
-  await expect(message).toBeVisible();
-  const code = (await message.textContent())!.match(/code: (\d{6})/)![1];
-  await page.getByLabel("Six-digit verification code").fill(code);
-  await btn(page, "Verify email").click();
-  await expect(page.getByText(/Your email is verified/)).toBeVisible();
+  await verifyAddress(page);
   if (!purchase)
     await page.getByRole("checkbox", { name: /I know these/ }).check();
   await page.getByRole("checkbox", { name: /I agree to/ }).check();
@@ -755,7 +745,16 @@ test("mobile purchase first, personalize after payment and send once", async ({
       "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
     ).n;
   expect(count()).toBe(0);
-  await page.getByText("Customize my cards").click();
+  await expect(page.getByText("Customize my cards")).toBeVisible();
+  await page.context().clearCookies();
+  await page.goto("/");
+  await btn(page, "More").click();
+  await page.getByRole("dialog").getByText("Recover a purchase").click();
+  await page.locator("#direct-verify-email").fill("buyer@example.test");
+  await verifyAddress(page);
+  await btn(page, "Find unfinished purchases").click();
+  await page.getByRole("button", { name: /Resume 2 cards/ }).click();
+  await expect(page.getByText("Customize card", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByText("Customize card", { exact: true }).click();
   await btn(page, "Continue").click();
@@ -777,3 +776,17 @@ test("mobile purchase first, personalize after payment and send once", async ({
   expect(count()).toBe(2);
   expect(stripe.sessions.size).toBe(1);
 });
+
+async function verifyAddress(page: Page) {
+  await page.getByRole("checkbox", { name: /Email me a verification/ }).check();
+  await btn(page, "Email my verification code").click();
+  const message = page
+    .locator(".direct-message-body")
+    .filter({ hasText: /verification code: \d{6}/ })
+    .first();
+  await expect(message).toBeVisible();
+  const code = (await message.textContent())!.match(/code: (\d{6})/)![1];
+  await page.getByLabel("Six-digit verification code").fill(code);
+  await btn(page, "Verify email").click();
+  await expect(page.getByText(/Your email is verified/)).toBeVisible();
+}

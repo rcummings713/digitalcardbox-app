@@ -163,15 +163,9 @@ export function Purchase({ store }: { store: Store }) {
       <header>
         <h1>Checkout</h1>
         <p>
-          Pay once, then personalize and send all your cards together in this
-          browser.{" "}
-          {store.cart.sessionExpiresAt && (
-            <>
-              Finish before your session expires on{" "}
-              {new Date(store.cart.sessionExpiresAt).toLocaleString()}. Clearing
-              cookies will remove access.
-            </>
-          )}
+          Pay once, then personalize and send all your cards together. To return
+          on another device, choose “Recover a purchase” in the More menu and verify
+          your checkout email.
         </p>
         <Link className="text-link" to="/cart">
           Review designs

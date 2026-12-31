@@ -326,7 +326,7 @@ test("profile menu replaces the bottom toolbar and account billing fits mobile a
   await expect(boxes).toBeVisible();
   await expect(boxes).toHaveAttribute("href", "/workspace");
   await more.click();
-  await expect(page.getByRole("dialog").getByRole("link")).toHaveText(["Send a Digital Card", "Invitations", "Save-the-dates"]);
+  await expect(page.getByRole("dialog").getByRole("link")).toHaveText(["Send a Digital Card", "About The Digital Card Box", "How It Works", "Create a Card Box", "Invitations", "Save-the-dates"]);
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeHidden();

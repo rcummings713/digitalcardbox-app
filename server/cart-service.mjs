@@ -158,7 +158,7 @@ export class CartService {
       prepaid:
         row?.status === "open"
           ? this.repo.one(
-              "SELECT id,quantity,amount_minor AS amount FROM billing_cart_orders WHERE cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at=''",
+              "SELECT id,quantity,amount_minor AS amount,CASE WHEN unused_refund_key IS NULL THEN 0 ELSE 1 END AS refunding FROM billing_cart_orders WHERE cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at=''",
               row.id,
               s.id,
             ) || null
@@ -657,7 +657,7 @@ export class CartService {
       this.repo.clock().getTime() - 30 * 86400000,
     ).toISOString();
     for (const row of this.repo.all(
-      "SELECT id FROM direct_carts WHERE status='open' AND updated_at<? ORDER BY updated_at LIMIT 20",
+      "SELECT id FROM direct_carts WHERE status='open' AND updated_at<? AND NOT EXISTS (SELECT 1 FROM billing_cart_orders o WHERE o.cart_id=direct_carts.id AND o.paid_at IS NOT NULL AND o.send_authorized_at='' AND o.status<>'refunded') ORDER BY updated_at LIMIT 20",
       cutoff,
     )) {
       for (const line of this.repo.all(

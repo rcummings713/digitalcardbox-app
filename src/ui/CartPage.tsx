@@ -1,3 +1,4 @@
+import { RecoverPurchase } from "./RecoverPurchase";
 import { AssignCards } from "./AssignCards";
 import { useEffect, useState } from "react";
 import { SelectCards, Purchase, Allocation } from "./PurchaseCards";
@@ -91,6 +92,10 @@ export default function CartPage({
         !error && <p role="status">Opening your cart…</p>
       ) : orderId ? (
         <CartReturn store={ready} id={orderId} />
+      ) : ready.cart.prepaid?.refunding ? (
+        <p role="status">Your refund is in progress. Sending is paused.</p>
+      ) : path === "/cart/recover" ? (
+        <RecoverPurchase store={ready} />
       ) : path === "/cart/select" ? (
         <SelectCards store={ready} />
       ) : path === "/cart/purchase" &&
@@ -107,6 +112,11 @@ export default function CartPage({
         <div className="direct-page bulk-page bulk-stack cart-page">
           <header>
             <h1>{title}</h1>
+            {path === "/cart" && !ready.cart.prepaid && (
+              <Link className="text-link" to="/cart/recover">
+                Recover a purchase
+              </Link>
+            )}
             {step === 2 && ready.cart.prepaid && (
               <Allocation cart={ready.cart} />
             )}
@@ -540,7 +550,10 @@ function CartReturn({ store, id }: { store: Store; id: string }) {
           <p>
             Order {order.id} · {order.status} · {money(order.amountMinor)}
           </p>
-          {order.awaitingDesign && (
+          {order.refundPending && (
+            <p role="status">Your refund is in progress. Sending is paused.</p>
+          )}
+          {order.awaitingDesign && !order.refundPending && (
             <section className="direct-panel bulk-fields">
               <h2>Payment confirmed</h2>
               <p>

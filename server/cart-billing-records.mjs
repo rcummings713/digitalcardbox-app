@@ -105,6 +105,10 @@ export class CartBillingRecords {
       );
   }
   reconcileItems(id) {
+    this.repo.run(
+      "UPDATE billing_cart_orders SET unused_refund_key=NULL,unused_refund_id=NULL WHERE id=? AND unused_refund_id IN (SELECT provider_refund_id FROM billing_cart_refunds WHERE status IN ('failed','canceled'))",
+      id,
+    );
     for (const item of this.repo.all(
       "SELECT i.* FROM billing_cart_order_items i JOIN billing_cart_refund_items m ON i.id=m.item_id JOIN billing_cart_refunds r ON m.provider_refund_id=r.provider_refund_id WHERE i.order_id=? AND i.state<>'refunded' AND r.status='succeeded'",
       id,
@@ -116,6 +120,12 @@ export class CartBillingRecords {
     );
   }
   revoke(o) {
+    if (!o.send_authorized_at)
+      this.repo.run(
+        "UPDATE direct_carts SET status='ordered' WHERE id=? AND status='open' AND session_id=?",
+        o.cart_id,
+        o.session_id,
+      );
     this.repo.run("UPDATE billing_cart_orders SET entitled=0 WHERE id=?", o.id);
     this.repo.run(
       "UPDATE direct_carts SET status='ordered' WHERE id=? AND status='checkout' AND revision=?",

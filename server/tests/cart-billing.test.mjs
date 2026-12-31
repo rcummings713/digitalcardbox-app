@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { setup } from "./helpers.mjs";
 import { base } from "./cart-fixture.mjs";
 import { createPromotion, listPromotions } from "../promotions.mjs";
-import { makeCart, paymentChecks } from "./cart-payment-fixture.mjs";
+import {
+  unusedChecks,
+  makeCart,
+  paymentChecks,
+} from "./cart-payment-fixture.mjs";
 
 for (const provider of ["stripe", "paypal"]) {
   test("cart payment, replay, partial and full refunds via " + provider, (t) =>
@@ -280,4 +284,69 @@ test("complimentary prepaid quantity requires confirmation before assignment", a
     repo.one("SELECT count(*) n FROM billing_cart_order_items").n,
     0,
   );
+});
+for (const provider of ["stripe", "paypal"])
+  test("prepaid cart recovery and unused refund via " + provider, (t) =>
+    unusedChecks(t, setup, provider),
+  );
+
+test("an interrupted unused refund blocks send and recovery and retries with the same provider key", async (t) => {
+  const keys = [];
+  const f = await makeCart(
+    t,
+    (t, options) => {
+      const original = options.billingOptions.fetcher;
+      options.billingOptions.fetcher = async (url, init) => {
+        if (url.endsWith("/refunds")) {
+          keys.push(init.headers["Idempotency-Key"]);
+          if (keys.length === 1) throw new Error("offline");
+        }
+        return original(url, init);
+      };
+      return setup(t, options);
+    },
+    1,
+  );
+  const { cart, host, operator, stripe } = f;
+  const line = cart.lines[0];
+  await host.call(base + "/recipients/" + line.recipients[0].id, "DELETE");
+  const current = async () => (await host.call(base)).data;
+  const order = await f.checkout({
+    purchaseQuantity: 1,
+    revision: (await current()).revision,
+  });
+  await stripe.webhook(f.base, "checkout.session.completed", stripe.pay());
+  await host.call(base + "/lines/" + line.id + "/recipients", "POST", {
+    requestKey: crypto.randomUUID(),
+    recipients: [{ name: "Sam", email: "sam@example.test" }],
+  });
+  const send = {
+    orderId: order.id,
+    revision: (await current()).revision,
+    confirmed: true,
+    terms: true,
+    consentVersion: 1,
+  };
+  await operator.login("operator@digitalcardbox.test");
+  const refund = () =>
+    operator.call(
+      "/api/admin/direct-cards/cart-orders/" + order.id + "/refund",
+      "POST",
+      { unused: true },
+    );
+  assert.equal((await refund()).status, 503);
+  assert.equal((await current()).prepaid.refunding, 1);
+  assert.equal(
+    (await host.call(base + "/send-purchased", "POST", send)).status,
+    409,
+  );
+  assert.deepEqual(
+    (await host.call(base + "/recover", "POST", {})).data.orders,
+    [],
+  );
+  assert.equal((await refund()).data.order.status, "refunded");
+  assert.equal(keys.length, 2);
+  assert.ok(keys[0]);
+  assert.equal(keys[0], keys[1]);
+  assert.equal((await current()).id, null);
 });

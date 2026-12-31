@@ -261,4 +261,4 @@ Only a verified account may open its sent cards. Linking prior sends requires ma
 
 ## Quantity-first card purchase · December 30, 2026
 
-See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the original buyer session can authorize the complete allocation once. Existing mixed carts retain their reviewed checkout.
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.

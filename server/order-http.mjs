@@ -134,8 +134,9 @@ function search(repo, direct, contact) {
   const email = direct.digest("email", value),
     number = direct.digest("phone", phone || "");
   return repo.all(
-    "SELECT DISTINCT o.id,o.created_at,o.amount_minor,o.status FROM billing_cart_orders o JOIN billing_cart_order_items i ON i.order_id=o.id JOIN direct_cards c ON c.id=i.card_id WHERE o.id=? OR c.sender_email_hash=? OR c.recipient_email_hash=? OR c.recipient_phone_hash=? OR c.sender_phone_hash=? ORDER BY o.created_at DESC LIMIT 100",
+    "SELECT DISTINCT o.id,o.created_at,o.amount_minor,o.status FROM billing_cart_orders o LEFT JOIN billing_cart_order_items i ON i.order_id=o.id LEFT JOIN direct_cards c ON c.id=i.card_id WHERE o.id=? OR o.buyer_email_hash=? OR c.sender_email_hash=? OR c.recipient_email_hash=? OR c.recipient_phone_hash=? OR c.sender_phone_hash=? ORDER BY o.created_at DESC LIMIT 100",
     value,
+    email,
     email,
     email,
     number,
