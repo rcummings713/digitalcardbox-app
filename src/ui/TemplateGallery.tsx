@@ -426,7 +426,7 @@ export function TemplateGallery({
           </button>}
         </div>
       </div>}
-      {card && <button type="button" className="text-link" onClick={()=>pause(!paused)}>{paused?"Play animated previews":"Pause animated previews"}</button>}
+      {card && <button type="button" className="text-link gallery-motion-control" onClick={()=>pause(!paused)}>{paused?"Play animated previews":"Pause animated previews"}</button>}
       <ul className="template-gallery">
         <li className="template-blank-item"><button type="button" className="blank-template"
           aria-label="Create blank" data-gallery-anchor="blank" onClick={() => choose(designFor("blank", value.occasion))}>
