@@ -92,7 +92,7 @@ function TwoWays() {
       alt: "Event QR Code Generator showing Maya and Leo’s wedding details beside their sample QR sign",
     },
     { src: "/images/home-birthday.webp", alt: "Birthday card photo" },
-    { src: "/images/home-friends.webp", alt: "" },
+    { className: "gift-preview", src: "/images/home-friends.webp", srcSet: "/images/home-friends@2x.webp 2x", alt: "" },
   ];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">

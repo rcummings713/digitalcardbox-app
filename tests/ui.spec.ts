@@ -946,6 +946,15 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
       expect(ratios.displayed).toBeCloseTo(ratios.original, 2);
       await home.getByRole("button", {name:"‹ Prev"}).click();
       await expect(home.getByRole("button", {name:"2. Scan"})).toHaveAttribute("aria-pressed","true");
+      await home.getByRole("button", { name: "5. Gift" }).click();
+      const gift = home.locator(".step-photo:visible");
+      const photo = gift.locator("img");
+      await expect(photo).toHaveAttribute("src", "/images/home-friends.webp");
+      await expect(photo).toHaveCSS("object-position", "50% 0%");
+      // Both faces occupy the top 35% of the square photo. Keep that area clear of the badge.
+      const frame = (await photo.boundingBox())!;
+      const badge = (await gift.locator("span").boundingBox())!;
+      expect(badge.y - frame.y).toBeGreaterThan(frame.width * 0.35);
     } else {
       expect(title.x + title.width).toBeLessThan(collage.x);
       await expect(home.locator(".step-panels article:visible")).toHaveCount(5);

@@ -386,9 +386,9 @@
     .step-photo { display: block; position: relative; margin-bottom: 8px; }
     .step-photo img { display: block; width: 100%; height: clamp(120px, 34vw, 188px); object-fit: cover; border-radius: 8px; }
     .step-photo span { position: absolute; left: 8px; top: 8px; font: var(--type-label); background: white; color: var(--brand); border-radius: 99px; padding: 4px 8px; }
-    .step-photo .scan-preview { height: auto; }
-    .scan-preview + span { top: auto; bottom: 6px; }
-    .step-photo .generator-preview { height: auto; }
+    .step-photo :is(.scan-preview, .generator-preview, .gift-preview) { height: auto; }
+    .step-photo .gift-preview { aspect-ratio: 16 / 9; object-position: top; }
+    .scan-preview + span, .gift-preview + span { top: auto; bottom: 6px; }
     .generator-preview + span { top: 10%; transform: translateY(-50%); }
     .step-paging button { padding-inline: 12px; }
     .step-paging span { display: flex; gap: 6px; }
