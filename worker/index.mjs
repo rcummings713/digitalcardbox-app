@@ -1,3 +1,4 @@
+import { artistRelease, releaseArtwork } from "./artist-release.mjs";
 import { googleOptions } from "../server/google-contacts.mjs";
 import {bulkOptions} from "../server/send-limits.mjs";
 import { keepsakePriceMinor } from "../src/modules/billing/pricing.ts";
@@ -100,6 +101,7 @@ export class ReviewStore extends DurableObject {
       }
       this.repo = new ReviewRepository(new DurableSqlite(ctx.storage), {
         key: Buffer.from(key),
+        artistRelease: artistRelease(env),
         seed: env.DCB_ENV !== "prod",
         migrations: [
           migration1,
@@ -387,6 +389,9 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/")) {
+      const art = path.match(/^\/api\/templates\/art\/([a-f0-9-]{36})$/);
+      if (art && ["GET", "HEAD"].includes(request.method) && artistRelease(env)?.artwork.has(art[1]))
+        return releaseArtwork(request, env, art[1]);
       const legacyProbe =
         env.DCB_LOCAL_TEST === "true" &&
         env.DCB_STORAGE_DRIVER === "legacy-test" &&

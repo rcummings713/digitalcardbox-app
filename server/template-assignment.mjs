@@ -49,7 +49,7 @@ export function assignTemplates(repo, session, issuer, input) {
   }
   for (const kind of scopes) {
     for (const item of originals(kind)) {
-      if (!managed.has(kind + "/" + item.id)) {
+      if (!repo.artistRelease && !managed.has(kind + "/" + item.id)) {
         fresh.push({ kind, item });
         include(item);
       }

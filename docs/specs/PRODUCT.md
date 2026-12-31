@@ -217,7 +217,7 @@ Artists may approve a complete rendition of the original for previews and recipi
 
 ## Published artist collection · 29 December 2026
 
-DEV uses the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
+DEV, UAT and production use the artist’s published designs for new cards, invitations, save-the-dates, occasion pages and public examples. Keep the blank canvas for custom work. Previously saved or delivered designs retain their original artwork. See ADR 0038 for the archive and promotion procedure.
 
 ## Workspace and Sent Cards, 30 December 2026
 
