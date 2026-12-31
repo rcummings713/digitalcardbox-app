@@ -154,6 +154,15 @@ export class CartService {
       }
     const unitMinor = this.direct.billing.cardPriceMinor;
     return {
+      sessionExpiresAt: s.expires_at,
+      prepaid:
+        row?.status === "open"
+          ? this.repo.one(
+              "SELECT id,quantity,amount_minor AS amount FROM billing_cart_orders WHERE cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at=''",
+              row.id,
+              s.id,
+            ) || null
+          : null,
       id: row?.id || null,
       orderId:
         row?.status === "checkout"
@@ -174,6 +183,8 @@ export class CartService {
     };
   }
   setSender(s, input) {
+    if (this.view(s).prepaid)
+      fail(409, "The paid order already has a verified buyer.");
     keys(input, ["name", "email", "revision"]);
     const name = text(input.name, "sender name", 80),
       email = text(input.email, "sender email", 254).toLowerCase();
@@ -287,6 +298,9 @@ export class CartService {
     const row = this.current(s, true),
       line = this.line(row, id, true);
     if (expected !== undefined) revision(line, expected);
+    const view = this.view(s);
+    if (view.prepaid && view.lines.length === 1)
+      fail(409, "Edit the last purchased design instead of removing it.");
     this.studio.claimCartArtwork(null, id);
     this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?", id);
     this.repo.run("DELETE FROM direct_cart_lines WHERE id=?", id);

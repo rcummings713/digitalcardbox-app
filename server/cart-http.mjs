@@ -44,6 +44,8 @@ export async function cartHttp({
       )
         fail(403, "Confirm your signed-in host account.");
     }
+    if (tail !== "/checkout" && cart.view(s).prepaid)
+      fail(409, "Finish your purchased cards before adding invitations.");
     if (tail === "/invitations")
       return output(
         cart.repo.transaction(() =>
@@ -66,6 +68,14 @@ export async function cartHttp({
       input.recipients,
     );
   const billing = cart.billing;
+  if (tail === "/send-purchased" && method === "POST") {
+    const result = cart.repo.transaction(() =>
+      billing.sendPurchased(s, input, hostSession),
+    );
+    await direct.wake();
+    await direct.flushDelivery();
+    return output(result);
+  }
   if (tail === "/quote" && method === "POST")
     return output(
       cart.repo.transaction(() =>

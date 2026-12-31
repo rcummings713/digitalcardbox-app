@@ -1,5 +1,6 @@
 import { AssignCards } from "./AssignCards";
 import { useEffect, useState } from "react";
+import { SelectCards, Purchase, Allocation } from "./PurchaseCards";
 import { CartDesign } from "./CartDesign";
 import { CartCheckout } from "./CartCheckout";
 import { People } from "./CartPeople";
@@ -90,6 +91,14 @@ export default function CartPage({
         !error && <p role="status">Opening your cart…</p>
       ) : orderId ? (
         <CartReturn store={ready} id={orderId} />
+      ) : path === "/cart/select" ? (
+        <SelectCards store={ready} />
+      ) : path === "/cart/purchase" &&
+        !ready.cart.prepaid &&
+        !ready.cart.quantity &&
+        ready.cart.lines.length &&
+        ready.cart.lines.every((l) => l.kind === "card") ? (
+        <Purchase store={ready} />
       ) : path === "/cart/assign" ? (
         <AssignCards store={ready} />
       ) : path === "/send" ? (
@@ -98,14 +107,22 @@ export default function CartPage({
         <div className="direct-page bulk-page bulk-stack cart-page">
           <header>
             <h1>{title}</h1>
+            {step === 2 && ready.cart.prepaid && (
+              <Allocation cart={ready.cart} />
+            )}
             {step === 2 ? (
               <p>
                 Add one person or many. Everyone gets their own private card
                 with their name on the envelope.
               </p>
             ) : step === 3 ? (
-              <p>Nothing is sent or charged yet.</p>
+              <p>
+                {ready.cart.prepaid
+                  ? "Check each card, then confirm delivery. There is no additional charge."
+                  : "Nothing is sent or charged yet."}
+              </p>
             ) : (
+              !ready.cart.prepaid &&
               ready.cart.quantity > 0 && (
                 <p>
                   One payment sends {ready.cart.quantity}{" "}
@@ -115,7 +132,10 @@ export default function CartPage({
             )}
             {!!step && (
               <ol className="direct-stepper" aria-label="Send a card steps">
-                {["Design", "People", "Check", "Pay"].map((s, i) => (
+                {(ready.cart.prepaid
+                  ? ["Customize", "People", "Check & send"]
+                  : ["Design", "People", "Check", "Pay"]
+                ).map((s, i) => (
                   <li
                     key={s}
                     aria-current={step === i + 1 ? "step" : undefined}
@@ -191,22 +211,27 @@ function CartList({ store }: { store: Store }) {
   );
   const free = invitations > 0 && cart.lines.every((l) => l.kind !== "card");
   const [queued, setQueued] = useState(0);
-  const action = free
-    ? "Send " +
-      invitations +
-      (invitations === 1 ? " invitation" : " invitations")
-    : "Check everything";
+  const purchasing = !cart.prepaid && !cart.quantity && !invitations;
+  const action = purchasing
+    ? "Choose quantity"
+    : free
+      ? "Send " +
+        invitations +
+        (invitations === 1 ? " invitation" : " invitations")
+      : "Check everything";
   const check = () =>
-    free
-      ? void run(async () => {
-          const result = await call<{ queued: number }>("/send-free", {
-            revision: cart.revision,
-            confirmed: true,
-          });
-          setQueued(result.queued);
-          update(await call<Cart>(""));
-        })
-      : go("/cart/check");
+    purchasing
+      ? go("/cart/purchase")
+      : free
+        ? void run(async () => {
+            const result = await call<{ queued: number }>("/send-free", {
+              revision: cart.revision,
+              confirmed: true,
+            });
+            setQueued(result.queued);
+            update(await call<Cart>(""));
+          })
+        : go("/cart/check");
   if (queued)
     return (
       <section className="direct-panel bulk-fields">
@@ -232,9 +257,11 @@ function CartList({ store }: { store: Store }) {
           </button>
         </p>
       )}
-      <Link className="secondary" to="/cart/assign">
-        Different card for each person
-      </Link>
+      {!cart.prepaid && (
+        <Link className="secondary" to="/cart/assign">
+          Different card for each person
+        </Link>
+      )}
       {!cart.lines.length ? (
         <section className="direct-panel bulk-fields">
           <h2>Your cart is empty.</h2>
@@ -316,16 +343,18 @@ function CartList({ store }: { store: Store }) {
                     </div>
                     <div className="bulk-row">
                       <Link className="text-link" to={"/send?line=" + l.id}>
-                        Edit card
+                        {cart.prepaid ? "Customize card" : "Edit card"}
                       </Link>
                       <Link className="text-link" to={lineUrl(l.id)}>
-                        Edit people
+                        {cart.prepaid ? "Assign recipients" : "Edit people"}
                       </Link>
                       <button
                         className="text-link"
                         type="button"
                         aria-label={"Remove card " + (i + 1)}
-                        disabled={busy}
+                        disabled={
+                          busy || (!!cart.prepaid && cart.lines.length === 1)
+                        }
                         onClick={() =>
                           void run(async () => {
                             update(
@@ -347,7 +376,13 @@ function CartList({ store }: { store: Store }) {
               )}
             </section>
             <aside className="direct-panel bulk-fields bulk-aside">
-              {free ? (
+              {cart.prepaid ? (
+                <Allocation cart={cart} />
+              ) : purchasing ? (
+                <p>
+                  Choose how many cards to buy. Add recipients after payment.
+                </p>
+              ) : free ? (
                 <h2>Free · No payment needed</h2>
               ) : (
                 <CartSummary price={price} />
@@ -356,21 +391,28 @@ function CartList({ store }: { store: Store }) {
                 type="button"
                 className="primary bulk-cta"
                 onClick={check}
-                disabled={busy}
+                disabled={
+                  busy ||
+                  (!!cart.prepaid && cart.quantity !== cart.prepaid.quantity)
+                }
               >
                 {action}
               </button>
-              <Link className="secondary" to="/send">
-                Add another card
-              </Link>
+              {(!cart.prepaid || cart.lines.length < cart.prepaid.quantity) && (
+                <Link className="secondary" to="/send">
+                  Add another card
+                </Link>
+              )}
             </aside>
           </div>
-          <CartBar
-            price={price}
-            action={action}
-            disabled={busy}
-            click={check}
-          />
+          {!cart.prepaid && !purchasing && (
+            <CartBar
+              price={price}
+              action={action}
+              disabled={busy}
+              click={check}
+            />
+          )}
         </>
       )}
     </>
@@ -388,7 +430,8 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
   const rows = cart.lines.flatMap((line) =>
     line.recipients.map((p) => ({ line, p })),
   );
-  const combined = cart.quantity === 1 && !quote.mustFix.length;
+  const combined =
+    !cart.prepaid && cart.quantity === 1 && !quote.mustFix.length;
   const edit = () => {
     const id = quote.mustFix.find((i) => i.lineId)?.lineId;
     go(
@@ -402,21 +445,42 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
   const next = () => go("/cart/checkout");
   return (
     <>
-      {(!checkout || !!quote.mustFix.length) && (
+      {(cart.prepaid || !checkout || !!quote.mustFix.length) && (
         <>
           <CheckEverything
             card
-            consent={false}
+            consent={!!cart.prepaid}
             combined={combined}
             title="How it will look for each person"
             people={rows.map((r) => r.p)}
             busy={busy}
-            action="Continue to checkout"
+            action={
+              cart.prepaid ? "Send purchased cards" : "Continue to checkout"
+            }
             issues={quote.mustFix.map((i) => i.message)}
             warnings={quote.warnings.map((i) => i.message)}
-            summary={<CartSummary price={quote} />}
+            summary={
+              cart.prepaid ? (
+                <Allocation cart={cart} />
+              ) : (
+                <CartSummary price={quote} />
+              )
+            }
             edit={edit}
-            onContinue={next}
+            onContinue={(consent) => {
+              if (!cart.prepaid) return next();
+              const orderId = cart.prepaid.id;
+              void store.run(async () => {
+                await call("/send-purchased", {
+                  ...consent,
+                  orderId,
+                  revision: cart.revision,
+                  consentVersion: 1,
+                  timezone: zone(),
+                });
+                go("/cart/checkout?order=" + orderId);
+              });
+            }}
             render={(i) => {
               const { line, p } = rows[i];
               return (
@@ -434,7 +498,7 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
               );
             }}
           />
-          {!combined && (
+          {!cart.prepaid && !combined && (
             <CartBar
               price={quote}
               action="Checkout"
@@ -444,7 +508,7 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
           )}
         </>
       )}
-      {(checkout || combined) && !quote.mustFix.length && (
+      {!cart.prepaid && (checkout || combined) && !quote.mustFix.length && (
         <CartCheckout store={store} initial={quote} />
       )}
       <Link className="text-link" to="/cart">
@@ -476,6 +540,19 @@ function CartReturn({ store, id }: { store: Store; id: string }) {
           <p>
             Order {order.id} · {order.status} · {money(order.amountMinor)}
           </p>
+          {order.awaitingDesign && (
+            <section className="direct-panel bulk-fields">
+              <h2>Payment confirmed</h2>
+              <p>
+                You purchased {order.quantity}{" "}
+                {order.quantity === 1 ? "card" : "cards"}. Nothing has been
+                sent. Personalize your cards and add the recipients.
+              </p>
+              <Link className="primary" to="/cart">
+                Customize my cards
+              </Link>
+            </section>
+          )}
           {order.canCapture && (
             <button
               type="button"
@@ -490,10 +567,12 @@ function CartReturn({ store, id }: { store: Store; id: string }) {
                 })
               }
             >
-              Confirm PayPal payment and send
+              {order.purchaseOnly
+                ? "Confirm PayPal payment"
+                : "Confirm PayPal payment and send"}
             </button>
           )}
-          {!order.canCapture && cart.orderId === id && (
+          {!order.entitled && !order.canCapture && cart.orderId === id && (
             <button
               type="button"
               disabled={busy}

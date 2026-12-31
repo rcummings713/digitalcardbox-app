@@ -402,3 +402,7 @@ SQLite 029 and PostgreSQL 019 add cart_invitation_holds under Events. Checkout r
 ## Private guest details · TASK-13
 
 SQLite 030 and PostgreSQL 020 add event_contacts, event_detail_links, detail_submissions and event_text_counts. An event contact is a proposed recipient. It is kept separate from an anonymous identity, personal address book and RSVP. See ADR 0045.
+
+## Quantity-first card purchase · December 30, 2026
+
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the original buyer session can authorize the complete allocation once. Existing mixed carts retain their reviewed checkout.

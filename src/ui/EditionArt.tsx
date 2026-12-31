@@ -51,7 +51,7 @@ const assetPrefix = (privateArt: boolean) => privateArt ? "/api/admin/studio/art
 
 // A single finite clock keeps the cover, cleaned frames, photos and native text together.
 // On slow or failed loads retain the complete still design.
-export function useSequence(sequence: Sequence | undefined, privateArt: boolean, playing: boolean) {
+export function useSequence(sequence: Sequence | undefined, privateArt: boolean, playing: boolean, loop = false) {
   const [position, setPosition] = useState<{ track: Sequence; index?: number }>();
   useEffect(() => {
     if (!sequence || !playing) return;
@@ -67,7 +67,8 @@ export function useSequence(sequence: Sequence | undefined, privateArt: boolean,
       const start = performance.now();
       const step = () => {
         if (!active) return;
-        const elapsed = performance.now() - start;
+        const time = performance.now() - start;
+        const elapsed = loop ? time % sequence.duration : time;
         const interval = sequence.duration / sequence.frames;
         const index = Math.floor(elapsed / interval);
         if (index >= sequence.frames) return setPosition({track:sequence});
@@ -81,7 +82,7 @@ export function useSequence(sequence: Sequence | undefined, privateArt: boolean,
       clearTimeout(timer);
       setPosition(undefined);
     };
-  }, [sequence, privateArt, playing]);
+  }, [sequence, privateArt, playing, loop]);
   if (!playing || !sequence) return undefined;
   // Hold the opening frame while the other sheets load. A failed or finished
   // sequence falls back to the full poster, including on replay.

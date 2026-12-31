@@ -248,7 +248,7 @@ export function DesignCanvas({
   const sequence = useMemo(() => intact && track && print
     ? { ...track, frames: print.frames, sheets: print.sheets }
     : track, [track, intact, print]);
-  const playback = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying);
+  const playback = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying, thumbnail);
   const indexInSequence = playback === -1 ? 0 : playback;
   const areas = intact || indexInSequence === undefined ? originals : [];
   const printed = (id: string) => areas.some(a => a.id === id);
@@ -283,13 +283,13 @@ export function DesignCanvas({
   }, [hasMotion, isEditable, reduced, replay, still, sequence]);
   useEffect(() => {
     // Start the duration budget after every sheet is decoded on slow links.
-    if (!motionPlaying || waitingForSheets) return;
+    if (!motionPlaying || waitingForSheets || (thumbnail && sequence)) return;
     const timer = setTimeout(
-      () => setMotionPlaying(false),
+      () => thumbnail ? setReplay(r=>r+1) : setMotionPlaying(false),
       Math.max(sequence?.duration ?? 0, timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150),
     );
     return () => clearTimeout(timer);
-  }, [motionPlaying, replay, timing, layerCount, sequence, waitingForSheets]);
+  }, [motionPlaying, replay, timing, layerCount, sequence, waitingForSheets, thumbnail]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,

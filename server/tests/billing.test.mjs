@@ -1104,3 +1104,19 @@ test("a retained tiered book keeps its amount, reference, and entitlement throug
   }
   assert.equal((await f.host.call("/api/billing/quotes", "POST", input)).data.order.amountMinor, 7900);
 });
+
+test("complimentary keepsake still requires provider confirmation and stays private", async t=>{
+ const {createPromotion}=await import("../promotions.mjs");
+ const f=await ready(t,{allowEarlyBooks:true});
+ const owner=(await f.host.call("/api/session")).data.account.id;
+ createPromotion(f.repo,owner,{code:"BOOKTEST",name:"Book test",kind:"price",value:0,product:"event-book",audience:"public",maxUses:1,startsAt:"2026-01-01",endsAt:"2030-01-01"});
+ const r=await f.host.call("/api/billing/quotes","POST",{product:"event-book",eventId:f.event.id,preview:true,requestKey:"book-free-test",promotionCode:"BOOKTEST"});
+ assert.equal(r.status,201,JSON.stringify(r.data));
+ assert.equal(r.data.order.amountMinor,0);
+ const path="/api/billing/orders/"+r.data.order.id;
+ assert.notEqual((await f.host.call(path+"/book")).status,200);
+ await f.host.call(path+"/checkout","POST",{});
+ assert.equal((await f.stripe.webhook(f.base,"checkout.session.completed",f.stripe.pay())).status,200);
+ assert.equal((await f.host.call(path+"/book")).status,200);
+ assert.notEqual((await f.other.call(path+"/book")).status,200);
+});

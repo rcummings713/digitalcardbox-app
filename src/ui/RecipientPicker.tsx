@@ -253,6 +253,7 @@ export function RecipientPicker({
             }}
           />
         </label>
+        {card && paste.trim() && <p role="status">Select Add people to include these recipients in your order.</p>}
         <div className="bulk-methods">
           <button
             type="button"

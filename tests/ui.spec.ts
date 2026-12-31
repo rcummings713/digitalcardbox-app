@@ -923,7 +923,7 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
     expect(crop.width / crop.height).toBeCloseTo(crop.originalRatio, 2);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => document.fonts.ready);
-    await expect(home.locator(".step-panels article")).toHaveCount(3);
+    await expect(home.locator(".step-panels article")).toHaveCount(5);
     await expect(page.locator(".home-board")).not.toContainText(/CardVault|256-bit|Apple Pay|autoplay on open/i);
     await expect(page.getByRole("contentinfo")).toContainText("TheDigitalCardBox");
     await expect(home).toHaveCSS("transform", "none");
@@ -948,7 +948,7 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
       await expect(home.getByRole("button", {name:"2. Scan"})).toHaveAttribute("aria-pressed","true");
     } else {
       expect(title.x + title.width).toBeLessThan(collage.x);
-      await expect(home.locator(".step-panels article:visible")).toHaveCount(3);
+      await expect(home.locator(".step-panels article:visible")).toHaveCount(5);
     }
     const sign = (await home.locator(".home-sign").boundingBox())!;
     expect(sign.x + sign.width).toBeLessThan((await home.locator(".phone-wrap").boundingBox())!.x);
@@ -964,6 +964,7 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
     await expect(media.locator("video")).toHaveCount(0);
     await walkthrough.click();
     await expect(media.locator("video")).toBeVisible();
+    await expect(media.locator("video")).toHaveAttribute("src","/images/birthday-walkthrough.mp4");
     await expect(media.getByRole("button")).toBeInViewport();
   }
 });

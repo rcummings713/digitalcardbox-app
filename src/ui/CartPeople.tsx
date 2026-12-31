@@ -138,8 +138,16 @@ export function People({ line, store }: { line: Line; store: Store }) {
       go(path);
     });
   }
-  const advance = () => next(other.length ? "/cart" : "/cart/check");
-  const action = other.length ? "View cart" : "Check everything";
+  const advance = () =>
+    next(
+      other.length || (cart.prepaid && people.length !== cart.prepaid.quantity)
+        ? "/cart"
+        : "/cart/check",
+    );
+  const action =
+    other.length || (cart.prepaid && people.length !== cart.prepaid.quantity)
+      ? "View cart"
+      : "Check everything";
   return (
     <>
       <div className="bulk-layout">
@@ -152,7 +160,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
           <RecipientPicker
             people={people}
             onChange={savePeople}
-            limit={100 - count}
+            limit={Math.max(0, (cart.prepaid?.quantity ?? 100) - count)}
             card
           />
           <section className="direct-panel bulk-fields">
@@ -283,7 +291,14 @@ export function People({ line, store }: { line: Line; store: Store }) {
           </section>
         </div>
         <aside className="direct-panel bulk-fields bulk-aside">
-          <CartSummary price={price} />
+          {cart.prepaid ? (
+            <p role="status">
+              {count + people.length} of {cart.prepaid.quantity} purchased cards
+              assigned. No further payment is needed.
+            </p>
+          ) : (
+            <CartSummary price={price} />
+          )}
           <button
             type="button"
             className="primary bulk-cta"
@@ -295,7 +310,10 @@ export function People({ line, store }: { line: Line; store: Store }) {
           <button
             type="button"
             className="secondary"
-            disabled={disabled}
+            disabled={
+              disabled ||
+              (!!cart.prepaid && cart.lines.length >= cart.prepaid.quantity)
+            }
             onClick={() => next("/send")}
           >
             Add another card
@@ -305,12 +323,14 @@ export function People({ line, store }: { line: Line; store: Store }) {
           </Link>
         </aside>
       </div>
-      <CartBar
-        price={price}
-        action={action}
-        disabled={disabled}
-        click={advance}
-      />
+      {!cart.prepaid && (
+        <CartBar
+          price={price}
+          action={action}
+          disabled={disabled}
+          click={advance}
+        />
+      )}
     </>
   );
 }

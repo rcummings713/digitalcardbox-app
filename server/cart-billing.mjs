@@ -6,7 +6,7 @@ import { BillingService } from "./billing-service.mjs";
 import { CartBillingRecords } from "./cart-billing-records.mjs";
 import { promotionPrice, reservePromotion } from "./promotions.mjs";
 import { cartPrice } from "../src/modules/billing/cart-pricing.ts";
-import { consentRecord } from "../src/modules/contacts/consent.ts";
+import { consentRecord, permissions } from "../src/modules/contacts/consent.ts";
 import { bulkReady, emailCapacity } from "./send-limits.mjs";
 import { quietUntil, tomorrow, segments, smsText } from "./delivery.mjs";
 import { requireEdition } from "./designer-studio.mjs";
@@ -73,6 +73,9 @@ export class CartBillingService extends BillingService {
         "SELECT people,status FROM cart_invitation_holds WHERE order_id=?",
         o.id,
       ),
+      purchaseOnly: !o.send_authorized_at,
+      awaitingDesign:
+        !!o.entitled && !o.send_authorized_at && o.status === "paid",
       id: o.id,
       quantity: o.quantity,
       unitMinor: o.unit_amount_minor,
@@ -105,7 +108,32 @@ export class CartBillingService extends BillingService {
       price.nextStep = null;
     return price;
   }
+  purchaseQuote(view, input, session) {
+    const quantity = input.purchaseQuantity;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100)
+      fail(422, "Choose between 1 and 100 cards.");
+    if (
+      view.prepaid ||
+      view.quantity ||
+      !view.lines.length ||
+      view.lines.length > quantity ||
+      view.lines.some((line) => line.kind !== "card")
+    )
+      fail(409, "Check your existing cart before buying cards.");
+    if (!this.direct.configuration().emailReady)
+      fail(409, "Email delivery is currently unavailable.");
+    for (const line of view.lines) requireEdition(this.repo, line.design);
+    return {
+      ...this.price({ ...view, quantity }, input.promotionCode, session),
+      timezone: "America/New_York",
+      mustFix: [],
+      warnings: [],
+      sms: 0,
+    };
+  }
   quoteCart(view, input, session) {
+    if (input.purchaseQuantity !== undefined)
+      return this.purchaseQuote(view, input, session);
     const { quantity, lines, sender } = view,
       mustFix = [],
       warnings = [],
@@ -114,6 +142,18 @@ export class CartBillingService extends BillingService {
     const price = this.price(view, input.promotionCode, session);
     if (!quantity || quantity > 100)
       mustFix.push({ code: "quantity", message: "Choose 1 to 100 people." });
+    if (
+      view.prepaid &&
+      (quantity !== view.prepaid.quantity ||
+        lines.some((l) => l.kind !== "card"))
+    )
+      mustFix.push({
+        code: "allocation",
+        message:
+          "Assign exactly " +
+          view.prepaid.quantity +
+          " purchased cards before sending.",
+      });
     const zone = input.timezone || "America/New_York";
     if (typeof zone !== "string" || zone.length > 64)
       fail(422, "Choose a time zone.");
@@ -319,6 +359,7 @@ export class CartBillingService extends BillingService {
       "consentVersion",
       "smsConsent",
       "terms",
+      "purchaseQuantity",
       "expectedTotalMinor",
       "promotionCode",
       "timezone",
@@ -335,11 +376,14 @@ export class CartBillingService extends BillingService {
       if (!current) fail(409, "Check your previous payment.");
       return current;
     }
+    if (view.prepaid)
+      fail(409, "This cart is already paid. Review and send your cards.");
+    const purchase = input.purchaseQuantity !== undefined;
     const q = this.quoteCart(view, input, session);
     if (q.mustFix.length) fail(422, q.mustFix[0].message, q.mustFix[0].code);
     if (q.totalMinor !== input.expectedTotalMinor) return { quote: q };
     if (
-      input.confirmed !== true ||
+      (!purchase && input.confirmed !== true) ||
       input.terms !== true ||
       input.consentVersion !== 1 ||
       (q.sms && input.smsConsent !== true)
@@ -369,12 +413,19 @@ export class CartBillingService extends BillingService {
       buyer,
       this.repo.now().slice(0, 10),
     ).n;
+    if (purchase) this.direct.quota("prepay:" + buyer, 15);
     if (recent >= 15)
       fail(429, "Try again after the daily checkout limit resets.");
     const id = randomUUID(),
       now = this.repo.now(),
       token = secret(),
-      record = consentRecord(q.sms > 0),
+      record = purchase
+        ? JSON.stringify({
+            version: 1,
+            purchaseOnly: true,
+            terms: permissions.terms,
+          })
+        : consentRecord(q.sms > 0),
       d = q.discount,
       code = d?.source === "promotion" ? d.label : null;
     if (
@@ -401,7 +452,7 @@ export class CartBillingService extends BillingService {
       d?.bulkId || null,
       q.totalMinor,
       this.priceIds["premium-card"] || "",
-      now,
+      purchase ? "" : now,
       record,
       this.cart.encode(sender),
       code,
@@ -413,7 +464,77 @@ export class CartBillingService extends BillingService {
     );
     if (code)
       reservePromotion(this.repo, this.records.order(id), code, session);
-    this.cart.approveInvitations(view, session, id);
+    if (!purchase) {
+      this.cart.approveInvitations(view, session, id);
+      this.createItems(s, view, id, record, q.totalMinor);
+    }
+    return { id };
+  }
+  // Only the original cart owner may convert a paid quantity into deliveries.
+  sendPurchased(s, input, session) {
+    keys(input, [
+      "orderId",
+      "revision",
+      "confirmed",
+      "terms",
+      "smsConsent",
+      "consentVersion",
+      "timezone",
+    ]);
+    const o = this.owned(s, input.orderId);
+    const view = this.cart.view(s);
+    if (
+      view.prepaid?.id !== o.id ||
+      view.revision !== input.revision ||
+      view.status !== "open" ||
+      o.status !== "paid" ||
+      !o.entitled ||
+      !o.paid_at ||
+      o.send_authorized_at ||
+      this.records.refundTotal(o.id) ||
+      this.records.items(o.id).length
+    )
+      fail(409, "Check the current order before sending.");
+    if (
+      view.sender?.email !== o.directContact.email ||
+      view.sender.name !== o.directContact.name
+    )
+      fail(409, "Use the original buyer details.");
+    const q = this.quoteCart(view, input, session);
+    if (q.mustFix.length) fail(422, q.mustFix[0].message, q.mustFix[0].code);
+    if (
+      input.confirmed !== true ||
+      input.terms !== true ||
+      input.consentVersion !== 1 ||
+      (q.sms && input.smsConsent !== true)
+    )
+      fail(422, "Confirm delivery permissions and terms.");
+    const now = this.repo.now(),
+      record = consentRecord(q.sms > 0);
+    if (
+      !this.repo.run(
+        "UPDATE billing_cart_orders SET send_authorized_at=?,consent_version=?,timezone=?,updated_at=? WHERE id=? AND status='paid' AND entitled=1 AND send_authorized_at=''",
+        now,
+        record,
+        q.timezone,
+        now,
+        o.id,
+      ).changes ||
+      !this.repo.run(
+        "UPDATE direct_carts SET status='ordered',updated_at=? WHERE id=? AND revision=? AND status='open'",
+        now,
+        view.id,
+        view.revision,
+      ).changes
+    )
+      fail(409, "This order has changed.");
+    this.createItems(s, view, o.id, record, o.amount_minor);
+    this.records.release(this.records.order(o.id));
+    return { orderId: o.id };
+  }
+  createItems(s, view, id, record, totalMinor) {
+    const sender = view.sender,
+      now = this.repo.now();
     for (const line of view.lines)
       for (const p of line.recipients) {
         const item = randomUUID(),
@@ -445,10 +566,9 @@ export class CartBillingService extends BillingService {
           card,
           line.id,
           p.id,
-          q.totalMinor / q.quantity,
+          totalMinor / view.quantity,
         );
       }
-    return { id };
   }
   async start(s, input, session) {
     const result = this.repo.transaction(() => this.prepare(s, input, session));

@@ -138,3 +138,25 @@ test("paid group cards link only to their verified sender and disappear on revoc
   assert.equal((await other.call(history)).data.cards.length,2);
   assert.equal(order.amountMinor,897);
 });
+
+test("PostgreSQL prepaid cart waits for explicit delivery and rejects replay", async t => {
+  const { host, stripe, base, input, cart, checkout, repo } = await makeCart(t, fixture, 1);
+  const path = "/api/direct/cart";
+  const line = cart.lines[0];
+  await host.call(path + "/recipients/" + line.recipients[0].id, "DELETE");
+  const current = async () => (await host.call(path)).data;
+  const order = await checkout({ purchaseQuantity: 1, revision: (await current()).revision, confirmed: false });
+  const result = await stripe.webhook(base, "checkout.session.completed", stripe.pay());
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal((await current()).prepaid.id, order.id);
+  const count = async () => (await repo.one("SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'")).n;
+  assert.equal(await count(), 0);
+  await host.call(path + "/lines/" + line.id + "/recipients", "POST", {
+    requestKey: randomUUID(), recipients: [{ name: "Alex", email: "friend@example.test" }],
+  });
+  const send = { revision: (await current()).revision, orderId: order.id, confirmed: true, terms: true, consentVersion: input.consentVersion };
+  const sent = await host.call(path + "/send-purchased", "POST", send);
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal((await host.call(path + "/send-purchased", "POST", send)).status, 409);
+  assert.equal(await count(), 1);
+});

@@ -365,3 +365,7 @@ With simulated Resend delivery, remove the business address. Send a personal inv
 ## Production activation, 30 December 2026
 
 Test migration 021 against a restored schema 20 snapshot. Verify group checkout, rollback switches, event links and private Sent Cards on PostgreSQL. Use provider fixtures to check opted-in guest texts, saved consent changes before dispatch, separate host approval, retries, opt-outs and duplicate delivery. Test the production UI up to verification without a live payment or message.
+
+## Quantity-first card purchase · December 30, 2026
+
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the original buyer session can authorize the complete allocation once. Existing mixed carts retain their reviewed checkout.

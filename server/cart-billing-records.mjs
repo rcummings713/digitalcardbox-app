@@ -133,13 +133,31 @@ export class CartBillingRecords {
       o.id,
     );
     if (o.paid_at) return;
+    if (!o.send_authorized_at) {
+      if (
+        !this.repo.run(
+          "UPDATE direct_carts SET status='open',revision=revision+1,updated_at=? WHERE id=? AND status='checkout' AND revision=?",
+          now,
+          o.cart_id,
+          o.cart_revision,
+        ).changes
+      )
+        throw new Error("Purchased cart revision mismatch");
+      return;
+    }
     this.repo.run(
       "UPDATE direct_carts SET status='ordered',updated_at=? WHERE id=? AND status='checkout' AND revision=?",
       now,
       o.cart_id,
       o.cart_revision,
     );
+    this.release(o);
+  }
+  release(o) {
+    const now = this.repo.now();
     const items = this.items(o.id);
+    if (!o.send_authorized_at || items.length !== o.quantity)
+      throw new Error("Incomplete delivery authorization");
     for (const item of items) {
       if (item.state !== "waiting") continue;
       const sms = item.delivery_channel === "sms";

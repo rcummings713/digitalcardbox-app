@@ -11,9 +11,13 @@ export function CartCount({ route }: { route: string }) {
       set((e as CustomEvent<number>).detail);
     };
     window.addEventListener("cartchange", listener);
-    void directRequest<{ quantity: number; lines: unknown[] }>("/cart")
+    void directRequest<{
+      prepaid?: { quantity: number };
+      quantity: number;
+      lines: unknown[];
+    }>("/cart")
       .then((c) => {
-        if (active) set(c.quantity || c.lines.length);
+        if (active) set(c.prepaid?.quantity || c.quantity || c.lines.length);
       })
       .catch(() => {
         if (active) set(0);

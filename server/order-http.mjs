@@ -249,7 +249,7 @@ export async function orderHttp({
   const current = cart.billing.records.order(id);
   return output({
     ...details(repo, cart, current),
-    ...(own && current.paid_at
+    ...(own && current.paid_at && current.send_authorized_at
       ? {
           receiptPath:
             "/order/" + repo.decrypt(current.receipt_token_ciphertext),

@@ -19,6 +19,8 @@ export type Line = {
   kind: string;
 };
 export type Cart = {
+  sessionExpiresAt?: string;
+  prepaid?: { id: string; quantity: number; amount: number } | null;
   id: string | null;
   revision: number;
   quantity: number;
@@ -35,6 +37,8 @@ export type Quote = Price & {
   sms: number;
 };
 export type Order = {
+  purchaseOnly?: boolean;
+  awaitingDesign?: boolean;
   invitationBatches?: { people: number; status: string }[];
   entitled: boolean;
   refundedMinor: number;
@@ -51,7 +55,7 @@ export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function cartCount(cart: Cart) {
   window.dispatchEvent(
     new CustomEvent("cartchange", {
-      detail: cart.quantity || cart.lines.length,
+      detail: cart.prepaid?.quantity || cart.quantity || cart.lines.length,
     }),
   );
 }

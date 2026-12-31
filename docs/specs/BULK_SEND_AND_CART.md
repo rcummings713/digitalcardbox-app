@@ -1656,3 +1656,7 @@ Checked 29 December 2026.
 ## Production activation, 30 December 2026
 
 The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing.
+
+## Quantity-first card purchase · December 30, 2026
+
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the original buyer session can authorize the complete allocation once. Existing mixed carts retain their reviewed checkout.

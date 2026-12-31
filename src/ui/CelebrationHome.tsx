@@ -8,15 +8,17 @@ const journeys = [
     title: "Hosting an Event", icon: "qr_code_2", heading: "The Digital Card Box & QR Code",
     steps: [
       ["qr_code_2", "Create your Event Box & printable QR code", "Spin up a custom Event Box in seconds and download a printable QR code for reception tables, welcome signs, or e-invites."],
-      ["redeem", "Guests scan to send cards + cash gifts", "Guests point their phone camera and send a personalized card with a cash gift—no paper envelopes, no last-minute ATM runs."],
+      ["redeem", "Guests scan to open your event", "Guests point their phone camera at your QR sign to open your event link."],
       ["inventory_2", "Keep your cards in your digital card box", "Find your photos, notes, and cards together in your private card box."],
+      ["auto_awesome", "Guests personalize a card", "They choose a design, write a note and add a favorite photo for you."],
+      ["payments", "Add an optional gift", "Guests can use a payment service you enabled. They check the recipient and send the gift separately in that app."],
     ],
   },
   {
     title: "Send a Digital Card", icon: "sms", heading: "How to Send a Digital Card",
     steps: [
-      ["auto_awesome", "Design your digital card", "Add a photo and message. Choose your paper, seal and envelope."],
-      ["sms", "Enter their phone number", "Review your $2.99 card and send it to a US mobile number. Gifts are optional."],
+      ["auto_awesome", "Choose a design and quantity", "Buy one card per recipient. Apply a promotion code before payment."],
+      ["sms", "Personalize and send", "Add a message and recipients. Review each card and confirm delivery by email or available US text."],
       ["bookmark_heart", "They open their card", "A private link opens the envelope. They can turn the pages and reply."],
     ],
   },
@@ -63,14 +65,14 @@ function Artwork() {
             width="220" height="168" alt="" />
           <strong>“Still the life of every<br /> party since 1996!”</strong>
         </div>
-        <button className="audit-video-toggle" type="button" title="Wedding sign walkthrough" onClick={toggle}>
+        <button className="audit-video-toggle" type="button" title="Birthday card walkthrough" onClick={toggle}>
           <Icon name={playing ? "pause" : "play_arrow"} /><span>{playing ? "Pause" : "Play"} walkthrough</span>
         </button>
       </div>
     </div>
     {show && <video ref={video} muted playsInline autoPlay loop
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-      aria-label="A guest scans the welcome sign to open a wedding card box" src="/images/wedding-walkthrough.mp4" />}
+      aria-label="Jordan’s birthday walkthrough. Scan the party sign, choose a card, write a note, optionally send a gift separately and open the card box." src="/images/birthday-walkthrough.mp4" />}
   </figure>;
 }
 
@@ -78,7 +80,7 @@ function TwoWays() {
   const [index, select] = useState(0);
   const active = journeys[index];
   const [step, setStep] = useState(0);
-  const labels = ["QR Sign", "Scan", "Card Box"];
+  const labels = ["QR Sign", "Scan", "Card Box", "Card", "Gift"];
   const photos = [
     { src: "/images/home-wedding.webp", srcSet: "/images/home-wedding@2x.webp 2x", alt: "" },
     {
@@ -89,6 +91,8 @@ function TwoWays() {
       className: "generator-preview", src: "/images/home-event-qr.webp", width: 2040, height: 1068,
       alt: "Event QR Code Generator showing Maya and Leo’s wedding details beside their sample QR sign",
     },
+    { src: "/images/home-birthday.webp", alt: "Birthday card photo" },
+    { src: "/images/home-friends.webp", alt: "" },
   ];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">
@@ -118,14 +122,14 @@ function TwoWays() {
           <article key={icon} data-active={step === i}>
             {index === 0 && <div className="step-photo">
               <img {...photos[i]} loading="lazy" />
-              <span>Step {i + 1} of 3</span>
+              <span>Step {i + 1} of {labels.length}</span>
             </div>}
             <Icon name={icon} /><h3>{i + 1}. {title}</h3><p>{text}</p>
           </article>)}</div>
         {index === 0 && <div className="step-paging">
-          <button type="button" onClick={() => setStep((step + 2) % 3)}>‹ Prev</button>
+          <button type="button" onClick={() => setStep((step + labels.length - 1) % labels.length)}>‹ Prev</button>
           <span aria-hidden="true">{labels.map((label, i) => <i key={label} data-active={step === i} />)}</span>
-          <button type="button" onClick={() => setStep((step + 1) % 3)}>Next ›</button>
+          <button type="button" onClick={() => setStep((step + 1) % labels.length)}>Next ›</button>
         </div>}
       </div>
     </div>

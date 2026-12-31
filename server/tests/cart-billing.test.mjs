@@ -159,3 +159,125 @@ test("cart promotion is per person and opt-outs override authorization", async (
     false,
   );
 });
+
+test("purchase first: payment never sends, allocation and consent release exactly once", async (t) => {
+  const f = await makeCart(t, setup, 1);
+  const { host, other, stripe, repo, cart, input } = f;
+  const post = (path, data) => host.call(base + path, "POST", data);
+  const line = cart.lines[0];
+  await host.call(base + "/recipients/" + line.recipients[0].id, "DELETE");
+  const current = async () => (await host.call(base)).data;
+  const buy = {
+    ...input,
+    confirmed: false,
+    revision: (await current()).revision,
+    purchaseQuantity: 2,
+    expectedTotalMinor: 598,
+  };
+  for (const purchaseQuantity of [0, 101, -1, 1.5, "2"])
+    assert.equal((await post("/quote", { purchaseQuantity })).status, 422);
+  assert.equal(
+    (await post("/checkout", { ...buy, expectedTotalMinor: 0 })).status,
+    409,
+  );
+  const r = await post("/checkout", buy);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const orderId = r.data.order.id;
+  const value = stripe.pay();
+  const webhook = () =>
+    stripe.webhook(f.base, "checkout.session.completed", value, {
+      id: "evt_purchasefirst",
+    });
+  assert.equal((await webhook()).status, 200);
+  assert.equal((await webhook()).data.repeated, true);
+  const count = () =>
+    repo.one(
+      "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
+    ).n;
+  assert.equal(count(), 0);
+  assert.equal((await current()).prepaid.quantity, 2);
+  assert.equal(
+    (await host.call(base + "-orders/" + orderId)).data.order.awaitingDesign,
+    true,
+  );
+  assert.equal(
+    (await post("/checkout", { ...buy, revision: (await current()).revision }))
+      .status,
+    409,
+  );
+  const send = {
+    revision: (await current()).revision,
+    orderId,
+    confirmed: true,
+    terms: true,
+    consentVersion: 1,
+  };
+  await other.call("/api/direct/session");
+  assert.equal(
+    (await other.call(base + "/send-purchased", "POST", send)).status,
+    404,
+  );
+  assert.equal((await post("/send-purchased", send)).status, 422);
+  const people = await post("/lines/" + line.id + "/recipients", {
+    requestKey: crypto.randomUUID(),
+    recipients: [
+      { email: "one@example.test", name: "First" },
+      { email: "two@example.test", name: "Second" },
+    ],
+  });
+  assert.equal(people.data.added, 2);
+  assert.equal((await post("/send-purchased", send)).status, 409);
+  send.revision = (await current()).revision;
+  assert.equal(
+    (await post("/send-purchased", { ...send, confirmed: false })).status,
+    422,
+  );
+  assert.equal(count(), 0);
+  const sent = await post("/send-purchased", send);
+  assert.equal(sent.status, 200, JSON.stringify(sent.data));
+  assert.equal(count(), 2);
+  assert.equal((await post("/send-purchased", send)).status, 409);
+  assert.equal(count(), 2);
+  assert.equal((await current()).id, null);
+  assert.equal(stripe.sessions.size, 1);
+});
+
+test("complimentary prepaid quantity requires confirmation before assignment", async (t) => {
+  const f = await makeCart(t, setup, 1);
+  const { host, cart, repo, stripe } = f;
+  await host.call(
+    base + "/recipients/" + cart.lines[0].recipients[0].id,
+    "DELETE",
+  );
+  const current = async () => (await host.call(base)).data;
+  createPromotion(repo, repo.one("SELECT id FROM hosts LIMIT 1").id, {
+    code: "CARDTEST",
+    name: "Card test",
+    kind: "price",
+    value: 0,
+    product: "premium-card",
+    audience: "public",
+    maxUses: 2,
+    startsAt: "2026-01-01",
+    endsAt: "2030-01-01",
+  });
+  const order = await f.checkout({
+    revision: (await current()).revision,
+    purchaseQuantity: 2,
+    expectedTotalMinor: 0,
+    promotionCode: "CARDTEST",
+  });
+  assert.equal(order.amountMinor, 0);
+  assert.equal((await current()).prepaid, null);
+  assert.equal(
+    (await stripe.webhook(f.base, "checkout.session.completed", stripe.pay()))
+      .status,
+    200,
+  );
+  assert.equal((await current()).prepaid.quantity, 2);
+  assert.equal(listPromotions(repo)[0].completed, 2);
+  assert.equal(
+    repo.one("SELECT count(*) n FROM billing_cart_order_items").n,
+    0,
+  );
+});

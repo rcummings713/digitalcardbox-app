@@ -131,7 +131,7 @@ const btn = (page: Page, name: string | RegExp) =>
     .getByRole("button", { name, exact: true })
     .filter({ visible: true })
     .first();
-async function verify(page: Page) {
+async function verify(page: Page, purchase = false) {
   await page.getByLabel("Your name, shown on every card").fill("Test Sender");
   await page.getByLabel("Email for your receipt").fill("buyer@example.test");
   await page.getByRole("checkbox", { name: /Email me a verification/ }).check();
@@ -145,7 +145,8 @@ async function verify(page: Page) {
   await page.getByLabel("Six-digit verification code").fill(code);
   await btn(page, "Verify email").click();
   await expect(page.getByText(/Your email is verified/)).toBeVisible();
-  await page.getByRole("checkbox", { name: /I know these/ }).check();
+  if (!purchase)
+    await page.getByRole("checkbox", { name: /I know these/ }).check();
   await page.getByRole("checkbox", { name: /I agree to/ }).check();
 }
 for (const groups of [[10], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [2, 3, 5]]) {
@@ -706,17 +707,73 @@ async function assertAccessible(page: Page, selector: string) {
   ).toEqual([]);
 }
 
-test("a host thank-you carries the guest name only into the individual card when the cart is enabled", async ({ page, baseURL }) => {
+test("a host thank-you carries the guest name only into the individual card when the cart is enabled", async ({
+  page,
+  baseURL,
+}) => {
   await browserCart(page, baseURL!);
   await page.goto("/cards");
-  await page.evaluate(() => sessionStorage.setItem("dcb-thank-you-name", "Maya Lee"));
+  await page.evaluate(() =>
+    sessionStorage.setItem("dcb-thank-you-name", "Maya Lee"),
+  );
   await page.goto("/send?from=thank-you");
   await btn(page, "Create blank").click();
   await btn(page, "Continue").click();
-  await expect(page.getByLabel("Recipient’s name", { exact: true })).toHaveValue("Maya Lee");
+  await expect(
+    page.getByLabel("Recipient’s name", { exact: true }),
+  ).toHaveValue("Maya Lee");
   expect(page.url()).not.toContain("Maya");
-  expect(await page.evaluate(() => sessionStorage.getItem("dcb-thank-you-name"))).toBeNull();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("dcb-thank-you-name")),
+  ).toBeNull();
   await page.goto("/send?template=studio-cherry-v1");
   await btn(page, "Continue").click();
   await expect(page.getByLabel(/Type or paste names/)).toHaveValue("");
+});
+
+test("mobile purchase first, personalize after payment and send once", async ({
+  page,
+  baseURL,
+}) => {
+  const { f, stripe } = await browserCart(page, baseURL!);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cards");
+  await page.locator(".template-choice").first().click();
+  await checkBulkLayout(page, ".purchase-selection");
+  await page.getByRole("spinbutton").fill("2");
+  await btn(page, "Add to cart").click();
+  await expect(page.getByText("Promotion code", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("spinbutton")).toHaveValue("2");
+  await checkBulkLayout(page, ".cart-page");
+  await expect(page.getByRole("link", { name: "Cart, 2 cards" })).toBeVisible();
+  await verify(page, true);
+  await btn(page, "Pay $5.98").click();
+  await expect(page.getByText("Payment confirmed")).toBeVisible();
+  const count = () =>
+    f.repo.one(
+      "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
+    ).n;
+  expect(count()).toBe(0);
+  await page.getByText("Customize my cards").click();
+  await page.reload();
+  await page.getByText("Customize card", { exact: true }).click();
+  await btn(page, "Continue").click();
+  await page
+    .getByLabel(/Type or paste names/)
+    .fill("Alex, alex@example.test\nKai, kai@example.test");
+  await btn(page, "Add people").click();
+  await page
+    .getByLabel("Message", { exact: true })
+    .fill("Happy birthday {{first_name}}!");
+  await btn(page, "Check everything").click();
+  await expect(page.locator(".cart-note")).toContainText(
+    "Happy birthday Alex!",
+  );
+  await page.getByRole("checkbox", { name: /I know these/ }).check();
+  await page.getByRole("checkbox", { name: /I agree to/ }).check();
+  await btn(page, "Send purchased cards").click();
+  await expect(page.getByText(/· paid ·/)).toBeVisible();
+  expect(count()).toBe(2);
+  expect(stripe.sessions.size).toBe(1);
 });

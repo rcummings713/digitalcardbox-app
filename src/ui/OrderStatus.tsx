@@ -22,7 +22,7 @@ export type OrderItem = {
 };
 export type Receipt = { order: Order; items: OrderItem[] };
 const states: Record<string, string> = {
-  pending: "Waiting to send",
+  pending: "Queued for automatic delivery",
   waiting: "Waiting for payment",
   sending: "Sending",
   accepted: "Sent",
@@ -148,6 +148,12 @@ export default function OrderStatus({ token }: { token: string }) {
                   : "Waiting for payment"}
             </p>
           ))}
+          {waiting && (
+            <p role="status">
+              We’re handling delivery. You don’t need to send the link yourself.
+              This page updates automatically.
+            </p>
+          )}
           <SavePeople people={data.items} />
           <ul className="bulk-stack cart-items">
             {data.items.map((item) => {
@@ -158,8 +164,10 @@ export default function OrderStatus({ token }: { token: string }) {
                 <li className="direct-panel bulk-fields" key={item.id}>
                   <h2>{item.name}</h2>
                   <p>
-                    {item.email || item.phone} ·{" "}
-                    {states[item.state] || item.state}
+                    {item.channel === "sms"
+                      ? "Text to " + item.phone
+                      : "Email to " + item.email}{" "}
+                    · {states[item.state] || item.state}
                     {item.refundDue ? " · Flagged for refund" : ""}
                   </p>
                   <div className="bulk-methods">
