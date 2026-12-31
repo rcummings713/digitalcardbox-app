@@ -58,6 +58,14 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
             consent: true,
             premium: true,
           },
+          {
+            id: "note-2",
+            name: "Another guest",
+            note: "Our warmest wishes.",
+            style: "botanical",
+            gif: "hearts",
+            consent: true,
+          },
         ],
       },
     }),
@@ -94,6 +102,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
       "A full note. &lt;script&gt;never execute&lt;/script&gt;",
     );
     expect(html).toContain('src="data:image/');
+    expect(html).toContain('srcset="data:image/svg+xml;base64,');
     expect(html).toContain("Content-Security-Policy");
     expect(html).not.toContain("<script>");
     expect(html).toContain('class="' + layout + '"');
@@ -106,6 +115,7 @@ test("mobile purchase receipt stays pending until server-confirmed access, downl
   expect(strFromU8(files["keepsake.html"])).toContain("A keepsake &amp; a promise");
   expect(JSON.parse(strFromU8(files["cards.json"])).cards).toMatchObject([
     { name: "A loving guest", note: "A full note. <script>never execute</script>" },
+    { name: "Another guest", note: "Our warmest wishes." },
   ]);
   expect(Object.keys(files).some(path => path.startsWith("artwork/"))).toBe(true);
   entitled = false;
