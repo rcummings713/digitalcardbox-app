@@ -60,6 +60,7 @@ export class ReviewRepository {
       transactionRunner,
       passwordHasher,
       artworkStore,
+      artistRelease,
     } = {},
   ) {
     this.db = db;
@@ -67,6 +68,7 @@ export class ReviewRepository {
     this.key = key;
     this.transactionRunner = transactionRunner;
     this.artworkStore = artworkStore;
+    this.artistRelease = artistRelease;
     this.passwordHasher =
       passwordHasher ??
       ((password, salt) => scryptSync(password, salt, 64).toString("hex"));
