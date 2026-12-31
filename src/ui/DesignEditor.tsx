@@ -1,4 +1,5 @@
-import { EditionArt, useEdition, useSequence } from "./EditionArt";
+import { EditionArt, useEdition } from "./EditionArt";
+import { useArtworkPlayback } from "./useArtworkPlayback";
 import { PrintedLinesInput, printedLines } from "./PrintedLines";
 import { printedAreas } from "../modules/design/print";
 import type { Artwork } from "../modules/design/artist";
@@ -248,8 +249,11 @@ export function DesignCanvas({
   const sequence = useMemo(() => intact && track && print
     ? { ...track, frames: print.frames, sheets: print.sheets }
     : track, [track, intact, print]);
-  const playback = useSequence(sequence, !!proof, !still && !reduced && !isEditable && motionPlaying);
-  const indexInSequence = playback === -1 ? 0 : playback;
+  const { index: playback, video } = useArtworkPlayback(
+    sequence, value.edition, !!proof, !still && !reduced && !isEditable && motionPlaying, thumbnail,
+  );
+  // A streaming clip needs its first decoded frame before it can replace the poster.
+  const indexInSequence = playback === -1 ? (video ? undefined : 0) : playback;
   const areas = intact || indexInSequence === undefined ? originals : [];
   const printed = (id: string) => areas.some(a => a.id === id);
   const covered = sequence && indexInSequence !== undefined &&
@@ -273,7 +277,6 @@ export function DesignCanvas({
     value.elements?.some(item => item.motion && item.motion !== "none") ||
     (card && face && card.pages[face].elements.some(item => item.motion && item.motion !== "none"))
   );
-  const waitingForSheets = playback === -1;
   useEffect(() => {
     if (!hasMotion || isEditable || reduced || still) {
       setMotionPlaying(false);
@@ -282,14 +285,18 @@ export function DesignCanvas({
     setMotionPlaying(true);
   }, [hasMotion, isEditable, reduced, replay, still, sequence]);
   useEffect(() => {
-    // Start the duration budget after every sheet is decoded on slow links.
-    if (!motionPlaying || waitingForSheets) return;
+    if (!motionPlaying) return;
+    // Keep the native text and poster tied to actual playback on slow links.
+    if (sequence) {
+      if (playback === undefined) setMotionPlaying(false);
+      return;
+    }
     const timer = setTimeout(
-      () => setMotionPlaying(false),
-      Math.max(sequence?.duration ?? 0, timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150),
+      () => thumbnail ? setReplay(r=>r+1) : setMotionPlaying(false),
+      timing.duration + Math.max(0, layerCount - 1) * timing.stagger + 150,
     );
     return () => clearTimeout(timer);
-  }, [motionPlaying, replay, timing, layerCount, sequence, waitingForSheets]);
+  }, [motionPlaying, replay, timing, layerCount, sequence, playback, thumbnail]);
   function motionStyle(
     preset: DesignMotion | undefined,
     index = 0,
@@ -553,7 +560,7 @@ export function DesignCanvas({
             onChange={geometry => onImageMove({ ...image, ...geometry })}>{photo}</DesignLayer>
             : <div key={image.id} className="studio-image-layer" data-covered={covered || undefined} data-frame={image.frame} style={style}>{photo}</div>;
         })}
-        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} index={indexInSequence} covered={covered} areas={areas} />}
+        {(value.edition || proof) && <EditionArt id={value.edition} face={face || "front"} proof={proof} index={indexInSequence} video={video} covered={covered} areas={areas} />}
         {covered && !intact && sequence.labels?.map((label,i) => {
           const block = faceBlocks.find(b => b.id === label.block && !b.hidden);
           if (!block) return null;

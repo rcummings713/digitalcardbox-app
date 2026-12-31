@@ -14,8 +14,9 @@ function drawPhoto(image: CanvasImageSource, width: number, height: number, maxS
   canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Image conversion is unavailable in this browser.");
+  context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return { context, lowResolution: Math.min(width, height) < 1500 };
+  return { context, width, height, lowResolution: Math.min(width, height) < 1500 };
 }
 
 export async function photoCanvas(file: File, maxSide: number) {
@@ -49,7 +50,7 @@ export async function previewStudioPhoto(file: File) {
   return context.canvas.toDataURL();
 }
 
-async function encodePhotoInWorker(context: CanvasRenderingContext2D, qualities: number[]) {
+async function encodePhotoInWorker(context: CanvasRenderingContext2D, qualities: number[], maxBytes: number) {
   const { width, height } = context.canvas;
   const pixels = context.getImageData(0, 0, width, height);
   const worker = new Worker(new URL("./photo-webp.worker.ts", import.meta.url), { type: "module" });
@@ -62,31 +63,32 @@ async function encodePhotoInWorker(context: CanvasRenderingContext2D, qualities:
         if (data.error) failed();
         else resolve(data.image);
       };
-      worker.postMessage({ pixels, qualities, maxBytes: maxStudioImageBytes } satisfies PhotoWebpRequest, [pixels.data.buffer]);
+      worker.postMessage({ pixels, qualities, maxBytes } satisfies PhotoWebpRequest, [pixels.data.buffer]);
     });
   } finally {
     worker.terminate();
   }
 }
 
-async function encodePhoto(context: CanvasRenderingContext2D, detailed = false) {
-  const qualities = detailed ? [96, 91, ...photoQualities] : photoQualities;
-  if (typeof context.canvas.toBlob !== "function") return encodePhotoInWorker(context, qualities);
+async function encodePhoto(context: CanvasRenderingContext2D, detailed: boolean, maxBytes: number) {
+  // Give flat color and fine lettering a lossless pass before lossy compression.
+  const qualities = detailed ? [100, 99, 96, 91, 85, 78, 68, 59, 50, 42, 34] : photoQualities;
+  if (typeof context.canvas.toBlob !== "function") return encodePhotoInWorker(context, qualities, maxBytes);
   for (const quality of qualities) {
     const blob = await new Promise<Blob | null>(resolve => context.canvas.toBlob(resolve, "image/webp", quality / 100));
-    if (blob?.type !== "image/webp") return encodePhotoInWorker(context, qualities);
-    if (blob.size <= maxStudioImageBytes) return blob.arrayBuffer();
+    if (blob?.type !== "image/webp") return encodePhotoInWorker(context, qualities, maxBytes);
+    if (blob.size <= maxBytes) return blob.arrayBuffer();
   }
   return null;
 }
 
-export async function normalizePhoto(file: File) {
+export async function normalizePhoto(file: File, detailed = false) {
   const { context, lowResolution } = await photoCanvas(file, maxStudioImageSide);
-  return { image: await encodeCanvas(context), lowResolution };
+  return { image: await encodeCanvas(context, detailed), lowResolution };
 }
 
-export async function encodeCanvas(context: CanvasRenderingContext2D, detailed = false) {
-  const encoded = await encodePhoto(context, detailed);
+export async function encodeCanvas(context: CanvasRenderingContext2D, detailed = false, maxBytes = maxStudioImageBytes) {
+  const encoded = await encodePhoto(context, detailed, Math.min(maxBytes, maxStudioImageBytes));
   if (!encoded) throw new Error("This image is too detailed for the preview. Try a smaller image.");
   const bytes = new Uint8Array(encoded);
   let binary = "";

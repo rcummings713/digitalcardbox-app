@@ -25,7 +25,8 @@ function Stills() {
       <h3>Start with a clean background</h3>
       <p>
         Choose a portrait <strong>5:7</strong> canvas. We recommend 1500 × 2100 px. Import one PNG, JPEG or
-        still WebP up to 15 MB.
+        still WebP up to 15 MB. Export directly from your layered design. PNG keeps fine lettering and flat
+        colors sharp. Studio keeps up to 2,400 pixels on the longest side.
       </p>
       <div className="dg-columns">
         <div>
@@ -80,7 +81,8 @@ function Animation() {
       <h3>Plan the reveal</h3>
       <p>
         Choose <strong>Import template</strong> for an MP4 or GIF up to 50 MB and 30 seconds. We recommend a
-        portrait 5:7 H.264 MP4, about 6 to 12 seconds long.
+        portrait 5:7 H.264 MP4 at 1080 × 1512 px or larger, about 6 to 12 seconds long. Choose the original
+        MP4 when you also have a smaller GIF. Check the poster and playback sizes in Review the design.
       </p>
       <h4>Export a clean animation</h4>
       <p>
@@ -113,6 +115,7 @@ function Animation() {
       </p>
       <p className="dg-note">
         Studio plays the animation once without sound, sampling up to 16 frames per second and 200 frames total.
+        Playback keeps up to 1,200 pixels on the longest side. Longer clips have fewer frames per second.
         Hold the final layout still for the last 20% so the poster used for editing, print and reduced motion
         shows the complete design.
       </p>

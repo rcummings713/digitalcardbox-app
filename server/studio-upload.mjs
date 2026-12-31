@@ -51,6 +51,9 @@ export function studioImageBytes(encoded) {
     } else if (name === "VP8L" && !frame && !alpha && length >= 5 && image[start] === 0x2f) {
       const dimensions = image.readUInt32LE(start + 1);
       if (dimensions >>> 29) return invalid();
+      // Lossless WebP carries alpha inside VP8L, never in an ALPH chunk.
+      // For an extended file the canvas flag must agree with the frame.
+      if (canvas) alpha = !!(dimensions & 0x10000000);
       frame = [(dimensions & 0x3fff) + 1, ((dimensions >>> 14) & 0x3fff) + 1];
       chunks.push(image.subarray(offset, end));
     } else return invalid();

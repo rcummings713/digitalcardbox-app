@@ -29,6 +29,17 @@
 .ds-import :is(h2, p) {
   margin: 0;
 }
+.ds-import .ds-resolution {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  background: var(--canvas);
+  border-radius: 10px;
+  font-size: .9rem;
+}
+.ds-import .ds-resolution p {
+  margin-top: 4px;
+}
 .ds-import [role="alert"] {
   color: var(--danger);
   padding: 10px;

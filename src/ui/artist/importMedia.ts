@@ -1,19 +1,34 @@
 import { photoCanvas } from "../photoUpload";
-import { sheetColumns, sheetRows } from "../../modules/design/artist";
+import { sheetLayout, type Sequence } from "../../modules/design/artist";
 import { maxStudioImageSide } from "../../modules/design/contracts";
 
 export type Source = {
+  width: number;
+  height: number;
+  motion?: ReturnType<typeof motionSize>;
   poster: HTMLCanvasElement;
   frames: Blob[];
   duration: number;
   changes: number[];
 };
+// Small GIFs already fit in the compact layout. Never interpolate extra
+// pixels just to fill a sheet. Keep the poster independent of this limit.
+export function motionSize(width: number, height: number) {
+  const compact = sheetLayout();
+  const grid: Sequence["grid"] = width * compact.columns > maxStudioImageSide ||
+    height * compact.rows > maxStudioImageSide ? "2x2" : undefined;
+  const { columns, rows } = sheetLayout(grid);
+  const scale = Math.min(1, maxStudioImageSide / columns / width, maxStudioImageSide / rows / height);
+  return { grid, width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
 export function surface(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("Canvas is unavailable. Try another browser.");
+  context.imageSmoothingQuality = "high";
   return context;
 }
 
@@ -36,12 +51,8 @@ async function sample(
   )
     throw new Error("Choose an animation up to 30 seconds and 4,096 pixels per side.");
   const count = Math.min(200, Math.ceil(duration * rate / 1000));
-  const scale = Math.min(
-    1,
-    maxStudioImageSide / sheetColumns / width,
-    maxStudioImageSide / sheetRows / height,
-  );
-  const frame = surface(Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale)));
+  const motion = motionSize(width, height);
+  const frame = surface(motion.width, motion.height);
   const detail = Math.min(1, maxStudioImageSide / Math.max(width, height));
   const poster = surface(Math.max(1, Math.round(width * detail)), Math.max(1, Math.round(height * detail)));
   const frames: Blob[] = [],
@@ -77,7 +88,7 @@ async function sample(
       ),
     );
   }
-  return { frames, duration, poster: poster.canvas, changes };
+  return { width, height, motion, frames, duration, poster: poster.canvas, changes };
 }
 
 function waitFor(video: HTMLVideoElement, event: "loadeddata" | "seeked") {
@@ -180,6 +191,6 @@ export async function readMedia(file: File, progress: Progress, rate: 8 | 16 = 1
       rate,
     );
   }
-  const { context } = await photoCanvas(file, maxStudioImageSide);
-  return { poster: context.canvas, duration: 0, changes: [], frames: [] };
+  const { context, width, height } = await photoCanvas(file, maxStudioImageSide);
+  return { width, height, poster: context.canvas, duration: 0, changes: [], frames: [] };
 }

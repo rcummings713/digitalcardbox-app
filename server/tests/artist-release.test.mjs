@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { studioImageBytes } from "../studio-upload.mjs";
+import clips from "../../src/modules/design/artist-motion.json" with { type: "json" };
+import stills from "../../src/modules/design/artist-stills.json" with { type: "json" };
 import { artistRelease, releaseArtwork } from "../../worker/artist-release.mjs";
 import hashes from "../../scripts/artist-artwork.json" with { type: "json" };
 import { createDesign, validateDesign } from "../../src/modules/design/contracts.ts";
@@ -9,6 +13,43 @@ import { setup } from "./helpers.mjs";
 
 const config = { DCB_ENV: "test", DCB_ARTIST_COLLECTION: "2026-12-30" };
 const release = artistRelease(config);
+
+test("higher resolution files belong to a published poster or the exact reviewed track", () => {
+  const posters = new Set();
+  const movies = new Set();
+  function verify(folder, hash, extension) {
+    assert.match(hash, /^[0-9a-f]{64}$/);
+    const bytes = readFileSync("public/" + folder + "/" + hash + extension);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), hash);
+    return bytes;
+  }
+  for (const edition of release.editions) {
+    const [layer] = edition.layers;
+    if (!layer.sequence) {
+      const key = layer.originalPrint?.poster || layer.asset;
+      const bytes = verify("artist-stills", stills[key], ".webp");
+      assert.deepEqual(studioImageBytes(bytes.toString("base64")), bytes);
+      posters.add(stills[key] + ".webp");
+      continue;
+    }
+    const tracks = clips[edition.id];
+    if (!tracks) continue;
+    const keys = [layer.sequence, layer.originalPrint].filter(Boolean).map(track => track.sheets[0]);
+    assert.deepEqual(Object.keys(tracks).sort(), keys.sort());
+    assert.equal(new Set(Object.values(tracks)).size, keys.length);
+    for (const hash of Object.values(tracks)) {
+      const bytes = verify("artist-motion", hash, ".mp4");
+      assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
+      movies.add(hash + ".mp4");
+    }
+  }
+  assert.equal(Object.keys(stills).length, 47);
+  assert.equal(Object.keys(clips).length, 85);
+  assert.equal(movies.size, 128);
+  const files = folder => new Set(readdirSync("public/" + folder).filter(name => name !== ".DS_Store"));
+  assert.deepEqual(files("artist-stills"), posters);
+  assert.deepEqual(files("artist-motion"), movies);
+});
 
 test("the promoted website collection contains only reviewed public editions and pinned artwork", () => {
   assert.equal(artistRelease({ ...config, DCB_ENV: "dev" }), undefined);
