@@ -279,7 +279,7 @@ After a large import, check that the workspace still shows only the signed-in ho
 
 ## Published artist collection
 
-Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion.
+Verify 89 cards, 41 invitations and 22 save-the-dates in DEV and all 884 original listings archived. Check the three galleries and editor picker, blank creation, old bookmarks, the eight occasion pages, the sample wedding box and book, organizer and inbox. Check a catalog failure and retry. Confirm that a new submission cannot select a retired key and that an existing saved version still opens. Repeat against each target’s own catalog at promotion. Compare all 152 public editions and 1,229 artwork files with the reviewed release. Reject mismatched collections and photos from another edition on both database runtimes. Verify DEV edits cannot change a deployed site.
 
 ## Sent cards in DEV, UAT and production
 
@@ -365,3 +365,7 @@ With simulated Resend delivery, remove the business address. Send a personal inv
 ## Production activation, 30 December 2026
 
 Test migration 021 against a restored schema 20 snapshot. Verify group checkout, rollback switches, event links and private Sent Cards on PostgreSQL. Use provider fixtures to check opted-in guest texts, saved consent changes before dispatch, separate host approval, retries, opt-outs and duplicate delivery. Test the production UI up to verification without a live payment or message.
+
+## Template resolution
+
+Verify the source, poster and motion dimensions in Studio with a large still, transparent GIF, small source and a high-resolution MP4. Check lossless alpha, stripped metadata, byte limits, both sheet layouts, the partial final sheet and private access. In the gallery, editor and viewer check stills, looping previews, finite playback, reduced motion, replay and a failed clip. Personalize an imported name on the opening and details page. Verify that its original wording stays absent. Compare the [pinned release](../qa/template-quality.md) with the same frames at phone and desktop sizes.

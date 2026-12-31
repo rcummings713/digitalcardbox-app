@@ -95,6 +95,7 @@
       },
       "vars": {
         "DCB_ENV": "test",
+        "DCB_ARTIST_COLLECTION": "2026-12-30",
         "DCB_BULK_CART": "true",
         "DCB_EMAIL_PLAN": "free",
         "DCB_CANVAS_EDITOR": "all",
@@ -140,6 +141,7 @@
       },
       "vars": {
         "DCB_ENV": "prod",
+        "DCB_ARTIST_COLLECTION": "2026-12-30",
         "DCB_BULK_CART": "true",
         "DCB_SENT_HISTORY": "true",
         "DCB_GUEST_DETAILS": "true",

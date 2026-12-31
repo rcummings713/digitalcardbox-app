@@ -6,7 +6,7 @@ import { studioPost } from "./DesignerStudio";
 import { clamp, round } from "./layers";
 import { ImportFontOptions, UploadGuide } from "./UploadGuide";
 import { samplePrint } from "./lettering";
-import { readMedia } from "./importMedia";
+import { readMedia, type Source } from "./importMedia";
 import {
   buildImport,
   canPreservePrint,
@@ -25,6 +25,23 @@ type Tool = Region["kind"];
 const tools = { text: "Text", photo: "Photo", erase: "Erase" };
 const blank = (box: Box, kind: Tool): Region => ({ ...box, kind, text: "", color: "#302238" });
 const duration = (ms: number) => (ms / 1000).toFixed(2) + "s";
+
+function Resolution({ media }: { media: Source }) {
+  const { width, height, poster, motion, duration, frames } = media;
+  const small = width < (motion ? 1080 : 1500) || height < (motion ? 1512 : 2100);
+  return (
+    <div className="ds-resolution">
+      <strong>Source {width} × {height} px</strong>
+      <span>{motion ? "Poster" : "Artwork"} {poster.width} × {poster.height} px</span>
+      {motion && <span>Playback {motion.width} × {motion.height} px · {(frames.length * 1000 / duration).toFixed(1)} fps</span>}
+      {small && <p>
+        Fine details may look soft on high-density screens. For a full page, export a{" "}
+        {motion ? "1080 × 1512 px or larger MP4" : "1500 × 2100 px or larger PNG"} from the original design.
+        Enlarging this file won’t restore lost detail.
+      </p>}
+    </div>
+  );
+}
 
 function MarkedArea({ region, index, current, select, change }: {
   region: Region;
@@ -276,6 +293,7 @@ export function TemplateImport({
       if (!ctx || !alive || !plan) return;
       ctx.canvas.width = poster.width;
       ctx.canvas.height = poster.height;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(preview && plan.clean ? plan.clean : source, 0, 0, poster.width, poster.height);
       if (preview && !plan.clean) repair(ctx, ctx.canvas, frameRegions(plan, frame));
     }
@@ -506,6 +524,7 @@ export function TemplateImport({
           </section>
           <section>
             <h2>Review the design</h2>
+            <Resolution media={media} />
             {analysis?.duplicate && (
               <p role="alert">
                 This file was already imported as “{analysis.duplicate}”. Saving will make another draft.

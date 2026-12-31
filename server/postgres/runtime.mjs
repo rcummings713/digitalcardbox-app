@@ -1,3 +1,4 @@
+import { artistRelease } from "../../worker/artist-release.mjs";
 import { googleOptions } from "../postgres-runtime/google-contacts.mjs";
 import {bulkOptions} from "../send-limits.mjs";
 import { createHash } from "node:crypto";
@@ -74,7 +75,7 @@ export async function postgresRuntime(
   const artworkStore = env.MEDIA
     ? new PrivateArtwork(env.MEDIA, env.DCB_DATA_ENCRYPTION_KEY, env.DCB_ENV)
     : undefined;
-  const repo = new ReviewRepository(db, { key, clock, artworkStore });
+  const repo = new ReviewRepository(db, { key, clock, artworkStore, artistRelease: artistRelease(env) });
   const media =
     services.media ||
     new MediaService(repo, {

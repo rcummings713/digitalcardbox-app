@@ -153,3 +153,21 @@ The business owner retains access. A second, independent private setting can giv
 This owner-approved exception to the Studio restriction in #72 requires both the original verified issuer and account grant and a separate private DCB_DEV_ADMIN_GRANT on the stable DEV Worker. The second value contains the original expiry in whole Unix seconds, a colon and the exact server-issued account ID from Profile. Never commit either value. A mismatch, renewed expiry, missing setting or different origin prevents elevation. The original millisecond expiry remains authoritative. Remove the second setting to return to Studio access immediately.
 
 Recheck current identity, MFA, grant and expiry for protected actions. Record the actual administrator as the actor. Temporary administrators cannot grant access to themselves, alter the owner identity or issue developer or artist access beyond their term. The owner keeps independent access. Preview, TEST and PROD ignore this grant.
+
+## Promote the published artist collection
+
+The 30 December release includes 89 greeting cards, 41 invitations and 22 save-the-dates. New designs and public examples use this selection. The 884 original listings remain retired. Existing cards still open. The original website snapshot is on `backup/dev-templates-20261229`.
+
+The owner-selected collection is read-only in UAT and production. Keep editing in DEV and review the publication before promoting changes. Local Studio projects and account permissions remain separate. Keep private drafts and original uploads out of release files.
+
+The release pins public editions in `worker/artist-editions.json` and WebP checksums in `scripts/artist-artwork.json`. The stable TEST and PROD builds package those files in `dist/artist`. For local verification, run `VITE_DATA_MODE=server npm run build` followed by `node scripts/package-artist-artwork.mjs`. The script checks local files, prior public releases and published DEV artwork. A missing or changed file stops the build. Each deployed Worker serves its own files. A subsequent edit on DEV does not change UAT or production.
+
+Compare the public catalog, edition URLs, artwork checksums, customer galleries, editor and examples in UAT before promoting to production. Repeat after deployment. For a correction retain the prior editions and files used by saved designs.
+
+## Getting sharp templates
+
+Export directly from the layered design. For a 5:7 page, use a 1,500 × 2,100 px PNG or a 1,080 × 1,512 px or larger H.264 MP4. Choose the largest original over a social preview, screen capture or small GIF. Keep editable lettering and photos separate. Hold the final composition steady for the last fifth of an animation.
+
+Under **Review the design**, compare the source dimensions with the poster and playback sizes. The browser preserves the aspect ratio, avoids enlarging small files and uses up to 2,400 pixels per side for posters and stills. It tries lossless WebP first, then lighter to stronger compression until the file fits. Fine details in a small original need a new export from the artist. **Proof** at 600 px and on a high-density phone before submission. Try a replacement name, remove any marked photo and watch the opening and ending again.
+
+A 1,080 × 1,512 px movie produces 857 × 1,200 px frames. A short animation keeps more samples per second than one near the 30-second limit. Detailed imports can take several upload windows. Leave the tab open while Studio saves. The [release checks](../qa/template-quality.md) list the earlier designs that still need larger originals.

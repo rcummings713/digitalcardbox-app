@@ -112,7 +112,11 @@ Use the existing authenticated revision preview for name changes to the creator�
 
 The owner selected the reviewed artist collection for DEV. Public examples use published editions from the local environment. Match the occasion and format, prefer wedding covers without a printed sample name for the sample couple, and label invitations and save-the-dates separately. An old bookmark opens a current design for the same occasion when possible, otherwise the gallery. Keep original assets for saved work, exports and rollback. The pre-change repository snapshot is on backup/dev-templates-20261229.
 
-Each environment has separate Studio records and artwork. At promotion, publish the approved collection and archive the original listings in the target environment under the existing owner controls. Verify the catalog there before opening it to customers. A code deployment alone does not transfer Studio content. Keep DEV testing permissions isolated.
+### 30 December 2026 — Promote the owner-selected artist collection
+
+The initial promotion left the original listings visible because each environment has separate Studio records. For UAT and production the owner selected the already published DEV collection as the new website default. Ship only the public editions and their verified public artwork as a versioned part of the release. This replaces the earlier plan to repeat the DEV gallery operation in each environment. No private projects, rights notes, user records or privileges move. Studio authorization and publication rules for local projects stay in force.
+
+The release masks the original gallery and prevents new uses of its keys. Saved originals, sent cards, exports, blank designs and environment-local Studio publications remain available. The promoted editions are read-only on the target sites. Changes to this collection require a reviewed release. Keep earlier edition IDs, photo permissions and artwork resolvable when revising the collection. See [release checks](../specs/DESIGNER_STUDIO.md#promote-the-published-artist-collection).
 
 ## Direct editing in Designer Studio
 
@@ -125,3 +129,11 @@ The business owner retains access. A second, independent private setting can giv
 This owner-approved exception to the Studio restriction in #72 requires both the original verified issuer and account grant and a separate private DCB_DEV_ADMIN_GRANT on the stable DEV Worker. The second value contains the original expiry in whole Unix seconds, a colon and the exact server-issued account ID from Profile. Never commit either value. A mismatch, renewed expiry, missing setting or different origin prevents elevation. The original millisecond expiry remains authoritative. Remove the second setting to return to Studio access immediately.
 
 Recheck current identity, MFA, grant and expiry for protected actions. Record the actual administrator as the actor. Temporary administrators cannot grant access to themselves, alter the owner identity or issue developer or artist access beyond their term. The owner keeps independent access. Preview, TEST and PROD ignore this grant.
+
+## 31 December 2026 — Template resolution
+
+For #24 and #94, keep the poster and the motion frames at independent resolutions. The earlier ten-sheet layout still applies to small sources and existing editions. For larger imports, add an optional `grid: "2x2"` to the sequence. The repaired and intact tracks share the layout. Validate the exact sheet count for each track. Four frames per 2,400-pixel sheet allow up to 1,200 pixels per side and 50 sheets for 200 frames. The browser divides its existing 15 MB encoding budget across each track. The server retains its individual image limits, ownership checks, rate limits and owner review. Decode the current sheet and two ahead during playback. No database migration or video upload endpoint is involved.
+
+The promoted release also includes content-addressed display copies of the 47 stills and 85 animations with matching large originals. Re-encode approved stills to WebP. For those 85 public editions only, package silent H.264 derivatives at the reviewed frame counts and times. The player selects by edition and first sheet of the chosen track. For editable artwork, a separate derivative uses the reviewed repaired pixels in each marked area, including linked opening labels. Never select the intact version for a repaired track. A missing or unplayable clip falls back to the same track's sheets. Editors, reduced motion, print, private proofs and offline exports retain their existing artwork paths and permissions. Preserve every original ID and released asset.
+
+Keep raw source files, audio, metadata and private Studio material outside the release. Verify content hashes and review both versions of every changed track before promotion. See the [resolution checks](../qa/template-quality.md).
