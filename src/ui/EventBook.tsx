@@ -246,7 +246,9 @@ export function EventBook({ event }: { event: Occasion }) {
           <h2>Keep your cards</h2>
           <p>
             {entries.length} {entries.length === 1 ? "card" : "cards"} in your book.{" "}
-            {payToKeep
+            {closed
+              ? "Guest submissions have closed."
+              : payToKeep
               ? `Download your cards and book for ${keepsakePriceLabel} once cards close.`
               : `A digital keepsake book costs ${keepsakePriceLabel}.`}
           </p>

@@ -474,3 +474,31 @@ test("bulk discount steps, warning and history fit all sizes", async ({ page }) 
   await page.getByRole("button",{name:"Add another step"}).click();
   await checkBulkLayout(page,".discount-admin");
 });
+
+test("a closed, purchased keepsake reopens without an offer to buy it again", async ({page})=>{
+  const workspace=initialStore();
+  const event=workspace.events[0];
+  event.status="published";
+  event.date="2024-01-03";
+  await page.route("**/api/host/workspace**",route=>route.fulfill({json:workspace}));
+  await page.route("**/api/session",async route=>{
+    const response=await route.fetch();
+    const body=await response.json();
+    body.account={id:"keepsake-buyer",name:"Test Buyer",email:"test@example.test",role:"host",reducedMotion:false};
+    body.csrfToken="test-csrf";
+    body.configuration={...body.configuration,billing:{...emptyBilling,enabled:true,configured:true,eventBooks:true,payToKeep:true}};
+    await route.fulfill({response,json:body});
+  });
+  let active=false;
+  await page.route("**/api/billing/access/"+event.id,route=>route.fulfill({json:{active,orderId:"fc105056-1517-4c88-aada-fb6b69d27ac7"}}));
+  await page.goto("/workspace/events/"+event.id+"/book");
+  const section=page.locator(".book-summary");
+  await expect(section).toContainText("$14.99");
+  await expect(section).toContainText("Guest submissions have closed.");
+  active=true;
+  await page.reload();
+  await expect(section.getByRole("link",{name:"Open purchased edition"})).toBeVisible();
+  await expect(section).not.toContainText("$14.99");
+  await expect(section).not.toContainText("once cards close");
+  await expect(section.getByRole("button",{name:"Review keepsake purchase"})).toHaveCount(0);
+});

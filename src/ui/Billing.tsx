@@ -213,20 +213,24 @@ export function PurchasePanel({
       <h2>
         {card
           ? "Your Signature card, made for them."
-          : "Keep a beautifully composed edition."}
+          : access?.active ? "Your keepsake is ready." : "Keep a beautifully composed edition."}
       </h2>
       <p>
         {card
           ? beforeSend
             ? "Complete checkout, then return here and choose Send. Your card stays private until you send it."
             : "Your purchase stays with this card."
-          : billing.payToKeep
-            ? "Unlock card downloads and a digital keepsake book in Editorial and Collage styles once cards close."
+          : access?.active
+            ? "Open your edition to download the Editorial or Collage layout. Both are included in your purchase."
+            : billing.payToKeep
+            ? order
+              ? "Review the price and included cards before continuing."
+              : "Download your cards and both keepsake layouts for " + money(billing.prices["event-book"]) + "."
             : "Download a self-contained digital album with complete notes, retained artwork and animations, in editorial or collage style."}
       </p>
-      <p className="purchase-test-label">
-{billing.testMode ? "Sandbox test mode · No real money is charged." : "Secure hosted checkout."}
-      </p>
+      {(!access?.active || card) && <p className="purchase-test-label">
+        {billing.testMode ? "Sandbox test mode · No real money is charged." : "Secure hosted checkout."}
+      </p>}
       </>}
       {access?.active ? (
         <>

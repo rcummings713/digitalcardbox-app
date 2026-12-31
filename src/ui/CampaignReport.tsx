@@ -7,6 +7,7 @@ export function CampaignReport({
   campaign: Campaign;
   items: OrderItem[];
 }) {
+  const receipts = items.filter(i=>i.acknowledgedAt).length;
   const counts = new Map<string, number>();
   for (const i of items) counts.set(i.state, (counts.get(i.state) || 0) + 1);
   function download() {
@@ -54,7 +55,7 @@ export function CampaignReport({
         ).join(" · ")}
       </p>
       <p>
-        {items.filter((i) => i.acknowledgedAt).length} voluntary read receipts.
+        {receipts} voluntary read {receipts === 1 ? "receipt" : "receipts"}.
         Provider acceptance does not confirm delivery.
       </p>
       <button type="button" className="secondary" onClick={download}>
