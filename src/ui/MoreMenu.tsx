@@ -12,6 +12,7 @@ export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavig
       <Link to="/workspace/new" onClick={onNavigate}>Create a Card Box</Link>
     </>}
     {!signedIn && <>
+      <Link to="/about" onClick={onNavigate}>About The Digital Card Box</Link>
       <Link to="/for-guests" onClick={onNavigate}>For guests</Link>
       <Link to="/card-boxes" onClick={onNavigate}>Card Boxes</Link>
     </>}

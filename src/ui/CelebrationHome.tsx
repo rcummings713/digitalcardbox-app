@@ -91,8 +91,8 @@ function TwoWays() {
       className: "generator-preview", src: "/images/home-event-qr.webp", width: 2040, height: 1068,
       alt: "Event QR Code Generator showing Maya and Leo’s wedding details beside their sample QR sign",
     },
-    { src: "/images/home-birthday.webp", alt: "Birthday card photo" },
-    { className: "gift-preview", src: "/images/home-friends.webp", srcSet: "/images/home-friends@2x.webp 2x", alt: "" },
+    { className: "example-preview", src: "/images/hosting-card.png", alt: "Your card. Jennifer’s wedding message for Robert and Sasha." },
+    { className: "example-preview", src: "/images/hosting-gift.png", alt: "An optional gift. Review the intended $50 and check the recipient in your payment app." },
   ];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">

@@ -302,7 +302,7 @@ test("More opens the same destinations on Home, Event QR and Card Studio", async
       expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     expect(await panel.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))))
-      .toEqual(["/how-it-works","/table-qr","/cards","/pricing","/for-guests","/card-boxes","/invitations","/save-the-dates","/auth/sign-in"]);
+      .toEqual(["/how-it-works","/table-qr","/cards","/pricing","/about","/for-guests","/card-boxes","/invitations","/save-the-dates","/auth/sign-in"]);
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
     await expect(panel).toBeHidden();
@@ -328,6 +328,7 @@ test("mobile and desktop navigation offer one card link and separate event stati
     else await menu.getByText("More", { exact: true }).click();
     await expect(menu.getByRole("link", { name: /^(Send a card|Card Templates|Designs|Card designs)$/i })).toHaveCount(0);
     for (const [name, path] of [
+      ["About The Digital Card Box", "/about"],
       ["Invitations", "/invitations"],
       ["Save-the-dates", "/save-the-dates"],
       ["Card Boxes", "/card-boxes"],
@@ -946,15 +947,17 @@ test("the homepage keeps its collage, guided steps and walkthrough at native siz
       expect(ratios.displayed).toBeCloseTo(ratios.original, 2);
       await home.getByRole("button", {name:"‹ Prev"}).click();
       await expect(home.getByRole("button", {name:"2. Scan"})).toHaveAttribute("aria-pressed","true");
-      await home.getByRole("button", { name: "5. Gift" }).click();
       const activePhoto = home.locator(".step-photo:visible");
-      const photo = activePhoto.locator("img");
-      await expect(photo).toHaveAttribute("src", "/images/home-friends.webp");
-      await expect(photo).toHaveCSS("object-position", "50% 0%");
-      // Both faces occupy the top 35% of the square photo. Keep that area clear of the badge.
-      const frame = (await photo.boundingBox())!;
-      const badge = (await activePhoto.locator("span").boundingBox())!;
-      expect(badge.y - frame.y).toBeGreaterThan(frame.width * 0.35);
+      for (const [step, file, label] of [["4. Card", "card", "Your card"], ["5. Gift", "gift", "An optional gift"]]) {
+        await home.getByRole("button", { name: step }).click();
+        const photo = activePhoto.getByRole("img", { name: new RegExp(label) });
+        await expect(photo).toHaveAttribute("src", "/images/hosting-" + file + ".png");
+        const frame = await photo.evaluate(async (img: HTMLImageElement) => {
+          await img.decode();
+          return img.height / img.width - img.naturalHeight / img.naturalWidth;
+        });
+        expect(Math.abs(frame)).toBeLessThan(0.01);
+      }
       await home.getByRole("button", { name: "Next ›" }).click();
       await expect(activePhoto.locator("span")).toHaveText("Step 1 of 5");
       await home.getByRole("button", { name: "‹ Prev" }).click();
