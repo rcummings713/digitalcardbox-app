@@ -65,14 +65,14 @@ function Artwork() {
             width="220" height="168" alt="" />
           <strong>“Still the life of every<br /> party since 1996!”</strong>
         </div>
-        <button className="audit-video-toggle" type="button" title="Wedding sign walkthrough" onClick={toggle}>
+        <button className="audit-video-toggle" type="button" title="Birthday card walkthrough" onClick={toggle}>
           <Icon name={playing ? "pause" : "play_arrow"} /><span>{playing ? "Pause" : "Play"} walkthrough</span>
         </button>
       </div>
     </div>
     {show && <video ref={video} muted playsInline autoPlay loop
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-      aria-label="A guest scans the welcome sign to open a wedding card box" src="/images/wedding-walkthrough.mp4" />}
+      aria-label="Jordan’s birthday walkthrough. Scan the party sign, choose a card, write a note, optionally send a gift separately and open the card box." src="/images/birthday-walkthrough.mp4" />}
   </figure>;
 }
 
@@ -91,8 +91,8 @@ function TwoWays() {
       className: "generator-preview", src: "/images/home-event-qr.webp", width: 2040, height: 1068,
       alt: "Event QR Code Generator showing Maya and Leo’s wedding details beside their sample QR sign",
     },
-    { src: "/images/home-birthday.webp", alt: "Birthday card photo" },
-    { className: "gift-preview", src: "/images/home-friends.webp", srcSet: "/images/home-friends@2x.webp 2x", alt: "" },
+    { className: "example-preview", src: "/images/hosting-card.png", alt: "Your card. Jennifer’s wedding message for Robert and Sasha." },
+    { className: "example-preview", src: "/images/hosting-gift.png", alt: "An optional gift. Review the intended $50 and check the recipient in your payment app." },
   ];
   return <section id="two-ways" className="paper-strip">
     <div className="celebration-width">
