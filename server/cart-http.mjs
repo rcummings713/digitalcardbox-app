@@ -1,4 +1,4 @@
-import {availability,requestQuote,campaignSettings,campaignGate} from "./corporate.mjs";
+import {issueSignup,joinSignup,availability,requestQuote,campaignSettings,campaignGate} from "./corporate.mjs";
 import { checkedContacts } from "./contacts-service.mjs";
 import { fail } from "./domain/events.mjs";
 export async function cartHttp({
@@ -28,7 +28,7 @@ export async function cartHttp({
         }
       : await readBody(
           request,
-          tail === "/invitations" ? 262144 : match?.[3] ? 131072 : 65536,
+          tail === "/invitations" ? 262144 : match?.[3] ? (method === "PATCH" && cart.current(s)?.campaign_ciphertext ? 8388608 : 131072) : 65536,
         );
   if (
     method === "POST" &&
@@ -112,6 +112,8 @@ export async function cartHttp({
   let status = 200;
   const response = cart.repo.transaction(() => {
     if(tail==="/corporate" && !write) return availability(cart.repo,direct);
+    if(tail==="/signup-link" && method==="POST") return issueSignup(cart,s,input);
+    if(tail==="/join" && method==="POST") return joinSignup(cart,s,input);
     if(tail==="/inquiry" && method==="POST") return requestQuote(cart,s,input);
     if(tail==="/campaign" && method==="POST"){
       const campaign=campaignSettings(input.campaign);
@@ -120,6 +122,7 @@ export async function cartHttp({
       campaignGate(cart.repo,direct,campaign.quantity);
       const line=cart.saveLine(s,null,{design:input.design,requestKey:input.requestKey},jar.dcb_studio);
       cart.repo.run("UPDATE direct_carts SET campaign_ciphertext=? WHERE id=?",cart.encode(campaign),cart.current(s).id);
+      if(input.workEmail) cart.setSender(s,{name:campaign.company || "Card sender",email:input.workEmail});
       return line;
     }
     if (method === "POST" && tail === "/recover")

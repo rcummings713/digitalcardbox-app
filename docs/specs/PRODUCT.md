@@ -313,4 +313,4 @@ See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reser
 
 ### Corporate digital cards · UAT
 
-From Corporate or More, choose a design at `/corporate`. Estimate 1–5,000 cards, check a CSV locally, request a quote or start an eligible batch. Companies can brand email cards and use the existing purchase, personalization and recipient steps. The buyer can schedule a batch and export its delivery report. Annual credits and custom services are inquiries only. See ADR 0047.
+From Corporate or More, start at /corporate. Pick 1–5,000 cards and a work email. Volume pricing requires the owner setting. Checkout confirms the current total and does not send cards. Recover an unused order with the purchase email, save a payment receipt, paste or upload names, emails and optional notes, or invite people to opt in. Customize, review and authorize delivery immediately or within 90 days. Bulk delivery allowances apply independently of order size. Annual plans and custom billing are inquiries. See ADR 0047.

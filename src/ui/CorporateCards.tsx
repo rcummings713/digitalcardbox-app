@@ -23,7 +23,7 @@ const matches = (s: string, category: string) =>
     .toLowerCase()
     .replace(/[^a-z]/g, "")
     .includes(category.toLowerCase().replace(/[^a-z]/g, ""));
-const presets = [1, 25, 50, 250, 1000, 2500, 5000];
+const presets = [25, 50, 100, 250, 500, 1000, 2500];
 async function logoData(file: File) {
   if (
     !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
@@ -58,7 +58,7 @@ export default function CorporateCards() {
     name: string;
     design: DesignDocument;
   }>();
-  const [count, change] = useState("25"),
+  const [count, change] = useState("250"),
     [annual, mode] = useState(false),
     [company, setCompany] = useState(""),
     [logo, setLogo] = useState(""),
@@ -73,12 +73,13 @@ export default function CorporateCards() {
   const [availability, setAvailability] = useState<{
     team: boolean;
     limit: number;
+    availableToday: number;
   }>();
   const key = useRef(crypto.randomUUID());
   useEffect(() => {
     if (!session || session.restricted) return;
     let live = true;
-    call<{ team: boolean; limit: number }>("/corporate")
+    call<{ team: boolean; limit: number; availableToday: number }>("/corporate")
       .then((a) => {
         if (live) setAvailability(a);
       })
@@ -129,7 +130,8 @@ export default function CorporateCards() {
     availability &&
     qty <= availability.limit &&
     (qty < 25 || availability.team);
-  const requestOnly = quote || !eligible;
+  const requestOnly = quote || annual;
+  const chosen = selection ?? companyCards[0];
   const jump = () =>
     requestAnimationFrame(() =>
       document.getElementById("estimate")?.scrollIntoView({ block: "start" }),
@@ -151,94 +153,39 @@ export default function CorporateCards() {
       receipt(result.id.slice(0, 8));
       return;
     }
-    if (!selection) throw Error("Choose a card above first.");
+    if (!eligible) throw Error("Check availability and quantity.");
     await call("/campaign", {
       requestKey: key.current,
+      workEmail: email,
       campaign: { company, department, logo, quantity: qty },
-      design: { ...foldCard(selection.design), premiumEdition: "gilded" },
+      design: { ...foldCard(chosen.design), premiumEdition: "gilded" },
     });
     go("/cart/purchase?quantity=" + qty);
   }
   return (
     <article className="corporate">
       <header>
-        <p className="corp-kicker">Corporate digital cards</p>
-        <h1>One team. A personal card for everyone.</h1>
+        <h1>Order corporate cards</h1>
         <p>
-          Thank a client, celebrate a milestone or send holiday wishes to your
-          whole team. Each person gets a private email.
+          Choose your quantity and check out now. Add names, a personal message
+          and a delivery date after payment.
         </p>
-        <button className="text-link" onClick={jump}>
-          Calculate bulk pricing ↓
-        </button>
-        <button
-          className="text-link"
-          onClick={() => {
-            setQuote(true);
-            jump();
-          }}
-        >
-          Request a quote ↓
-        </button>
+        <Link className="text-link" to="/cart/recover">
+          Resume a paid order
+        </Link>
       </header>
-      <section aria-label="Choose a company card">
-        <div className="corp-choices">
-          {["Featured", ...groups.map((g) => g.name)].map((name) => (
-            <button
-              key={name}
-              aria-pressed={filter === name}
-              onClick={() => choose(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        {catalogStatus === "loading" ? (
-          <p role="status">Opening templates…</p>
-        ) : catalogStatus === "failed" ? (
-          <button onClick={retry}>Reload templates</button>
-        ) : null}
-        <ul className="template-gallery">
-          {covers.map((item) => {
-            const design =
-              "design" in item
-                ? item.design
-                : createDesign(
-                    "card",
-                    item.category,
-                    item.id as DesignDocument["template"],
-                  );
-            return (
-              <li key={item.id}>
-                <button
-                  className="template-choice"
-                  aria-label={"Choose " + item.name}
-                  aria-pressed={selection?.name === item.name}
-                  onClick={() => {
-                    pick({ design, name: item.name });
-                    setQuote(false);
-                    jump();
-                  }}
-                >
-                  <span className="template-thumbnail" aria-hidden="true" inert>
-                    <DesignCanvas value={design} face="front" thumbnail still />
-                  </span>
-                  <span className="corp-name">{item.name}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
       <section id="estimate" className="corp-grid">
         <div className="corp-stack">
-          <h2>Plan your campaign</h2>
+          <h2>Number of cards</h2>
           <div className="corp-choices">
             {["Pay per batch", "Annual credits · 10% off"].map((v, i) => (
               <button
                 key={v}
                 aria-pressed={annual === !!i}
-                onClick={() => mode(!!i)}
+                onClick={() => {
+                  mode(!!i);
+                  setQuote(false);
+                }}
               >
                 {v}
               </button>
@@ -255,14 +202,6 @@ export default function CorporateCards() {
               onChange={(e) => change(e.target.value)}
             />
           </label>
-          <input
-            type="range"
-            aria-label="Adjust recipient count"
-            min="1"
-            max="5000"
-            value={valid ? qty : 1}
-            onChange={(e) => change(e.target.value)}
-          />
           <div className="corp-choices">
             {presets.map((n) => (
               <button
@@ -279,7 +218,9 @@ export default function CorporateCards() {
               <span>
                 {price.tier.name} · {money(price.rate)} per card
               </span>
-              <strong>{money(price.total)} estimated total</strong>
+              <strong>
+                {money(price.total)} {annual ? "estimated total" : "total"}
+              </strong>
               <span>
                 Save {money(price.savings)} compared with $2.99 per card
               </span>
@@ -288,17 +229,24 @@ export default function CorporateCards() {
             <p role="alert">Enter a whole number from 1 to 5,000.</p>
           )}
           <p>
-            The batch rate applies to every card. Annual prices are estimates
-            and require a quote.
+            {annual
+              ? "Annual plans require a separate agreement."
+              : "The volume rate applies to every card in your order."}
           </p>
-          <div className="corp-rates">
-            {tiers.map((t) => (
-              <div key={t.name} data-selected={price?.tier === t}>
-                <strong>{t.name}</strong> {t.range}{" "}
-                <b>{money(estimate(t.min, annual).rate)}</b>
-              </div>
-            ))}
-          </div>
+          <details
+            className="corp-prices"
+            open={window.matchMedia("(min-width: 780px)").matches}
+          >
+            <summary>View volume pricing tiers</summary>
+            <div className="corp-rates">
+              {tiers.map((t) => (
+                <div key={t.name} data-selected={price?.tier === t}>
+                  <strong>{t.name}</strong> {t.range}{" "}
+                  <b>{money(estimate(t.min, annual).rate)}</b>
+                </div>
+              ))}
+            </div>
+          </details>
           <details>
             <summary>Check a CSV list before ordering</summary>
             <p>
@@ -336,17 +284,23 @@ export default function CorporateCards() {
           </details>
         </div>
         <section className="corp-stack corp-panel">
-          {selection && (
+          {!requestOnly && (
             <div className="corp-selected">
               <div>
                 <DesignCanvas
-                  value={selection.design}
+                  value={chosen.design}
                   face="front"
                   thumbnail
                   still
                 />
               </div>
-              <strong>{selection.name}</strong>
+              <div>
+                <strong>{chosen.name}</strong>
+                <br />
+                <a className="text-link" href="#company-gallery">
+                  Change design
+                </a>
+              </div>
             </div>
           )}
           {sent ? (
@@ -366,28 +320,58 @@ export default function CorporateCards() {
               }}
             >
               <h2>
-                {requestOnly ? "Request a corporate quote" : "Start your batch"}
+                {requestOnly ? "Request a corporate quote" : "Check out now"}
               </h2>
-              <p>
-                {requestOnly
-                  ? "Tell us your preferred date and services. We’ll confirm availability and pricing before you commit."
-                  : "Pay once, personalize your message and import recipients by CSV or paste. Choose when to send at final review."}
-              </p>
-              {availability && (
+              {requestOnly ? (
                 <p>
-                  Self-service currently covers{" "}
-                  {availability.limit
-                    ? (availability.team
-                        ? availability.limit
-                        : Math.min(24, availability.limit)) + " cards or fewer"
-                    : "no additional batches today"}
-                  . Larger lists need delivery planning.
+                  We’ll review your preferred date and services before you
+                  commit.
                 </p>
+              ) : (
+                <>
+                  <p>
+                    Pay once with a card or a supported wallet at checkout.
+                    Choose recipients later. Your paid cards do not expire.
+                  </p>
+                  {availability && (
+                    <p role="status">
+                      {!availability.limit
+                        ? "Email delivery is currently paused. Please try again later."
+                        : qty >= 25 && !availability.team
+                          ? "Volume pricing is currently unavailable. You can still order up to 24 cards."
+                          : qty > availability.availableToday
+                            ? "You can buy all " +
+                              qty +
+                              " now. Up to " +
+                              availability.availableToday +
+                              " emails can go out today. The rest queue for later delivery."
+                            : "You decide when to send. Nothing goes out at payment."}
+                    </p>
+                  )}
+                  <label>
+                    Work email for your receipt
+                    <input
+                      required
+                      type="email"
+                      autoComplete="email"
+                      maxLength={254}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </label>
+                  {session?.configuration.testEmailOnly && (
+                    <p>
+                      For UAT, use a fictional address such as
+                      buyer@example.test. The verification code appears on
+                      screen.
+                    </p>
+                  )}
+                </>
               )}
               <label>
-                Company name
+                Company name{!requestOnly && " (optional)"}
                 <input
-                  required
+                  required={requestOnly}
                   maxLength={40}
                   autoComplete="organization"
                   value={company}
@@ -467,7 +451,7 @@ export default function CorporateCards() {
                       </button>
                     </>
                   )}
-                  {!selection && <p>Choose a template above to continue.</p>}
+
                   {!!cart?.lines.length && (
                     <Link to="/cart" className="text-link">
                       Finish your existing cart first
@@ -482,18 +466,25 @@ export default function CorporateCards() {
                   !valid ||
                   !cart ||
                   !availability ||
-                  (!requestOnly && (!selection || !!cart.lines.length))
+                  (!requestOnly && (!eligible || !!cart.lines.length))
                 }
               >
-                {requestOnly ? "Submit quote request" : "Continue to checkout"}
+                {requestOnly
+                  ? "Submit quote request"
+                  : "Continue to checkout · " +
+                    qty +
+                    " cards · " +
+                    money(price?.total ?? 0)}
               </button>
-              {eligible && (
+              {!annual && (
                 <button
                   className="text-link"
                   type="button"
                   onClick={() => setQuote(!quote)}
                 >
-                  {quote ? "Back to checkout" : "Request a quote instead"}
+                  {quote
+                    ? "Back to checkout"
+                    : "Ask about invoicing or other services"}
                 </button>
               )}
               {error && <p role="alert">{error}</p>}
@@ -503,6 +494,60 @@ export default function CorporateCards() {
             </form>
           )}
         </section>
+      </section>
+      <section id="company-gallery" aria-label="Choose a company card">
+        <h2>Choose a company card</h2>
+        <p>
+          Start with the suggested design or choose one here. You can edit the
+          card after payment.
+        </p>
+        <div className="corp-choices">
+          {["Featured", ...groups.map((g) => g.name)].map((name) => (
+            <button
+              key={name}
+              aria-pressed={filter === name}
+              onClick={() => choose(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {catalogStatus === "loading" ? (
+          <p role="status">Opening templates…</p>
+        ) : catalogStatus === "failed" ? (
+          <button onClick={retry}>Reload templates</button>
+        ) : null}
+        <ul className="template-gallery">
+          {covers.map((item) => {
+            const design =
+              "design" in item
+                ? item.design
+                : createDesign(
+                    "card",
+                    item.category,
+                    item.id as DesignDocument["template"],
+                  );
+            return (
+              <li key={item.id}>
+                <button
+                  className="template-choice"
+                  aria-label={"Choose " + item.name}
+                  aria-pressed={chosen.name === item.name}
+                  onClick={() => {
+                    pick({ design, name: item.name });
+                    setQuote(false);
+                    jump();
+                  }}
+                >
+                  <span className="template-thumbnail" aria-hidden="true" inert>
+                    <DesignCanvas value={design} face="front" thumbnail still />
+                  </span>
+                  <span className="corp-name">{item.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </article>
   );

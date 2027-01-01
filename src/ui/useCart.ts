@@ -19,6 +19,7 @@ export type Line = {
   kind: string;
 };
 export type Cart = {
+  signupActive?: boolean;
   campaign?:import("../modules/billing/corporate").Campaign;
   sessionExpiresAt?: string;
   prepaid?: {

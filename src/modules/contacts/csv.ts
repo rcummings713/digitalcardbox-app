@@ -65,6 +65,7 @@ function parse(
         !phone.test(key) &&
         rows.slice(0, 20).some((row) => validEmail(row[i] || "")),
     );
+  const noteIndex = limit === 5000 ? find(/^(optionalnote|note|personalnote)$/) : -1;
   const hints = new Map();
   const people = rows.map((row) => {
     const p = person({
@@ -73,13 +74,17 @@ function parse(
       firstName: row[first],
       email: row[email],
     });
+    if (noteIndex>=0 && row[noteIndex]) {
+      if(row[noteIndex].length > 600) throw Error("Keep each personal note to 600 characters.");
+      Object.assign(p,{note:row[noteIndex]});
+    }
     if (!p.email && row[find(phone)]) hints.set(p, row[find(phone)]);
     return p;
   });
   return {
     ...collect(
       people,
-      columns.filter((_, i) => ![name, first, last, email].includes(i)),
+      columns.filter((_, i) => ![name, first, last, email, noteIndex].includes(i)),
     ),
     hints,
     phoneColumns: columns.filter((_, i) => phone.test(keys[i])),

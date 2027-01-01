@@ -112,8 +112,9 @@ export class CartBillingService extends BillingService {
   }
   purchaseQuote(view, input, session) {
     const quantity = input.purchaseQuantity;
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100)
-      fail(422, "Choose between 1 and 100 cards.");
+    const max = view.campaign ? 5000 : 100;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > max)
+      fail(422, "Choose between 1 and " + max + " cards.");
     if (
       view.prepaid ||
       view.quantity ||
@@ -146,8 +147,9 @@ export class CartBillingService extends BillingService {
       seen = new Map(),
       cfg = this.direct.configuration();
     const price = this.price(view, input.promotionCode, session);
-    if (!quantity || quantity > 100)
-      mustFix.push({ code: "quantity", message: "Choose 1 to 100 people." });
+    const max = view.campaign && view.prepaid ? view.prepaid.quantity : 100;
+    if (!quantity || quantity > max)
+      mustFix.push({ code: "quantity", message: "Choose 1 to " + max + " people." });
     if (
       view.prepaid &&
       (quantity !== view.prepaid.quantity ||
@@ -295,7 +297,7 @@ export class CartBillingService extends BillingService {
         buyer,
         today,
       ).n;
-      if (used + quantity > 250)
+      if (used + quantity > 250 && !(view.campaign && view.prepaid && !sms))
         mustFix.push({
           code: "sender_limit",
           message:
@@ -625,7 +627,7 @@ export class CartBillingService extends BillingService {
     return { orderId: o.id };
   }
   createItems(s, view, id, record, totalMinor) {
-    const sender = view.campaign?{...view.sender,name:view.campaign.company}:view.sender,
+    const sender = view.campaign?.company?{...view.sender,name:view.campaign.company}:view.sender,
       now = this.repo.now();
     for (const line of view.lines)
       for (const p of line.recipients) {

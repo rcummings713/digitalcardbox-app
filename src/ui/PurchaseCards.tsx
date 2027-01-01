@@ -136,16 +136,18 @@ export function Purchase({ store }: { store: Store }) {
     store.cart.campaign ? String(store.cart.campaign.quantity) : new URLSearchParams(location.search).get("quantity") || String(min),
   );
   const quantity = Number(count);
+  const maximum = store.cart.campaign ? 5000 : 100;
+  const allowed = Number.isInteger(quantity) && quantity >= min && quantity <= maximum;
   const [quote, show] = useState<Quote>();
   const { setError } = store;
   useEffect(() => {
-    if (valid(quantity, min)) cartCount({ ...store.cart, quantity });
+    if (allowed) cartCount({ ...store.cart, quantity });
   }, [quantity, min, store.cart]);
   useEffect(() => {
     let active = true;
     show(undefined);
     setError("");
-    if (valid(quantity, min))
+    if (allowed)
       void store
         .call<Quote>("/quote", { purchaseQuantity: quantity })
         .then((q) => {
@@ -189,15 +191,15 @@ export function Purchase({ store }: { store: Store }) {
           }}
         />}
       </section>
-      {valid(quantity, min) && quote?.quantity === quantity ? (
+      {allowed && quote?.quantity === quantity ? (
         <CartCheckout
           key={quantity}
           store={store}
           initial={quote}
           purchaseQuantity={quantity}
         />
-      ) : !valid(quantity, min) ? (
-        <p role="alert">Enter a whole number from {min} to 100.</p>
+      ) : !allowed ? (
+        <p role="alert">Enter a whole number from {min} to {maximum}.</p>
       ) : null}
     </div>
   );

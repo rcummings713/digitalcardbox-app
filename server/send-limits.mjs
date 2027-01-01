@@ -108,7 +108,12 @@ export function reserveEmail(repo, options, claim) {
       ).toISOString();
       if (check > now) due = check;
     }
-    if (!remaining) return tomorrow(now);
+    // A prepaid company order can cover more than one delivery day.
+    // Reserve at dispatch time so paid queues cannot exceed the sender limit.
+    if (!remaining || repo.one(
+      "SELECT count(*) n FROM email_dispatches WHERE sender_hash=? AND reserved_at>=?",
+      sender, now.slice(0, 10) + "T00:00:00.000Z",
+    ).n >= 250) return tomorrow(now);
     if (hourly <= 0)
       return new Date(
         Date.parse(now.slice(0, 13) + ":00:00.000Z") + 3600000,

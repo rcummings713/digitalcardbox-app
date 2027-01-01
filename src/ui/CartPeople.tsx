@@ -1,3 +1,4 @@
+import {fillNote} from "../modules/contacts/personalize";
 import { useRef, useState } from "react";
 import {
   RecipientPicker,
@@ -161,6 +162,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
           {store.session.configuration.testEmailOnly&&<p>Use fictional recipient emails ending in .test for this walkthrough.</p>}
           {cart.campaign&&<p role="status">Use one unique email per person. Text messages are unavailable for campaigns.</p>}
           <RecipientPicker
+            campaign={!!cart.campaign}
             people={people}
             onChange={savePeople}
             limit={Math.max(0, (cart.prepaid?.quantity ?? 100) - count)}
@@ -180,6 +182,8 @@ export function People({ line, store }: { line: Line; store: Store }) {
                 Edit card
               </Link>
             </div>
+            {cart.campaign&&<><h2>Personalize &amp; send</h2>
+              <p>{people.length} recipients loaded · From {cart.campaign.company||cart.sender?.name}</p></>}
             <label>
               Message
               <textarea
@@ -210,6 +214,11 @@ export function People({ line, store }: { line: Line; store: Store }) {
             >
               Insert first name
             </button>
+            {cart.campaign&&<aside className="corp-total corp-preview" aria-label="Recipient preview">
+              <b>Recipient preview · {people[0]?.firstName || "Maya (sample)"}</b>
+              <p>{fillNote(people[0]?.note || note,people[0] || {firstName:"Maya"},fallback)}</p>
+              <strong>— {cart.campaign.company || cart.sender?.name}</strong>
+            </aside>}
             <label>
               Stand-in word for a missing name
               <input

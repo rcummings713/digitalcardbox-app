@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { keys, fail, text } from "./domain/events.mjs";
 import { tiers, services, estimate } from "../src/modules/billing/corporate.ts";
 import { validEmail } from "../src/modules/contacts/public.ts";
@@ -17,9 +17,11 @@ export function offer(repo) {
   return row
     ? {
         ...row,
-        steps: [
-          { minQuantity: tiers[1].min, kind: "price", value: tiers[1].rate },
-        ],
+        steps: tiers.slice(1).map(({ min, rate }) => ({
+          minQuantity: min,
+          kind: "price",
+          value: rate,
+        })),
       }
     : null;
 }
@@ -33,7 +35,8 @@ export function availability(repo, direct) {
     );
   return {
     team: !!offer(repo),
-    limit: ready ? Math.min(100, capacity.remaining) : 0,
+    limit: ready ? 5000 : 0,
+    availableToday: ready ? capacity.remaining : 0,
   };
 }
 export function campaignGate(repo, direct, quantity) {
@@ -46,12 +49,12 @@ export function campaignGate(repo, direct, quantity) {
   )
     fail(
       409,
-      "Request a quote for this quantity or delivery window. No payment was taken.",
+      "This order exceeds the available corporate pricing or delivery settings. No payment was taken.",
     );
 }
 export function campaignSettings(input) {
   keys(input, ["company", "department", "quantity", "logo"]);
-  const company = label(input.company, "company name", 40);
+  const company = label(input.company || "", "company name", 40, false);
   const department = label(input.department ?? "", "cost center", 60, false);
   const logo = input.logo ?? "";
   // Only bounded, locally rasterized PNGs. Never embed external links or active content.
@@ -203,4 +206,92 @@ export function manageCorporate(repo, owner, method, input) {
       state: row.state,
     });
   return { active: !!offer(repo), requests };
+}
+
+// This capability only lets a verified employee volunteer their own address.
+// It never opens the buyer's cart, receipt, proof or directory.
+export function issueSignup(cart, s, input) {
+  keys(input, ["orderId", "disable"]);
+  const view = cart.view(s);
+  if (
+    !view.campaign ||
+    !view.prepaid ||
+    view.prepaid.refunding ||
+    view.prepaid.id !== input.orderId ||
+    view.status !== "open" ||
+    (!input.disable && view.lines.length !== 1)
+  )
+    fail(409, "Use an active paid company order with one design.");
+  const token = input.disable ? "" : randomBytes(32).toString("base64url");
+  cart.repo.run(
+    "UPDATE direct_carts SET signup_hash=? WHERE id=? AND session_id=?",
+    token ? cart.direct.digest("enrollment", token) : null,
+    view.id,
+    s.id,
+  );
+  return { token };
+}
+export function joinSignup(cart, s, input) {
+  keys(input, ["token", "name", "consent"]);
+  cart.current(s);
+  if (!s.email_hash || !cart.direct.isVerified(s, "email"))
+    fail(403, "Verify your own work email first.");
+  if (
+    input.consent !== true ||
+    typeof input.token !== "string" ||
+    !/^[a-zA-Z0-9_-]{43}$/.test(input.token)
+  )
+    fail(422, "Open the original link and consent to receiving a card.");
+  const name = label(input.name, "name", 32);
+  const person = cart.normalize({
+    name,
+    email: cart.repo.decrypt(s.email_ciphertext),
+  });
+  const digest = cart.direct.digest("enrollment", input.token);
+  const unavailable = () =>
+    fail(409, "This list is closed or full. Ask your organizer for help.");
+  // Lock the parent before checking available seats, including on PostgreSQL.
+  if (
+    !cart.repo.run(
+      "UPDATE direct_carts SET signup_hash=? WHERE signup_hash=? AND status='open'",
+      digest,
+      digest,
+    ).changes
+  )
+    unavailable();
+  const order = cart.repo.one(
+    "SELECT c.id,o.quantity FROM direct_carts c JOIN billing_cart_orders o ON o.cart_id=c.id WHERE c.signup_hash=? AND c.campaign_ciphertext IS NOT NULL AND o.status='paid' AND o.entitled=1 AND o.send_authorized_at='' AND o.unused_refund_key IS NULL",
+    digest,
+  );
+  if (!order) unavailable();
+  const lines = cart.repo.all(
+    "SELECT id,gift_ciphertext FROM direct_cart_lines WHERE cart_id=?",
+    order.id,
+  );
+  if (lines.length !== 1 || lines[0].gift_ciphertext) unavailable();
+  const line = lines[0];
+  if (
+    cart.repo.one(
+      "SELECT 1 FROM direct_cart_recipients WHERE line_id=? AND address_hash=?",
+      line.id,
+      person.address,
+    )
+  )
+    return { joined: true };
+  const totals = cart.repo.one(
+    "SELECT count(*) n,coalesce(max(position),0) pos FROM direct_cart_recipients WHERE line_id=?",
+    line.id,
+  );
+  if (totals.n >= order.quantity) unavailable();
+  cart.repo.run(
+    "INSERT INTO direct_cart_recipients(id,line_id,contact_ciphertext,channel,source,address_hash,position,created_at) VALUES(?,?,?,'email','opted_in',?,?,?)",
+    randomUUID(),
+    line.id,
+    cart.encode(person.contact),
+    person.address,
+    totals.pos + 1,
+    cart.repo.now(),
+  );
+  cart.touch(order, line);
+  return { joined: true };
 }

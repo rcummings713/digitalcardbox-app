@@ -792,7 +792,7 @@ async function verifyAddress(page: Page) {
   await expect(page.getByText(/Your email is verified/)).toBeVisible();
 }
 
-test("corporate templates lead to Team pricing or an annual quote without collecting a directory", async ({
+test("corporate checkout opens at 250 cards and offers Team pricing or an annual quote without collecting a directory", async ({
   page,
   baseURL,
 }) => {
@@ -805,9 +805,9 @@ test("corporate templates lead to Team pricing or an annual quote without collec
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/corporate");
-  await expect(page.getByText("$54.75 estimated total")).toBeVisible();
+  await expect(page.getByText("$422.50 total")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Start your batch" }),
+    page.getByRole("heading", { name: "Check out now" }),
   ).toBeVisible();
   const { violations } = await new AxeBuilder({ page })
     .include(".corporate")
@@ -843,7 +843,7 @@ test("corporate templates lead to Team pricing or an annual quote without collec
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Start your batch" }),
+    page.getByRole("heading", { name: "Check out now" }),
   ).toBeVisible();
   await expect(page.getByText("Opening templates…")).toHaveCount(0);
   await page.screenshot({
@@ -854,8 +854,10 @@ test("corporate templates lead to Team pricing or an annual quote without collec
     .getByRole("button", { name: /^Choose / })
     .first()
     .click();
+  await page.getByLabel("Recipients in batch").fill("25");
+  await page.getByLabel("Work email").fill("buyer@example.test");
   await page.getByLabel("Company name").fill("Acorn");
-  await page.getByRole("button", { name: "Continue to checkout" }).click();
+  await page.getByRole("button", { name: /Continue to checkout/ }).click();
   await expect(page).toHaveURL(/cart\/purchase\?quantity=25/);
   await expect(page.getByText(/\$54\.75/).first()).toBeVisible();
 });
@@ -871,7 +873,8 @@ test("company order sends once and reports only a voluntary read receipt", async
   await page.getByLabel("Recipients in batch").fill("2");
   await page.getByLabel("Company name").fill("Acorn");
   await page.getByLabel("Cost center (optional)").fill("Payroll");
-  await btn(page, "Continue to checkout").click();
+  await page.getByLabel("Work email").fill("buyer@example.test");
+  await page.getByRole("button", {name:/Continue to checkout/}).click();
   await page.getByLabel("Buyer name for the receipt").fill("Company Buyer");
   await page.getByLabel("Email for your receipt").fill("buyer@example.test");
   await verifyAddress(page);
@@ -912,4 +915,39 @@ test("company order sends once and reports only a voluntary read receipt", async
       "SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'",
     ).n,
   ).toBe(2);
+});
+
+test("corporate buyer pays for 250 first, controls the signup link and previews an Excel note", async ({page,baseURL})=>{
+  const {f}=await browserCart(page,baseURL!);
+  manageCorporate(f.repo,f.repo.one("SELECT id FROM hosts LIMIT 1").id,"POST",{active:true});
+  await page.goto("/corporate");
+  await page.getByLabel("Work email").fill("buyer@example.test");
+  await page.getByRole("button",{name:/Continue to checkout/}).click();
+  await expect(page.getByLabel("Email for your receipt")).toHaveValue("buyer@example.test");
+  await page.getByLabel("Buyer name for the receipt").fill("Sam");
+  await verifyAddress(page);
+  await page.getByRole("checkbox",{name:/I agree to/}).check();
+  await btn(page,"Pay $422.50").click();
+  await expect(page.getByRole("heading",{name:"Order confirmed"})).toBeVisible();
+  await expect(page.getByText(/250 of 250 credits available/)).toBeVisible();
+  await btn(page,"View payment receipt").click();
+  await expect(page.getByText(/250 digital cards × \$1.69/)).toBeVisible();
+  await btn(page,"Close receipt").click();
+  await page.getByText("Share a claim link").click();
+  await btn(page,"Create claim link").click();
+  await expect(page.getByLabel("Claim link",{exact:true})).toHaveValue(/\/cart\/join#invite=.{43}$/);
+  await btn(page,"Close sign-up").click();
+  await expect(page.getByLabel("Claim link",{exact:true})).toHaveCount(0);
+  await page.getByText("Upload or paste recipients").click();
+  const {zipSync,strToU8}=await import("fflate");
+  const buffer=Buffer.from(zipSync({"xl/worksheets/sheet1.xml":strToU8('<worksheet><sheetData><row><c r="A1" t="inlineStr"><is><t>Name</t></is></c><c r="B1" t="inlineStr"><is><t>Email</t></is></c><c r="C1" t="inlineStr"><is><t>Note</t></is></c></row><row><c r="A2" t="inlineStr"><is><t>Maya Lee</t></is></c><c r="B2" t="inlineStr"><is><t>maya@example.test</t></is></c><c r="C2" t="inlineStr"><is><t>Thank you, {{first_name}}!</t></is></c></row></sheetData></worksheet>')}));
+  await page.getByLabel("Recipients file").setInputFiles({name:"team.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer});
+  const choice=page.getByRole("dialog").getByRole("checkbox",{name:/Maya Lee/});
+  await choice.check();
+  await btn(page,"Add selected").click();
+  await expect(page.getByLabel("Recipient preview")).toContainText("Thank you, Maya!");
+  await expect.poll(()=>f.repo.one("SELECT count(*) n FROM direct_cart_recipients").n).toBe(1);
+  await page.reload();
+  await expect(page.getByLabel("Recipient preview")).toContainText("Thank you, Maya!");
+  expect(f.repo.one("SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'").n).toBe(0);
 });

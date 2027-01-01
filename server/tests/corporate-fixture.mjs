@@ -49,6 +49,20 @@ export async function corporateJourney(t, setup) {
     stripe.pay(),
   );
   assert.equal(paid.status, 200);
+  const receipt = (await host.call("/api/direct/email/outbox")).data.messages.filter(m=>m.kind==="company_purchase");
+  assert.equal(receipt.length,1);
+  assert.match(receipt[0].body,/5\.98 USD/);
+  const link = await call("/signup-link",{orderId:order.id});
+  assert.equal(link.status,200);
+  const enrolled=await call("/join",{token:link.data.token,name:"Alex",consent:true});
+  assert.equal(enrolled.status,200,JSON.stringify(enrolled.data));
+  const signedUp=await current();
+  assert.equal(signedUp.quantity,1);
+  assert.equal((await call("/signup-link",{orderId:order.id,disable:true})).status,200);
+  const cleared=await host.call(base+"/lines/"+line+"/recipients","PATCH",{
+    revision:signedUp.lines[0].revision,recipients:[],requestKey:crypto.randomUUID(),
+  });
+  assert.equal(cleared.status,200);
   const result = await call("/lines/" + line + "/recipients", {
     requestKey: crypto.randomUUID(),
     recipients: [

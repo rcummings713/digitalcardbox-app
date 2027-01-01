@@ -1,3 +1,4 @@
+import {CompanyConfirmation,JoinCompany} from "./CompanyOrder";
 import { RecoverPurchase } from "./RecoverPurchase";
 import { AssignCards } from "./AssignCards";
 import { useEffect, useState } from "react";
@@ -90,6 +91,8 @@ export default function CartPage({
       )}
       {!ready ? (
         !error && <p role="status">Opening your cart…</p>
+      ) : path === "/cart/join" ? (
+        <JoinCompany store={ready}/>
       ) : orderId ? (
         <CartReturn store={ready} id={orderId} />
       ) : ready.cart.prepaid?.refunding ? (
@@ -113,6 +116,8 @@ export default function CartPage({
           <header>
             <h1>{title}</h1>
             {ready.cart.campaign&&<p>{ready.cart.campaign.company} · Email campaign</p>}
+            {ready.cart.campaign && ready.cart.prepaid && path==="/cart" &&
+              <Link className="text-link" to={"/cart/checkout?order="+ready.cart.prepaid.id}>Order, receipt and claim link</Link>}
             {path === "/cart" && !ready.cart.prepaid && (
               <Link className="text-link" to="/cart/recover">
                 Recover a purchase
@@ -460,6 +465,8 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
       {(cart.prepaid || !checkout || !!quote.mustFix.length) && (
         <>
           {cart.campaign&&cart.prepaid&&<section className="direct-panel bulk-fields">
+          <h2>When should we send?</h2>
+          <p>{cart.quantity} cards · {cart.prepaid.quantity} credits · {zone()}</p>
           <label>Schedule delivery (optional)
           <input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label>
           <p>{zone()} · Leave blank to queue now. Choose a time within 90 days. Delivery begins at or after this time, subject to available capacity.</p>
@@ -550,6 +557,11 @@ function CartReturn({ store, id }: { store: Store; id: string }) {
   useEffect(() => {
     void run(refresh);
   }, [id]);
+  if (order?.awaitingDesign && !order.refundPending && cart.campaign) {
+    if (cart.prepaid?.id === id) return <CompanyConfirmation store={store}/>;
+    return <section className="corporate"><h1>Payment confirmed</h1>
+      <button className="primary" onClick={()=>location.reload()}>Open purchased cards</button></section>;
+  }
   return (
     <div className="direct-page bulk-page bulk-stack cart-page">
       <h1>Your order</h1>

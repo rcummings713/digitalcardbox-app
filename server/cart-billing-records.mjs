@@ -153,6 +153,10 @@ export class CartBillingRecords {
         ).changes
       )
         throw new Error("Purchased cart revision mismatch");
+      if (this.repo.one("SELECT 1 FROM direct_carts WHERE id=? AND campaign_ciphertext IS NOT NULL", o.cart_id)) {
+        this.repo.run("INSERT INTO direct_email_outbox(id,session_id,purchase_order_id,kind,state,created_at,updated_at) VALUES(?,?,?,'company_purchase','pending',?,?) ON CONFLICT DO NOTHING",
+          o.id, o.session_id, o.id, now, now);
+      }
       return;
     }
     this.repo.run(

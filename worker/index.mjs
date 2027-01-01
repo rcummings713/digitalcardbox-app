@@ -6,6 +6,7 @@ import migration19 from "../server/migrations/019-flat-keepsake.sql";
 import migration24 from "../server/migrations/024-sent-cards.sql";
 import migration23 from "../server/migrations/023-template-review.sql";
 import migration31 from "../server/migrations/031-prepaid.sql";
+import migration33 from "../server/migrations/033-corporate-quantity.sql";
 import migration32 from "../server/migrations/032-corporate.sql";
 import migration30 from "../server/migrations/030-guest-details.sql";
 import migration29 from "../server/migrations/029-cart-invitations.sql";
@@ -138,6 +139,7 @@ export class ReviewStore extends DurableObject {
           { version: 30, sql: migration30 },
           { version: 31, sql: migration31 },
           { version: 32, sql: migration32 },
+          { version: 33, sql: migration33 },
         ],
         transactionRunner: (work) => ctx.storage.transactionSync(work),
         passwordHasher: () => "00".repeat(64),

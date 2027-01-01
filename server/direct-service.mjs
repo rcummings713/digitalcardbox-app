@@ -909,6 +909,18 @@ export class DirectService {
     this.repo.run("INSERT INTO direct_email_outbox(id,session_id,card_id,verification_id,kind,state,created_at,updated_at) VALUES(?,?,?,?,?,'pending',?,?) ON CONFLICT DO NOTHING", randomUUID(), sessionId, cardId, verificationId, kind, this.repo.now(), this.repo.now());
   }
   emailMessage(row) {
+    if (row.purchase_order_id) {
+      const order = this.repo.one("SELECT * FROM billing_cart_orders WHERE id=?", row.purchase_order_id);
+      if (!order?.paid_at || !order.entitled) return {expired:true};
+      const buyer = JSON.parse(this.repo.decrypt(order.buyer_ciphertext));
+      return {
+        to: buyer.email,
+        subject: "Your corporate card order is confirmed",
+        body: "Order " + order.id + " · " + order.quantity + " corporate cards. Paid $" +
+          (order.amount_minor/100).toFixed(2) + " USD. Verify your purchase email to return to your cards and download your receipt. " +
+          (this.emailDelivery.publicOrigin || "") + "/cart/recover",
+      };
+    }
     if (row.verification_id) {
       const v = this.repo.one("SELECT * FROM direct_email_verifications WHERE id=?", row.verification_id);
       return { to: this.repo.decrypt(v.email_ciphertext), expired: !!v.used_at || v.expires_at <= this.repo.now(), subject: "Your DigitalCardBox verification code", body: "TheDigitalCardBox verification code: " + (v.used_at ? "Expired" : this.repo.decrypt(v.code_ciphertext)) + ". Expires in 10 minutes. Do not share this code." };

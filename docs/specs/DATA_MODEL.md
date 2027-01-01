@@ -412,3 +412,7 @@ See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reser
 ### Corporate pilot · SQLite 032 and PostgreSQL 023
 
 The cart holds an optional encrypted company, cost center, quantity, logo and scheduled instant. The order item holds a nullable voluntary acknowledgment time. Discount team_rate values separate personal (0), active Team (1, unique) and retired Team (2) records. Corporate requests have an opaque ID, unique direct session and request key pair, creation time, review state and encrypted inquiry details including contact consent. No directory accompanies the inquiry. Closing removes a request from the inbox and retains its record.
+
+### Corporate orders · SQLite 033 and PostgreSQL 024
+
+Allow up to 5,000 cards in an order or redemption. The API keeps the personal limit of 100. The SQLite migration rebuilds the affected foreign key graph inside one transaction. PostgreSQL widens the two quantity constraints. A unique signup hash on the cart enables opt-in. An optional unique purchase order reference on the email outbox allows a single buyer payment receipt before a recipient card exists. Each row has exactly one of the three references.

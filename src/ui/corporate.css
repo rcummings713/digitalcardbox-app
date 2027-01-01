@@ -174,3 +174,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.corporate #company-gallery { scroll-margin-top: 7rem; text-align: center; padding-block: 1rem; }
+.corporate .corp-grid { padding-block: .6rem 2rem; }
+.corporate .corp-selected > div + div { flex: 1; }
+.corporate .corp-choices { justify-content: flex-start; }
+.corporate #company-gallery .corp-choices { justify-content: center; }
+.corporate .corp-prices { padding-inline: .85rem; border: 1px solid var(--line); border-radius: .85rem; }
+.corporate .corp-prices[open] { padding-block-end: .75rem; }
+.corporate .corp-total { background: #211618; }
+.corporate .corp-panel .primary { min-height: 3.25rem; white-space: normal; }
+.corp-receipt { overflow-wrap: anywhere; border-radius: 1.25rem; gap: .85rem; }
+.corp-receipt .secondary { background: white; color: var(--ink); }
+.company-print { display: grid; gap: .6rem; border-radius: .8rem; background: white; padding: 1rem; color: var(--ink); }
+.company-print p { margin: 0; }
+.company-print h2 { font-size: 1.2rem; }
+.corp-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media print {
+ body:has(.company-print) * { visibility: hidden; }
+ body:has(.company-print) .company-print, body:has(.company-print) .company-print * { visibility: visible; }
+ body:has(.company-print) .company-print { position: absolute; inset: 0 auto auto 0; width: 100%; display: block; }
+ body:has(.company-print) .company-print button { display: none; }
+}

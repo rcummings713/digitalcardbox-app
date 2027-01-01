@@ -100,7 +100,7 @@ export class CartService {
       ...this.decode(row.contact_ciphertext),
       id: row.id,
       channel: row.channel,
-      source: row.source === "contacts" ? "typed" : row.source,
+      source: row.source === "contacts" || row.source === "opted_in" ? "typed" : row.source,
       phoneOrigin: row.phone_origin || undefined,
       note: row.note_ciphertext
         ? this.repo.decrypt(row.note_ciphertext)
@@ -154,6 +154,7 @@ export class CartService {
       }
     const unitMinor = this.direct.billing.cardPriceMinor;
     return {
+      signupActive: !!row?.signup_hash,
       campaign:this.decode(row?.campaign_ciphertext),
       sessionExpiresAt: s.expires_at,
       prepaid:
@@ -513,12 +514,17 @@ export class CartService {
       return JSON.parse(previous.result);
     }
     if (input.revision !== undefined) revision(line, input.revision);
+    const limit = row.campaign_ciphertext ? this.repo.one(
+      "SELECT quantity FROM billing_cart_orders WHERE cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at='' AND unused_refund_key IS NULL",
+      row.id, s.id,
+    )?.quantity : 100;
+    if (!limit) fail(409, "Complete checkout before adding people.");
     if (
       !Array.isArray(input.recipients) ||
       !input.recipients.length ||
-      input.recipients.length > 100
+      input.recipients.length > limit
     )
-      fail(422, "Add between 1 and 100 people.");
+      fail(422, "Add between 1 and " + limit + " people.");
     const result = { added: 0, duplicates: 0, rejected: [] };
     let count = this.repo.one(
       "SELECT count(*) n FROM direct_cart_recipients r JOIN direct_cart_lines l ON r.line_id=l.id WHERE l.cart_id=? AND l.kind='card'",
@@ -541,8 +547,8 @@ export class CartService {
           result.duplicates++;
           continue;
         }
-        if (count >= 100)
-          fail(422, "Use up to 100 people for paid cards.", "cart_full");
+        if (count >= limit)
+          fail(422, "Use up to " + limit + " people for paid cards.", "cart_full");
         if (line.gift_ciphertext && existing.n + result.added)
           fail(422, "Send a gift to just one person.", "gift_recipient");
         this.repo.run(

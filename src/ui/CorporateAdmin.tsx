@@ -33,8 +33,7 @@ export function CorporateAdmin({
     <section className="bulk-stack">
       <h3>Corporate Digital Cards</h3>
       <p>
-        Team Bulk charges $2.19 per card from 25 through 100, subject to email
-        capacity. At 25 cards the total drops from $71.76 to $54.75. Personal
+        Company orders charge $2.19 each at 25, $1.69 at 250 and $1.19 at 1,000. Delivery limits still apply. At 25 cards the total drops from $71.76 to $54.75. Personal
         carts keep their own discount.
       </p>
       {error && <p role="alert">{error}</p>}
