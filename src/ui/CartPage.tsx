@@ -466,6 +466,7 @@ function Review({ store, checkout }: { store: Store; checkout: boolean }) {
         <>
           {cart.campaign&&cart.prepaid&&<section className="direct-panel bulk-fields">
           <h2>When should we send?</h2>
+          <p>From {cart.campaign.senderName || cart.campaign.company || cart.sender?.name}</p>
           <p>{cart.quantity} cards · {cart.prepaid.quantity} credits · {zone()}</p>
           <label>Schedule delivery (optional)
           <input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label>

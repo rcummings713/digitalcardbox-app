@@ -411,7 +411,7 @@ See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reser
 
 ### Corporate pilot · SQLite 032 and PostgreSQL 023
 
-The cart holds an optional encrypted company, cost center, quantity, logo and scheduled instant. The order item holds a nullable voluntary acknowledgment time. Discount team_rate values separate personal (0), active Team (1, unique) and retired Team (2) records. Corporate requests have an opaque ID, unique direct session and request key pair, creation time, review state and encrypted inquiry details including contact consent. No directory accompanies the inquiry. Closing removes a request from the inbox and retains its record.
+The cart holds encrypted company details including an optional sender name, cost center, quantity, logo and scheduled instant. The order item holds a nullable voluntary acknowledgment time. Discount team_rate values separate personal (0), active Team (1, unique) and retired Team (2) records. Corporate requests have an opaque ID, unique direct session and request key pair, creation time, review state and encrypted inquiry details including contact consent. No directory accompanies the inquiry. Closing removes a request from the inbox and retains its record.
 
 ### Corporate orders · SQLite 033 and PostgreSQL 024
 

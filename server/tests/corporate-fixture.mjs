@@ -38,6 +38,9 @@ export async function corporateJourney(t, setup) {
     ).status,
     409,
   );
+  const rename = (orderId, senderName, previous = "") =>
+    host.call(base + "/campaign-sender", "POST", { orderId, senderName, previous });
+  assert.equal((await rename("unpaid", "Andrea")).status, 409);
   const order = await f.checkout({
     purchaseQuantity: 2,
     revision: c.revision,
@@ -52,6 +55,15 @@ export async function corporateJourney(t, setup) {
   const receipt = (await host.call("/api/direct/email/outbox")).data.messages.filter(m=>m.kind==="company_purchase");
   assert.equal(receipt.length,1);
   assert.match(receipt[0].body,/5\.98 USD/);
+  const original = await current();
+  assert.equal((await rename("wrong", "Andrea")).status, 409);
+  assert.equal((await rename(order.id, "Bad\nName")).status, 422);
+  assert.equal((await rename(order.id, "Andrea")).status, 200);
+  assert.equal((await rename(order.id, "Stale")).status, 409);
+  const changed = await current();
+  assert.ok(changed.revision > original.revision);
+  assert.equal(changed.campaign.senderName, "Andrea");
+  assert.deepEqual(changed.sender, original.sender);
   const link = await call("/signup-link",{orderId:order.id});
   assert.equal(link.status,200);
   const enrolled=await call("/join",{token:link.data.token,name:"Alex",consent:true});
@@ -130,6 +142,8 @@ export async function corporateJourney(t, setup) {
   const path = "/api/direct/received/" + out.items[0].path.split("/").pop();
   const v = (await f.other.call(path)).data;
   assert.equal(v.company.name, campaign.company);
+  assert.equal(v.senderName, 'Andrea');
+  assert.equal((await rename(order.id, 'Late', 'Andrea')).status, 409);
   assert.ok(!JSON.stringify(v).includes(campaign.department));
   assert.equal(
     (await f.other.call(path + "/acknowledge", "POST", { actionToken: "bad" }))

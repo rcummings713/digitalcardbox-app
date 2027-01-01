@@ -177,7 +177,7 @@ export function Purchase({ store }: { store: Store }) {
         {store.cart.campaign ? <>
         <h2>{store.cart.campaign.company} · {quantity} email cards</h2>
         {store.cart.campaign.logo && <img src={store.cart.campaign.logo} alt="Campaign logo" style={{maxWidth:"100%"}}/>}
-        <p>We’ll use your company name on each card. Review and schedule delivery after payment.</p>
+        <p>After payment, you can change the sender name, review each card and schedule delivery.</p>
         </> : <Quantity
           min={min}
           value={count}

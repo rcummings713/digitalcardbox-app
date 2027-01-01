@@ -627,7 +627,8 @@ export class CartBillingService extends BillingService {
     return { orderId: o.id };
   }
   createItems(s, view, id, record, totalMinor) {
-    const sender = view.campaign?.company?{...view.sender,name:view.campaign.company}:view.sender,
+    const displayName = view.campaign?.senderName || view.campaign?.company;
+    const sender = displayName ? { ...view.sender, name: displayName } : view.sender,
       now = this.repo.now();
     for (const line of view.lines)
       for (const p of line.recipients) {

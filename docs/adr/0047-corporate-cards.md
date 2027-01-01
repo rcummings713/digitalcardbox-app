@@ -10,4 +10,6 @@ With company pricing enabled, checkout accepts 1–5,000 prepaid cards. Personal
 
 Annual plans and custom billing require an inquiry. The estimate uses a per-card 10% annual reduction rounded to cents. A quote creates one encrypted inquiry with consent to follow up. It cannot create credits, a payment, an identity integration or a send job. The administrator reviews requests in the bulk discount area. A new customer agreement, capacity review and implementation are needed before enabling these services.
 
+A paid buyer may change the sender name for the whole order until send authorization. Store this label in the encrypted campaign. A change invalidates the prior review and preserves the verified buyer, receipt and company branding.
+
 Payment queues one buyer receipt and no recipient delivery. The buyer can save a payment receipt as PDF, return with a verified email, import CSV or a plain first worksheet from an XLSX file, paste addresses, or share a revocable signup link. Signup requires a verified email and consent. Each signup occupies one available place on the single-design order. Changing the guest list invalidates a stale buyer review. Only the buyer may authorize delivery after assigning the purchased quantity. The order has no automatic expiration. The application does not issue tax invoices or settle bank transfers.

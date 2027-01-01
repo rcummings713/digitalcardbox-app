@@ -35,6 +35,7 @@ export type Campaign = {
   department: string;
   quantity: number;
   logo: string;
+  senderName?: string;
   scheduledAt?: string;
 };
 export type Enquiry = {

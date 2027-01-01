@@ -34,6 +34,10 @@ export function People({ line, store }: { line: Line; store: Store }) {
     line.gift?.kind === "phone" ? "" : line.gift?.identifier || "",
   );
   const [review, confirm] = useState(false);
+  const [senderName, setSenderName] = useState(
+    cart.campaign?.senderName || cart.campaign?.company || cart.sender?.name || "",
+  );
+  const savedSender = useRef(cart.campaign?.senderName || "");
   const message = useRef<HTMLTextAreaElement>(null),
     version = useRef(line.revision),
     serial = useRef(Promise.resolve());
@@ -63,6 +67,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
     !people.length ||
     !note.trim() ||
     !fallback.trim() ||
+    (!!cart.campaign && (!senderName.trim() || senderName.trim().length > 40)) ||
     (!!cart.campaign && people.some(p=>p.channel!=="email")) ||
     people.some((p) => recipientError(p, true)) ||
     (gift && (!review || multi || (!auto && !identifier)));
@@ -103,6 +108,13 @@ export function People({ line, store }: { line: Line; store: Store }) {
     );
     version.current = saved.revision;
   }
+  async function saveSender() {
+    if (!cart.campaign || !cart.prepaid || savedSender.current === senderName.trim()) return;
+    const result = await call<{ senderName: string }>("/campaign-sender", {
+      senderName, previous: savedSender.current, orderId: cart.prepaid.id,
+    });
+    savedSender.current = result.senderName;
+  }
   function saveNote() {
     if (fallback.trim() && note.trim())
       persist(() =>
@@ -112,6 +124,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
   function next(path: string) {
     void run(async () => {
       await serial.current;
+      await saveSender();
       if (gift && (!/^\d+(\.\d{1,2})?$/.test(amount) || !review))
         throw Error("Review the gift amount and recipient.");
       const c = await call<Cart>(
@@ -183,7 +196,19 @@ export function People({ line, store }: { line: Line; store: Store }) {
               </Link>
             </div>
             {cart.campaign&&<><h2>Personalize &amp; send</h2>
-              <p>{people.length} recipients loaded · From {cart.campaign.company||cart.sender?.name}</p></>}
+              <p>{people.length} recipients loaded</p>
+              <label>
+                From (sender name)
+                <input
+                  maxLength={40}
+                  required
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  onBlur={() => persist(saveSender)}
+                />
+              </label>
+              <small>This name appears on every card in the order. The receipt stays with the buyer.</small>
+            </>}
             <label>
               Message
               <textarea
@@ -217,7 +242,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
             {cart.campaign&&<aside className="corp-total corp-preview" aria-label="Recipient preview">
               <b>Recipient preview · {people[0]?.firstName || "Maya (sample)"}</b>
               <p>{fillNote(people[0]?.note || note,people[0] || {firstName:"Maya"},fallback)}</p>
-              <strong>— {cart.campaign.company || cart.sender?.name}</strong>
+              <strong>— {senderName.trim()}</strong>
             </aside>}
             <label>
               Stand-in word for a missing name

@@ -76,6 +76,29 @@ export function campaignSettings(input) {
   }
   return { company, department, quantity: input.quantity, logo };
 }
+// The sender printed on a card is independent of the verified payment contact.
+export function setCompanySender(cart, s, input) {
+  keys(input, ["orderId", "senderName", "previous"]);
+  const row = cart.current(s, true);
+  const campaign = cart.decode(row?.campaign_ciphertext);
+  if (!campaign || typeof input.orderId !== "string")
+    fail(409, "Open your paid company order.");
+  const paid = cart.repo.one(
+    "SELECT id FROM billing_cart_orders WHERE id=? AND cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at='' AND unused_refund_key IS NULL",
+    input.orderId, row.id, s.id,
+  );
+  if (!paid) fail(409, "Open your paid company order.");
+  if ((campaign.senderName || "") !== input.previous)
+    fail(409, "The sender changed. Reload before editing this order.");
+  campaign.senderName = label(input.senderName, "sender name", 40);
+  cart.repo.run(
+    "UPDATE direct_carts SET campaign_ciphertext=? WHERE id=?",
+    cart.encode(campaign), row.id,
+  );
+  cart.touch(row);
+  return { senderName: campaign.senderName };
+}
+
 export function requestQuote(cart, s, input) {
   keys(input, [
     "requestKey",

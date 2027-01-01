@@ -1,4 +1,4 @@
-import {issueSignup,joinSignup,availability,requestQuote,campaignSettings,campaignGate} from "./corporate.mjs";
+import {setCompanySender,issueSignup,joinSignup,availability,requestQuote,campaignSettings,campaignGate} from "./corporate.mjs";
 import { checkedContacts } from "./contacts-service.mjs";
 import { fail } from "./domain/events.mjs";
 export async function cartHttp({
@@ -112,6 +112,7 @@ export async function cartHttp({
   let status = 200;
   const response = cart.repo.transaction(() => {
     if(tail==="/corporate" && !write) return availability(cart.repo,direct);
+    if (tail === "/campaign-sender" && method === "POST") return setCompanySender(cart, s, input);
     if(tail==="/signup-link" && method==="POST") return issueSignup(cart,s,input);
     if(tail==="/join" && method==="POST") return joinSignup(cart,s,input);
     if(tail==="/inquiry" && method==="POST") return requestQuote(cart,s,input);

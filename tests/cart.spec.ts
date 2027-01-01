@@ -886,11 +886,13 @@ test("company order sends once and reports only a voluntary read receipt", async
     .getByLabel(/Type or paste names/)
     .fill("Alex, alex@example.test\nKai, kai@example.test");
   await btn(page, "Add people").click();
+  await page.getByLabel("From (sender name)").fill("Jamie at Acorn");
   await page
     .getByRole("textbox", { name: "Message", exact: true })
     .fill("Thanks for your support, {{first_name}}!");
   await btn(page, "Check everything").click();
   await expect(page.getByLabel(/Schedule delivery/)).toBeVisible();
+  await expect(page.getByText("From Jamie at Acorn", { exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: /I know these/ }).check();
   await page.getByRole("checkbox", { name: /I agree to/ }).check();
   await btn(page, "Send purchased cards").click();
@@ -939,6 +941,12 @@ test("corporate buyer pays for 250 first, controls the signup link and previews 
   await btn(page,"Close sign-up").click();
   await expect(page.getByLabel("Claim link",{exact:true})).toHaveCount(0);
   await page.getByText("Upload or paste recipients").click();
+  const sender = page.getByLabel("From (sender name)");
+  await sender.fill("Andrea in People Ops");
+  const savedSender = page.waitForResponse(r => r.url().endsWith("/campaign-sender") && r.request().method() === "POST");
+  await sender.blur();
+  expect((await savedSender).ok()).toBe(true);
+  await expect(page.getByLabel("Recipient preview")).toContainText("Andrea in People Ops");
   const {zipSync,strToU8}=await import("fflate");
   const buffer=Buffer.from(zipSync({"xl/worksheets/sheet1.xml":strToU8('<worksheet><sheetData><row><c r="A1" t="inlineStr"><is><t>Name</t></is></c><c r="B1" t="inlineStr"><is><t>Email</t></is></c><c r="C1" t="inlineStr"><is><t>Note</t></is></c></row><row><c r="A2" t="inlineStr"><is><t>Maya Lee</t></is></c><c r="B2" t="inlineStr"><is><t>maya@example.test</t></is></c><c r="C2" t="inlineStr"><is><t>Thank you, {{first_name}}!</t></is></c></row></sheetData></worksheet>')}));
   await page.getByLabel("Recipients file").setInputFiles({name:"team.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer});
@@ -948,6 +956,7 @@ test("corporate buyer pays for 250 first, controls the signup link and previews 
   await expect(page.getByLabel("Recipient preview")).toContainText("Thank you, Maya!");
   await expect.poll(()=>f.repo.one("SELECT count(*) n FROM direct_cart_recipients").n).toBe(1);
   await page.reload();
+  await expect(sender).toHaveValue("Andrea in People Ops");
   await expect(page.getByLabel("Recipient preview")).toContainText("Thank you, Maya!");
   expect(f.repo.one("SELECT count(*) n FROM direct_email_outbox WHERE kind='recipient'").n).toBe(0);
 });
