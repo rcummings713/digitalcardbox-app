@@ -4,6 +4,7 @@ import { Link } from "./shared";
 export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?: () => void }) {
   return <>
     {!signedIn && <>
+      <Link to="/about" onClick={onNavigate}>About The Digital Card Box</Link>
       <Link to="/for-guests" onClick={onNavigate}>For guests</Link>
       <Link to="/card-boxes" onClick={onNavigate}>Card Boxes</Link>
     </>}
