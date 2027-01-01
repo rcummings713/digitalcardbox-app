@@ -16,6 +16,19 @@ import { readGallery, saveGallery } from "./useTemplateStep";
 // Mix the two collections on the first page, keeping saved IDs and URL ordering stable.
 const featureOrder = ["moraine", "arbour", "canoe", "wish", "cake", "rosewater", "meadow", "tie", "tv", "summitview", "arcade", "moonrise", "supper", "fox", "disco", "manhattan", "skate", "arbor", "afterdark", "citrus",
   "otters", "caps", "gondola", "cassette", "bunny", "basket", "sand", "tulips", "popcorn"];
+function GalleryPreview({design,card,paused}:{design:DesignDocument;card:boolean;paused:boolean}) {
+  const element=useRef<HTMLSpanElement>(null);
+  const [visible,setVisible]=useState(false);
+  useEffect(()=>{
+    if(paused || !card || !element.current || !window.IntersectionObserver)return;
+    const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting));
+    observer.observe(element.current);
+    return ()=>observer.disconnect();
+  },[paused,card]);
+  return <span ref={element} className="template-thumbnail" aria-hidden="true" inert>
+    <DesignCanvas face={card?"front":undefined} still={paused||!visible} thumbnail value={design}/>
+  </span>;
+}
 const batch = 24;
 const tones = ["Funny", "Heartfelt", "Sweet", "Faith"];
 const recipients = ["Partner", "Mom", "Dad", "Grandparent", "Kid", "Friend", "Coworker", "Sibling", "Teacher", "Couple", "New parents"];
@@ -38,9 +51,10 @@ const recipientKeywords = new Set(["Turning 30", "Turning 40", "Turning 50", "Be
 const designCount = (total: number) => `${total} design${total === 1 ? "" : "s"}`;
 
 export function TemplateGallery({
-  value, onChoose, onVariant, heading = "Templates", defaultOccasion = "", guest = false, eventDetails, showcase = false,
+  value, onChoose, onVariant, heading = "Templates", defaultOccasion = "", guest = false, eventDetails, showcase = false, shopping = false,
 }: {
   value: DesignDocument;
+  shopping?: boolean;
   onChoose: (design: DesignDocument) => void;
   heading?: string;
   defaultOccasion?: string;
@@ -256,6 +270,7 @@ export function TemplateGallery({
       }),
     };
   }
+  const [paused,pause]=useState(false);
   function choose(design: DesignDocument) {
     saveGallery({ ...filters, query, anchor: design.edition || design.template, scrollY: Math.round(window.scrollY) });
     onChoose(design);
@@ -304,7 +319,7 @@ export function TemplateGallery({
       {showcase && <div className="milestone-library">
         <b><Icon name="auto_awesome" />{allOptions.length} Templates</b>
         <h2>Milestone Card &amp; Invite Templates</h2>
-        <p>Pick a card to open the full editor, or explore <Link to="/invitations">invitations</Link> and <Link to="/save-the-dates">save-the-dates</Link>.</p>
+        <p>{shopping ? "Choose a quantity, check out, then personalize your cards. Or explore" : "Pick a card to open the full editor, or explore"} <Link to="/invitations">invitations</Link> and <Link to="/save-the-dates">save-the-dates</Link>.</p>
         {search}
         <div className="blank-callout">
           <Icon name="edit" />
@@ -411,6 +426,7 @@ export function TemplateGallery({
           </button>}
         </div>
       </div>}
+      {card && <button type="button" className="text-link gallery-motion-control" onClick={()=>pause(!paused)}>{paused?"Play animated previews":"Pause animated previews"}</button>}
       <ul className="template-gallery">
         <li className="template-blank-item"><button type="button" className="blank-template"
           aria-label="Create blank" data-gallery-anchor="blank" onClick={() => choose(designFor("blank", value.occasion))}>
@@ -420,9 +436,7 @@ export function TemplateGallery({
           const tile = <>
             <button type="button" className="template-choice" aria-label={item.name} aria-description={detail + " design"} data-gallery-anchor={item.id}
               onClick={() => choose(designFor(item.id, eventDetails ? value.occasion : item.category))}>
-              <span className="template-thumbnail" aria-hidden="true" inert>
-                <DesignCanvas face={card ? "front" : undefined} still thumbnail value={designFor(item.id, eventDetails ? value.occasion : item.category)} />
-              </span>
+              <GalleryPreview card={card} paused={paused} design={designFor(item.id, eventDetails ? value.occasion : item.category)} />
               <span className="template-name-pill" aria-hidden="true">{item.name}</span>
             </button>
             <TemplateFavorite id={item.id} name={item.name} />
@@ -432,7 +446,7 @@ export function TemplateGallery({
             <div className="template-tile" data-detail={detail}>{tile}</div>
             <div className="tile-info">
               <b>{item.name}</b><small>{item.category}</small>
-              <button type="button" aria-label={"Use " + item.name} onClick={() => choose(designFor(item.id, item.category))}>Use</button>
+              <button type="button" aria-label={(shopping ? "Choose " : "Use ") + item.name} onClick={() => choose(designFor(item.id, item.category))}>{shopping ? "Choose" : "Use"}</button>
             </div>
           </li>;
         })}

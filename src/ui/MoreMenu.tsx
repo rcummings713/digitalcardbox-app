@@ -3,6 +3,11 @@ import { Link } from "./shared";
 
 export function MoreLinks({ signedIn, onNavigate }: { signedIn: boolean; onNavigate?: () => void }) {
   return <>
+    {signedIn && <>
+      <Link to="/about" onClick={onNavigate}>About The Digital Card Box</Link>
+      <Link to="/how-it-works" onClick={onNavigate}>How It Works</Link>
+      <Link to="/workspace/new" onClick={onNavigate}>Create a Card Box</Link>
+    </>}
     {!signedIn && <>
       <Link to="/about" onClick={onNavigate}>About The Digital Card Box</Link>
       <Link to="/for-guests" onClick={onNavigate}>For guests</Link>
@@ -42,7 +47,7 @@ export function MoreMenu({ signedIn }: { signedIn: boolean }) {
 
   return (
     <details className="audit-design-nav" ref={menu}>
-      <summary>{signedIn ? "Invitations" : "More"}</summary>
+      <summary>More</summary>
       <div className="audit-design-dropdown">
         <MoreLinks signedIn={signedIn} onNavigate={() => { menu.current!.open = false; }} />
       </div>

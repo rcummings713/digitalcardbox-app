@@ -663,3 +663,8 @@ dialog.sign-in-panel[open] {
 .sent-preview .vault-cover { width: min(100%, 200px); aspect-ratio: 5/7; }
 .sent-cards summary { padding-block: 12px; cursor: pointer; font: var(--type-nav); }
 .sent-cards form { display: grid; gap: 10px; }
+
+.template-browser button.gallery-motion-control {
+  font-size: 14px;
+  min-height: 44px;
+}
