@@ -373,7 +373,8 @@
       border-radius: 99px; padding: 4px; min-height: 44px; background: var(--surface-tint);
       border: 1px solid var(--line); color: var(--muted); line-height: 18px;
     }
-    .step-picker button { flex: 1; white-space: normal; }
+    .step-picker { flex-wrap: wrap; }
+    .step-picker button { flex: 1 1 27%; white-space: normal; }
     .step-picker button[aria-pressed=true] { background: var(--pastel-blush); border-color: var(--brand); color: var(--brand); }
     .step-panels { gap: 8px; }
     .step-panels article { min-height: 0; padding: 12px; border-radius: 12px; }
@@ -385,9 +386,9 @@
     .step-photo { display: block; position: relative; margin-bottom: 8px; }
     .step-photo img { display: block; width: 100%; height: clamp(120px, 34vw, 188px); object-fit: cover; border-radius: 8px; }
     .step-photo span { position: absolute; left: 8px; top: 8px; font: var(--type-label); background: white; color: var(--brand); border-radius: 99px; padding: 4px 8px; }
-    .step-photo .scan-preview { height: auto; }
-    .scan-preview + span { top: auto; bottom: 6px; }
-    .step-photo .generator-preview { height: auto; }
+    .step-photo :is(.scan-preview, .generator-preview, .gift-preview) { height: auto; }
+    .step-photo .gift-preview { aspect-ratio: 16 / 9; object-position: top; }
+    .scan-preview + span, .gift-preview + span { top: auto; bottom: 6px; }
     .generator-preview + span { top: 10%; transform: translateY(-50%); }
     .step-paging button { padding-inline: 12px; }
     .step-paging span { display: flex; gap: 6px; }
@@ -419,4 +420,10 @@
   .shell.home-site .tile-full { display: none; }
   .shell.home-site .tile-brief { display: inline; }
   .shell.home-site .home-board .home-vault .box-tiles > div { font: var(--type-label); }
+}
+
+@media (min-width: 768px) {
+ .shell.home-site .home-board .step-panels[data-guided=true] { grid-template-columns: repeat(6,minmax(0,1fr)); }
+ .shell.home-site .home-board .step-panels[data-guided=true] article { grid-column: span 2; }
+ .shell.home-site .home-board .step-panels[data-guided=true] article:nth-child(n+4) { grid-column: span 3; }
 }
