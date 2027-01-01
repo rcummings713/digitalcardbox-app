@@ -100,7 +100,7 @@ export class CartService {
       ...this.decode(row.contact_ciphertext),
       id: row.id,
       channel: row.channel,
-      source: row.source === "contacts" ? "typed" : row.source,
+      source: row.source === "contacts" || row.source === "opted_in" ? "typed" : row.source,
       phoneOrigin: row.phone_origin || undefined,
       note: row.note_ciphertext
         ? this.repo.decrypt(row.note_ciphertext)
@@ -154,6 +154,17 @@ export class CartService {
       }
     const unitMinor = this.direct.billing.cardPriceMinor;
     return {
+      signupActive: !!row?.signup_hash,
+      campaign:this.decode(row?.campaign_ciphertext),
+      sessionExpiresAt: s.expires_at,
+      prepaid:
+        row?.status === "open"
+          ? this.repo.one(
+              "SELECT id,quantity,amount_minor AS amount,CASE WHEN unused_refund_key IS NULL THEN 0 ELSE 1 END AS refunding FROM billing_cart_orders WHERE cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at=''",
+              row.id,
+              s.id,
+            ) || null
+          : null,
       id: row?.id || null,
       orderId:
         row?.status === "checkout"
@@ -174,6 +185,8 @@ export class CartService {
     };
   }
   setSender(s, input) {
+    if (this.view(s).prepaid)
+      fail(409, "The paid order already has a verified buyer.");
     keys(input, ["name", "email", "revision"]);
     const name = text(input.name, "sender name", 80),
       email = text(input.email, "sender email", 254).toLowerCase();
@@ -235,6 +248,7 @@ export class CartService {
         : this.direct.validateGift(input.gift, null);
     const now = this.repo.now();
     if (!old) {
+      if(row.campaign_ciphertext && !this.view(s).prepaid) fail(409,"Complete corporate checkout before adding designs.");
       const sort = this.repo.one(
         "SELECT count(*) n,coalesce(max(position),0) pos FROM direct_cart_lines WHERE cart_id=?",
         row.id,
@@ -287,9 +301,13 @@ export class CartService {
     const row = this.current(s, true),
       line = this.line(row, id, true);
     if (expected !== undefined) revision(line, expected);
+    const view = this.view(s);
+    if (view.prepaid && view.lines.length === 1)
+      fail(409, "Edit the last purchased design instead of removing it.");
     this.studio.claimCartArtwork(null, id);
     this.repo.run("DELETE FROM direct_cart_recipients WHERE line_id=?", id);
     this.repo.run("DELETE FROM direct_cart_lines WHERE id=?", id);
+    if(view.campaign && view.lines.length===1)this.repo.run("UPDATE direct_carts SET campaign_ciphertext=NULL WHERE id=?",row.id);
     this.touch(row);
     return this.view(s);
   }
@@ -496,12 +514,17 @@ export class CartService {
       return JSON.parse(previous.result);
     }
     if (input.revision !== undefined) revision(line, input.revision);
+    const limit = row.campaign_ciphertext ? this.repo.one(
+      "SELECT quantity FROM billing_cart_orders WHERE cart_id=? AND session_id=? AND status='paid' AND entitled=1 AND send_authorized_at='' AND unused_refund_key IS NULL",
+      row.id, s.id,
+    )?.quantity : 100;
+    if (!limit) fail(409, "Complete checkout before adding people.");
     if (
       !Array.isArray(input.recipients) ||
       !input.recipients.length ||
-      input.recipients.length > 100
+      input.recipients.length > limit
     )
-      fail(422, "Add between 1 and 100 people.");
+      fail(422, "Add between 1 and " + limit + " people.");
     const result = { added: 0, duplicates: 0, rejected: [] };
     let count = this.repo.one(
       "SELECT count(*) n FROM direct_cart_recipients r JOIN direct_cart_lines l ON r.line_id=l.id WHERE l.cart_id=? AND l.kind='card'",
@@ -524,8 +547,8 @@ export class CartService {
           result.duplicates++;
           continue;
         }
-        if (count >= 100)
-          fail(422, "Use up to 100 people for paid cards.", "cart_full");
+        if (count >= limit)
+          fail(422, "Use up to " + limit + " people for paid cards.", "cart_full");
         if (line.gift_ciphertext && existing.n + result.added)
           fail(422, "Send a gift to just one person.", "gift_recipient");
         this.repo.run(
@@ -643,7 +666,7 @@ export class CartService {
       this.repo.clock().getTime() - 30 * 86400000,
     ).toISOString();
     for (const row of this.repo.all(
-      "SELECT id FROM direct_carts WHERE status='open' AND updated_at<? ORDER BY updated_at LIMIT 20",
+      "SELECT id FROM direct_carts WHERE status='open' AND updated_at<? AND NOT EXISTS (SELECT 1 FROM billing_cart_orders o WHERE o.cart_id=direct_carts.id AND o.paid_at IS NOT NULL AND o.send_authorized_at='' AND o.status<>'refunded') ORDER BY updated_at LIMIT 20",
       cutoff,
     )) {
       for (const line of this.repo.all(
@@ -658,7 +681,7 @@ export class CartService {
       }
       this.repo.run("DELETE FROM direct_cart_lines WHERE cart_id=?", row.id);
       this.repo.run(
-        "UPDATE direct_carts SET sender_ciphertext=NULL,status='abandoned' WHERE id=?",
+        "UPDATE direct_carts SET sender_ciphertext=NULL,campaign_ciphertext=NULL,status='abandoned' WHERE id=?",
         row.id,
       );
     }

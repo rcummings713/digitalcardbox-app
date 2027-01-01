@@ -46,6 +46,10 @@ export function CartDesign({
   const key = useRef(crypto.randomUUID());
   const drafts = useCompositionDrafts("card", !line, history.state?.draftId);
   function choose(d: DesignDocument, id?: string) {
+    if (!id && !line && !cart.prepaid && !cart.lines.length) {
+      go("/cart/select", { selection: d });
+      return;
+    }
     const v = foldCard(d);
     set(v);
     open(v.edition || v.template, drafts.activate(v, id));
@@ -120,14 +124,20 @@ export function CartDesign({
       ) : (
         <>
           <h1>Send a Digital Card</h1>
-          <p>
-            Send a card to one person or many.{" "}
-            {"$" + (cart.unitMinor / 100).toFixed(2)} per person. No account
-            needed.
-          </p>
-          <Link className="secondary" to="/cart/assign">
-            Different card for each person
-          </Link>
+          {cart.prepaid ? (
+            <p>Choose a design for your purchased cards.</p>
+          ) : (
+            <p>
+              Send a card to one person or many.{" "}
+              {"$" + (cart.unitMinor / 100).toFixed(2)} per person. No account
+              needed.
+            </p>
+          )}
+          {!cart.prepaid && (
+            <Link className="secondary" to="/cart/assign">
+              Different card for each person
+            </Link>
+          )}
           <Link className="text-link" to="/cart">
             View cart
           </Link>
@@ -136,7 +146,11 @@ export function CartDesign({
               library={drafts}
               onResume={(r) => choose(r.design, r.id)}
             />
-            <TemplateGallery value={value} onChoose={choose} />
+            <TemplateGallery
+              shopping={!cart.prepaid && !cart.lines.length}
+              value={value}
+              onChoose={choose}
+            />
           </section>
         </>
       )}

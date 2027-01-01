@@ -19,6 +19,15 @@ export type Line = {
   kind: string;
 };
 export type Cart = {
+  signupActive?: boolean;
+  campaign?:import("../modules/billing/corporate").Campaign;
+  sessionExpiresAt?: string;
+  prepaid?: {
+    id: string;
+    quantity: number;
+    amount: number;
+    refunding?: number;
+  } | null;
   id: string | null;
   revision: number;
   quantity: number;
@@ -35,6 +44,9 @@ export type Quote = Price & {
   sms: number;
 };
 export type Order = {
+  purchaseOnly?: boolean;
+  refundPending?: boolean;
+  awaitingDesign?: boolean;
   invitationBatches?: { people: number; status: string }[];
   entitled: boolean;
   refundedMinor: number;
@@ -51,7 +63,7 @@ export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function cartCount(cart: Cart) {
   window.dispatchEvent(
     new CustomEvent("cartchange", {
-      detail: cart.quantity || cart.lines.length,
+      detail: cart.prepaid?.quantity || cart.quantity || cart.lines.length,
     }),
   );
 }

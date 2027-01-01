@@ -1,3 +1,4 @@
+import {manageCorporate} from "./corporate.mjs";
 import { hasAdminAccess } from "./domain/admin.mjs";
 import {discountHistory,changeDiscount} from "./bulk-discounts.mjs";
 import { hash } from "./domain/identity.mjs";
@@ -72,7 +73,7 @@ export function adminSession(repo, session, issuer, ownerSubject, developerStudi
 }
 
 export async function adminHttp({ wake, repo, auth, app, billing, session, method, path, readBody, requireCsrf, throttle, ownerSubject, send, image, download, production, developerStudio, studioGrant, reviewEnabled, devAdminGrant }) {
-  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts"].includes(path)) return false;
+  if (!studioPath(path) && !["/api/admin/access", "/api/admin/mfa", "/api/admin/promotions", "/api/admin/diagnostics","/api/admin/sending","/api/admin/bulk-discounts","/api/admin/corporate"].includes(path)) return false;
   app.requireHost(session);
   if (!session.adminRole) fail(403, "Your account has no administration access.");
   if (method !== "GET") requireCsrf();
@@ -149,6 +150,15 @@ export async function adminHttp({ wake, repo, auth, app, billing, session, metho
     const current = refreshDesigner();
     if (!hasAdminAccess(current) || !current.adminMfa) fail(403, "Administrator access changed.");
   };
+  if(path==="/api/admin/corporate"){
+    const input=method==="GET"?null:await readBody();
+    const value=repo.transaction(()=>{
+      assertAdmin();
+      return manageCorporate(repo,session.host.id,method,input);
+    });
+    send(200,value);
+    return true;
+  }
   if(path==="/api/admin/bulk-discounts"){
     const input=method==="GET"?null:await readBody();
     const value=repo.transaction(()=>{

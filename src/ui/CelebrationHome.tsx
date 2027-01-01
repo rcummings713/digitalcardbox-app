@@ -17,8 +17,8 @@ const journeys = [
   {
     title: "Send a Digital Card", icon: "sms", heading: "How to Send a Digital Card",
     steps: [
-      ["auto_awesome", "Design your digital card", "Add a photo and message. Choose your paper, seal and envelope."],
-      ["sms", "Enter their phone number", "Review your $2.99 card and send it to a US mobile number. Gifts are optional."],
+      ["auto_awesome", "Choose a design and quantity", "Buy one card per recipient. Apply a promotion code before payment."],
+      ["sms", "Personalize and send", "Add a message and recipients. Review each card and confirm delivery by email or available US text."],
       ["bookmark_heart", "They open their card", "A private link opens the envelope. They can turn the pages and reply."],
     ],
   },

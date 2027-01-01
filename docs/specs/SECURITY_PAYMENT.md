@@ -258,3 +258,17 @@ For live group email, require a configured business address before accepting the
 The owner confirmed Twilio coverage for event invitations and save-the-dates and requested group card delivery. Each recipient gets a private message. Imported phone numbers remain excluded. Keep separate text consent, US number validation, STOP suppression, signed callbacks, quiet hours for events and segment limits. The confirmation does not cover reminders or marketing.
 
 Only a verified account may open its sent cards. Linking prior sends requires matching sender proof under ADR 0017. Never link by email alone. PostgreSQL migration 021 adds no historical ownership assignments.
+
+## Quantity-first card purchase · December 30, 2026
+
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Company checkout and privacy · ADR 0047
+
+Compute price at checkout on the server. Apply the existing promotion comparison, payment confirmation and explicit delivery authorization checks. Keep the Team rate and inquiry inbox behind verified administrator access and MFA. Restrict the logo to a bounded inline PNG. Keep contact lists, quotes, and cost centers out of recipient views. Require the card action token for voluntary acknowledgment. Omit scheduled links from order details and deny recipient access before release. Escape report fields for spreadsheets. Company names and logos are supplied by the buyer and imply no domain verification.
+
+Only the owning buyer session may edit the name on an unsent, paid company order. Reject stale updates and pending refunds. Preserve the original buyer and invalidate prior reviews on every change.
+
+The company signup link carries a random secret in the URL fragment. Store only its digest. Require session verification of the joining address and explicit consent. Lock the paid cart before inserting a unique recipient, update its revision, and withhold all buyer and directory details. Reject rotated links, closed or full lists, and refunded orders. A verified buyer can replace or close the link. Sending remains a separate buyer action. Enforce sender and provider limits at dispatch.
+
+The UAT fixture action requires the TEST environment, sandbox payments, pay-to-keep, host ownership, recent authentication, CSRF protection, matching revision and exact title confirmation. Only an open, published “UAT ” box with an exportable card qualifies. It updates the event date and revision and records an audit entry. The ordinary date lock, other events, payment confirmation, export authorization and production remain unchanged.

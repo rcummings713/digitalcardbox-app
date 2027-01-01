@@ -184,3 +184,8 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+.shell .cart-page.purchase-selection { max-inline-size: 31rem; }
+.selected-cover { inline-size: min(100%, 15rem, 30vh); margin-inline: auto; }
+.shell .cart-page:not(:has(.cart-bottom)) :is(.bulk-aside .bulk-cta, .bulk-review .bulk-submit) { display: inline-flex; }
+.shell .cart-page input[type=number] { display:block; inline-size: 7rem; margin-block:var(--space-1); }

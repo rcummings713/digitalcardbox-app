@@ -366,6 +366,18 @@ With simulated Resend delivery, remove the business address. Send a personal inv
 
 Test migration 021 against a restored schema 20 snapshot. Verify group checkout, rollback switches, event links and private Sent Cards on PostgreSQL. Use provider fixtures to check opted-in guest texts, saved consent changes before dispatch, separate host approval, retries, opt-outs and duplicate delivery. Test the production UI up to verification without a live payment or message.
 
+## Quantity-first card purchase · December 30, 2026
+
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Corporate pilot · ADR 0047
+
+Check both sides of each quantity threshold and annual rounding. Test mobile and desktop template selection, accessible labels, quote consent, duplicate submissions, administrator MFA and isolation of Team pricing. A 25-card Team order costs $54.75. Verify checkout for 250 at $422.50 and 1,000 at $1,190. A buyer receipt must precede any authorized recipient job. Verify claim link rotation, address verification, consent, deduplication, stale reviews and capacity. Check an Excel note and sender name before and after reloading. Confirm the recipient sees the new name and the buyer retains the original receipt. A 1,250-card annual quote estimates $1,337.50 and creates no order. Reject unsupported quantities and invalid schedules. Verify exactly one job per recipient and no access before release. Test voluntary receipt privacy, cost center isolation and CSV escaping.
+
+### UAT keepsake walkthrough
+
+Create a dedicated published sandbox box with a title beginning with “UAT ”. After an eligible test contribution, the host can confirm “Close this UAT test box” from Event book. This permanently backdates the test fixture beyond the full contribution window. Use only synthetic events. Verify the guest link closes, export still requires payment, a complimentary order is confirmed by Stripe and the buyer can reopen the download after signing in again.
+
 ## Template resolution
 
 Verify the source, poster and motion dimensions in Studio with a large still, transparent GIF, small source and a high-resolution MP4. Check lossless alpha, stripped metadata, byte limits, both sheet layouts, the partial final sheet and private access. In the gallery, editor and viewer check stills, looping previews, finite playback, reduced motion, replay and a failed clip. Personalize an imported name on the opening and details page. Verify that its original wording stays absent. Compare the [pinned release](../qa/template-quality.md) with the same frames at phone and desktop sizes.

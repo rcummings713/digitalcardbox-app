@@ -10,6 +10,7 @@ import { HomeLink, Link } from "./shared";
 import { useStore } from "./state";
 
 export interface ReceivedCard {
+  company?: {name:string;logo:string;acknowledged:boolean};
   deliveryChannel?: "email" | "sms";
   senderName: string;
   recipientName: string;

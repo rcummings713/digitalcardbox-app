@@ -208,6 +208,7 @@ export interface AuthConfiguration {
   unavailable?: boolean;
 }
 export interface PublicConfiguration {
+  uatFixtures?: boolean;
   auth?: AuthConfiguration;
   billing: BillingConfiguration;
   connected: boolean;

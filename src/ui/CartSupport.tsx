@@ -81,6 +81,40 @@ export function CartSupport({
             {detail.buyer.name} · {detail.buyer.email} · Refunded{" "}
             {money(detail.order.refundedMinor)}
           </p>
+          {detail.order.refundPending && (
+            <p role="status">
+              Refund requested. Check provider status before retrying.
+            </p>
+          )}
+          {detail.order.awaitingDesign &&
+            detail.order.amountMinor > 0 &&
+            !detail.items.length && (
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  const id = detail.order.id;
+                  if (
+                    confirm(
+                      "Refund the full " +
+                        money(detail.order.amountMinor) +
+                        " for this unused purchase and stop delivery?",
+                    )
+                  )
+                    void act(async () => {
+                      await admin(path + id + "/refund", {
+                        method: "POST",
+                        body: JSON.stringify({ unused: true }),
+                      });
+                      await load(id);
+                    });
+                }}
+              >
+                {detail.order.refundPending
+                  ? "Retry refund request"
+                  : "Refund unused purchase"}
+              </button>
+            )}
           {detail.items.map((i) => (
             <label key={i.id} className="direct-check">
               <input
@@ -99,34 +133,36 @@ export function CartSupport({
               {i.refundDue ? "Refund due" : i.state}
             </label>
           ))}
-          <button
-            className="secondary"
-            disabled={busy || !ids.length}
-            onClick={() => {
-              const id = detail.order.id,
-                total = detail.items
-                  .filter((i) => ids.includes(i.id))
-                  .reduce((s, i) => s + i.paidMinor, 0);
-              if (
-                confirm(
-                  "Refund " +
-                    money(total) +
-                    " for " +
-                    ids.length +
-                    " selected cards?",
+          {!!detail.items.length && (
+            <button
+              className="secondary"
+              disabled={busy || !ids.length}
+              onClick={() => {
+                const id = detail.order.id,
+                  total = detail.items
+                    .filter((i) => ids.includes(i.id))
+                    .reduce((s, i) => s + i.paidMinor, 0);
+                if (
+                  confirm(
+                    "Refund " +
+                      money(total) +
+                      " for " +
+                      ids.length +
+                      " selected cards?",
+                  )
                 )
-              )
-                void act(async () => {
-                  await admin(path + id + "/refund", {
-                    method: "POST",
-                    body: JSON.stringify({ itemIds: ids }),
+                  void act(async () => {
+                    await admin(path + id + "/refund", {
+                      method: "POST",
+                      body: JSON.stringify({ itemIds: ids }),
+                    });
+                    await load(id);
                   });
-                  await load(id);
-                });
-            }}
-          >
-            Refund selected cards
-          </button>
+              }}
+            >
+              Refund selected cards
+            </button>
+          )}
         </>
       )}
     </section>

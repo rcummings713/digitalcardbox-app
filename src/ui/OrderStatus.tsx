@@ -1,3 +1,4 @@
+import {CampaignReport} from "./CampaignReport";
 import { SavePeople } from "./ContactForm";
 import { useEffect, useState } from "react";
 import { permissions } from "../modules/contacts/consent";
@@ -14,15 +15,16 @@ export type OrderItem = {
   channel: "sms" | "email";
   email: string;
   phone: string;
+  acknowledgedAt?:string;
   paidMinor: number;
   refundDue: boolean;
   resends: number;
   path?: string;
   state: string;
 };
-export type Receipt = { order: Order; items: OrderItem[] };
+export type Receipt = { campaign?:import("../modules/billing/corporate").Campaign;order: Order; items: OrderItem[] };
 const states: Record<string, string> = {
-  pending: "Waiting to send",
+  pending: "Queued for automatic delivery",
   waiting: "Waiting for payment",
   sending: "Sending",
   accepted: "Sent",
@@ -148,6 +150,13 @@ export default function OrderStatus({ token }: { token: string }) {
                   : "Waiting for payment"}
             </p>
           ))}
+          {data.campaign&&<CampaignReport campaign={data.campaign} items={data.items}/>}
+          {waiting && (
+            <p role="status">
+              We’re handling delivery. You don’t need to send the link yourself.
+              This page updates automatically.
+            </p>
+          )}
           <SavePeople people={data.items} />
           <ul className="bulk-stack cart-items">
             {data.items.map((item) => {
@@ -158,8 +167,10 @@ export default function OrderStatus({ token }: { token: string }) {
                 <li className="direct-panel bulk-fields" key={item.id}>
                   <h2>{item.name}</h2>
                   <p>
-                    {item.email || item.phone} ·{" "}
-                    {states[item.state] || item.state}
+                    {item.channel === "sms"
+                      ? "Text to " + item.phone
+                      : "Email to " + item.email}{" "}
+                    · {states[item.state] || item.state}
                     {item.refundDue ? " · Flagged for refund" : ""}
                   </p>
                   <div className="bulk-methods">

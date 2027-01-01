@@ -70,3 +70,5 @@ New keepsake promotions use the $14.99 base price, independent of the size of th
 ## Artist access
 
 Use **Administration → Open Designer Studio → Artists** after owner verification. A designer receives a separate, expiring grant for selected collections. Leave developer access disabled for an artwork-only commission. See [Designer Studio](DESIGNER_STUDIO.md) for assignment, review and offboarding.
+
+For initial TEST setup only, a verified managed account can confirm its own provider UID through the private session response while no owner binding exists. Compare this with the intended account before provisioning. Only the Cloudflare deployer can set the owner binding. The UID disappears once an owner is provisioned. MFA is still required for promotion changes.

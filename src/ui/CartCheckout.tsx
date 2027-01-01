@@ -10,9 +10,11 @@ import { CartBar, CartSummary, money } from "./CartSummary";
 export function CartCheckout({
   store,
   initial,
+  purchaseQuantity,
 }: {
   store: Store;
   initial: Quote;
+  purchaseQuantity?: number;
 }) {
   const { account } = useStore();
   const { cart, session, setSession, busy, run, call, update, setError } =
@@ -25,7 +27,7 @@ export function CartCheckout({
   const [consent, setConsent] = useState(emptyConsent),
     [name, setName] = useState(cart.sender?.name || account?.name || ""),
     [email, setEmail] = useState(
-      cart.sender?.email || account?.email || session.verifiedEmail || "",
+      cart.sender?.email || (cfg.testEmailOnly ? session.verifiedEmail : account?.email || session.verifiedEmail) || "",
     );
   const [phone, usePhone] = useState(false),
     [promo, code] = useState(""),
@@ -46,7 +48,7 @@ export function CartCheckout({
     !name.trim() ||
     !email.trim() ||
     !verified ||
-    !consent.confirmed ||
+    (!purchaseQuantity && !consent.confirmed) ||
     !consent.terms ||
     (quote.sms && !consent.smsConsent) ||
     quote.mustFix.length ||
@@ -66,6 +68,7 @@ export function CartCheckout({
   function reprice() {
     void run(async () => {
       const q = await call<Quote>("/quote", {
+        purchaseQuantity,
         promotionCode: promo.trim(),
         timezone: zone(),
       });
@@ -79,6 +82,7 @@ export function CartCheckout({
       const c = await sender();
       try {
         const result = await call<{ order: Order; url: string }>("/checkout", {
+          purchaseQuantity,
           revision: c.revision,
           provider,
           expectedTotalMinor: quote.totalMinor,
@@ -98,9 +102,13 @@ export function CartCheckout({
       }
     });
   }
-  const label = quote.totalMinor
-    ? "Pay " + money(quote.totalMinor) + " and send"
-    : "Confirm and send";
+  const label = purchaseQuantity
+    ? quote.totalMinor
+      ? "Pay " + money(quote.totalMinor)
+      : "Confirm free order"
+    : quote.totalMinor
+      ? "Pay " + money(quote.totalMinor) + " and send"
+      : "Confirm and send";
   return (
     <>
       <div className="bulk-layout" id="checkout-details">
@@ -109,7 +117,7 @@ export function CartCheckout({
             <h2>Your details</h2>
             <div className="cart-fields">
               <label>
-                Your name, shown on every card
+                {cart.campaign?"Buyer name for the receipt":"Your name, shown on every card"}
                 <input
                   autoComplete="name"
                   maxLength={80}
@@ -117,6 +125,7 @@ export function CartCheckout({
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
+              {cfg.testEmailOnly && <p>Test checkout uses a private outbox. Enter a fictional address such as buyer@example.test for your receipt, then use the verification code shown below. No email leaves this site.</p>}
               <label>
                 Email for your receipt
                 <input
@@ -149,7 +158,7 @@ export function CartCheckout({
                 ) : (
                   <p>Add your email to get a verification code.</p>
                 )}
-                {cfg.smsReady && (
+                {!purchaseQuantity && cfg.smsReady && (
                   <button
                     type="button"
                     className="text-link"
@@ -165,11 +174,44 @@ export function CartCheckout({
           </section>
           <section className="direct-panel bulk-fields">
             <h2>Before you pay</h2>
-            <Permissions
-              value={consent}
-              onChange={setConsent}
-              sms={!!quote.sms}
-            />
+            {purchaseQuantity ? (
+              <label className="direct-check">
+                <input
+                  type="checkbox"
+                  checked={consent.terms}
+                  onChange={(e) =>
+                    setConsent({ ...consent, terms: e.target.checked })
+                  }
+                />
+                <span>I agree to the Terms and Privacy notice.</span>
+              </label>
+            ) : (
+              <Permissions
+                value={consent}
+                onChange={setConsent}
+                sms={!!quote.sms}
+              />
+            )}
+            {purchaseQuantity && (
+              <div className="bulk-methods">
+                <a
+                  className="text-link"
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Terms
+                </a>
+                <a
+                  className="text-link"
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Privacy notice
+                </a>
+              </div>
+            )}
             <PaymentOptions
               providers={providers}
               methods={cfg.paymentMethods}
@@ -183,14 +225,16 @@ export function CartCheckout({
         </div>
         <aside className="direct-panel bulk-fields bulk-aside">
           <CartSummary price={quote} />
-          <details>
-            <summary>Promotion code</summary>
+          <div className="bulk-fields">
+            <h3>Promotion code</h3>
             <label>
               Code
               <input
                 autoComplete="off"
+                aria-label="Promotion code"
                 value={promo}
                 maxLength={40}
+                disabled={busy}
                 onChange={(e) => code(e.target.value)}
               />
             </label>
@@ -202,7 +246,14 @@ export function CartCheckout({
             >
               Apply code
             </button>
-          </details>
+            {promo.trim() !== applied ? (
+              <p role="status">Apply or clear the code before continuing.</p>
+            ) : applied && !quote.unusedCode ? (
+              <p role="status">
+                Code applied. Your total is {money(quote.totalMinor)}.
+              </p>
+            ) : null}
+          </div>
           {[...quote.mustFix, ...quote.warnings].map((item, i) => (
             <p key={i}>{item.message}</p>
           ))}
@@ -214,7 +265,11 @@ export function CartCheckout({
           >
             {label}
           </button>
-          <p>Cards go out as soon as your payment is confirmed.</p>
+          <p>
+            {purchaseQuantity
+              ? "Payment reserves your cards. Customize and add people next. Nothing is sent until you confirm delivery."
+              : "We’ll queue delivery after payment. You can track each card on your receipt."}
+          </p>
         </aside>
       </div>
       <CartBar price={quote} action={label} disabled={disabled} click={pay} />

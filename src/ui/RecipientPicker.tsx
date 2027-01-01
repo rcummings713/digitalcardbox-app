@@ -2,7 +2,7 @@ import { GoogleImport } from "./GoogleContactsCallback";
 import { SavePeople, useAccount } from "./ContactForm";
 import { ContactsDialog } from "./ContactsDialog";
 import { useRef, useState, useId, type ReactNode } from "react";
-import { parseCsv } from "../modules/contacts/csv";
+import { parseCampaign, parseCsv } from "../modules/contacts/csv";
 import { parseVcard } from "../modules/contacts/vcard";
 import { parsePaste } from "../modules/contacts/paste";
 import {
@@ -37,6 +37,7 @@ type Props = {
   people: Recipient[];
   onChange: (list: Recipient[]) => void;
   limit: number;
+  campaign?: boolean;
   hideSaved?: boolean;
   card?: boolean;
   extra?: (open: (r: ParseResult) => void) => ReactNode;
@@ -46,6 +47,7 @@ export function RecipientPicker({
   people,
   onChange,
   limit,
+  campaign = false,
   hideSaved = false,
   card = false,
   extra,
@@ -124,12 +126,13 @@ export function RecipientPicker({
   async function readFile(f: File) {
     try {
       const vcard = /\.vcf$/i.test(f.name);
-      if (/\.xlsx?$/i.test(f.name)) throw Error("Save it as CSV first.");
+      const xlsx = campaign && /\.xlsx$/i.test(f.name);
+      if (!xlsx && /\.xlsx?$/i.test(f.name)) throw Error("Save it as CSV first.");
       if (f.size > (vcard ? 5 : 1) * 1048576)
         throw Error(
           vcard ? "Choose a vCard up to 5 MB." : "Choose a file up to 1 MB.",
         );
-      const content = await f.text();
+      const content = xlsx ? await (await import("../modules/contacts/workbook")).workbookCsv(f) : await f.text();
       if (vcard || /^BEGIN:VCARD/im.test(content)) open(parseVcard(content));
       else if (/\.txt$/i.test(f.name)) {
         const rows = content.split(/\r?\n/).filter((s) => s.trim());
@@ -147,7 +150,7 @@ export function RecipientPicker({
           ),
         );
       } else {
-        const parsed = parseCsv(content);
+        const parsed = campaign ? parseCampaign(content) : parseCsv(content);
         if (parsed.columns) setCsv(content);
         open(parsed, sheet && !parsed.phoneColumns?.length);
       }
@@ -253,6 +256,7 @@ export function RecipientPicker({
             }}
           />
         </label>
+        {card && paste.trim() && <p role="status">Select Add people to include these recipients in your order.</p>}
         <div className="bulk-methods">
           <button
             type="button"
@@ -282,12 +286,14 @@ export function RecipientPicker({
           )}
           {extra?.((r) => open(r))}
         </div>
+        {campaign&&<div className="bulk-fields"><button type="button" className="secondary" onClick={upload}>Upload CSV or Excel</button>
+          <p>Use Name, Email and an optional Note column. For .xlsx, use plain text on the first sheet.</p></div>}
         <input
           hidden
           aria-label="Recipients file"
           type="file"
           ref={file}
-          accept=".vcf,.csv,.txt,text/vcard,text/x-vcard,text/csv,text/plain"
+          accept={campaign ? ".csv,.xlsx,.txt" : ".vcf,.csv,.txt,text/vcard,text/x-vcard,text/csv,text/plain"}
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";

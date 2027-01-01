@@ -1,3 +1,4 @@
+import {fillNote} from "../modules/contacts/personalize";
 import { useRef, useState } from "react";
 import {
   RecipientPicker,
@@ -33,6 +34,10 @@ export function People({ line, store }: { line: Line; store: Store }) {
     line.gift?.kind === "phone" ? "" : line.gift?.identifier || "",
   );
   const [review, confirm] = useState(false);
+  const [senderName, setSenderName] = useState(
+    cart.campaign?.senderName || cart.campaign?.company || cart.sender?.name || "",
+  );
+  const savedSender = useRef(cart.campaign?.senderName || "");
   const message = useRef<HTMLTextAreaElement>(null),
     version = useRef(line.revision),
     serial = useRef(Promise.resolve());
@@ -62,6 +67,8 @@ export function People({ line, store }: { line: Line; store: Store }) {
     !people.length ||
     !note.trim() ||
     !fallback.trim() ||
+    (!!cart.campaign && (!senderName.trim() || senderName.trim().length > 40)) ||
+    (!!cart.campaign && people.some(p=>p.channel!=="email")) ||
     people.some((p) => recipientError(p, true)) ||
     (gift && (!review || multi || (!auto && !identifier)));
   const endpoint = "/lines/" + line.id;
@@ -101,6 +108,13 @@ export function People({ line, store }: { line: Line; store: Store }) {
     );
     version.current = saved.revision;
   }
+  async function saveSender() {
+    if (!cart.campaign || !cart.prepaid || savedSender.current === senderName.trim()) return;
+    const result = await call<{ senderName: string }>("/campaign-sender", {
+      senderName, previous: savedSender.current, orderId: cart.prepaid.id,
+    });
+    savedSender.current = result.senderName;
+  }
   function saveNote() {
     if (fallback.trim() && note.trim())
       persist(() =>
@@ -110,6 +124,7 @@ export function People({ line, store }: { line: Line; store: Store }) {
   function next(path: string) {
     void run(async () => {
       await serial.current;
+      await saveSender();
       if (gift && (!/^\d+(\.\d{1,2})?$/.test(amount) || !review))
         throw Error("Review the gift amount and recipient.");
       const c = await call<Cart>(
@@ -138,8 +153,16 @@ export function People({ line, store }: { line: Line; store: Store }) {
       go(path);
     });
   }
-  const advance = () => next(other.length ? "/cart" : "/cart/check");
-  const action = other.length ? "View cart" : "Check everything";
+  const advance = () =>
+    next(
+      other.length || (cart.prepaid && people.length !== cart.prepaid.quantity)
+        ? "/cart"
+        : "/cart/check",
+    );
+  const action =
+    other.length || (cart.prepaid && people.length !== cart.prepaid.quantity)
+      ? "View cart"
+      : "Check everything";
   return (
     <>
       <div className="bulk-layout">
@@ -149,10 +172,13 @@ export function People({ line, store }: { line: Line; store: Store }) {
               Saving changes…
             </span>
           )}
+          {store.session.configuration.testEmailOnly&&<p>Use fictional recipient emails ending in .test for this walkthrough.</p>}
+          {cart.campaign&&<p role="status">Use one unique email per person. Text messages are unavailable for campaigns.</p>}
           <RecipientPicker
+            campaign={!!cart.campaign}
             people={people}
             onChange={savePeople}
-            limit={100 - count}
+            limit={Math.max(0, (cart.prepaid?.quantity ?? 100) - count)}
             card
           />
           <section className="direct-panel bulk-fields">
@@ -169,6 +195,20 @@ export function People({ line, store }: { line: Line; store: Store }) {
                 Edit card
               </Link>
             </div>
+            {cart.campaign&&<><h2>Personalize &amp; send</h2>
+              <p>{people.length} recipients loaded</p>
+              <label>
+                From (sender name)
+                <input
+                  maxLength={40}
+                  required
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  onBlur={() => persist(saveSender)}
+                />
+              </label>
+              <small>This name appears on every card in the order. The receipt stays with the buyer.</small>
+            </>}
             <label>
               Message
               <textarea
@@ -199,6 +239,11 @@ export function People({ line, store }: { line: Line; store: Store }) {
             >
               Insert first name
             </button>
+            {cart.campaign&&<aside className="corp-total corp-preview" aria-label="Recipient preview">
+              <b>Recipient preview · {people[0]?.firstName || "Maya (sample)"}</b>
+              <p>{fillNote(people[0]?.note || note,people[0] || {firstName:"Maya"},fallback)}</p>
+              <strong>— {senderName.trim()}</strong>
+            </aside>}
             <label>
               Stand-in word for a missing name
               <input
@@ -283,7 +328,14 @@ export function People({ line, store }: { line: Line; store: Store }) {
           </section>
         </div>
         <aside className="direct-panel bulk-fields bulk-aside">
-          <CartSummary price={price} />
+          {cart.prepaid ? (
+            <p role="status">
+              {count + people.length} of {cart.prepaid.quantity} purchased cards
+              assigned. No further payment is needed.
+            </p>
+          ) : (
+            <CartSummary price={price} />
+          )}
           <button
             type="button"
             className="primary bulk-cta"
@@ -295,7 +347,10 @@ export function People({ line, store }: { line: Line; store: Store }) {
           <button
             type="button"
             className="secondary"
-            disabled={disabled}
+            disabled={
+              disabled ||
+              (!!cart.prepaid && cart.lines.length >= cart.prepaid.quantity)
+            }
             onClick={() => next("/send")}
           >
             Add another card
@@ -305,12 +360,14 @@ export function People({ line, store }: { line: Line; store: Store }) {
           </Link>
         </aside>
       </div>
-      <CartBar
-        price={price}
-        action={action}
-        disabled={disabled}
-        click={advance}
-      />
+      {!cart.prepaid && (
+        <CartBar
+          price={price}
+          action={action}
+          disabled={disabled}
+          click={advance}
+        />
+      )}
     </>
   );
 }

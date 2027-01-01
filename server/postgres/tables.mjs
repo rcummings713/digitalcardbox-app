@@ -1,5 +1,6 @@
 // Logical repository names map to private, module-owned PostgreSQL tables.
 export const tables = {
+  corporate_requests: "platform.corporate_requests",
   event_detail_links: "events.event_detail_links",
   event_contacts: "events.event_contacts",
   event_text_counts: "events.event_text_counts",

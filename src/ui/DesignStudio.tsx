@@ -32,7 +32,7 @@ export function DesignStudio({
   event?: Occasion;
   variant?: DesignVariant;
 }) {
-  const { actions, busy, account, notify, mode } = useStore();
+  const { configuration, actions, busy, account, notify, mode } = useStore();
   const [selectedVariant, setVariant] = useState(variant);
   const { editing, open, gallery, setEditing } = useTemplateStep();
   const composition = useCompositionDrafts(selectedVariant || kind, !event);
@@ -214,7 +214,12 @@ export function DesignStudio({
             value={value}
             defaultOccasion={new URLSearchParams(location.search).get("occasion") ||
               new URLSearchParams(location.search).get("category") || ""}
+            shopping={starter && configuration.bulkCart}
             onChoose={(next) => {
+              if (starter && configuration.bulkCart) {
+                go("/cart/select", { selection: next });
+                return;
+              }
               if (!event) {
                 if (composition.unsaved) setCandidate({ design: next });
                 else openDesign(next);

@@ -34,6 +34,7 @@ const OrderStatus=lazy(()=>import("./ui/OrderStatus"));
 const GoogleContactsCallback=lazy(()=>import("./ui/GoogleContactsCallback"));
 const GuestDetails=lazy(()=>import("./ui/GuestDetails"));
 const ContactsPage=lazy(()=>import("./ui/ContactsPage"));
+const CorporateCards=lazy(()=>import("./ui/CorporateCards"));
 const CartPage=lazy(()=>import("./ui/CartPage"));
 const DirectSendPage = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectSendPage })));
 const DirectRecipient = lazy(() => import("./ui/DirectCards").then(module => ({ default: module.DirectRecipient })));
@@ -136,6 +137,8 @@ function Shell({ failedTemplateRoute }: AppProps) {
     content = <Workspace><Organizer key={account?.id ?? "review"} /></Workspace>;
   else if (!ready && ["/send", "/cards", "/invitations", "/save-the-dates"].includes(path))
     content = <p role="status">Opening the design studio…</p>;
+  else if (path==="/corporate" && !ready) content=<p role="status">Opening corporate cards…</p>;
+  else if (path==="/corporate" && configuration.bulkCart) content=<CorporateCards/>;
   else if(!ready && parts[0]==="cart")content=<p role="status">Opening your cart…</p>;
   else if (configuration.bulkCart && (parts[0] === "cart" || (path === "/send" &&
     !new URLSearchParams(location.search).has("order") &&
@@ -282,6 +285,7 @@ function Shell({ failedTemplateRoute }: AppProps) {
               {configuration.bulkCart&&parts[0]!=="order"&&<CartCount route={route}/>}
               <nav className="audit-main-nav" aria-label="Main navigation">
                 {primaryLinks}
+                {configuration.bulkCart && <Link to="/corporate" className="corp-top" aria-current={path==="/corporate"?"page":undefined}>Corporate</Link>}
                 <MoreMenu key={route} signedIn={signedIn} />
               </nav>
               {signedIn ? (

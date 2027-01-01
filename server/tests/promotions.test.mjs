@@ -211,3 +211,15 @@ test("replacing the owner subject removes access from an existing MFA session an
   assert.equal(newOwner.adminMfa, false);
   assert.equal(adminSession(f.repo, next, issuer, successor.email).adminRole, null);
 });
+
+test("only a verified TEST account sees its own setup UID before owner provisioning", async t=>{
+ for(const [environment,owner] of [["test",false],["test",true],["dev",false],["prod",false]]){
+  const auth=authFixture();
+  const f=await setup(t,{environment,authOptions:auth.options,ownerSubject:owner?auth.initial.id:""});
+  assert.equal((await f.host.call("/api/session")).data.testAuthUid,undefined);
+  assert.equal((await f.host.call("/api/auth/login","POST",{email:auth.initial.email,password:auth.initial.password})).status,200);
+  const result=(await f.host.call("/api/session")).data;
+  assert.equal(result.testAuthUid,environment==="test"&&!owner?auth.initial.id:undefined);
+  if(!owner) assert.equal((await f.host.call("/api/admin/promotions")).status,403);
+ }
+});

@@ -10,7 +10,7 @@ type Presentation = {
   gift: { amountMinor: number; service: string } | null;
 } & (
   | { mode: "preview" }
-  | { mode: "sample" | "received"; senderName: string; recipientName: string; sentAt: string }
+  | { mode: "sample" | "received"; deliveryChannel?: string; senderName: string; recipientName: string; sentAt: string }
 );
 
 /** Studio renders the same paper and envelope without a delivery token or a phone number. */
@@ -23,7 +23,7 @@ export function RecipientCard(props: Presentation) {
       <Icon name="sms" />
       <div>
         {preview ? <b>Recipient preview · Nothing sent</b> :
-          <b>{props.mode === "sample" ? "Sample text" : "Text Message"} · <time dateTime={props.sentAt}>{new Date(props.sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</time></b>}
+          <b>{props.mode === "sample" ? "Sample text" : props.deliveryChannel === "email" ? "Email" : "Text Message"} · <time dateTime={props.sentAt}>{new Date(props.sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</time></b>}
         <p>You’ve received a digital card{gift ? " and a gift note" : ""}{!preview && " from " + props.senderName}! Open the envelope to view your card.</p>
       </div>
     </section>

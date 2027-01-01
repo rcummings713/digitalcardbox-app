@@ -60,6 +60,7 @@ export class DirectService {
       available: this.enabled(),
       smsMode: this.sms.mode,
       emailMode: this.emailDelivery.mode,
+      testEmailOnly: !!this.emailDelivery.testRecipientsOnly,
       emailReady: emailReady(this.emailDelivery.mode, this.emailDelivery.key, this.emailDelivery.from) && (this.emailDelivery.mode === "outbox" || !!this.emailDelivery.publicOrigin),
       smsReady: this.enabled("direct_sms_enabled") && this.sms.configured,
       premiumReady: !!this.billing?.configuration().premiumCards,
@@ -749,6 +750,22 @@ export class DirectService {
     await this.flushDelivery();
     return this.view(this.own(s, id));
   }
+  corporateCard(cardId) {
+    const row=this.repo.one("SELECT c.campaign_ciphertext,i.id,i.acknowledged_at FROM billing_cart_order_items i JOIN billing_cart_orders o ON i.order_id=o.id JOIN direct_carts c ON c.id=o.cart_id WHERE i.card_id=? AND c.campaign_ciphertext IS NOT NULL",cardId);
+    if (!row) return null;
+    const campaign=JSON.parse(this.repo.decrypt(row.campaign_ciphertext));
+    if(campaign.scheduledAt>this.repo.now())fail(404,"This card is unavailable.");
+    return {...row,campaign};
+  }
+  acknowledge(token,input){
+    keys(input,["actionToken"]);
+    if(input.actionToken!==this.digest("recipient-action",token))fail(403,"Open the original card.");
+    const row=this.repo.one("SELECT id FROM direct_cards WHERE recipient_token_hash=? AND status='sent'",hash(token));
+    const item=row&&this.corporateCard(row.id);
+    if(!item)fail(404,"This card is unavailable.");
+    this.repo.run("UPDATE billing_cart_order_items SET acknowledged_at=coalesce(acknowledged_at,?) WHERE id=?",this.repo.now(),item.id);
+    return {acknowledged:true};
+  }
   received(token) {
     const c = this.repo.one(
       "SELECT * FROM direct_cards WHERE recipient_token_hash=? AND status='sent'",
@@ -759,7 +776,10 @@ export class DirectService {
     if (!this.billing.premiumCardStatus(c.id))
       design = { ...design, premiumEdition: undefined };
     const g = this.gift(c);
+    const item=this.corporateCard(c.id);
+    const campaign=item?.campaign;
     return {
+      ...(campaign?{company:{name:campaign.company,logo:campaign.logo,acknowledged:!!item.acknowledged_at}}:{}),
       senderName: JSON.parse(this.repo.decrypt(c.sender_ciphertext)).name,
       recipientName: JSON.parse(this.repo.decrypt(c.recipient_ciphertext)).name,
       deliveryChannel: c.delivery_channel || "sms",
@@ -889,6 +909,18 @@ export class DirectService {
     this.repo.run("INSERT INTO direct_email_outbox(id,session_id,card_id,verification_id,kind,state,created_at,updated_at) VALUES(?,?,?,?,?,'pending',?,?) ON CONFLICT DO NOTHING", randomUUID(), sessionId, cardId, verificationId, kind, this.repo.now(), this.repo.now());
   }
   emailMessage(row) {
+    if (row.purchase_order_id) {
+      const order = this.repo.one("SELECT * FROM billing_cart_orders WHERE id=?", row.purchase_order_id);
+      if (!order?.paid_at || !order.entitled) return {expired:true};
+      const buyer = JSON.parse(this.repo.decrypt(order.buyer_ciphertext));
+      return {
+        to: buyer.email,
+        subject: "Your corporate card order is confirmed",
+        body: "Order " + order.id + " · " + order.quantity + " corporate cards. Paid $" +
+          (order.amount_minor/100).toFixed(2) + " USD. Verify your purchase email to return to your cards and download your receipt. " +
+          (this.emailDelivery.publicOrigin || "") + "/cart/recover",
+      };
+    }
     if (row.verification_id) {
       const v = this.repo.one("SELECT * FROM direct_email_verifications WHERE id=?", row.verification_id);
       return { to: this.repo.decrypt(v.email_ciphertext), expired: !!v.used_at || v.expires_at <= this.repo.now(), subject: "Your DigitalCardBox verification code", body: "TheDigitalCardBox verification code: " + (v.used_at ? "Expired" : this.repo.decrypt(v.code_ciphertext)) + ". Expires in 10 minutes. Do not share this code." };
@@ -963,7 +995,7 @@ export class DirectService {
     const rows = s.restricted_card_id
       ? this.repo.all("SELECT * FROM direct_email_outbox WHERE card_id=? OR (session_id=? AND verification_id IS NOT NULL) ORDER BY created_at DESC,id DESC LIMIT 30", s.restricted_card_id, s.id)
       : this.repo.all("SELECT * FROM direct_email_outbox WHERE session_id=? ORDER BY created_at DESC,id DESC LIMIT 30", s.id);
-    return { messages: rows.map(r => ({ ...this.emailMessage(r), id: r.id, kind: r.kind, state: r.state, createdAt: r.created_at })) };
+    return { messages: rows.filter(r=>!r.not_before||r.not_before<=this.repo.now()).map(r => ({ ...this.emailMessage(r), id: r.id, kind: r.kind, state: r.state, createdAt: r.created_at })) };
   }
   message(row) {
     if (row.verification_id) {

@@ -105,6 +105,10 @@ export class CartBillingRecords {
       );
   }
   reconcileItems(id) {
+    this.repo.run(
+      "UPDATE billing_cart_orders SET unused_refund_key=NULL,unused_refund_id=NULL WHERE id=? AND unused_refund_id IN (SELECT provider_refund_id FROM billing_cart_refunds WHERE status IN ('failed','canceled'))",
+      id,
+    );
     for (const item of this.repo.all(
       "SELECT i.* FROM billing_cart_order_items i JOIN billing_cart_refund_items m ON i.id=m.item_id JOIN billing_cart_refunds r ON m.provider_refund_id=r.provider_refund_id WHERE i.order_id=? AND i.state<>'refunded' AND r.status='succeeded'",
       id,
@@ -116,6 +120,12 @@ export class CartBillingRecords {
     );
   }
   revoke(o) {
+    if (!o.send_authorized_at)
+      this.repo.run(
+        "UPDATE direct_carts SET status='ordered' WHERE id=? AND status='open' AND session_id=?",
+        o.cart_id,
+        o.session_id,
+      );
     this.repo.run("UPDATE billing_cart_orders SET entitled=0 WHERE id=?", o.id);
     this.repo.run(
       "UPDATE direct_carts SET status='ordered' WHERE id=? AND status='checkout' AND revision=?",
@@ -133,13 +143,36 @@ export class CartBillingRecords {
       o.id,
     );
     if (o.paid_at) return;
+    if (!o.send_authorized_at) {
+      if (
+        !this.repo.run(
+          "UPDATE direct_carts SET status='open',revision=revision+1,updated_at=? WHERE id=? AND status='checkout' AND revision=?",
+          now,
+          o.cart_id,
+          o.cart_revision,
+        ).changes
+      )
+        throw new Error("Purchased cart revision mismatch");
+      if (this.repo.one("SELECT 1 FROM direct_carts WHERE id=? AND campaign_ciphertext IS NOT NULL", o.cart_id)) {
+        this.repo.run("INSERT INTO direct_email_outbox(id,session_id,purchase_order_id,kind,state,created_at,updated_at) VALUES(?,?,?,'company_purchase','pending',?,?) ON CONFLICT DO NOTHING",
+          o.id, o.session_id, o.id, now, now);
+      }
+      return;
+    }
     this.repo.run(
       "UPDATE direct_carts SET status='ordered',updated_at=? WHERE id=? AND status='checkout' AND revision=?",
       now,
       o.cart_id,
       o.cart_revision,
     );
+    this.release(o);
+  }
+  release(o) {
+    const now = this.repo.now();
     const items = this.items(o.id);
+    if (!o.send_authorized_at || items.length !== o.quantity)
+      throw new Error("Incomplete delivery authorization");
+    const campaign=this.cart.decode(this.repo.one("SELECT campaign_ciphertext FROM direct_carts WHERE id=?",o.cart_id)?.campaign_ciphertext);
     for (const item of items) {
       if (item.state !== "waiting") continue;
       const sms = item.delivery_channel === "sms";
@@ -167,6 +200,8 @@ export class CartBillingRecords {
         item.card_id,
       );
       this.direct.queue(o.session_id, item.card_id, null, "recipient");
+      if(!sms && campaign?.scheduledAt)
+        this.repo.run("UPDATE direct_email_outbox SET not_before=? WHERE card_id=? AND kind='recipient' AND state='pending'",campaign.scheduledAt,item.card_id);
       if (sms && o.quantity > 1)
         this.repo.run(
           "UPDATE direct_sms_outbox SET not_before=? WHERE card_id=? AND kind='recipient'",

@@ -1,3 +1,4 @@
+import {setCompanySender,issueSignup,joinSignup,availability,requestQuote,campaignSettings,campaignGate} from "./corporate.mjs";
 import { checkedContacts } from "./contacts-service.mjs";
 import { fail } from "./domain/events.mjs";
 export async function cartHttp({
@@ -27,7 +28,7 @@ export async function cartHttp({
         }
       : await readBody(
           request,
-          tail === "/invitations" ? 262144 : match?.[3] ? 131072 : 65536,
+          tail === "/invitations" ? 262144 : match?.[3] ? (method === "PATCH" && cart.current(s)?.campaign_ciphertext ? 8388608 : 131072) : 65536,
         );
   if (
     method === "POST" &&
@@ -44,6 +45,8 @@ export async function cartHttp({
       )
         fail(403, "Confirm your signed-in host account.");
     }
+    if (tail !== "/checkout" && (cart.view(s).prepaid || cart.view(s).campaign))
+      fail(409, "Finish your purchased cards before adding invitations.");
     if (tail === "/invitations")
       return output(
         cart.repo.transaction(() =>
@@ -66,6 +69,14 @@ export async function cartHttp({
       input.recipients,
     );
   const billing = cart.billing;
+  if (tail === "/send-purchased" && method === "POST") {
+    const result = cart.repo.transaction(() =>
+      billing.sendPurchased(s, input, hostSession),
+    );
+    await direct.wake();
+    await direct.flushDelivery();
+    return output(result);
+  }
   if (tail === "/quote" && method === "POST")
     return output(
       cart.repo.transaction(() =>
@@ -100,6 +111,23 @@ export async function cartHttp({
   }
   let status = 200;
   const response = cart.repo.transaction(() => {
+    if(tail==="/corporate" && !write) return availability(cart.repo,direct);
+    if (tail === "/campaign-sender" && method === "POST") return setCompanySender(cart, s, input);
+    if(tail==="/signup-link" && method==="POST") return issueSignup(cart,s,input);
+    if(tail==="/join" && method==="POST") return joinSignup(cart,s,input);
+    if(tail==="/inquiry" && method==="POST") return requestQuote(cart,s,input);
+    if(tail==="/campaign" && method==="POST"){
+      const campaign=campaignSettings(input.campaign);
+      const before=cart.view(s);
+      if(before.prepaid||before.lines.length||before.status!=="open")fail(409,"Finish your current cart before starting a corporate order.");
+      campaignGate(cart.repo,direct,campaign.quantity);
+      const line=cart.saveLine(s,null,{design:input.design,requestKey:input.requestKey},jar.dcb_studio);
+      cart.repo.run("UPDATE direct_carts SET campaign_ciphertext=? WHERE id=?",cart.encode(campaign),cart.current(s).id);
+      if(input.workEmail) cart.setSender(s,{name:campaign.company || "Card sender",email:input.workEmail});
+      return line;
+    }
+    if (method === "POST" && tail === "/recover")
+      return billing.recover(s, input);
     if (!write && !tail) {
       return cart.view(s);
     }
@@ -111,6 +139,10 @@ export async function cartHttp({
     if (match) {
       const [, collection, id, add] = match;
       if (collection === "lines") {
+        if(add){
+          const view=cart.view(s);
+          if(view.campaign&&!view.prepaid)fail(409,"Complete corporate checkout before assigning people.");
+        }
         if (add && method === "PATCH") return cart.replacePeople(s, id, input);
         if (add && method === "POST") return cart.add(s, id, input);
         if (!add && method === "PATCH")

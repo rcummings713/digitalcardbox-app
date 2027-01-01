@@ -1,3 +1,4 @@
+import {CorporateAdmin} from "./CorporateAdmin";
 import { useState, useEffect } from "react";
 import { request } from "./api";
 import {
@@ -236,6 +237,7 @@ export function BulkDiscountAdmin({
           Turn on
         </button>
       </form>
+      <CorporateAdmin mutate={mutate}/>
       <h3>Current and past discounts</h3>
       {history?.discounts.map((d) => (
         <article className="bulk-stack" key={d.id}>

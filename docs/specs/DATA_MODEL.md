@@ -404,3 +404,15 @@ SQLite 029 and PostgreSQL 019 add cart_invitation_holds under Events. Checkout r
 ## Private guest details · TASK-13
 
 SQLite 030 and PostgreSQL 020 add event_contacts, event_detail_links, detail_submissions and event_text_counts. An event contact is a proposed recipient. It is kept separate from an anonymous identity, personal address book and RSVP. See ADR 0045.
+
+## Quantity-first card purchase · December 30, 2026
+
+See [ADR 0046](../adr/0046-quantity-first.md). New card gallery orders can reserve a quantity before personalization. Verify that payment alone sends nothing and that only the current buyer session can authorize the complete allocation once. After verifying the checkout email, a buyer can move an unfinished order to a new session. An operator can refund the full unused purchase before delivery authorization. Existing mixed carts retain their reviewed checkout.
+
+### Corporate pilot · SQLite 032 and PostgreSQL 023
+
+The cart holds encrypted company details including an optional sender name, cost center, quantity, logo and scheduled instant. The order item holds a nullable voluntary acknowledgment time. Discount team_rate values separate personal (0), active Team (1, unique) and retired Team (2) records. Corporate requests have an opaque ID, unique direct session and request key pair, creation time, review state and encrypted inquiry details including contact consent. No directory accompanies the inquiry. Closing removes a request from the inbox and retains its record.
+
+### Corporate orders · SQLite 033 and PostgreSQL 024
+
+Allow up to 5,000 cards in an order or redemption. The API keeps the personal limit of 100. The SQLite migration rebuilds the affected foreign key graph inside one transaction. PostgreSQL widens the two quantity constraints. A unique signup hash on the cart enables opt-in. An optional unique purchase order reference on the email outbox allows a single buyer payment receipt before a recipient card exists. Each row has exactly one of the three references.

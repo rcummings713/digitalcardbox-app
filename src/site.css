@@ -668,3 +668,10 @@ dialog.sign-in-panel[open] {
   font-size: 14px;
   min-height: 44px;
 }
+
+@media (max-width: 1349px) {
+  .shell .audit-main-nav .corp-top { display:none; }
+}
+@media (min-width: 1350px) {
+  .shell .audit-main-nav .corp-more { display:none; }
+}
