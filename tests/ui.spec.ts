@@ -1638,3 +1638,27 @@ test("the account name limit matches profile updates and announces the boundary"
   await profile.fill("J".repeat(61));
   await expect(profile).toHaveAccessibleDescription("60/60 · Limit reached");
 });
+
+test("gallery previews follow the viewport, pause button and reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/cards");
+  const covers = page.locator(".template-choice .template-thumbnail");
+  const active = (tile: typeof covers) => tile.locator('[data-motion-enabled="true"]');
+  await covers.first().scrollIntoViewIfNeeded();
+  await expect(active(covers.first())).toHaveCount(1);
+  await expect(active(covers.last())).toHaveCount(0);
+  await covers.last().scrollIntoViewIfNeeded();
+  await expect(active(covers.first())).toHaveCount(0);
+  await expect(active(covers.last())).toHaveCount(1);
+  await page.getByRole("button", { name: "Pause animated previews" }).click();
+  await covers.first().scrollIntoViewIfNeeded();
+  await expect(active(covers)).toHaveCount(0);
+  await page.getByRole("button", { name: "Play animated previews" }).click();
+  await covers.first().scrollIntoViewIfNeeded();
+  await expect(active(covers.first())).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await covers.first().scrollIntoViewIfNeeded();
+  await expect(active(covers)).toHaveCount(0);
+});
